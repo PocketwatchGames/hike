@@ -706,10 +706,73 @@ public static class WorldMapCheck
         ReportWaypoints(ctx, sb);
 
         ReportWater(ctx, sb);
+        ReportCliffLedges(ctx, sb);
 
         sb.Append("[worldmap_check] done");
         GD.Print(sb.ToString());
         tree.Quit();
+    }
+
+    // Cliff-face ledges: a column 2 below a neighbour (a mantle down from the
+    // top, diagonals included since the mantle probe reaches across a corner)
+    // and 3 or more above another (a drop nothing mantles). Read off the
+    // WEATHERED stand field, which is what the bake stamps, and attributed to
+    // the painted elevation or to weathering by testing the raw field too. A
+    // 2m rim on a cliff is invisible on the map's banding and found otherwise
+    // only by walking the cliff top.
+    private static void ReportCliffLedges(WorldMapState ctx, StringBuilder sb)
+    {
+        const int MANTLE_DROP = 2;
+        const int CLIFF_DROP = 3;
+        const int MAX_LISTED = 40;
+        int w = ctx.Data.ImageWidth;
+        int h = ctx.Data.ImageHeight;
+        int Weathered(int x, int z) => Mathf.Max(ctx.TerrainHeight(x, z), ctx.WaterSurface(x, z));
+        bool IsLedge(System.Func<int, int, int> height, int x, int z)
+        {
+            int c = height(x, z);
+            bool reached = false;
+            bool overCliff = false;
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dz = -1; dz <= 1; dz++)
+                {
+                    int nx = x + dx;
+                    int nz = z + dz;
+                    if ((dx == 0 && dz == 0) || nx < 0 || nz < 0 || nx >= w || nz >= h)
+                    {
+                        continue;
+                    }
+                    int n = height(nx, nz);
+                    reached |= n - c == MANTLE_DROP;
+                    overCliff |= (dx == 0 || dz == 0) && c - n >= CLIFF_DROP;
+                }
+            }
+            return reached && overCliff;
+        }
+
+        int painted = 0;
+        int weathered = 0;
+        var listed = new List<string>();
+        for (int x = 0; x < w; x++)
+        {
+            for (int z = 0; z < h; z++)
+            {
+                if (!IsLedge(Weathered, x, z))
+                {
+                    continue;
+                }
+                bool fromPaint = IsLedge(ctx.StandHeight, x, z);
+                if (fromPaint) { painted++; } else { weathered++; }
+                if (listed.Count < MAX_LISTED)
+                {
+                    Vector2I world = ctx.WorldXZ(new Vector2I(x, z));
+                    listed.Add($"({world.X},{Weathered(x, z) + 1},{world.Y}){(fromPaint ? "" : "w")}");
+                }
+            }
+        }
+        sb.AppendLine($"[worldmap_check] cliff ledges: {painted + weathered} ({painted} painted, {weathered} from weathering, marked w)"
+            + (listed.Count > 0 ? ": " + string.Join(" ", listed) : ""));
     }
 
     // Water, per voxel. OPEN water is what the bake fills (water in a voxel that

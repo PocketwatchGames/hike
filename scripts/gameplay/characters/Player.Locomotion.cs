@@ -960,9 +960,9 @@ public partial class Player : CharacterBody3D
 		// Ledge barriers are invisible walls standing at the top of every drop,
 		// and the climb sweep is a real capsule cast, so leaving them masked in
 		// would catch the body on nothing the player can see — exactly the class
-		// of bug the voxel-grid version could not have had. Recomputed here (the
-		// climb keeps _grounded false, so this clears the bit) because the normal
-		// tick that maintains it is skipped for the whole climb.
+		// of bug the voxel-grid version could not have had. Recomputed here
+		// (Climbing clears the bit) because the normal tick that maintains it is
+		// skipped for the whole climb.
 		UpdateLedgeBarrierMask();
 		// Locomotion's continuous loops are driven by a method the climb branch
 		// returns before, so whatever was running at the moment of attaching
@@ -1768,12 +1768,17 @@ public partial class Player : CharacterBody3D
 	private void UpdateLedgeBarrierMask()
 	{
 		// Barriers exist to stop a WALKING body stepping off an edge, so they
-		// apply only while grounded. Airborne they would be invisible walls in
-		// mid-air — catching a fall against the cliff it just left, blocking a
-		// knockback arc, or stopping a launch dead. Anything already off the
-		// ground has committed to its trajectory and the barrier has no business
-		// in it. Swimming is covered too, since that forces _grounded false.
-		bool want = _grounded;
+		// apply while the body is over ground it could walk on: grounded, or
+		// airborne with footing within its legal drop — the same rule Mob uses.
+		// Grounded alone is not enough. The step-down reads a cliff's rounded
+		// lip as a walk-off (steep face, axis probe open), and with the barrier
+		// masked out the next tick the body slid down the lip straight through
+		// the wall it was pressed against. Over a real drop there is no footing,
+		// so a body that has genuinely left a ledge is not caught in mid-air by
+		// the walls of the one it left. Climbing, mantling and swimming carry
+		// the body across the very ledges the barriers guard.
+		bool want = !Climbing && !Mantling && !IsSwimming
+			&& (_grounded || HasFootingWithinDrop(data?.navMaxFallHeight ?? 1));
 		if (want == _ledgeBarrierMaskOn)
 		{
 			return;
@@ -1784,6 +1789,35 @@ public partial class Player : CharacterBody3D
 		// with redundant coincident walls for nothing.
 		uint bit = (uint)LedgeBarrierClasses.LayerFor(data?.navMaxFallHeight ?? 1);
 		CollisionMask = want ? (CollisionMask | bit) : (CollisionMask & ~bit);
+	}
+
+	// How far below the feet the footing scan starts — the resting collision
+	// gap, not a drop.
+	private const float FootingProbeSkin = 0.1f;
+
+	// Is there geometry to stand on in the column under the body, within
+	// `maxDropVoxels` of the feet? Voxel reads, not a ray: it asks the same
+	// question of the same field LedgeBarrierMesher cut the walls from.
+	private bool HasFootingWithinDrop(int maxDropVoxels)
+	{
+		WorldState ws = _world?.WorldState;
+		if (ws == null)
+		{
+			return false;
+		}
+		Vector3 pos = GlobalPosition;
+		int wx = Mathf.FloorToInt(pos.X);
+		int wz = Mathf.FloorToInt(pos.Z);
+		int top = Mathf.FloorToInt(pos.Y - FootingProbeSkin);
+		int bottom = Mathf.CeilToInt(pos.Y - maxDropVoxels - 1f);
+		for (int wy = top; wy >= bottom; wy--)
+		{
+			if (Blocks.HasGeometry(ws.GetBlockWorld(wx, wy, wz)))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// Player-local standability memo over the shared WalkabilityGrid sampler.
@@ -2064,7 +2098,12 @@ public partial class Player : CharacterBody3D
 			}
 		}
 
-		_sliding = foundSlide;
+		// A body standing on floor is not sliding, whatever else it touches: a
+		// steep contact then is the foot of a wall it is pressed against, and it
+		// comes and goes tick to tick — restarting the slide loop's sound each
+		// time. On a real steep slope there is no floor under the body, so
+		// _grounded is already false there.
+		_sliding = foundSlide && !_grounded;
 		_onSkateSurface = foundSkateSurf;
 		if (foundSkateSurf)
 		{

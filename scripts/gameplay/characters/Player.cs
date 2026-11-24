@@ -2480,6 +2480,9 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		{
 			using var stepUpResult = MoveAndCollide(Vector3.Up * stepUpLift);
 		}
+		// Where the step-down measures its reach from: the height the lift
+		// actually reached, which a ceiling may have cut short.
+		float liftedY = GlobalPosition.Y;
 
 		bool wasOnFloor = _grounded;
 		// Captured before MoveAndSlide because the slide will zero Y on contact
@@ -2489,13 +2492,16 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		float inboundFallSpeed = -Velocity.Y;
 		Vector3 velocityBeforeMove = Velocity;
 		MoveAndSlide();
-		if (lifted && StepLiftLandsOnBlockingProp(StepDownDistance(posBeforeStep)))
+		bool retakeUnlifted = lifted && (StepLiftLandsOnBlockingProp(StepDownDistance(posBeforeStep, liftedY))
+			|| StepLiftEndsOnSteepFace(StepDownDistance(posBeforeStep, liftedY), posBeforeStep.Y));
+		if (retakeUnlifted)
 		{
-			// Take the tick again unlifted, so the body slides along the prop
-			// exactly as it would have if no lift had been tried.
+			// Take the tick again unlifted, so the body slides along the prop or
+			// wall exactly as it would have if no lift had been tried.
 			GlobalPosition = posBeforeStep;
 			Velocity = velocityBeforeMove;
 			MoveAndSlide();
+			liftedY = posBeforeStep.Y;
 		}
 		else if (lifted && swimming)
 		{
@@ -2517,7 +2523,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		// Step down: snap back to the ground after moving (see StepDownDistance).
 		if (wasOnFloor && _waterState != EWaterState.Swimming)
 		{
-			float stepDownDistance = StepDownDistance(posBeforeStep);
+			float stepDownDistance = StepDownDistance(posBeforeStep, liftedY);
 			// Where the probe sweep starts. The body is airborne here whenever
 			// the step-up lifted it, so this is above the ground by construction
 			// — which is what makes it a safe origin for the ray fallback below.
@@ -2833,11 +2839,15 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	// motion — on a downhill walk the floor at the new XZ has moved DOWN by
 	// horizDist * tan(slope), and a pure stepHeight sweep misses it, leaving the
 	// player floating one tick. tan(FloorMaxAngle) is the worst walkable drop.
-	private float StepDownDistance(Vector3 posBeforeStep)
+	// PLUS whatever the slide itself climbed above liftedY: sliding into a steep
+	// face rises along it, and a reach that ignores that falls short of the very
+	// floor the tick started on — reading flat ground as a walk-off.
+	private float StepDownDistance(Vector3 posBeforeStep, float liftedY)
 	{
 		Vector3 horizDelta = GlobalPosition - posBeforeStep;
 		horizDelta.Y = 0f;
-		return data.stepHeight + horizDelta.Length() * Mathf.Tan(FloorMaxAngle);
+		float slideRise = Mathf.Max(0f, GlobalPosition.Y - liftedY);
+		return data.stepHeight + slideRise + horizDelta.Length() * Mathf.Tan(FloorMaxAngle);
 	}
 
 	// A swimmer's lift has no step-down to undo it, so a lift that clears
@@ -2911,6 +2921,50 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		EFloorProbe probe = ProbeFloorBelow(GlobalPosition.Y, sweepDistance, out _, out GodotObject floorCollider);
 		return probe != EFloorProbe.Floor || IsBlockingProp(floorCollider);
 	}
+
+	// Would the step-down after this lifted move come to rest on a face too steep
+	// to stand on? Then the lift carried the body over the fillet at the foot of
+	// a wall, further in than it could reach unlifted, and keeping it puts the
+	// body back at floor height inside that fillet: the step-down either reads
+	// the face as a drop and walks off, or snaps down the body's axis to the
+	// floor still beneath it — and the next tick creeps in again, until
+	// depenetration throws the player back out. Either is a jitter for as long
+	// as they push into the wall.
+	//
+	// A steep face below stance with no floor under it is a real drop (a
+	// riverbank) and stays the step-down's to walk off; one merely grazed beside
+	// a real tread is a step, as long as the body fits standing on that tread.
+	private bool StepLiftEndsOnSteepFace(float sweepDistance, float stanceY)
+	{
+		using KinematicCollision3D hit = MoveAndCollide(Vector3.Down * sweepDistance, testOnly: true);
+		if (hit == null)
+		{
+			return false;
+		}
+		Vector3 n = hit.GetNormal();
+		if (n.Y <= 0f || n.Y >= Mathf.Cos(FloorMaxAngle))
+		{
+			return false;
+		}
+		if (ProbeFloorBelow(GlobalPosition.Y, sweepDistance, out float floorY, out _) == EFloorProbe.Floor)
+		{
+			Transform3D standing = GlobalTransform;
+			// Lifted clear of the tread, so only the face can register.
+			standing.Origin = new Vector3(standing.Origin.X, floorY + StepLiftFitTestLift, standing.Origin.Z);
+			return TestMove(standing, Vector3.Zero, null, 0.001f, true);
+		}
+		float restY = GlobalPosition.Y + hit.GetTravel().Y;
+		return restY > stanceY + StepLiftSteepRiseEpsilon;
+	}
+
+	// How far above the tread the fit test stands the body, in metres. Clears
+	// the tread's own contact; far less than the fillet penetration one tick of
+	// creep produces.
+	private const float StepLiftFitTestLift = 0.02f;
+
+	// How far above stance a steep-face rest must be to count as climbing it, in
+	// metres. Above float noise from the sweep, far below any real step.
+	private const float StepLiftSteepRiseEpsilon = 0.01f;
 
 	// Resolve a step-down that found no floor as walking off an edge: keep the
 	// horizontal carry, hand back the vertical sweep, and let gravity own the
