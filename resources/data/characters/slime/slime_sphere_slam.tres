@@ -61,7 +61,6 @@ modifiers = []
 
 [resource]
 script = ExtResource("1_weapon")
-typeTags = 2
 damageProfiles = Dictionary[StringName, ExtResource("5_damage")]({
 &"primary": SubResource("Resource_damage_primary")
 })
@@ -71,3 +70,4 @@ desiredAttackRange = 2.5
 cooldownSeconds = 1.3
 aiReactiveOnly = true
 displayName = &"Slime Slam"
+typeTags = 2

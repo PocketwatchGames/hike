@@ -10,7 +10,7 @@ point_count = 7
 [resource]
 script = ExtResource("emitter_script")
 stream = ExtResource("stream_fly")
-spawnVoxelType = 7
+spawnCell = 1
 requiresAdjacentSolid = true
 timeOfDayVolume = SubResource("Curve_tod_day")
 volumeDb = -16.0

@@ -51,6 +51,11 @@ public class WorldState
     // from a file.
     public string BakeId = "";
 
+    // The painted document a baked world came from and the hash of its files at
+    // bake (WorldFile v96). Empty for a generated world.
+    public string SourceDocument = "";
+    public string SourceDocumentHash = "";
+
     // Hash of each chunk's entity bucket as the world was BUILT, before any save
     // was applied — what a save diffs against to find the chunks the run changed
     // (SaveGame.CaptureEntityBaseline). Null until captured.
@@ -1630,11 +1635,6 @@ public class WorldState
         {
             entity.Name = SpawnStamp.Name;
         }
-        if (SpawnStamp.DisabledVariable != null)
-        {
-            entity.DisabledVariable = SpawnStamp.DisabledVariable;
-            entity.DisabledWhen = SpawnStamp.DisabledWhen;
-        }
         if (SpawnStamp.Hooks != null)
         {
             entity.Hooks = new EntityHooks(SpawnStamp.Hooks);
@@ -1696,6 +1696,30 @@ public class WorldState
     // not. A full scan: it answers a script's rare "find the town gate", and an
     // index would be one more thing every add, remove and bucket replace has to
     // keep in step.
+    // Every named entity, resident or not — a console listing, so a full scan.
+    public List<EntitySimState> AllNamed()
+    {
+        var found = new List<EntitySimState>();
+        foreach (List<EntitySimState> bucket in _entities.Values)
+        {
+            foreach (EntitySimState entity in bucket)
+            {
+                if (entity.Name != null)
+                {
+                    found.Add(entity);
+                }
+            }
+        }
+        foreach (EntitySimState entity in _persistentEntities)
+        {
+            if (entity.Name != null)
+            {
+                found.Add(entity);
+            }
+        }
+        return found;
+    }
+
     public List<EntitySimState> FindNamed(string name)
     {
         var found = new List<EntitySimState>();

@@ -6,8 +6,8 @@ using Godot;
 // intrinsic (the healing fountain heals, the well hydrates) carries its effects
 // on its shared palette entry. One that varies per placement (the cauldron)
 // leaves them empty and the painter's fork supplies them. A fountain that does
-// nothing is refused. One that is locked until something happens uses the
-// shared disabledVariable gate (SpawnEntryData).
+// nothing is refused. One that is locked until something happens is switched
+// off and on by name (WorldScriptApi.Disable / Enable, or a `disable:` command).
 //
 // Wants flat, grassy ground so the basin doesn't tilt off a step edge.
 [GlobalClass]

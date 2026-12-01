@@ -6,14 +6,14 @@ using Godot;
 // FountainSpawnEntry); this node owns only when it can be used and what "ready"
 // looks like.
 //
-// Ready = enabled (its placement's disabled gate, if any, is open) AND off cooldown (a
-// RegrowAtClock deadline, so it survives streaming and save/load). The scene
+// Ready = enabled (not switched off by Sim.SetEntityDisabled) AND off cooldown
+// (a RegrowAtClock deadline, so it survives streaming and save/load). The scene
 // authors the ready look — nodes shown while ready (a fountain's water), and
 // optionally a light, a lit/doused material swap and a loop Fx (a cauldron's
-// fire). Both halves are event-driven: the sim's deadline sweep and the
-// script-variable bank, never a per-frame poll.
+// fire). Both halves are event-driven: the sim's deadline sweep and
+// SyncDisabled, never a per-frame poll.
 [GlobalClass]
-public partial class Fountain : Node3D, IInteractive, IWorldEntity, IDiscoverableHost
+public partial class Fountain : Node3D, IInteractive, IWorldEntity, IDiscoverableHost, IShowsDisabled
 {
     [Export] private Godot.Collections.Array<InteractiveAction> _actions = new();
     [Export] private Discoverable _discoverable;
@@ -44,18 +44,13 @@ public partial class Fountain : Node3D, IInteractive, IWorldEntity, IDiscoverabl
             return;
         }
         _world.OnDeadlinesSwept -= HandleDeadlinesSwept;
-        ScriptVariableBank vars = _world.WorldState?.SimState?.ScriptVars;
-        if (vars != null)
-        {
-            vars.OnChanged -= HandleVariableChanged;
-        }
     }
 
-    // The shared placement gate (IInteractive.CanUse checks it too); read here
-    // as well because it decides the ready LOOK, not just the use.
+    // IInteractive.CanUse checks it too; read here as well because it decides
+    // the ready LOOK, not just the use.
     private bool IsEnabled()
     {
-        return _simState == null || !_simState.IsDisabled(_world?.WorldState?.SimState?.ScriptVars);
+        return _simState == null || !_simState.Disabled;
     }
 
     private bool IsOffCooldown()
@@ -68,12 +63,9 @@ public partial class Fountain : Node3D, IInteractive, IWorldEntity, IDiscoverabl
         ApplyReadyVisual(CanInteract(), fade: true);
     }
 
-    private void HandleVariableChanged(StringName id)
+    public void SyncDisabled()
     {
-        if (_simState?.DisabledVariable != null && id == _simState.DisabledVariable)
-        {
-            ApplyReadyVisual(CanInteract(), fade: true);
-        }
+        ApplyReadyVisual(CanInteract(), fade: true);
     }
 
     private void ApplyReadyVisual(bool ready, bool fade)
@@ -179,11 +171,6 @@ public partial class Fountain : Node3D, IInteractive, IWorldEntity, IDiscoverabl
         // Snap to the spawned state — a fountain streaming in shouldn't fade up.
         instance.ApplyReadyVisual(instance.CanInteract(), fade: false);
         sim.OnDeadlinesSwept += instance.HandleDeadlinesSwept;
-        ScriptVariableBank vars = sim.WorldState?.SimState?.ScriptVars;
-        if (vars != null)
-        {
-            vars.OnChanged += instance.HandleVariableChanged;
-        }
         return instance;
     }
 }

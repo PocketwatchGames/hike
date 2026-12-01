@@ -16,7 +16,7 @@ public enum EEntityEvent
 
 // One per-placement reaction: when `hookEvent` happens, run `commands` — the
 // same typed commands a conversation sheet's action cell takes
-// (`var:antica_bridge_opened=true; start_quest:find_her`), minus the ones that
+// (`disable:tut_climb; start_quest:find_her`), minus the ones that
 // act on a speaker. Authored in the painter on the placement's fork, or on a
 // stamped scene's override of one of its entities.
 [GlobalClass]

@@ -144,6 +144,27 @@ public static class LedgeBarrierMesher
         return !Blocks.HasGeometry(getVoxel(x, y, z)) && Blocks.HasGeometry(getVoxel(x, y - 1, z));
     }
 
+    // A surface a body of the class can actually stand on: clear for
+    // `clearanceVoxels` above the floor. What gates a block as worth guarding —
+    // a window's sill is a surface with no room above it, and counting it put a
+    // barrier across the stairs running past the window.
+    private static bool IsStandable(System.Func<int, int, int, int> getVoxel, int x, int y, int z,
+        int clearanceVoxels)
+    {
+        if (!IsSurface(getVoxel, x, y, z))
+        {
+            return false;
+        }
+        for (int h = 1; h < clearanceVoxels; h++)
+        {
+            if (Blocks.HasGeometry(getVoxel(x, y + h, z)))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     // Does the neighbouring column offer footing within a legal step of `y`?
     // A solid neighbour at `y` is a wall, which needs no barrier because terrain
     // collision already stops the body.
@@ -157,11 +178,12 @@ public static class LedgeBarrierMesher
     // same way for water as for ground.
     // How far outside the chunk Build reads (ChunkMeshReach): blocks sample
     // their +X/+Z corner columns, and a corner probes down the legal drop plus
-    // a voxel of slack, then IsSurface reads one below that.
-    public static void ReadReach(int maxLegalDropVoxels, out Vector3I below, out Vector3I above)
+    // a voxel of slack, then IsSurface reads one below that; IsStandable reads
+    // the class's headroom above.
+    public static void ReadReach(int maxLegalDropVoxels, int clearanceVoxels, out Vector3I below, out Vector3I above)
     {
         below = new Vector3I(0, maxLegalDropVoxels + 2, 0);
-        above = new Vector3I(1, 0, 1);
+        above = new Vector3I(1, Mathf.Max(0, clearanceVoxels - 1), 1);
     }
 
     private static bool NeighbourIsReachable(System.Func<int, int, int, int> getVoxel, int nx, int y, int nz,
@@ -214,8 +236,9 @@ public static class LedgeBarrierMesher
     // The field is NeighbourIsReachable rather than IsSurface: it already
     // answers "could a body at this level be here" including the legal step down
     // and water, so its boundary is exactly the set of real drops. A block is
-    // skipped unless some cell in it is a genuine surface, which keeps contours
-    // out of the open air above a cliff.
+    // skipped unless some cell in it is a genuine surface — one the class can
+    // stand on — which keeps contours out of the open air above a cliff and out
+    // of the stairs beside a window.
     //
     // The two coordinate spaces in play are easy to conflate: getVoxel is
     // world-indexed (it resolves across chunk boundaries) while emitted vertices
@@ -226,7 +249,7 @@ public static class LedgeBarrierMesher
     // set is built per LedgeBarrierClasses entry, each on its own layer.
     public static List<Vector3> Build(System.Func<int, int, int, int> getVoxel,
         DcCellSurface surface, int chunkWorldX, int chunkWorldY, int chunkWorldZ,
-        int maxLegalDropVoxels)
+        int maxLegalDropVoxels, int clearanceVoxels)
     {
         List<Vector3> tris = null;
         var inside = new bool[4];
@@ -255,7 +278,7 @@ public static class LedgeBarrierMesher
                         int wx = chunkWorldX + x + ox;
                         int wz = chunkWorldZ + z + oz;
                         inside[c] = NeighbourIsReachable(getVoxel, wx, wy, wz, maxLegalDropVoxels);
-                        real[c] = IsSurface(getVoxel, wx, wy, wz);
+                        real[c] = IsStandable(getVoxel, wx, wy, wz, clearanceVoxels);
                         anyReal |= real[c];
                         anyIn |= inside[c];
                         anyOut |= !inside[c];

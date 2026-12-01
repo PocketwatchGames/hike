@@ -34,4 +34,32 @@ public static class LedgeCarry
             Mathf.Lerp(from.Y, to.Y, vertT),
             Mathf.Lerp(from.Z, to.Z, fwdT));
     }
+
+    // Segments the crown is checked along — enough that a lip-sized overhang
+    // cannot fall between two of them on a mantle-length carry.
+    private const int HeadPathSegments = 8;
+
+    // Does the head clear everything on the way? The carry writes position
+    // directly, so nothing collides during it: a landing that fits says nothing
+    // about an overhang the rise passes through first. Traced along the body's
+    // axis at crown height, so rock beside the body — which the carry brushes
+    // past on every lumpy face — cannot refuse it; only something overhead can.
+    public static bool IsHeadPathClear(PhysicsDirectSpaceState3D space, Vector3 from, Vector3 to,
+        float crownHeight, uint mask)
+    {
+        Vector3 crown = Vector3.Up * crownHeight;
+        Vector3 prev = from + crown;
+        for (int i = 1; i <= HeadPathSegments; i++)
+        {
+            Vector3 next = Position(from, to, i / (float)HeadPathSegments) + crown;
+            using var query = PhysicsRayQueryParameters3D.Create(prev, next, mask);
+            query.HitBackFaces = false;
+            if (space.IntersectRay(query).Count != 0)
+            {
+                return false;
+            }
+            prev = next;
+        }
+        return true;
+    }
 }

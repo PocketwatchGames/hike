@@ -97,6 +97,16 @@ public partial class Mob
         {
             return false;
         }
+        // The nav grid cleared the landing's headroom, never the arc to it: an
+        // overhang above the lip would have the carry drag the head through rock.
+        float crown = _collisionShape?.Shape is CapsuleShape3D capsule
+            ? _collisionShape.Position.Y + capsule.Height * 0.5f
+            : 0f;
+        if (!LedgeCarry.IsHeadPathClear(GetWorld3D().DirectSpaceState, GlobalPosition, landing,
+            crown, (uint)ECollisionLayer.Solid))
+        {
+            return false;
+        }
 
         float duration = action.durationSeconds > 0f ? action.durationSeconds : MantleFallbackDuration;
         _mantleFrom = GlobalPosition;

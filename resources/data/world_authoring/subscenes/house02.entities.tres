@@ -60,7 +60,6 @@ script = ExtResource("5_cuer4")
 scene = ExtResource("4_ljs8w")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_xspsd"]
 script = ExtResource("1_s12pi")
@@ -74,7 +73,6 @@ script = ExtResource("5_cuer4")
 scene = ExtResource("4_ljs8w")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_r3s8d"]
 script = ExtResource("1_s12pi")
@@ -88,7 +86,6 @@ script = ExtResource("5_cuer4")
 scene = ExtResource("4_ljs8w")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_t08qo"]
 script = ExtResource("1_s12pi")
@@ -102,7 +99,6 @@ script = ExtResource("5_cuer4")
 scene = ExtResource("4_ljs8w")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_olwsd"]
 script = ExtResource("1_s12pi")
@@ -116,7 +112,6 @@ script = ExtResource("5_cuer4")
 scene = ExtResource("4_ljs8w")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_fxdfh"]
 script = ExtResource("1_s12pi")
@@ -130,7 +125,6 @@ script = ExtResource("5_cuer4")
 scene = ExtResource("4_ljs8w")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_62j6q"]
 script = ExtResource("1_s12pi")
@@ -144,7 +138,6 @@ script = ExtResource("5_cuer4")
 scene = ExtResource("4_ljs8w")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_y6x3c"]
 script = ExtResource("1_s12pi")
@@ -159,7 +152,6 @@ style = ExtResource("8_t670q")
 sizeX = 9.0
 sizeZ = 16.0
 seamAxis = 1
-disabledVariable = null
 
 [sub_resource type="Resource" id="Resource_c2jcs"]
 script = ExtResource("1_s12pi")
@@ -173,7 +165,6 @@ style = ExtResource("8_t670q")
 sizeX = 7.0
 sizeZ = 9.0
 slopeDegrees = 26.0
-disabledVariable = null
 
 [sub_resource type="Resource" id="Resource_g28ak"]
 script = ExtResource("1_s12pi")

@@ -2492,8 +2492,10 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		float inboundFallSpeed = -Velocity.Y;
 		Vector3 velocityBeforeMove = Velocity;
 		MoveAndSlide();
-		bool retakeUnlifted = lifted && (StepLiftLandsOnBlockingProp(StepDownDistance(posBeforeStep, liftedY))
-			|| StepLiftEndsOnSteepFace(StepDownDistance(posBeforeStep, liftedY), posBeforeStep.Y));
+		bool __retakeProp = lifted && StepLiftLandsOnBlockingProp(StepDownDistance(posBeforeStep, liftedY)); // TEMP
+		bool __retakeSteep = lifted && !__retakeProp && StepLiftEndsOnSteepFace(StepDownDistance(posBeforeStep, liftedY), posBeforeStep.Y); // TEMP
+		Vector3 __afterLiftedSlide = GlobalPosition; // TEMP
+		bool retakeUnlifted = __retakeProp || __retakeSteep;
 		if (retakeUnlifted)
 		{
 			// Take the tick again unlifted, so the body slides along the prop or
@@ -2536,6 +2538,15 @@ public partial class Player : CharacterBody3D, IHudAnchored
 			if (foundFloor)
 			{
 				FallTraceMark("stepdown-floor");
+				_grounded = true;
+			}
+			else if (stepDownResult != null && liftedY > posBeforeStep.Y
+				&& IsStepEdge(stepDownResult.GetPosition(), stepDownResult.GetNormal(), posBeforeStep.Y))
+			{
+				// A lifted body resting on the lip of a step: stay perched there, so
+				// the next tick carries it onto the tread. Dropping it to the floor
+				// below would leave it inside the riser.
+				FallTraceMark("stepdown-edge");
 				_grounded = true;
 			}
 			else if (stepDownResult != null)
@@ -2678,6 +2689,24 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		// from the just-completed MoveAndSlide, then evaluate skating start /
 		// exit based on (sliding, _grounded, velocity) so the Fx wiring below
 		// sees the resolved state for this tick.
+		// TEMP step trace
+		if (CVars.debugMoveBlock.Value && _inputMove.LengthSquared() > 0.0001f)
+		{
+			System.Text.StringBuilder __sb = new();
+			int __n = GetSlideCollisionCount();
+			for (int __i = 0; __i < __n; __i++)
+			{
+				using KinematicCollision3D __c = GetSlideCollision(__i);
+				Vector3 __cn = __c.GetNormal();
+				__sb.Append($" n=({__cn.X:F2},{__cn.Y:F2},{__cn.Z:F2})@{DescribeCollider(__c.GetCollider())}");
+			}
+			Vector3 __d = GlobalPosition - posBeforeStep;
+			GD.Print($"[step] {_world?.GameTimeMs} owner={_fallTraceOwner ?? "-"} wasG={(wasOnFloor ? 1 : 0)} g={(_grounded ? 1 : 0)}"
+				+ $" lift={(lifted ? stepUpLift : 0f):F2} retake={(__retakeProp ? "prop" : __retakeSteep ? "steep" : "-")}"
+				+ $" start=({posBeforeStep.X:F3},{posBeforeStep.Y:F3},{posBeforeStep.Z:F3}) d=({__d.X:F3},{__d.Y:F3},{__d.Z:F3})"
+				+ $" liftedSlide=({__afterLiftedSlide.X - posBeforeStep.X:F3},{__afterLiftedSlide.Y - posBeforeStep.Y:F3},{__afterLiftedSlide.Z - posBeforeStep.Z:F3})"
+				+ $" velIn=({velocityBeforeMove.X:F2},{velocityBeforeMove.Z:F2}) vel=({Velocity.X:F2},{Velocity.Y:F2},{Velocity.Z:F2}){__sb}");
+		}
 		FallTraceTick();
 		UpdateSlideState();
 		UpdateSkating(wasOnFloor, inboundFallSpeed);
@@ -2946,6 +2975,10 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		{
 			return false;
 		}
+		if (IsStepEdge(hit.GetPosition(), n, stanceY))
+		{
+			return false;
+		}
 		if (ProbeFloorBelow(GlobalPosition.Y, sweepDistance, out float floorY, out _) == EFloorProbe.Floor)
 		{
 			Transform3D standing = GlobalTransform;
@@ -2956,6 +2989,67 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		float restY = GlobalPosition.Y + hit.GetTravel().Y;
 		return restY > stanceY + StepLiftSteepRiseEpsilon;
 	}
+
+	// Is a steep contact the lip of a step rather than the face of a wall? The
+	// capsule meeting a tread's edge reports the corner's normal, which reads as
+	// steep, so the normal cannot tell them apart; what can is the tread itself —
+	// walkable floor just past the contact, at its height, above stance. The foot
+	// of a wall has no tread behind it, only more wall.
+	private bool IsStepEdge(Vector3 contact, Vector3 normal, float stanceY)
+	{
+		Vector3 into = new(-normal.X, 0f, -normal.Z);
+		if (into.LengthSquared() < 1e-6f)
+		{
+			return false;
+		}
+		into = into.Normalized();
+		Vector3 from = contact + into * StepEdgeTreadReach + Vector3.Up * StepEdgeTreadRise;
+		Vector3 to = from + Vector3.Down * (StepEdgeTreadRise * 2f);
+		using var query = PhysicsRayQueryParameters3D.Create(from, to, (uint)ECollisionLayer.Solid);
+		// From inside a wall a back face would answer, and with the wall's own
+		// normal — never a tread.
+		query.HitBackFaces = false;
+		Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+		if (hit.Count == 0)
+		{
+			return false;
+		}
+		Vector3 treadNormal = hit["normal"].AsVector3();
+		Vector3 tread = hit["position"].AsVector3();
+		if (treadNormal.Dot(Vector3.Up) < Mathf.Cos(FloorMaxAngle) || tread.Y <= stanceY + StepLiftSteepRiseEpsilon)
+		{
+			return false;
+		}
+		// The prop rule holds here as on any other landing: a table's edge is a
+		// step only to a prop that opted into being stood on.
+		if (IsBlockingProp(hit["collider"].As<GodotObject>()))
+		{
+			return false;
+		}
+		// A tread under a lintel (a window sill, a crawlspace) is a step the body
+		// cannot finish: taking it wedges the capsule between sill and lintel
+		// until depenetration throws it back. Test where the body would stand —
+		// its back edge on the lip — not just a ray, so a ceiling low over only
+		// part of the tread still counts.
+		float radius = _movementCollision?.Shape is CapsuleShape3D capsule ? capsule.Radius : 0f;
+		Vector3 standAt = new(
+			contact.X + into.X * (radius + StepEdgeStandInset),
+			tread.Y + StepEdgeStandLift,
+			contact.Z + into.Z * (radius + StepEdgeStandInset));
+		return BodyFitsAt(standAt);
+	}
+
+	// Where the stand test puts the body on a step, in metres: its back edge this
+	// far in from the lip, and its feet this far above the tread so the tread
+	// itself does not register.
+	private const float StepEdgeStandInset = 0.02f;
+	private const float StepEdgeStandLift = 0.02f;
+
+	// How far past a step's lip the tread probe looks, and how far above and
+	// below the contact it searches, in metres. Small: the tread sits at the
+	// lip's own height, and the probe must not reach a ledge further up a wall.
+	private const float StepEdgeTreadReach = 0.05f;
+	private const float StepEdgeTreadRise = 0.1f;
 
 	// How far above the tread the fit test stands the body, in metres. Clears
 	// the tread's own contact; far less than the fillet penetration one tick of
@@ -3138,12 +3232,11 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	private float ClampStepUpToHeadroom(float lift, float dt)
 	{
 		Vector3 dir = new(Velocity.X, 0f, Velocity.Z);
-		if (dir.LengthSquared() < 0.0001f
-			|| _movementCollision?.Shape is not CapsuleShape3D capsule)
+		if (dir.LengthSquared() < 0.0001f || _movementCollision?.Shape is not CapsuleShape3D)
 		{
 			return lift;
 		}
-		float crown = _movementCollision.Position.Y + capsule.Height * 0.5f;
+		float crown = CrownHeight();
 		float reach = Mathf.Max(dir.Length() * dt, data.stepProbeReach);
 		Vector3 from = GlobalPosition + dir.Normalized() * reach + Vector3.Up * crown;
 		Vector3 to = from + Vector3.Up * (lift + data.stepUpCeilingClearance);

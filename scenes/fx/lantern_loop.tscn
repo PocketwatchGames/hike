@@ -1,0 +1,86 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://dal1ab13gblx7" path="res://scripts/utils/Fx.cs" id="1_oneshot"]
+[ext_resource type="AudioStream" uid="uid://bwc1qjsmwj8ow" path="res://assets/audio/source/weapons/sfx_player_lantern_lp.wav" id="2_llp"]
+[ext_resource type="Texture2D" uid="uid://cd005yffmhmxs" path="res://resources/gradients/fade_in_fast_out_slow.tres" id="fade_grad"]
+[ext_resource type="Shader" uid="uid://byak3jq7vpm2t" path="res://shaders/particle_lit.gdshader" id="particle_lit_shader"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_torchflame"]
+emission_shape = 1
+emission_sphere_radius = 0.04
+direction = Vector3(0, 1, 0)
+spread = 8.0
+initial_velocity_min = 0.3
+initial_velocity_max = 0.7
+gravity = Vector3(0, 0.8, 0)
+damping_min = 0.6
+damping_max = 1.2
+scale_min = 0.5
+color = Color(1, 0.78, 0.32, 1)
+color_ramp = ExtResource("fade_grad")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_torchflame"]
+render_priority = 0
+shader = ExtResource("particle_lit_shader")
+shader_parameter/albedo = Color(0, 0, 0, 0)
+shader_parameter/emission = Color(1, 0.7, 0.25, 0.85)
+shader_parameter/use_vertex_color = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_torchflame"]
+material = SubResource("ShaderMaterial_torchflame")
+size = Vector2(0.07, 0.07)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_torchembers"]
+emission_shape = 1
+emission_sphere_radius = 0.03
+direction = Vector3(0, 1, 0)
+spread = 25.0
+initial_velocity_min = 0.4
+initial_velocity_max = 0.9
+gravity = Vector3(0, 1, 0)
+damping_min = 0.2
+damping_max = 0.6
+scale_min = 0.3
+scale_max = 0.6
+color_ramp = ExtResource("fade_grad")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_torchembers"]
+render_priority = 0
+shader = ExtResource("particle_lit_shader")
+shader_parameter/albedo = Color(0, 0, 0, 0)
+shader_parameter/emission = Color(1, 0.55, 0.15, 0.9)
+shader_parameter/use_vertex_color = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_torchembers"]
+material = SubResource("ShaderMaterial_torchembers")
+size = Vector2(0.025, 0.025)
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_lanternloop"]
+playback_mode = 1
+streams_count = 1
+stream_0/stream = ExtResource("2_llp")
+
+[node name="LanternLoop" type="Node3D"]
+script = ExtResource("1_oneshot")
+_loop = true
+
+[node name="Flame" type="GPUParticles3D" parent="."]
+amount = 14
+lifetime = 0.55
+randomness = 0.4
+process_material = SubResource("ParticleProcessMaterial_torchflame")
+draw_pass_1 = SubResource("QuadMesh_torchflame")
+
+[node name="Embers" type="GPUParticles3D" parent="."]
+amount = 6
+lifetime = 1.2
+randomness = 0.6
+process_material = SubResource("ParticleProcessMaterial_torchembers")
+draw_pass_1 = SubResource("QuadMesh_torchembers")
+
+[node name="Audio" type="AudioStreamPlayer3D" parent="."]
+stream = SubResource("AudioStreamRandomizer_lanternloop")
+volume_db = -20.0
+unit_size = 1.5
+max_distance = 8.0
+bus = &"World3D"

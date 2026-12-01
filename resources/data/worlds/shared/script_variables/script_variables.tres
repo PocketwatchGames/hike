@@ -4,17 +4,14 @@
 [ext_resource type="Script" uid="uid://cq2svar0data8" path="res://scripts/data/scripting/ScriptVariableData.cs" id="2_svd"]
 [ext_resource type="Resource" uid="uid://dboss0defeat1" path="res://resources/data/worlds/shared/script_variables/var_boss_defeated.tres" id="3_boss"]
 [ext_resource type="Resource" uid="uid://dquest0stage2" path="res://resources/data/worlds/shared/script_variables/var_main_quest_stage.tres" id="4_quest"]
-[ext_resource type="Resource" uid="uid://0eleowxi0jwtk" path="res://resources/data/worlds/shared/script_variables/var_song_verse_1.tres" id="5_verse1"]
-[ext_resource type="Resource" uid="uid://hl0t1kxgmdmfx" path="res://resources/data/worlds/shared/script_variables/var_song_verse_2.tres" id="6_verse2"]
-[ext_resource type="Resource" uid="uid://looixh9zvup3w" path="res://resources/data/worlds/shared/script_variables/var_song_verse_3.tres" id="7_verse3"]
-[ext_resource type="Resource" uid="uid://zalmsjgd5vh3b" path="res://resources/data/worlds/shared/script_variables/var_song_verse_4.tres" id="8_verse4"]
+[ext_resource type="Resource" uid="uid://b6455lf0mcoay" path="res://resources/data/worlds/shared/script_variables/var_song_verse_1.tres" id="5_verse1"]
+[ext_resource type="Resource" uid="uid://dqlygi0615qn6" path="res://resources/data/worlds/shared/script_variables/var_song_verse_2.tres" id="6_verse2"]
+[ext_resource type="Resource" uid="uid://dxurregirgyle" path="res://resources/data/worlds/shared/script_variables/var_song_verse_3.tres" id="7_verse3"]
+[ext_resource type="Resource" uid="uid://b25e86wurn8jp" path="res://resources/data/worlds/shared/script_variables/var_song_verse_4.tres" id="8_verse4"]
 [ext_resource type="Resource" uid="uid://bwvix28tyn1r7" path="res://resources/data/worlds/shared/script_variables/var_found_first_map.tres" id="9_firstmap"]
-[ext_resource type="Resource" path="res://resources/data/worlds/shared/script_variables/var_antica_lessons_done.tres" id="10_antica_lessons_done"]
-[ext_resource type="Resource" path="res://resources/data/worlds/shared/script_variables/var_antica_guide_arrived.tres" id="11_antica_guide_arrived"]
-[ext_resource type="Resource" path="res://resources/data/worlds/shared/script_variables/var_antica_dead_friend_found.tres" id="12_antica_dead_friend_found"]
-[ext_resource type="Resource" path="res://resources/data/worlds/shared/script_variables/var_antica_bridge_opened.tres" id="13_antica_bridge_opened"]
-[ext_resource type="Resource" path="res://resources/data/worlds/shared/script_variables/var_antica_guts_done.tres" id="14_antica_guts_done"]
+[ext_resource type="Resource" uid="uid://ckjcpil0d6i4d" path="res://resources/data/worlds/shared/script_variables/var_antica_dead_friend_found.tres" id="12_antica_dead_friend_found"]
+[ext_resource type="Resource" uid="uid://jqgrtk0du421" path="res://resources/data/worlds/shared/script_variables/var_antica_guts_done.tres" id="14_antica_guts_done"]
 
 [resource]
 script = ExtResource("1_reg")
-variables = Array[ExtResource("2_svd")]([ExtResource("3_boss"), ExtResource("4_quest"), ExtResource("5_verse1"), ExtResource("6_verse2"), ExtResource("7_verse3"), ExtResource("8_verse4"), ExtResource("9_firstmap"), ExtResource("10_antica_lessons_done"), ExtResource("11_antica_guide_arrived"), ExtResource("12_antica_dead_friend_found"), ExtResource("13_antica_bridge_opened"), ExtResource("14_antica_guts_done")])
+variables = Array[ExtResource("2_svd")]([ExtResource("3_boss"), ExtResource("4_quest"), ExtResource("5_verse1"), ExtResource("6_verse2"), ExtResource("7_verse3"), ExtResource("8_verse4"), ExtResource("9_firstmap"), ExtResource("12_antica_dead_friend_found"), ExtResource("14_antica_guts_done")])

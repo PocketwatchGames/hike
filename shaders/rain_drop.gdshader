@@ -74,6 +74,10 @@ uniform float sky_exposure_threshold : hint_range(0.0, 1.0) = 0.5;
 uniform float streak_length_px : hint_range(1.0, 64.0) = 8.0;
 uniform float streak_width_px : hint_range(0.5, 16.0) = 0.25;
 
+// Voxels walked down from a drop looking for its impact. The emitter sits ~25 m
+// above the player, so this must exceed that to find a roof directly overhead.
+const int IMPACT_WALK_STEPS = 32;
+
 varying vec3 world_pos;
 varying flat float impact_y;
 varying flat vec4 particle_color;
@@ -136,17 +140,24 @@ void vertex() {
     world_pos = origin;
     particle_color = COLOR;
 
-    // Walk the sun mask down from the drop to find the first solid voxel.
-    // That voxel's Y is the drop's "impact point" — where rain would hit
-    // ground if nothing else stopped it. Fragment uses this to clip drops
-    // whose impact sits above camera_clip (rain falling onto a cut-away
-    // roof), without globally hiding drops over distant outdoor ground.
-    impact_y = origin.y - 32.0;  // fallback: "well below drop" = don't clip
+    // Walk down from the drop to where the rain stops — the drop's "impact
+    // point". Fragment uses this to clip drops whose impact sits above
+    // camera_clip (rain falling onto a cut-away roof or cave ceiling), without
+    // globally hiding drops over distant outdoor ground.
+    //
+    // Walks the SKY-EXPOSURE field, never the light map: the light map's sun
+    // channel is dilated into geometry voxels (LightMap.cs), so the top voxel of
+    // a roof reads fully lit and a walk testing "dark = solid" steps straight
+    // through a thin cave ceiling and lands on the cave floor, below the clip.
+    // XZ is snapped to the voxel centre so the linear filter can't blend in an
+    // open neighbouring column beside a cliff.
+    impact_y = origin.y - float(IMPACT_WALK_STEPS);  // nothing found: at least this far down
+    vec2 column_xz = floor(origin.xz) + 0.5;
     float start_y = floor(origin.y) - 0.5;
-    for (int i = 0; i < 24; i++) {
+    for (int i = 0; i < IMPACT_WALK_STEPS; i++) {
         float sy = start_y - float(i);
-        vec3 suvw = (vec3(origin.x, sy, origin.z) - light_map_origin) * light_map_inv_size;
-        if (textureLod(light_map, suvw, 0.0).r < 0.1) {
+        vec3 suvw = (vec3(column_xz.x, sy, column_xz.y) - sky_exposure_map_origin) * sky_exposure_map_inv_size;
+        if (textureLod(sky_exposure_map, suvw, 0.0).r < sky_exposure_threshold) {
             impact_y = sy;
             break;
         }

@@ -7,4 +7,3 @@
 script = ExtResource("script")
 scene = ExtResource("scene")
 propType = 1
-disabledVariable = null

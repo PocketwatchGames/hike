@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="PositionalEmitterData" format=3 uid="uid://gmctdouqns5h"]
+
+[ext_resource type="Script" uid="uid://cpvqe8otxhh1d" path="res://scripts/data/world/PositionalEmitterData.cs" id="emitter_script"]
+[ext_resource type="AudioStream" uid="uid://bbw7oy3it085o" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_a_01.wav" id="clip_0"]
+[ext_resource type="AudioStream" uid="uid://c4wywe6lyloh1" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_a_02.wav" id="clip_1"]
+[ext_resource type="AudioStream" uid="uid://ct8dv0mmsb8nt" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_a_03.wav" id="clip_2"]
+[ext_resource type="AudioStream" uid="uid://cy87d2g0c4ogg" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_a_04.wav" id="clip_3"]
+[ext_resource type="AudioStream" uid="uid://71rri38lbrqc" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_a_05.wav" id="clip_4"]
+[ext_resource type="AudioStream" uid="uid://d8kjmfd7wq20" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_a_06.wav" id="clip_5"]
+[ext_resource type="AudioStream" uid="uid://c2ado75mmgayg" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_b_01.wav" id="clip_6"]
+[ext_resource type="AudioStream" uid="uid://c4rq0jxpbsxi0" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_b_02.wav" id="clip_7"]
+[ext_resource type="AudioStream" uid="uid://b653homsteyp3" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_b_03.wav" id="clip_8"]
+[ext_resource type="AudioStream" uid="uid://bcooqnb5arhfe" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_b_04.wav" id="clip_9"]
+[ext_resource type="AudioStream" uid="uid://c7dwrqwktrwvs" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_b_05.wav" id="clip_10"]
+[ext_resource type="AudioStream" uid="uid://uae0u8ut3msy" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_b_06.wav" id="clip_11"]
+[ext_resource type="AudioStream" uid="uid://bc1dq35d2b4am" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_c_01.wav" id="clip_12"]
+[ext_resource type="AudioStream" uid="uid://c0v12c557wk34" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_c_02.wav" id="clip_13"]
+[ext_resource type="AudioStream" uid="uid://d1ocp0f0rbatl" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_c_03.wav" id="clip_14"]
+[ext_resource type="AudioStream" uid="uid://dtor508b78lmo" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_c_04.wav" id="clip_15"]
+[ext_resource type="AudioStream" uid="uid://crvk66gkugp83" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_c_05.wav" id="clip_16"]
+[ext_resource type="AudioStream" uid="uid://c0mtqx8o1v72g" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_c_06.wav" id="clip_17"]
+[ext_resource type="AudioStream" uid="uid://i5oyq58etawe" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_c_07.wav" id="clip_18"]
+[ext_resource type="AudioStream" uid="uid://lb5644xtv82t" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_c_08.wav" id="clip_19"]
+[ext_resource type="AudioStream" uid="uid://b5nln7gx41r8v" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_c_09.wav" id="clip_20"]
+[ext_resource type="AudioStream" uid="uid://pkfp1hsketl6" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_c_10.wav" id="clip_21"]
+[ext_resource type="AudioStream" uid="uid://hc28istwbc7" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_c_11.wav" id="clip_22"]
+[ext_resource type="AudioStream" uid="uid://boq2ik5mxmhom" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_c_12.wav" id="clip_23"]
+[ext_resource type="AudioStream" uid="uid://bjpfx14u3swbx" path="res://assets/audio/source/ambience/local_waves/amb_loc_waves_c_13.wav" id="clip_24"]
+
+[sub_resource type="AudioStreamPlaylist" id="playlist"]
+shuffle = true
+fade_time = 0.6
+stream_count = 25
+stream_0 = ExtResource("clip_0")
+stream_1 = ExtResource("clip_1")
+stream_2 = ExtResource("clip_2")
+stream_3 = ExtResource("clip_3")
+stream_4 = ExtResource("clip_4")
+stream_5 = ExtResource("clip_5")
+stream_6 = ExtResource("clip_6")
+stream_7 = ExtResource("clip_7")
+stream_8 = ExtResource("clip_8")
+stream_9 = ExtResource("clip_9")
+stream_10 = ExtResource("clip_10")
+stream_11 = ExtResource("clip_11")
+stream_12 = ExtResource("clip_12")
+stream_13 = ExtResource("clip_13")
+stream_14 = ExtResource("clip_14")
+stream_15 = ExtResource("clip_15")
+stream_16 = ExtResource("clip_16")
+stream_17 = ExtResource("clip_17")
+stream_18 = ExtResource("clip_18")
+stream_19 = ExtResource("clip_19")
+stream_20 = ExtResource("clip_20")
+stream_21 = ExtResource("clip_21")
+stream_22 = ExtResource("clip_22")
+stream_23 = ExtResource("clip_23")
+stream_24 = ExtResource("clip_24")
+
+[resource]
+script = ExtResource("emitter_script")
+stream = SubResource("playlist")
+bus = "World3D"
+spawnCell = 1
+requiresAirAbove = true
+requiresAdjacentSolid = true
+minSkyExposure = 0.5
+instancesPerChunk = 1
+volumeDb = -2.0
+maxDistance = 22.0
+unitSize = 5.0
+seed = 1003
+yOffset = 1.0

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://pwi4ejb1gusx"]
 
 [ext_resource type="Script" uid="uid://c8htr4n6qwb2t" path="res://scripts/gameplay/characters/HeldTorch.cs" id="1_r2rts"]
-[ext_resource type="PackedScene" uid="uid://co37ekycknxpo" path="res://scenes/fx/torch_loop.tscn" id="2_b0f62"]
+[ext_resource type="PackedScene" path="res://scenes/fx/lantern_loop.tscn" id="2_b0f62"]
 [ext_resource type="PackedScene" uid="uid://dmj3hp3rw122w" path="res://scenes/fx/moving_light_torch.tscn" id="3_4ey27"]
 [ext_resource type="Shader" uid="uid://cm0d3llitsh8r" path="res://shaders/model_lit.gdshader" id="model_lit_shader"]
 

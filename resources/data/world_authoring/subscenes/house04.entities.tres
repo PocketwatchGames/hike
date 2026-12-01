@@ -34,7 +34,6 @@ script = ExtResource("5_nmwj5")
 scene = ExtResource("4_kwgjc")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_x3g3r"]
 script = ExtResource("1_s2qvj")
@@ -49,7 +48,6 @@ script = ExtResource("7_cni54")
 style = ExtResource("8_spg1b")
 sizeX = 7.0
 sizeZ = 9.0
-disabledVariable = null
 
 [sub_resource type="Resource" id="Resource_nbn6e"]
 script = ExtResource("1_s2qvj")

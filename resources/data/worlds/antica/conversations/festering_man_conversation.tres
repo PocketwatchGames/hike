@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://yrv1dwid3oww" path="res://scripts/data/conversation/ConversationResponse.cs" id="Script_ConversationResponse"]
 [ext_resource type="Script" uid="uid://bh2srai2t6pst" path="res://scripts/data/conversation/ConversationResponseGroup.cs" id="Script_ConversationResponseGroup"]
 [ext_resource type="Script" uid="uid://bt3svar0cond7" path="res://scripts/data/scripting/conditions/ScriptVarCondition.cs" id="Script_ScriptVarCondition"]
+[ext_resource type="Script" uid="uid://zc3m3ksu05icl" path="res://scripts/data/conversation/actions/SetEntityDisabledAction.cs" id="Script_SetEntityDisabledAction"]
 [ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/vyeshal.tres" id="Lang_vyeshal"]
 [ext_resource type="Script" uid="uid://cs8svar0acta4" path="res://scripts/data/scripting/actions/SetScriptVarAction.cs" id="Script_SetScriptVarAction"]
 [ext_resource type="Resource" path="res://resources/data/dialogue_scripts/actions/open_shop.tres" id="Act_open_shop"]
@@ -26,29 +27,33 @@ op = 0
 operand = 0
 
 [sub_resource type="Resource" id="Inline_3"]
+script = ExtResource("Script_SetEntityDisabledAction")
+entity = &"this_way3_talk"
+
+[sub_resource type="Resource" id="Inline_4"]
 script = ExtResource("Script_SetScriptVarAction")
 variable = &"festering_man_return"
 op = 0
 operand = 1
 
-[sub_resource type="Resource" id="Inline_4"]
+[sub_resource type="Resource" id="Inline_5"]
 script = ExtResource("Script_UnderstandsLanguageCondition")
 language = ExtResource("Lang_vyeshal")
 threshold = 0.75
 below = true
 
-[sub_resource type="Resource" id="Inline_5"]
+[sub_resource type="Resource" id="Inline_6"]
 script = ExtResource("Script_UnderstandsLanguageCondition")
 language = ExtResource("Lang_vyeshal")
 threshold = 0.75
 
-[sub_resource type="Resource" id="Inline_6"]
+[sub_resource type="Resource" id="Inline_7"]
 script = ExtResource("Script_ScriptVarCondition")
 variable = &"antica_dead_friend_found"
 op = 1
 operand = 0
 
-[sub_resource type="Resource" id="Inline_7"]
+[sub_resource type="Resource" id="Inline_8"]
 script = ExtResource("Script_ScriptVarCondition")
 variable = &"antica_dead_friend_found"
 op = 0
@@ -71,6 +76,7 @@ branch = &"gestures"
 [sub_resource type="Resource" id="Line_greeting_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"festering_man_greeting_01"
+completeActions = Array[Object]([SubResource("Inline_3")])
 
 [sub_resource type="Resource" id="Branch_greeting"]
 script = ExtResource("Script_ConversationBranch")
@@ -104,7 +110,7 @@ lines = [SubResource("Line_gestures_1")]
 [sub_resource type="Resource" id="Line_convo_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"festering_man_convo_01"
-completeActions = Array[Object]([SubResource("Inline_3")])
+completeActions = Array[Object]([SubResource("Inline_4")])
 
 [sub_resource type="Resource" id="Branch_convo"]
 script = ExtResource("Script_ConversationBranch")
@@ -206,14 +212,14 @@ exitGroup = &"hiding_topics"
 script = ExtResource("Script_ConversationResponse")
 textLocKey = &"festering_man_language_gestures"
 language = ExtResource("Lang_common")
-condition = SubResource("Inline_4")
+condition = SubResource("Inline_5")
 destination = &"gestures"
 
 [sub_resource type="Resource" id="Resp_language_2"]
 script = ExtResource("Script_ConversationResponse")
 textLocKey = &"festering_man_language_convo"
 language = ExtResource("Lang_vyeshal")
-condition = SubResource("Inline_5")
+condition = SubResource("Inline_6")
 destination = &"convo"
 
 [sub_resource type="Resource" id="Group_language"]
@@ -224,13 +230,13 @@ responses = [SubResource("Resp_language_1"), SubResource("Resp_language_2")]
 [sub_resource type="Resource" id="Resp_mates_1"]
 script = ExtResource("Script_ConversationResponse")
 textLocKey = &"festering_man_mates_impatient"
-condition = SubResource("Inline_6")
+condition = SubResource("Inline_7")
 destination = &"impatient"
 
 [sub_resource type="Resource" id="Resp_mates_2"]
 script = ExtResource("Script_ConversationResponse")
 textLocKey = &"festering_man_mates_hiding"
-condition = SubResource("Inline_7")
+condition = SubResource("Inline_8")
 destination = &"hiding"
 
 [sub_resource type="Resource" id="Group_mates"]

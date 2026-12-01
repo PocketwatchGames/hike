@@ -86,7 +86,6 @@ modifiers = []
 
 [resource]
 script = ExtResource("2_weapon")
-typeTags = 2
 damageProfiles = Dictionary[StringName, ExtResource("1_damage")]({
 &"primary": SubResource("Resource_damage")
 })
@@ -95,3 +94,4 @@ animSet = ExtResource("23_animset")
 displayName = &"Fists"
 description = "Bare-handed."
 inventorySprite = ExtResource("17_r0rxm")
+typeTags = 2

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b3yy1yx4hje70" path="res://scripts/data/spawn/SpawnListData.cs" id="1_list"]
 [ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="2_v3xm5"]
+[ext_resource type="Resource" uid="uid://da2qgpl6gnt3s" path="res://resources/data/world_authoring/spawn_entries/ambient/cave_drips.tres" id="e_cave_drips"]
 [ext_resource type="Resource" uid="uid://c7pkj388842sx" path="res://resources/data/world_gen/spawn_entries/chest_cave_potion.tres" id="e_chest_cave_potion"]
 [ext_resource type="Resource" uid="uid://es8noshldion" path="res://resources/data/world_authoring/spawn_entries/mobs/goblin/goblin_forest.tres" id="e_goblin_forest"]
 [ext_resource type="Resource" uid="uid://buxj3mnoph6fj" path="res://resources/data/world_authoring/spawn_entries/mobs/goblin/goblin_forest_elite.tres" id="e_goblin_forest_elite"]
@@ -72,6 +73,12 @@ bands = 4
 entry = ExtResource("e_lurker_swamp")
 initialBehavior = &"Wander"
 
+[sub_resource type="Resource" id="Row_cave_drips"]
+script = ExtResource("listrow")
+squareMetersPerSpawn = 80.0
+entry = ExtResource("e_cave_drips")
+initialBehavior = null
+
 [resource]
 script = ExtResource("1_list")
-rows = Array[ExtResource("listrow")]([SubResource("Row_goblin_forest_torchbearer"), SubResource("Row_goblin_forest"), SubResource("Row_spider_forest"), SubResource("Row_goblin_forest_elite"), SubResource("Row_mushroom_blue"), SubResource("Row_chest_cave_potion"), SubResource("Row_torch"), SubResource("Row_spike_trap"), SubResource("Row_lurker_swamp")])
+rows = Array[ExtResource("listrow")]([SubResource("Row_goblin_forest_torchbearer"), SubResource("Row_goblin_forest"), SubResource("Row_spider_forest"), SubResource("Row_goblin_forest_elite"), SubResource("Row_mushroom_blue"), SubResource("Row_chest_cave_potion"), SubResource("Row_torch"), SubResource("Row_spike_trap"), SubResource("Row_lurker_swamp"), SubResource("Row_cave_drips")])

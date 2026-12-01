@@ -110,7 +110,7 @@ public partial class ChunkAmbienceSpawner : Node3D
         {
             PositionalEmitterData data = ambience.positionalEmitters[e];
             if (data == null || data.stream == null || data.instancesPerChunk <= 0) { continue; }
-            SpawnEmitterInChunk(chunk, coord, data, e, instances);
+            SpawnEmitterInChunk(ws, chunk, coord, data, e, instances);
         }
 
         if (instances.Count > 0)
@@ -129,7 +129,7 @@ public partial class ChunkAmbienceSpawner : Node3D
         _byChunk.Remove(coord);
     }
 
-    private void SpawnEmitterInChunk(ChunkState chunk, Vector3I coord, PositionalEmitterData data, int emitterIndex, List<EmitterInstance> outList)
+    private void SpawnEmitterInChunk(WorldState ws, ChunkState chunk, Vector3I coord, PositionalEmitterData data, int emitterIndex, List<EmitterInstance> outList)
     {
         // Find candidate cells in this chunk that match the spawn rules.
         // Worst case 4096 reads per emitter; chunks load at <1Hz under
@@ -141,7 +141,7 @@ public partial class ChunkAmbienceSpawner : Node3D
             {
                 for (int lz = 0; lz < ChunkState.SIZE; lz++)
                 {
-                    if (!QualifiesForSpawn(chunk, lx, ly, lz, data)) { continue; }
+                    if (!QualifiesForSpawn(ws, chunk, coord, lx, ly, lz, data)) { continue; }
                     candidates.Add(new Vector3I(lx, ly, lz));
                 }
             }
@@ -175,6 +175,7 @@ public partial class ChunkAmbienceSpawner : Node3D
             player.Stream = data.stream;
             player.Bus = !string.IsNullOrEmpty(data.bus) ? data.bus : "World3D";
             player.MaxDistance = data.maxDistance;
+            player.UnitSize = data.unitSize;
             player.VolumeDb = data.volumeDb;
             player.Position = worldPos;
             // Start paused; the sweep will unpause when in earshot AND
@@ -193,10 +194,10 @@ public partial class ChunkAmbienceSpawner : Node3D
         }
     }
 
-    private static bool QualifiesForSpawn(ChunkState chunk, int lx, int ly, int lz, PositionalEmitterData data)
+    private static bool QualifiesForSpawn(WorldState ws, ChunkState chunk, Vector3I coord, int lx, int ly, int lz, PositionalEmitterData data)
     {
         int v = chunk.GetVoxel(lx, ly, lz);
-        if (data.spawnVoxelType != Blocks.AirId && v != data.spawnVoxelType) { return false; }
+        if (data.spawnCell == EEmitterCell.Water && !Blocks.IsWater(v)) { return false; }
         if (data.spawnDetailGroupId != 0 && chunk.GetDetailGroup(lx, ly, lz) != data.spawnDetailGroupId) { return false; }
         if (data.requiresAirAbove)
         {
@@ -206,6 +207,15 @@ public partial class ChunkAmbienceSpawner : Node3D
         if (data.requiresAdjacentSolid)
         {
             if (!HasAdjacentSolid(chunk, lx, ly, lz)) { return false; }
+        }
+        if (data.minSkyExposure > 0f)
+        {
+            // Read through WorldState: the cell above may be in the chunk above.
+            var above = new Vector3(
+                coord.X * ChunkState.SIZE + lx + 0.5f,
+                coord.Y * ChunkState.SIZE + ly + 1.5f,
+                coord.Z * ChunkState.SIZE + lz + 0.5f);
+            if (ws.GetSkyExposure01(above) < data.minSkyExposure) { return false; }
         }
         return true;
     }

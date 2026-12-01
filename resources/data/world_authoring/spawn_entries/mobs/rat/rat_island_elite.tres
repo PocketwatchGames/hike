@@ -26,4 +26,3 @@ species = ExtResource("4_species")
 elite = ExtResource("6_elite")
 initialBehavior = null
 carriedLoot = Array[ExtResource("1_count")]([SubResource("Resource_oil_count")])
-disabledVariable = null

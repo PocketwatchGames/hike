@@ -8,6 +8,9 @@ wet = 0.0
 [sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_world"]
 cutoff_hz = 20000.0
 
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_muffled"]
+cutoff_hz = 800.0
+
 [resource]
 bus/1/name = &"Ambience2D"
 bus/1/solo = false
@@ -37,3 +40,11 @@ bus/4/mute = false
 bus/4/bypass_fx = false
 bus/4/volume_db = 0.0
 bus/4/send = &"Master"
+bus/5/name = &"World3DMuffled"
+bus/5/solo = false
+bus/5/mute = false
+bus/5/bypass_fx = false
+bus/5/volume_db = 0.0
+bus/5/send = &"ReverbSend"
+bus/5/effect/0/effect = SubResource("AudioEffectLowPassFilter_muffled")
+bus/5/effect/0/enabled = true

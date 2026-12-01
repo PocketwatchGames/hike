@@ -491,7 +491,7 @@ public partial class GameClient : Node3D
 	// A world script raised (or lowered) a mob's standing line — the sim side
 	// stays out of the GUI, same as onConversation. Args: speaker, the branch's
 	// paragraphs as rendered BBCode, the name tab (null for none).
-	public Action<Mob, string, List<string>, string> onStandingLine;
+	public Action<Mob, string, List<Hud.StandingParagraph>, string> onStandingLine;
 	// Speaker, and the key it must still be saying (null = whatever it is).
 	public Action<Mob, string> onHushStandingLine;
 	// Upgrade / boon pick. A consumable's ApplyStatusEffect event fires this

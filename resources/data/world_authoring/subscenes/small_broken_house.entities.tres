@@ -185,7 +185,6 @@ sizeZ = 11.0
 seamAxis = 1
 slopeDegrees = 40.0
 broken = 0.05
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_47qk3"]
 script = ExtResource("1_3ndge")

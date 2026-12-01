@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="KnowledgeSourceSpawnEntry" format=3 uid="uid://jwhu7o53dh7n"]
 
+[ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="1_u2bjx"]
+[ext_resource type="Script" uid="uid://dcuj8yab1dxr0" path="res://scripts/data/teaching/TeachableConcept.cs" id="5_7h4l1"]
 [ext_resource type="Resource" uid="uid://2xp5uowjmq8o" path="res://resources/data/worlds/shared/inscriptions/vyeshal_difficult_to_read.tres" id="insc_0"]
 [ext_resource type="PackedScene" uid="uid://ck5nlyf58chsy" path="res://scenes/interactives/knowledge_stone.tscn" id="r1"]
 [ext_resource type="Script" uid="uid://d3c3iycy3trkp" path="res://scripts/data/spawn/KnowledgeSourceSpawnEntry.cs" id="script"]
@@ -8,4 +10,3 @@
 script = ExtResource("script")
 scene = ExtResource("r1")
 inscription = ExtResource("insc_0")
-disabledVariable = null

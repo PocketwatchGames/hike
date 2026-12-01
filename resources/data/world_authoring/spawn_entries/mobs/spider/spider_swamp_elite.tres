@@ -25,4 +25,3 @@ species = ExtResource("3_fmnmx")
 elite = ExtResource("5_k8ubk")
 initialBehavior = null
 carriedLoot = Array[ExtResource("1_bb3tp")]([SubResource("Resource_d38hv")])
-disabledVariable = null

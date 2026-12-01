@@ -456,14 +456,17 @@ public partial class Mob
         }
         LanguageData language = branch.language ?? _simState.Language ?? mobData?.language;
         Player reader = GameClient.Current?.Player;
-        var lines = new System.Collections.Generic.List<string>();
+        var lines = new System.Collections.Generic.List<Hud.StandingParagraph>();
         int count = branch.lines?.Count ?? 0;
         for (int i = 0; i < count; i++)
         {
-            StringName locKey = branch.lines[i]?.locKey;
+            ConversationLine line = branch.lines[i];
+            StringName locKey = line?.locKey;
             if (locKey != null && !locKey.IsEmpty)
             {
-                lines.Add(LanguageText.RenderBbcode(Loc.Get(locKey), language, reader));
+                lines.Add(new Hud.StandingParagraph(
+                    LanguageText.RenderBbcode(Loc.Get(locKey), language, reader),
+                    (line.startActions?.Count ?? 0) > 0));
             }
         }
         if (lines.Count == 0)
@@ -478,7 +481,8 @@ public partial class Mob
     }
 
     // A standing line has nobody to answer it and no moment the player moves
-    // past it, so choices and line actions have nowhere to happen.
+    // past it, so choices and line actions have nowhere to happen. The one
+    // exception is `vocalize` on a paragraph's start: it needs only the speaker.
     private static bool IsSpeakable(ConversationBranch branch, out string why)
     {
         if (branch.exitGroup != null && !branch.exitGroup.IsEmpty)
@@ -490,14 +494,34 @@ public partial class Mob
         for (int i = 0; i < count; i++)
         {
             ConversationLine line = branch.lines[i];
-            if ((line?.startActions?.Count ?? 0) > 0 || (line?.completeActions?.Count ?? 0) > 0)
+            if ((line?.completeActions?.Count ?? 0) > 0)
             {
-                why = "a paragraph has actions";
+                why = "a paragraph has 'on complete' actions";
                 return false;
+            }
+            int starts = line?.startActions?.Count ?? 0;
+            for (int a = 0; a < starts; a++)
+            {
+                if (line.startActions[a] is not VocalizeAction)
+                {
+                    why = "a paragraph has 'on start' actions other than vocalize";
+                    return false;
+                }
             }
         }
         why = null;
         return true;
+    }
+
+    // The species' talk clip, from the mob, in its voice's pitch. Null for a
+    // voice with no talk clip.
+    public Fx Vocalize()
+    {
+        if (_voice?.talk == null)
+        {
+            return null;
+        }
+        return Fx.Create(_voice.talk, this, Vector3.Zero, _voice.pitchShift);
     }
 
     // Lowers the standing line — only if it is still branch `key`, when one is

@@ -9,6 +9,7 @@
 [ext_resource type="Resource" uid="uid://djg1u6n4ky451" path="res://resources/data/dialogue_scripts/actions/wake_up.tres" id="Act_wake_up"]
 [ext_resource type="Resource" path="res://resources/data/dialogue_scripts/actions/vanish.tres" id="Act_vanish"]
 [ext_resource type="Script" uid="uid://cs8svar0acta4" path="res://scripts/data/scripting/actions/SetScriptVarAction.cs" id="Script_SetScriptVarAction"]
+[ext_resource type="Resource" uid="uid://cou3wkqipsg0x" path="res://resources/data/dialogue_scripts/actions/vocalize.tres" id="Act_vocalize"]
 
 [sub_resource type="Resource" id="Inline_1"]
 script = ExtResource("Script_SetScriptVarAction")
@@ -38,6 +39,7 @@ lines = [SubResource("Line_greeting_1"), SubResource("Line_greeting_2")]
 [sub_resource type="Resource" id="Line_climb_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_climb_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
 
 [sub_resource type="Resource" id="Branch_climb"]
 script = ExtResource("Script_ConversationBranch")
@@ -47,6 +49,7 @@ lines = [SubResource("Line_climb_1")]
 [sub_resource type="Resource" id="Line_guts_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_guts_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
 
 [sub_resource type="Resource" id="Branch_guts"]
 script = ExtResource("Script_ConversationBranch")
@@ -56,6 +59,7 @@ lines = [SubResource("Line_guts_1")]
 [sub_resource type="Resource" id="Line_melee_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_melee_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
 
 [sub_resource type="Resource" id="Branch_melee"]
 script = ExtResource("Script_ConversationBranch")
@@ -65,6 +69,7 @@ lines = [SubResource("Line_melee_1")]
 [sub_resource type="Resource" id="Line_sneak_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_sneak_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
 
 [sub_resource type="Resource" id="Branch_sneak"]
 script = ExtResource("Script_ConversationBranch")
@@ -74,6 +79,7 @@ lines = [SubResource("Line_sneak_1")]
 [sub_resource type="Resource" id="Line_ranged_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_ranged_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
 
 [sub_resource type="Resource" id="Branch_ranged"]
 script = ExtResource("Script_ConversationBranch")
@@ -83,6 +89,7 @@ lines = [SubResource("Line_ranged_1")]
 [sub_resource type="Resource" id="Line_this_way_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_this_way_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
 
 [sub_resource type="Resource" id="Branch_this_way"]
 script = ExtResource("Script_ConversationBranch")
@@ -92,6 +99,7 @@ lines = [SubResource("Line_this_way_1")]
 [sub_resource type="Resource" id="Line_this_way2_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_this_way2_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
 
 [sub_resource type="Resource" id="Branch_this_way2"]
 script = ExtResource("Script_ConversationBranch")
@@ -101,6 +109,7 @@ lines = [SubResource("Line_this_way2_1")]
 [sub_resource type="Resource" id="Line_smell_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_smell_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
 
 [sub_resource type="Resource" id="Branch_smell"]
 script = ExtResource("Script_ConversationBranch")
@@ -110,6 +119,7 @@ lines = [SubResource("Line_smell_1")]
 [sub_resource type="Resource" id="Line_gross_man_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_gross_man_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
 
 [sub_resource type="Resource" id="Branch_gross_man"]
 script = ExtResource("Script_ConversationBranch")
@@ -119,6 +129,7 @@ lines = [SubResource("Line_gross_man_1")]
 [sub_resource type="Resource" id="Line_look_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_look_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
 
 [sub_resource type="Resource" id="Branch_look"]
 script = ExtResource("Script_ConversationBranch")
@@ -128,6 +139,7 @@ lines = [SubResource("Line_look_1")]
 [sub_resource type="Resource" id="Line_tasty_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_tasty_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
 
 [sub_resource type="Resource" id="Branch_tasty"]
 script = ExtResource("Script_ConversationBranch")
@@ -137,6 +149,7 @@ lines = [SubResource("Line_tasty_1")]
 [sub_resource type="Resource" id="Line_bridge_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_bridge_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
 
 [sub_resource type="Resource" id="Branch_bridge"]
 script = ExtResource("Script_ConversationBranch")

@@ -228,6 +228,16 @@ public partial class WorldMapData : Resource
         // path reached it. Free in a fresh process; the point is that the rule
         // has no exception to remember.
         state.RefreshPropAssets();
+        // The names scripts and conversations aim at. Reported, never fatal: a
+        // half-wired script must not block a playtest, but a bake is the moment
+        // an author is about to find out, so it is the moment to say so.
+        var references = new System.Text.StringBuilder();
+        int broken = WorldMapCheck.ReportReferences(state, references);
+        GD.Print(references.ToString().TrimEnd());
+        if (broken > 0)
+        {
+            GD.PushError($"[bake] {broken} name reference(s) point at nothing in this world - see the ERROR lines above");
+        }
         return new WorldMapBake(state, outputPath).Bake(progress);
     }
 
@@ -262,6 +272,35 @@ public partial class WorldMapData : Resource
 
     // Every file a document owns beside itself — what makes a folder taken.
     public static readonly string[] LAYER_FILES = { LAYERS_FILE, PLACEMENTS_FILE, PALETTES_FILE };
+
+    // A hash of everything the document at `documentPath` is on disk - itself
+    // and its LAYER_FILES - or "" when it is not there (a shipped build has no
+    // map/ folder). A bake records it in the .hike, and a load compares, so a
+    // world baked before the document was last saved says so instead of
+    // silently playing the old placements.
+    public static string HashDocument(string documentPath)
+    {
+        if (string.IsNullOrEmpty(documentPath) || !FileAccess.FileExists(documentPath))
+        {
+            return "";
+        }
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        string dir = documentPath.GetBaseDir();
+        var files = new System.Collections.Generic.List<string> { documentPath };
+        foreach (string file in LAYER_FILES)
+        {
+            files.Add(dir.PathJoin(file));
+        }
+        foreach (string path in files)
+        {
+            byte[] name = System.Text.Encoding.UTF8.GetBytes(path);
+            sha.TransformBlock(name, 0, name.Length, null, 0);
+            byte[] bytes = FileAccess.FileExists(path) ? FileAccess.GetFileAsBytes(path) : System.Array.Empty<byte>();
+            sha.TransformBlock(bytes, 0, bytes.Length, null, 0);
+        }
+        sha.TransformFinalBlock(System.Array.Empty<byte>(), 0, 0);
+        return System.Convert.ToHexString(sha.Hash);
+    }
 
     public string LayersPath => LayerPath(LAYERS_FILE);
     public string PlacementsPath => LayerPath(PLACEMENTS_FILE);

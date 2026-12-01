@@ -894,7 +894,8 @@ public partial class ChunkMesh : Node3D
             for (int c = 0; c < classes.Length; c++)
             {
                 List<Vector3> tris = LedgeBarrierMesher.Build(getVoxel, dcSurface,
-                    chunkWorldX, chunkWorldY, chunkWorldZ, classes[c].MaxFallVoxels);
+                    chunkWorldX, chunkWorldY, chunkWorldZ, classes[c].MaxFallVoxels,
+                    classes[c].MinClearanceVoxels);
                 geo.LedgeBarrierTris[c] = tris?.ToArray();
             }
             if (hasAnyWaterFace)

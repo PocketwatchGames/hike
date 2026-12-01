@@ -11,6 +11,7 @@ using System.Collections.Generic;
 //   start_quest:<name> / complete_quest:<name>
 //   behavior:<node>                                 the speaker's brain node
 //   reappear:<place>                                the speaker moves there
+//   disable:<name> / enable:<name>                  switch a named entity off / on
 //   <name>                                          an authored action .tres
 //
 // `;` separates commands. This file only PARSES — what a name resolves to is the
@@ -30,6 +31,8 @@ public enum EActionCommand
     Reappear,
     // An authored action file, by basename.
     Named,
+    Disable,
+    Enable,
 }
 
 public sealed class ActionCommand
@@ -42,6 +45,8 @@ public sealed class ActionCommand
     public const string CompleteQuestPrefix = "complete_quest:";
     public const string BehaviorPrefix = "behavior:";
     public const string ReappearPrefix = "reappear:";
+    public const string DisablePrefix = "disable:";
+    public const string EnablePrefix = "enable:";
     public const string UnderstandsPrefix = "understands";
 
     // EScriptVarSetOp ordinals.
@@ -102,7 +107,8 @@ public sealed class ActionCommand
     public static bool IsInlineActionToken(string token)
     {
         return Has(token, SpawnLootPrefix) || Has(token, TeachPrefix) || Has(token, StartQuestPrefix)
-            || Has(token, CompleteQuestPrefix) || Has(token, BehaviorPrefix) || Has(token, ReappearPrefix);
+            || Has(token, CompleteQuestPrefix) || Has(token, BehaviorPrefix) || Has(token, ReappearPrefix)
+            || Has(token, DisablePrefix) || Has(token, EnablePrefix);
     }
 
     public static bool IsVarToken(string token)
@@ -174,9 +180,26 @@ public sealed class ActionCommand
             }
             return new ActionCommand { Kind = EActionCommand.Reappear, Token = token, Name = place };
         }
+        if (Has(token, DisablePrefix) || Has(token, EnablePrefix))
+        {
+            bool disable = Has(token, DisablePrefix);
+            string prefix = disable ? DisablePrefix : EnablePrefix;
+            string target = OneWord(token, prefix);
+            if (target == null)
+            {
+                error = $"'{token}' must name one entity - a named painter placement, e.g. '{prefix}this_way3_talk'";
+                return null;
+            }
+            return new ActionCommand
+            {
+                Kind = disable ? EActionCommand.Disable : EActionCommand.Enable,
+                Token = token,
+                Name = target,
+            };
+        }
         if (token.IndexOfAny(new[] { ' ', '\t', ':', '=' }) >= 0)
         {
-            error = $"'{token}' is not a command - an action file is named by its basename alone, and the inline forms are var:, npcvar:, spawn_loot:, teach:, start_quest:, complete_quest:, behavior:, reappear:";
+            error = $"'{token}' is not a command - an action file is named by its basename alone, and the inline forms are var:, npcvar:, spawn_loot:, teach:, start_quest:, complete_quest:, behavior:, reappear:, disable:, enable:";
             return null;
         }
         return new ActionCommand { Kind = EActionCommand.Named, Token = token, Name = token };

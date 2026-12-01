@@ -386,6 +386,35 @@ public static class DebugVerbs
 
     // --- setvar ---------------------------------------------------------
 
+    public static void SetDisabled(string arg, bool disabled)
+    {
+        string verb = disabled ? "disable" : "enable";
+        Sim sim = Sim.Current;
+        if (sim?.WorldState == null)
+        {
+            GD.PrintErr($"{verb}: no running game.");
+            return;
+        }
+        string[] tokens = Tokenize(arg);
+        if (tokens.Length == 0 || tokens[0] == ListToken)
+        {
+            var names = new SortedSet<string>(System.StringComparer.Ordinal);
+            foreach (EntitySimState entity in sim.WorldState.AllNamed())
+            {
+                names.Add(entity.Disabled ? $"{entity.Name} (off)" : entity.Name);
+            }
+            GD.Print($"{verb}: usage `{verb} <name>`. Named: " + string.Join(", ", names));
+            return;
+        }
+        int count = sim.SetEntityDisabled(tokens[0], disabled);
+        if (count == 0)
+        {
+            GD.PrintErr($"{verb}: nothing is named '{tokens[0]}'. `{verb} ?` lists the names.");
+            return;
+        }
+        GD.Print($"{verb}: {tokens[0]} ({count} entit{(count == 1 ? "y" : "ies")}) {(disabled ? "off" : "on")}.");
+    }
+
     public static void SetVar(string arg)
     {
         ScriptVariableBank vars = Sim.Current?.WorldState?.SimState?.ScriptVars;

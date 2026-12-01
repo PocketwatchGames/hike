@@ -91,7 +91,6 @@ style = ExtResource("7_2ae5t")
 sizeX = 7.0
 sizeZ = 15.0
 slopeDegrees = 9.0
-disabledVariable = null
 
 [sub_resource type="Resource" id="Resource_fmvxk"]
 script = ExtResource("1_nf7bu")
@@ -122,7 +121,6 @@ script = ExtResource("10_jdqqn")
 scene = ExtResource("9_jdsa3")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_4ae6h"]
 script = ExtResource("1_nf7bu")
@@ -136,7 +134,6 @@ script = ExtResource("10_jdqqn")
 scene = ExtResource("9_jdsa3")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_bp64v"]
 script = ExtResource("1_nf7bu")
@@ -150,7 +147,6 @@ script = ExtResource("10_jdqqn")
 scene = ExtResource("9_jdsa3")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_5dtfs"]
 script = ExtResource("1_nf7bu")
@@ -164,7 +160,6 @@ script = ExtResource("10_jdqqn")
 scene = ExtResource("9_jdsa3")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_s1jj4"]
 script = ExtResource("1_nf7bu")
@@ -178,7 +173,6 @@ script = ExtResource("10_jdqqn")
 scene = ExtResource("9_jdsa3")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_e6pr3"]
 script = ExtResource("1_nf7bu")
@@ -192,7 +186,6 @@ script = ExtResource("10_jdqqn")
 scene = ExtResource("9_jdsa3")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_548yy"]
 script = ExtResource("1_nf7bu")
@@ -206,7 +199,6 @@ script = ExtResource("10_jdqqn")
 scene = ExtResource("9_jdsa3")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_mhmrg"]
 script = ExtResource("1_nf7bu")
@@ -221,7 +213,6 @@ style = ExtResource("7_2ae5t")
 sizeX = 9.0
 sizeZ = 15.0
 seamAxis = 1
-disabledVariable = null
 
 [sub_resource type="Resource" id="Resource_11i16"]
 script = ExtResource("1_nf7bu")
@@ -282,7 +273,6 @@ script = ExtResource("10_jdqqn")
 scene = ExtResource("9_jdsa3")
 poolTag = "npc"
 variants = PackedStringArray("npc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_8n8i7"]
 script = ExtResource("1_nf7bu")

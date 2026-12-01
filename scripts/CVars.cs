@@ -2561,6 +2561,20 @@ public static class CVars
         DebugVerbs.SetVar(((CVarString)cvar).Value);
     });
 
+    // `disable <name>` / `enable <name>` — switch a named entity off or on, as a
+    // world script or a `disable:` cell does. `disable ?` lists the named
+    // entities and which are off. A setup that skips ahead with `setvar` needs
+    // these too: nothing derives an entity's disabled flag from a variable.
+    public static CVarString disableEntity = new CVarString("disable", "", (cvar) =>
+    {
+        DebugVerbs.SetDisabled(((CVarString)cvar).Value, true);
+    });
+
+    public static CVarString enableEntity = new CVarString("enable", "", (cvar) =>
+    {
+        DebugVerbs.SetDisabled(((CVarString)cvar).Value, false);
+    });
+
     // `next_day` — skip straight to the next sunrise, rolling the dawn (and so
     // every world-script OnDawn hook) without resting. Sim-only: no fade, no
     // heal, and deliberately no autosave over the dev save.

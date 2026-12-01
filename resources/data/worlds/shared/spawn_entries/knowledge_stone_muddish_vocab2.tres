@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="KnowledgeSourceSpawnEntry" format=3 uid="uid://byfl1t01fe5rq"]
 
+[ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="1_olcxg"]
+[ext_resource type="Script" uid="uid://dcuj8yab1dxr0" path="res://scripts/data/teaching/TeachableConcept.cs" id="5_sr0a7"]
 [ext_resource type="Resource" uid="uid://dr4qvb5n4mrrv" path="res://resources/data/worlds/shared/inscriptions/muddish_old_tongue.tres" id="insc_0"]
 [ext_resource type="PackedScene" uid="uid://ck5nlyf58chsy" path="res://scenes/interactives/knowledge_stone.tscn" id="r1"]
 [ext_resource type="Script" uid="uid://d3c3iycy3trkp" path="res://scripts/data/spawn/KnowledgeSourceSpawnEntry.cs" id="script"]
@@ -8,4 +10,3 @@
 script = ExtResource("script")
 scene = ExtResource("r1")
 inscription = ExtResource("insc_0")
-disabledVariable = null

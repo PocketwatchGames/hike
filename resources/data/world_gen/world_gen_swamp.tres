@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="WorldGenData" format=3 uid="uid://bhodwg1042kim"]
 
 [ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="6_c646x"]
+[ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="7_4mglu"]
 [ext_resource type="Resource" uid="uid://bbelkvnbtjkl6" path="res://resources/data/world_gen/region_gen/region_gen_swamp.tres" id="15_7nyke"]
 [ext_resource type="Resource" uid="uid://c2slw3bih2n7x" path="res://resources/data/world_gen/zone_gen/swamp_highlands_gen.tres" id="17_hnhxf"]
 [ext_resource type="Resource" uid="uid://c3262urh41m8s" path="res://resources/data/world_gen/zone_gen/swamp_village_gen.tres" id="17_se4m7"]
@@ -43,7 +44,6 @@
 script = ExtResource("52_sign")
 scene = ExtResource("55_signscene")
 inscription = ExtResource("insc_0")
-disabledVariable = null
 metadata/_custom_type_script = "uid://db5ulwxm6oe8v"
 
 [sub_resource type="Resource" id="Row_signpost"]
@@ -66,7 +66,6 @@ metadata/_custom_type_script = "uid://l0p9hpd0ikf60"
 script = ExtResource("52_sign")
 scene = ExtResource("55_signscene")
 inscription = ExtResource("insc_1")
-disabledVariable = null
 metadata/_custom_type_script = "uid://db5ulwxm6oe8v"
 
 [sub_resource type="Resource" id="Row_Sign_village"]
@@ -89,7 +88,6 @@ metadata/_custom_type_script = "uid://l0p9hpd0ikf60"
 script = ExtResource("52_sign")
 scene = ExtResource("55_signscene")
 inscription = ExtResource("insc_2")
-disabledVariable = null
 metadata/_custom_type_script = "uid://db5ulwxm6oe8v"
 
 [sub_resource type="Resource" id="Row_Sign_mud"]
@@ -112,7 +110,6 @@ metadata/_custom_type_script = "uid://l0p9hpd0ikf60"
 script = ExtResource("52_sign")
 scene = ExtResource("55_signscene")
 inscription = ExtResource("insc_3")
-disabledVariable = null
 metadata/_custom_type_script = "uid://db5ulwxm6oe8v"
 
 [sub_resource type="Resource" id="Row_Sign_highlands"]

@@ -71,6 +71,19 @@ container is worse than a missing one: it invites tuning that does nothing.
   a house list (`NpcSpawnEntry` — each carries its own conversation, outfit and
   palette), a campfire fixture with authored text. Hoisting a single-use entry
   into a shared file buys nothing.
+- **An ambient effect is placed like any entity** (`AmbientSoundSpawnEntry`: a
+  looping `Fx` scene on the floor, played by `AmbientSound`, which suspends a
+  continuous loop out of earshot). With `requireCeiling` it places nothing
+  without rock overhead, and says so through `SpawnEntryData.NeedsCeiling`,
+  which the painter's surface pass and map preview skip. The cave drip's `Fx`
+  holds a `DripCycle`, which releases the drop and fires the splash and sound
+  when it lands — GPU particles can't report a landing, so it is timed from
+  the drop's height and gravity. Cave content is its own scatter SETS (`spawn_scatters/cave_*.tres`:
+  drips, small rocks, cave wildlife), never rows in a surface set — the Mobs
+  tool paints whichever set is picked at the first floor below the cut, so a
+  cave set can go on the surface too, where its drips simply don't place.
+  Append a row to an existing set LAST: a painter row rolls on a hash of its
+  index, so inserting one re-rolls every row behind it.
 - **`spawn_check`** (`--headless -- "spawn_check 1"`, ~4s) dumps every list's
   resolved rows with every stored property. There is no runtime error mode here —
   a dropped rate or condition just quietly stops placing something — so a diff of

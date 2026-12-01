@@ -40,6 +40,8 @@ public sealed class WorldFileChunkSource : IChunkSource
     // into WorldState.PersistentEntities rather than a per-chunk bucket.
     public List<EntitySimState> PersistentEntities { get; }
     public string BakeId { get; }
+    public string SourceDocument { get; }
+    public string SourceDocumentHash { get; }
 
     private readonly Dictionary<Vector3I, WorldFile.IndexEntry> _index;
     private readonly Stream _stream;
@@ -116,6 +118,8 @@ public sealed class WorldFileChunkSource : IChunkSource
 
         PersistentEntities = header.PersistentEntities ?? new List<EntitySimState>();
         BakeId = header.BakeId ?? "";
+        SourceDocument = header.SourceDocument ?? "";
+        SourceDocumentHash = header.SourceDocumentHash ?? "";
 
         _index = new Dictionary<Vector3I, WorldFile.IndexEntry>((int)header.ChunkCount);
         for (uint i = 0; i < header.ChunkCount; i++)

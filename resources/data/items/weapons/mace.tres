@@ -216,7 +216,6 @@ metadata/_custom_type_script = "uid://l6gx1iwvvcgsx"
 
 [resource]
 script = ExtResource("2_weapon")
-typeTags = 2
 damageProfiles = Dictionary[StringName, ExtResource("1_damage")]({
 &"charged": SubResource("Resource_charged_damage"),
 &"primary": SubResource("Resource_damage")
@@ -231,5 +230,6 @@ displayName = &"Mace"
 description = "A flanged iron head on a stout haft. Heavy and slow, and it rattles whatever it hits."
 value = 50
 inventorySprite = ExtResource("26_oee8w")
+typeTags = 2
 heldModel = ExtResource("17_held")
 salvage = Array[ExtResource("material_count")]([SubResource("salvage_yield_steel")])

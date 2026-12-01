@@ -45,6 +45,7 @@ public static class EntitySerializer
         CraftingBench = 34,
         Trigger = 35,
         BombWall = 36,
+        AmbientSound = 37,
     }
 
     // Legacy PropType byte values for loot. PropSimState used to cover loot
@@ -380,7 +381,7 @@ public static class EntitySerializer
     }
 
     // Tag + per-kind payload, then RotationY, the variant pool tag, the scale and
-    // the script fields (name, disabled gate) and the discovered flag as common
+    // the script fields (name, disabled flag) and the discovered flag as common
     // trailing fields — every entity carries them, so writing them once here
     // beats threading them through 21 payloads. Trailing rather than leading
     // because the payload is what constructs the state; ReadOne assigns them
@@ -393,8 +394,7 @@ public static class EntitySerializer
         WriteInternedString(w, e.Tag);
         w.Write(e.Scale);
         WriteInternedString(w, e.Name ?? "");
-        WriteInternedString(w, e.DisabledVariable?.ToString() ?? "");
-        w.Write((byte)e.DisabledWhen);
+        w.Write(e.Disabled);
         w.Write(e.Discovered);
         WriteHooks(w, e.Hooks);
     }
@@ -888,6 +888,12 @@ public static class EntitySerializer
                 }
                 break;
 
+            case AmbientSoundSimState sound:
+                w.Write((byte)Tag.AmbientSound);
+                WriteVec3(w, sound.WorldPosition);
+                WriteScene(w, sound.Scene);
+                break;
+
             default:
                 throw new InvalidOperationException($"EntitySerializer has no writer for {e.GetType().Name}");
         }
@@ -927,8 +933,7 @@ public static class EntitySerializer
         string tag = ReadInternedString(r);
         float scale = r.ReadSingle();
         string name = ReadInternedString(r);
-        string disabledVariable = ReadInternedString(r);
-        var disabledWhen = (EDisabledWhen)r.ReadByte();
+        bool disabled = r.ReadBoolean();
         bool discovered = r.ReadBoolean();
         EntityHooks hooks = ReadHooks(r);
         if (state != null)
@@ -937,8 +942,7 @@ public static class EntitySerializer
             state.Tag = tag;
             state.Scale = scale;
             state.Name = name.Length > 0 ? name : null;
-            state.DisabledVariable = disabledVariable.Length > 0 ? new StringName(disabledVariable) : null;
-            state.DisabledWhen = disabledWhen;
+            state.Disabled = disabled;
             state.Discovered = discovered;
             state.Hooks = hooks;
         }
@@ -1431,6 +1435,12 @@ public static class EntitySerializer
                     lips[i] = new WaterfallLip(x, z, r.ReadSByte(), r.ReadSByte());
                 }
                 return new WaterfallSimState(pos, topY, bottomY, lips);
+            }
+            case Tag.AmbientSound:
+            {
+                Vector3 pos = ReadVec3(r);
+                PackedScene scene = ReadScene(r);
+                return new AmbientSoundSimState(pos, scene);
             }
             default:
                 throw new InvalidOperationException($"Unknown entity tag {(byte)tag}");

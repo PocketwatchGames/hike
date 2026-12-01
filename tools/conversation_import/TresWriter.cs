@@ -314,6 +314,10 @@ class TresWriter
 				case EActionCommand.Reappear:
 					ids.Add($"SubResource(\"{AppendReappear(command.Name)}\")");
 					continue;
+				case EActionCommand.Disable:
+				case EActionCommand.Enable:
+					ids.Add($"SubResource(\"{AppendSetDisabled(command.Name, command.Kind == EActionCommand.Disable)}\")");
+					continue;
 				case EActionCommand.Teach:
 				{
 					TeachRef lesson = TeachCell.Resolve(command, _index, character.World, row, _report);
@@ -435,6 +439,22 @@ class TresWriter
 		_inlineSubResources.AppendLine($"[sub_resource type=\"Resource\" id=\"{id}\"]");
 		_inlineSubResources.AppendLine($"script = ExtResource(\"{ScriptId("ReappearAction")}\")");
 		_inlineSubResources.AppendLine($"place = &\"{place}\"");
+		_inlineSubResources.AppendLine();
+		return id;
+	}
+
+	// The name is a painter placement, which the importer cannot see;
+	// worldmap_check holds it against the world's placements.
+	string AppendSetDisabled(string entity, bool disabled)
+	{
+		string id = NextInlineId();
+		_inlineSubResources.AppendLine($"[sub_resource type=\"Resource\" id=\"{id}\"]");
+		_inlineSubResources.AppendLine($"script = ExtResource(\"{ScriptId("SetEntityDisabledAction")}\")");
+		_inlineSubResources.AppendLine($"entity = &\"{entity}\"");
+		if (!disabled)
+		{
+			_inlineSubResources.AppendLine("disabled = false");
+		}
 		_inlineSubResources.AppendLine();
 		return id;
 	}

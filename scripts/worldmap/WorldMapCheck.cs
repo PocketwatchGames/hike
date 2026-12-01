@@ -83,8 +83,7 @@ public static class WorldMapCheck
             string floor = placement.floorY == EntityPlacement.OnTheGround ? "ground" : $"y={placement.floorY}";
             sb.AppendLine($"[worldmap_check]   {name}: {r.Size.X}x{r.Size.Y} at {r.Position} on {floor}, "
                 + $"-{t.depthBelow}/+{t.heightAbove}, actors={t.actors}, {t.repeat}, "
-                + $"enter[{Describe(t.enterSetsVariable, t.enterActions)}] exit[{Describe(t.exitSetsVariable, t.exitActions)}]"
-                + (t.disabledVariable != null && !t.disabledVariable.IsEmpty ? $", disabled when {t.disabledVariable}={t.disabledWhen}" : ""));
+                + $"enter[{Describe(t.enterSetsVariable, t.enterActions)}] exit[{Describe(t.exitSetsVariable, t.exitActions)}]");
             if (t.actors == ETriggerActors.None)
             {
                 sb.AppendLine($"[worldmap_check] WARN trigger {name} admits no actors — it can never fire");
@@ -204,6 +203,218 @@ public static class WorldMapCheck
             }
         }
         return count;
+    }
+
+    // Every NAME something aims at, held against the names this document gives
+    // its placements: the world script's tagged constants (WorldScriptNames), the
+    // `disable:` / `enable:` / `reappear:` targets in the world's conversations,
+    // trigger actions and placement hooks. Each of those is otherwise unchecked
+    // until it fires — and a typo'd trigger never fires at all. Also run by
+    // every bake (WorldMapData.BakeToWorldFile). Returns the number of ERRORs.
+    public static int ReportReferences(WorldMapState ctx, StringBuilder sb)
+    {
+        int errors = 0;
+        void Error(string message)
+        {
+            sb.AppendLine($"[worldmap_check] ERROR {message}");
+            errors++;
+        }
+
+        var entities = new Dictionary<string, EntityPlacement>();
+        foreach (EntityPlacement placement in ctx.Placements?.entities ?? System.Array.Empty<EntityPlacement>())
+        {
+            if (placement?.Name != null)
+            {
+                entities.TryAdd(placement.Name, placement);
+            }
+        }
+        var triggers = new HashSet<string>();
+        foreach (EntityPlacement placement in ctx.Placements?.triggers ?? System.Array.Empty<EntityPlacement>())
+        {
+            if (placement?.Name == null)
+            {
+                continue;
+            }
+            if (entities.ContainsKey(placement.Name) || !triggers.Add(placement.Name))
+            {
+                Error($"trigger name '{placement.Name}' is used twice - a script, a `disable:` and `tp` reach every one");
+            }
+        }
+        bool Exists(string name) => entities.ContainsKey(name) || triggers.Contains(name);
+
+        int checkedNames = 0;
+        void CheckActions(IEnumerable<ConversationAction> actions, string where)
+        {
+            if (actions == null)
+            {
+                return;
+            }
+            foreach (ConversationAction action in actions)
+            {
+                string target = action switch
+                {
+                    SetEntityDisabledAction disable => disable.entity?.ToString(),
+                    ReappearAction reappear => reappear.place?.ToString(),
+                    _ => null,
+                };
+                if (action is SetEntityDisabledAction or ReappearAction)
+                {
+                    checkedNames++;
+                    if (string.IsNullOrEmpty(target) || !Exists(target))
+                    {
+                        Error($"{where}: '{target}' is not a named placement in this world");
+                    }
+                }
+            }
+        }
+
+        // The world script.
+        WorldScriptData script = ctx.Data?.startContent?.scriptData;
+        if (script != null)
+        {
+            string[] declared = EntityHookCommands.DeclaredVariables();
+            const System.Reflection.BindingFlags Statics = System.Reflection.BindingFlags.Static
+                | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
+                | System.Reflection.BindingFlags.FlattenHierarchy;
+            string type = script.GetType().Name;
+            foreach (System.Reflection.FieldInfo field in script.GetType().GetFields(Statics))
+            {
+                if (!field.IsLiteral || field.GetRawConstantValue() is not string value)
+                {
+                    continue;
+                }
+                string where = $"{type}.{field.Name} = \"{value}\"";
+                if (field.IsDefined(typeof(PlacementNameAttribute), false))
+                {
+                    checkedNames++;
+                    if (!Exists(value))
+                    {
+                        Error($"{where}: no placement has this name");
+                    }
+                }
+                else if (field.IsDefined(typeof(TriggerNameAttribute), false))
+                {
+                    checkedNames++;
+                    if (!triggers.Contains(value))
+                    {
+                        Error($"{where}: no trigger box has this name");
+                    }
+                }
+                else if (field.IsDefined(typeof(ScriptVariableNameAttribute), false))
+                {
+                    checkedNames++;
+                    if (System.Array.IndexOf(declared, value) < 0)
+                    {
+                        Error($"{where}: no script_variables registry declares it");
+                    }
+                }
+                else if (field.GetCustomAttributes(typeof(ConversationKeyAttribute), false) is ConversationKeyAttribute[] { Length: > 0 } keys)
+                {
+                    checkedNames++;
+                    string speaker = keys[0].Speaker;
+                    if (!entities.TryGetValue(speaker, out EntityPlacement placed)
+                        || placed.Entry is not NpcSpawnEntry { conversation: { } conversation })
+                    {
+                        Error($"{where}: its speaker '{speaker}' is not a placed NPC with a conversation");
+                    }
+                    else if (!HasBranch(conversation, value))
+                    {
+                        Error($"{where}: '{speaker}'s conversation has no branch by that key");
+                    }
+                }
+            }
+        }
+
+        // The world's conversations.
+        string world = ctx.Data?.World;
+        if (world != null)
+        {
+            string root = WorldScope.RootOf(world) + "conversations/";
+            foreach (string path in ResourceTypeIndex.In(typeof(ConversationData), new[] { root }))
+            {
+                if (ResourceLoader.Load(path) is not ConversationData conversation)
+                {
+                    continue;
+                }
+                string where = path.GetFile();
+                foreach (ConversationEntry entry in conversation.entryBranches ?? new())
+                {
+                    CheckActions(entry?.actions, where);
+                }
+                foreach (ConversationBranch branch in conversation.branches ?? new())
+                {
+                    foreach (ConversationLine line in branch?.lines ?? new())
+                    {
+                        CheckActions(line?.startActions, $"{where} {branch.name}");
+                        CheckActions(line?.completeActions, $"{where} {branch.name}");
+                    }
+                }
+                foreach (ConversationResponseGroup group in conversation.responseGroups ?? new())
+                {
+                    foreach (ConversationResponse response in group?.responses ?? new())
+                    {
+                        CheckActions(response?.startActions, $"{where} {group.name}");
+                        CheckActions(response?.completeActions, $"{where} {group.name}");
+                    }
+                }
+            }
+        }
+
+        // Trigger actions and placement hooks.
+        foreach (EntityPlacement placement in ctx.Placements?.triggers ?? System.Array.Empty<EntityPlacement>())
+        {
+            if (placement?.Entry is TriggerSpawnEntry t)
+            {
+                string where = $"trigger {placement.Name ?? placement.anchorXZ.ToString()}";
+                CheckActions(t.enterActions, where);
+                CheckActions(t.exitActions, where);
+            }
+        }
+        void CheckHooks(SpawnEntryData entry, string where)
+        {
+            foreach (EntityHook hook in entry?.hooks ?? new())
+            {
+                foreach (string token in ActionCommand.SplitCell(hook?.commands))
+                {
+                    ActionCommand command = ActionCommand.Parse(token, out _);
+                    if (command?.Kind is EActionCommand.Disable or EActionCommand.Enable)
+                    {
+                        checkedNames++;
+                        if (!Exists(command.Name))
+                        {
+                            Error($"hook {where}: '{command.Name}' is not a named placement in this world");
+                        }
+                    }
+                }
+            }
+        }
+        foreach (EntityPlacement placement in ctx.Placements?.entities ?? System.Array.Empty<EntityPlacement>())
+        {
+            CheckHooks(placement?.Entry, placement?.Name ?? $"entity at {placement?.anchorXZ}");
+        }
+        foreach (SubscenePlacement stamp in ctx.Placements?.placements ?? System.Array.Empty<SubscenePlacement>())
+        {
+            foreach (SubsceneEntityOverride o in stamp?.entityOverrides ?? System.Array.Empty<SubsceneEntityOverride>())
+            {
+                CheckHooks(o?.custom, $"{stamp.path.GetFile()} at {stamp.anchorXZ}, entity {o?.entityId}");
+            }
+        }
+
+        sb.AppendLine($"[worldmap_check] name references: {checkedNames} checked, {errors} broken"
+            + (script == null ? " (no world script)" : ""));
+        return errors;
+    }
+
+    private static bool HasBranch(ConversationData conversation, string key)
+    {
+        foreach (ConversationBranch branch in conversation.branches ?? new())
+        {
+            if (branch?.name != null && branch.name.ToString() == key)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Waypoints exist only to be named; an unnamed one is a mark that does
@@ -704,6 +915,7 @@ public static class WorldMapCheck
         ReportBombWalls(ctx, sb);
         ReportHooks(ctx, sb);
         ReportWaypoints(ctx, sb);
+        ReportReferences(ctx, sb);
 
         ReportWater(ctx, sb);
         ReportCliffLedges(ctx, sb);

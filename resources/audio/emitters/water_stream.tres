@@ -7,7 +7,7 @@
 script = ExtResource("emitter_script")
 stream = ExtResource("stream_stream")
 bus = "World3D"
-spawnVoxelType = 7
+spawnCell = 1
 spawnDetailGroupId = 0
 requiresAirAbove = false
 requiresAdjacentSolid = true

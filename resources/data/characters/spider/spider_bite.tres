@@ -75,7 +75,6 @@ modifiers = []
 
 [resource]
 script = ExtResource("1_weapon")
-typeTags = 2
 damageProfiles = Dictionary[StringName, ExtResource("5_damage")]({
 &"primary": SubResource("Resource_damage_primary")
 })
@@ -83,3 +82,4 @@ actionProfile = SubResource("Resource_profile")
 desiredAttackRange = 1.5
 cooldownSeconds = 1.2
 displayName = &"Spider Bite"
+typeTags = 2

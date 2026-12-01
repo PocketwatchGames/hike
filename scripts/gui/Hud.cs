@@ -743,15 +743,20 @@ public partial class Hud : Control
 	{
 		public SpeechBubble Bubble;
 		public string Key;
-		public List<string> Lines;
+		public List<StandingParagraph> Lines;
 		public int Index;
 		public float HoldLeft = -1f;
+		public Fx Voice;
 	}
+
+	// `Vocalize`: the speaker's talk clip plays as this paragraph starts typing
+	// (a `vocalize` in its `on start` cell).
+	public readonly record struct StandingParagraph(string Bbcode, bool Vocalize);
 
 	readonly Dictionary<Mob, StandingLine> _standingLines = new();
 	readonly List<Mob> _standingScratch = new();
 
-	public void ShowStandingLine(Mob speaker, string key, List<string> lines, string speakerName)
+	public void ShowStandingLine(Mob speaker, string key, List<StandingParagraph> lines, string speakerName)
 	{
 		if (_speechBubbles == null || speaker == null || lines == null || lines.Count == 0)
 		{
@@ -771,8 +776,25 @@ public partial class Hud : Control
 		}
 		bubble.AwaitingContinue = false;
 		bubble.SetSpeakerName(speakerName);
-		bubble.Begin(lines[0]);
-		_standingLines[speaker] = new StandingLine { Bubble = bubble, Key = key, Lines = lines };
+		var line = new StandingLine { Bubble = bubble, Key = key, Lines = lines };
+		_standingLines[speaker] = line;
+		BeginStandingParagraph(speaker, line);
+	}
+
+	// Types the current paragraph, cutting off a talk clip still playing.
+	static void BeginStandingParagraph(Mob speaker, StandingLine line)
+	{
+		StandingParagraph paragraph = line.Lines[line.Index];
+		line.Bubble.Begin(paragraph.Bbcode);
+		if (!paragraph.Vocalize)
+		{
+			return;
+		}
+		if (line.Voice != null && IsInstanceValid(line.Voice))
+		{
+			line.Voice.Stop();
+		}
+		line.Voice = speaker.Vocalize();
 	}
 
 	// `key` non-null: only if the speaker is still saying that branch.
@@ -817,7 +839,7 @@ public partial class Hud : Control
 			{
 				line.Index++;
 				line.HoldLeft = -1f;
-				line.Bubble.Begin(line.Lines[line.Index]);
+				BeginStandingParagraph(speaker, line);
 			}
 		}
 		foreach (Mob gone in _standingScratch)

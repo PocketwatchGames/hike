@@ -71,7 +71,6 @@ modifiers = []
 
 [resource]
 script = ExtResource("1_weapon")
-typeTags = 2
 damageProfiles = Dictionary[StringName, ExtResource("5_damage")]({
 &"primary": SubResource("Resource_damage_primary")
 })
@@ -80,3 +79,4 @@ maxAttackRange = 6.0
 desiredAttackRange = 2.5
 cooldownSeconds = 1.0
 displayName = &"Goblin Claw"
+typeTags = 2

@@ -699,7 +699,7 @@ knowledge is kept. Walking back to the sack is the whole price.
 
 ### Scripting Variables — Quest Flags / World State (`scripts/data/scripting/`, `scripts/gameplay/scripting/`, `resources/data/worlds/shared/script_variables/`)
 
-A save-persisted bank of named `Bool`/`Int` variables that conditions/actions read and write **by name** to branch mob conversations and behaviors (quest flags, world state, counters). Read via `ScriptVarCondition`/`ScriptVarTransition`, write via `SetScriptVarAction`. Any spawn entry can be disabled by one (`disabledVariable`, checked centrally by `IInteractive.CanUse`), and a world's per-world C# logic is a `WorldScriptData` subclass whose hooks (`OnDawn`, `OnRest`, …) act through `WorldScriptApi`. See [scripts/gameplay/scripting/CLAUDE.md](scripts/gameplay/scripting/CLAUDE.md).
+A save-persisted bank of named `Bool`/`Int` variables that conditions/actions read and write **by name** to branch mob conversations and behaviors (quest flags, world state, counters). Read via `ScriptVarCondition`/`ScriptVarTransition`, write via `SetScriptVarAction`. Any NAMED entity can be switched off by name — `WorldScriptApi.Disable`, a `disable:<name>` action cell or hook, or the `disable` console verb — a saved flag on its sim state, never derived from a variable. A world's per-world C# logic is a `WorldScriptData` subclass whose hooks (`OnDawn`, `OnRest`, …) act through `WorldScriptApi`. See [scripts/gameplay/scripting/CLAUDE.md](scripts/gameplay/scripting/CLAUDE.md).
 
 ### CVars (`scripts/console/`, `scripts/CVars.cs`)
 
@@ -989,10 +989,18 @@ wants falls straight out of it:
   (`WorldScriptApi.Say`): typed over the character as a standing line, never
   dismissed by a press. Such a branch is reached by no `goto`, so the importer's
   "never reached" warning says a script may raise it. It must have no choices
-  and no line actions — see [scripts/gameplay/scripting/CLAUDE.md](scripts/gameplay/scripting/CLAUDE.md).
+  and no line actions except `vocalize` in an `on start` cell, which plays the
+  speaker's talk clip as that paragraph types — see [scripts/gameplay/scripting/CLAUDE.md](scripts/gameplay/scripting/CLAUDE.md).
 - **`reappear:<place>`** in an action cell vanishes the speaker and fades it back
   in at a named place (`ReappearAction`) — any named painter placement, usually a
-  `waypoint`. Unchecked at import; an unknown place errors when it fires.
+  `waypoint`. Unchecked at import; `worldmap_check` (and every bake) holds it
+  against the world's placements.
+- **`disable:<name>` / `enable:<name>`** in an action cell switches a named
+  placement off or on (`SetEntityDisabledAction`) — a trigger box stops firing,
+  an interactive stops being usable. Put it on the line that ENDS what the
+  thing was for (`disable:this_way3_talk` on the festering man's greeting)
+  rather than writing a variable for the box to watch. Placement hooks take it
+  too. Unchecked at import; checked by `worldmap_check` like `reappear:`.
 - **`vanish`** (an action file, `dialogue_scripts/actions/vanish.tres`) makes the
   speaker rise, fade and stay HIDDEN — saved, out of every query — until a script
   `Reappear`s it. `behavior:Escape` is the wild fairy's getaway and deletes the

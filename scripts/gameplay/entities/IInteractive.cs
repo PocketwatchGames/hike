@@ -42,7 +42,7 @@ public interface IInteractive : IHudAnchored
     void Unlock() { }
 
     // The one "can this player use it right now" question every interact site
-    // asks: the placement's disabled gate, the interactive's own answer, then
+    // asks: whether it is disabled, the interactive's own answer, then
     // whether the actor can see it. Ask this, never CanActorInteract directly,
     // or a disabled or unseen entity is usable from that site.
     static bool CanUse(IInteractive interactive, Player actor)
@@ -79,4 +79,12 @@ public interface IInteractive : IHudAnchored
     {
         return interactive is Node3D node && (Sim.Current?.IsEntityDisabled(node) ?? false);
     }
+}
+
+// A node whose LOOK depends on its entity being disabled (a fountain's ready
+// visuals). Sim.SetEntityDisabled calls it on the live node after the flag
+// changes; a node streaming in reads the flag itself.
+public interface IShowsDisabled
+{
+    void SyncDisabled();
 }

@@ -662,6 +662,9 @@ public partial class Main : Node
 		// quests at all.
 		worldState.BindStartContent(source.StartContent);
 		worldState.BakeId = source.BakeId;
+		worldState.SourceDocument = source.SourceDocument;
+		worldState.SourceDocumentHash = source.SourceDocumentHash;
+		WarnIfStaleBake(path, source.SourceDocument, source.SourceDocumentHash);
 
 		// Non-chunked globals (the companion) — filed into the persistent store
 		// rather than a chunk bucket, mirroring how WorldFile.Write emitted them.
@@ -688,6 +691,24 @@ public partial class Main : Node
 		source.Dispose();
 		GD.Print($"[Load]   file: header={headerMs}ms chunks={openSw.ElapsedMilliseconds - headerMs}ms");
 		return worldState;
+	}
+
+	// The painted document a .hike was baked from has been saved since: the game
+	// is about to play placements and layers the document no longer has. Only a
+	// development checkout can tell - a shipped build has no map/ folder, so the
+	// hash comes back empty and nothing is said.
+	static void WarnIfStaleBake(string hikePath, string document, string bakedHash)
+	{
+		if (string.IsNullOrEmpty(document) || string.IsNullOrEmpty(bakedHash))
+		{
+			return;
+		}
+		string now = WorldMapData.HashDocument(document);
+		if (now.Length > 0 && now != bakedHash)
+		{
+			GD.PushWarning($"[Load] '{hikePath}' is STALE: '{document}' has been saved since it was baked. "
+				+ "The game is playing the old document - re-bake it.");
+		}
 	}
 
 	// documentPath is the scene the menu picked, or a fresh unused path it

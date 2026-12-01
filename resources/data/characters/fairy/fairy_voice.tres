@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="VoiceData" format=3 uid="uid://kbkxpn0rdxrg"]
+
+[ext_resource type="Script" uid="uid://6gpl01xr2q44v" path="res://scripts/data/characters/VoiceData.cs" id="1_voice"]
+[ext_resource type="PackedScene" uid="uid://h1jxyv7sndh5z" path="res://scenes/fx/fairy_talk_vo.tscn" id="2_talk"]
+
+[resource]
+script = ExtResource("1_voice")
+talk = ExtResource("2_talk")
+pitchShift = 1.3

@@ -26,7 +26,7 @@ slots = PackedStringArray("res://resources/data/world_authoring/props/beach_rock
 [sub_resource type="Resource" id="Resource_6nwur"]
 script = ExtResource("1_elbyw")
 palette = "spawn_scatters"
-slots = PackedStringArray("res://resources/data/world_authoring/spawn_scatters/desert.tres", "res://resources/data/world_authoring/spawn_scatters/forest.tres", "res://resources/data/world_authoring/spawn_scatters/hub.tres", "res://resources/data/world_authoring/spawn_scatters/mountain.tres", "res://resources/data/world_authoring/spawn_scatters/swamp.tres", "res://resources/data/world_authoring/spawn_scatters/swamp_fire.tres", "res://resources/data/world_authoring/spawn_scatters/swamp_highlands.tres", "res://resources/data/world_authoring/spawn_scatters/swamp_mud.tres", "res://resources/data/world_authoring/spawn_scatters/swamp_village.tres")
+slots = PackedStringArray("res://resources/data/world_authoring/spawn_scatters/desert.tres", "res://resources/data/world_authoring/spawn_scatters/forest.tres", "res://resources/data/world_authoring/spawn_scatters/hub.tres", "res://resources/data/world_authoring/spawn_scatters/mountain.tres", "res://resources/data/world_authoring/spawn_scatters/swamp.tres", "res://resources/data/world_authoring/spawn_scatters/swamp_fire.tres", "res://resources/data/world_authoring/spawn_scatters/swamp_highlands.tres", "res://resources/data/world_authoring/spawn_scatters/swamp_mud.tres", "res://resources/data/world_authoring/spawn_scatters/swamp_village.tres", "res://resources/data/world_authoring/spawn_scatters/cave_empty.tres", "res://resources/data/world_authoring/spawn_scatters/cave_swamp.tres")
 
 [sub_resource type="Resource" id="Resource_w0lhe"]
 script = ExtResource("1_elbyw")

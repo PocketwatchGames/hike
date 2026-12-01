@@ -1,17 +1,6 @@
 using System;
 using Godot;
 
-// Which value of an entity's disabled variable switches it off. "False" is the
-// shape of a gate that opens when something is achieved (a quest's
-// completedVariable); "True" is a lock that something clears.
-//
-// APPEND new members only — written into .tres and the entity wire format as ints.
-public enum EDisabledWhen
-{
-    True,
-    False,
-}
-
 // WHAT to place and how one lands: subclass per entity type (MobSpawnEntry,
 // ChestSpawnEntry, ...) and override SpawnEntities to construct the matching
 // EntitySimState and add it to the world.
@@ -32,14 +21,6 @@ public partial class SpawnEntryData : Resource
     // don't sit on a tile themselves — their anchor is just a scatter center,
     // so overlap at the group level is meaningless).
     [Export] public float minSpacing = 0.5f;
-
-    // Bool script variable that switches what this entry places off as an
-    // interactive — it cannot be used while the variable reads `disabledWhen`.
-    // Blank = never disabled. Stamped onto every state Spawn files, so an entry
-    // type carries nothing of its own for it, and checked in one place
-    // (IInteractive.CanUse) rather than by each interactive.
-    [Export] public StringName disabledVariable;
-    [Export] public EDisabledWhen disabledWhen;
 
     // What this placement runs when what it places raises an event (a door
     // opening, a lock giving). Per-placement: authored on a fork, never on a
@@ -147,7 +128,7 @@ public partial class SpawnEntryData : Resource
     // against a different rig survives being looked at.
     public virtual string[] NameCandidates(StringName property)
     {
-        return property == PropertyName.disabledVariable ? DeclaredBoolVariables() : null;
+        return null;
     }
 
     // Every declared Bool script variable: a mistyped gate reads false forever
@@ -405,6 +386,12 @@ public partial class SpawnEntryData : Resource
     // overrides.
     public virtual bool IsMobEntry => false;
 
+    // True iff this entry places only under rock overhead and refuses open sky.
+    // A surface scatter pass skips such a row outright rather than rolling it and
+    // having it refuse, so the painter's map preview never dots a column the
+    // bake leaves empty.
+    public virtual bool NeedsCeiling => false;
+
     // True iff this entry resolves its own final position from the anchor it's
     // handed, ignoring the calling pass's column-validity sampler. A
     // SpawnGroupData calls Spawn directly on the anchor for these (no scatter,
@@ -491,10 +478,9 @@ public partial class SpawnEntryData : Resource
 
     // Files this entry's states, stamping each with what is true of the
     // placement rather than of the entity type — the author's name for it and
-    // this entry's disabled gate. A scope on WorldState rather than a parameter
-    // because a composite entry files through its children's Spawn: a named
-    // group names every member, and a child with a gate of its own overrides
-    // the group's.
+    // its hooks. A scope on WorldState rather than a parameter because a
+    // composite entry files through its children's Spawn: a named group names
+    // every member.
     public void Spawn(WorldState ws, Vector3 position, Random rng, SpawnContext context)
     {
         EntitySpawnStamp outer = ws.SpawnStamp;
@@ -502,11 +488,6 @@ public partial class SpawnEntryData : Resource
         if (context?.AuthoredName != null)
         {
             stamp.Name = context.AuthoredName;
-        }
-        if (disabledVariable != null && !disabledVariable.IsEmpty)
-        {
-            stamp.DisabledVariable = disabledVariable;
-            stamp.DisabledWhen = disabledWhen;
         }
         if (hooks != null && hooks.Count > 0)
         {

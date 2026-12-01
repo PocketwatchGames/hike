@@ -12,6 +12,7 @@
 [ext_resource type="Resource" uid="uid://dql8txwkuxpdg" path="res://resources/data/world_gen/region_gen/region_gen_mountain.tres" id="3_region_mountain"]
 [ext_resource type="Resource" uid="uid://bbelkvnbtjkl6" path="res://resources/data/world_gen/region_gen/region_gen_swamp.tres" id="3_region_swamp"]
 [ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="9_qr4tj"]
+[ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="10_yabrb"]
 [ext_resource type="Script" uid="uid://c247odltr1n2o" path="res://scripts/data/worldgen/PlacedZone.cs" id="40_placed"]
 [ext_resource type="Script" uid="uid://bfgfv0y5b388o" path="res://scripts/data/worldgen/QuadrantBounds.cs" id="41_quadrant"]
 [ext_resource type="Script" uid="uid://4fakyxlqthf4" path="res://scripts/data/worldgen/BoxBounds.cs" id="42_box"]
@@ -61,7 +62,6 @@ metadata/_custom_type_script = "uid://xc26xciarem5d"
 script = ExtResource("52_sign")
 scene = ExtResource("55_signscene")
 inscription = ExtResource("insc_0")
-disabledVariable = null
 metadata/_custom_type_script = "uid://db5ulwxm6oe8v"
 
 [sub_resource type="Resource" id="Row_Sign_crossroads"]
@@ -84,7 +84,6 @@ metadata/_custom_type_script = "uid://l0p9hpd0ikf60"
 script = ExtResource("52_sign")
 scene = ExtResource("55_signscene")
 inscription = ExtResource("insc_1")
-disabledVariable = null
 metadata/_custom_type_script = "uid://db5ulwxm6oe8v"
 
 [sub_resource type="Resource" id="Row_Sign_mountain"]
@@ -107,7 +106,6 @@ metadata/_custom_type_script = "uid://l0p9hpd0ikf60"
 script = ExtResource("52_sign")
 scene = ExtResource("55_signscene")
 inscription = ExtResource("insc_2")
-disabledVariable = null
 metadata/_custom_type_script = "uid://db5ulwxm6oe8v"
 
 [sub_resource type="Resource" id="Row_Sign_desert"]
@@ -130,7 +128,6 @@ metadata/_custom_type_script = "uid://l0p9hpd0ikf60"
 script = ExtResource("52_sign")
 scene = ExtResource("55_signscene")
 inscription = ExtResource("insc_3")
-disabledVariable = null
 metadata/_custom_type_script = "uid://db5ulwxm6oe8v"
 
 [sub_resource type="Resource" id="Row_signpost"]
@@ -153,7 +150,6 @@ metadata/_custom_type_script = "uid://l0p9hpd0ikf60"
 script = ExtResource("52_sign")
 scene = ExtResource("55_signscene")
 inscription = ExtResource("insc_4")
-disabledVariable = null
 metadata/_custom_type_script = "uid://db5ulwxm6oe8v"
 
 [sub_resource type="Resource" id="Row_Sign_forest"]

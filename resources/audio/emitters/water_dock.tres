@@ -7,10 +7,11 @@
 script = ExtResource("emitter_script")
 stream = ExtResource("stream_dock")
 bus = "World3D"
-spawnVoxelType = 7
+spawnCell = 1
 spawnDetailGroupId = 0
 requiresAirAbove = false
 requiresAdjacentSolid = true
+minSkyExposure = 0.5
 instancesPerChunk = 1
 volumeDb = -10.0
 maxDistance = 22.0

@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" uid="uid://bf41ryidlefx0" path="res://scenes/fx/fairy_idle_loop.tscn" id="7_idlefx"]
 [ext_resource type="PackedScene" uid="uid://bf41ryglmmrx0" path="res://scenes/fx/fairy_glimmer.tscn" id="8_glimmer"]
 [ext_resource type="PackedScene" uid="uid://cv4428t0a53og" path="res://scenes/fx/moving_light_fairy.tscn" id="9_movinglight"]
+[ext_resource type="Resource" uid="uid://ia4b4tiivro9y" path="res://resources/data/characters/fairy/fairy_voice.tres" id="10_voice"]
 
 [sub_resource type="SphereMesh" id="SphereMesh_orb"]
 radius = 0.15
@@ -32,6 +33,7 @@ hudAnchor = NodePath("HudAnchor")
 hudScene = ExtResource("5_mobhud")
 _deathFx = ExtResource("6_deathfx")
 _idleLoopFx = ExtResource("7_idlefx")
+_voice = ExtResource("10_voice")
 _vanishFade = NodePath("FairyOrb")
 metadata/_custom_type_script = "uid://b71b1ywgyuwp"
 

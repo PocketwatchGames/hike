@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="SpawnScatterData" format=3 uid="uid://ycru5fw18m2k"]
+
+[ext_resource type="Script" uid="uid://dqlswysnuirjd" path="res://scripts/data/worldmap/SpawnScatterData.cs" id="1_list"]
+[ext_resource type="Resource" uid="uid://g5hl1rjf0upuk" path="res://resources/data/world_authoring/spawn_entries/ambient/cave_drips.tres" id="e_cave_drips"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/rocks/rock_breakable_3.tres" id="e_rock_breakable_3"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/rocks/rock_breakable_6.tres" id="e_rock_breakable_6"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/rocks/crystal_cluster_small.tres" id="e_crystal_cluster_small"]
+[ext_resource type="Resource" uid="uid://dy76g6ru7ip3r" path="res://resources/data/world_authoring/spawn_entries/mobs/goblin/goblin_swamp_torchbearer.tres" id="e_goblin_swamp_torchbearer"]
+[ext_resource type="Resource" uid="uid://fk5luyhye2h5" path="res://resources/data/world_authoring/spawn_entries/mobs/spider/spider_swamp.tres" id="e_spider_swamp"]
+[ext_resource type="Resource" uid="uid://byhnx6fl2qu77" path="res://resources/data/world_authoring/spawn_entries/forage/mushroom_blue.tres" id="e_mushroom_blue"]
+[ext_resource type="Resource" uid="uid://dhw1cvyfvkiul" path="res://resources/data/world_authoring/spawn_entries/spike_trap.tres" id="e_spike_trap"]
+[ext_resource type="Script" uid="uid://prsprptvme87" path="res://scripts/data/spawn/SpawnListRow.cs" id="listrow"]
+
+[sub_resource type="Resource" id="Row_cave_drips"]
+script = ExtResource("listrow")
+squareMetersPerSpawn = 80.0
+entry = ExtResource("e_cave_drips")
+initialBehavior = null
+
+[sub_resource type="Resource" id="Row_rock_breakable_3"]
+script = ExtResource("listrow")
+squareMetersPerSpawn = 150.0
+entry = ExtResource("e_rock_breakable_3")
+initialBehavior = null
+
+[sub_resource type="Resource" id="Row_rock_breakable_6"]
+script = ExtResource("listrow")
+squareMetersPerSpawn = 150.0
+entry = ExtResource("e_rock_breakable_6")
+initialBehavior = null
+
+[sub_resource type="Resource" id="Row_crystal_cluster_small"]
+script = ExtResource("listrow")
+squareMetersPerSpawn = 400.0
+entry = ExtResource("e_crystal_cluster_small")
+initialBehavior = null
+
+[sub_resource type="Resource" id="Row_goblin_swamp_torchbearer"]
+script = ExtResource("listrow")
+squareMetersPerSpawn = 400.0
+entry = ExtResource("e_goblin_swamp_torchbearer")
+initialBehavior = &"Wander"
+initialBehaviorChance = 0.25
+
+[sub_resource type="Resource" id="Row_spider_swamp"]
+script = ExtResource("listrow")
+squareMetersPerSpawn = 500.0
+entry = ExtResource("e_spider_swamp")
+initialBehavior = null
+
+[sub_resource type="Resource" id="Row_mushroom_blue"]
+script = ExtResource("listrow")
+squareMetersPerSpawn = 200.0
+entry = ExtResource("e_mushroom_blue")
+initialBehavior = null
+
+[sub_resource type="Resource" id="Row_spike_trap"]
+script = ExtResource("listrow")
+squareMetersPerSpawn = 500.0
+entry = ExtResource("e_spike_trap")
+initialBehavior = null
+
+[resource]
+script = ExtResource("1_list")
+displayName = "Cave (Swamp)"
+mapColor = Color(0.3, 0.55, 0.5, 1)
+rows = Array[ExtResource("listrow")]([SubResource("Row_cave_drips"), SubResource("Row_rock_breakable_3"), SubResource("Row_rock_breakable_6"), SubResource("Row_crystal_cluster_small"), SubResource("Row_goblin_swamp_torchbearer"), SubResource("Row_spider_swamp"), SubResource("Row_mushroom_blue"), SubResource("Row_spike_trap")])

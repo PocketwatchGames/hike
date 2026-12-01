@@ -172,7 +172,6 @@ item = SubResource("Resource_bx82r_desc")
 script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 contents = [SubResource("Resource_bx82r")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_mw5ge"]
 script = ExtResource("2_4i2sm")
@@ -212,7 +211,6 @@ count = 3
 script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 contents = [SubResource("Resource_rhsyl")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_ne3xj"]
 script = ExtResource("2_4i2sm")
@@ -264,7 +262,6 @@ script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 trap = ExtResource("14_c27bh")
 contents = [SubResource("Resource_axgr2")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_6ef7y"]
 script = ExtResource("2_4i2sm")
@@ -311,7 +308,6 @@ script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 trap = ExtResource("14_c27bh")
 contents = [SubResource("Resource_jv6p4")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_3eexj"]
 script = ExtResource("2_4i2sm")
@@ -339,7 +335,6 @@ script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 trap = ExtResource("14_c27bh")
 contents = [SubResource("Resource_s0d76")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_12ffn"]
 script = ExtResource("2_4i2sm")
@@ -370,7 +365,6 @@ script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 trap = ExtResource("14_c27bh")
 contents = [SubResource("Resource_7grru"), SubResource("Resource_vw31h")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_tvr8w"]
 script = ExtResource("2_4i2sm")
@@ -719,7 +713,6 @@ facing = 6
 script = ExtResource("11_mw5ge")
 scene = ExtResource("10_m2c7i")
 inscription = ExtResource("insc_0")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_ktogt"]
 script = ExtResource("2_4i2sm")
@@ -732,7 +725,6 @@ facing = 7
 script = ExtResource("11_mw5ge")
 scene = ExtResource("10_m2c7i")
 inscription = ExtResource("insc_1")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_4v30q"]
 script = ExtResource("2_4i2sm")
@@ -745,7 +737,6 @@ facing = 6
 script = ExtResource("11_mw5ge")
 scene = ExtResource("10_m2c7i")
 inscription = ExtResource("insc_2")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_rik87"]
 script = ExtResource("2_4i2sm")
@@ -758,7 +749,6 @@ facing = 6
 script = ExtResource("11_mw5ge")
 scene = ExtResource("10_m2c7i")
 inscription = ExtResource("insc_3")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_gokyh"]
 script = ExtResource("2_4i2sm")
@@ -771,7 +761,6 @@ facing = 6
 script = ExtResource("14_w1yuy")
 scene = ExtResource("13_hatgq")
 inscription = ExtResource("insc_4")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_ql8yq"]
 script = ExtResource("2_4i2sm")
@@ -784,7 +773,6 @@ facing = 6
 script = ExtResource("14_w1yuy")
 scene = ExtResource("13_hatgq")
 inscription = ExtResource("insc_4")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_vm386"]
 script = ExtResource("2_4i2sm")
@@ -797,7 +785,6 @@ facing = 6
 script = ExtResource("14_w1yuy")
 scene = ExtResource("13_hatgq")
 inscription = ExtResource("insc_4")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_jj52j"]
 script = ExtResource("2_4i2sm")
@@ -810,7 +797,6 @@ facing = 6
 script = ExtResource("14_w1yuy")
 scene = ExtResource("13_hatgq")
 inscription = ExtResource("insc_4")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_1i773"]
 script = ExtResource("2_4i2sm")
@@ -828,7 +814,6 @@ idleAnimation = &"idle_nervous"
 species = ExtResource("D_standard_npc")
 initialBehavior = &""
 respawnsOnRest = false
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_hnnhv"]
 script = ExtResource("2_4i2sm")
@@ -847,7 +832,6 @@ recruitTemplate = ExtResource("R_wanderer_talia")
 species = ExtResource("D_standard_npc")
 initialBehavior = &""
 respawnsOnRest = false
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_0sxfu"]
 script = ExtResource("2_4i2sm")
@@ -888,7 +872,6 @@ idleAnimation = &"dead"
 species = ExtResource("D_standard_npc")
 initialBehavior = &""
 respawnsOnRest = false
-disabledVariable = &""
 metadata/_custom_type_script = "uid://hp1b1xye8rsv"
 
 [sub_resource type="Resource" id="Resource_0s8ee"]
@@ -902,7 +885,6 @@ facing = 2
 script = ExtResource("11_mw5ge")
 scene = ExtResource("39_4bnws")
 inscription = ExtResource("insc_5")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_l8e3m"]
 script = ExtResource("2_4i2sm")
@@ -921,7 +903,6 @@ idleAnimation = &""
 species = ExtResource("D_standard_npc")
 initialBehavior = &""
 respawnsOnRest = false
-disabledVariable = &""
 metadata/_custom_type_script = "uid://hp1b1xye8rsv"
 
 [sub_resource type="Resource" id="Resource_ce1ad"]
@@ -941,7 +922,6 @@ idleAnimation = &"bowsneakidle"
 species = ExtResource("D_standard_npc")
 initialBehavior = &""
 respawnsOnRest = false
-disabledVariable = &""
 metadata/_custom_type_script = "uid://hp1b1xye8rsv"
 
 [sub_resource type="Resource" id="Resource_1881d"]
@@ -954,7 +934,6 @@ anchorXZ = Vector2i(28, 148)
 script = ExtResource("54_ce1ad")
 scene = ExtResource("53_oxleg")
 style = ExtResource("55_yp151")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_0mtyp"]
 script = ExtResource("2_4i2sm")
@@ -993,7 +972,6 @@ inventory = [SubResource("Resource_2mx78"), SubResource("Resource_bev2f")]
 species = ExtResource("D_standard_npc")
 initialBehavior = &""
 respawnsOnRest = false
-disabledVariable = &""
 metadata/_custom_type_script = "uid://hp1b1xye8rsv"
 
 [sub_resource type="Resource" id="Resource_3ss2w"]
@@ -1017,7 +995,6 @@ count = 3
 script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 contents = [SubResource("Resource_3yats")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_wase2"]
 script = ExtResource("2_4i2sm")
@@ -1037,7 +1014,6 @@ item = SubResource("Resource_7lrfi_desc")
 script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 contents = [SubResource("Resource_7lrfi")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_bjtjo"]
 script = ExtResource("2_4i2sm")
@@ -1065,7 +1041,6 @@ item = SubResource("Resource_rtnbt")
 script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 contents = [SubResource("Resource_d3d5q")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_fehiu"]
 script = ExtResource("2_4i2sm")
@@ -1196,7 +1171,6 @@ facing = 6
 script = ExtResource("69_xefb8")
 scene = ExtResource("68_5we37")
 lockData = ExtResource("L_whittlebone_gate")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_hk5o1"]
 script = ExtResource("2_4i2sm")
@@ -1228,7 +1202,6 @@ count = 5
 script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 contents = [SubResource("Resource_4c7rx"), SubResource("Resource_mse8r")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_714vb"]
 script = ExtResource("2_4i2sm")
@@ -1257,7 +1230,6 @@ item = SubResource("Resource_2w72q")
 script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 contents = [SubResource("Resource_galmf"), SubResource("Resource_47mun")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_3cgaj"]
 script = ExtResource("2_4i2sm")
@@ -1277,7 +1249,6 @@ item = SubResource("Resource_tdypt_desc")
 script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 contents = [SubResource("Resource_tdypt")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_2r8q0"]
 script = ExtResource("2_4i2sm")
@@ -1334,7 +1305,6 @@ item = ExtResource("85_cr071")
 [sub_resource type="Resource" id="Resource_ppt4r"]
 script = ExtResource("79_cr071")
 item = SubResource("Resource_urvpn")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_ditbb"]
 script = ExtResource("2_4i2sm")
@@ -1351,7 +1321,6 @@ item = ExtResource("85_cr071")
 [sub_resource type="Resource" id="Resource_48p2f"]
 script = ExtResource("79_cr071")
 item = SubResource("Resource_yu5fc")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_hxinb"]
 script = ExtResource("2_4i2sm")
@@ -1572,7 +1541,6 @@ item = SubResource("Resource_3luyx")
 script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 contents = [SubResource("Resource_n64dq"), SubResource("Resource_crbkv")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_nb24n"]
 script = ExtResource("2_4i2sm")
@@ -1601,7 +1569,6 @@ item = SubResource("Resource_nkdh8")
 script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 contents = [SubResource("Resource_6vf3m"), SubResource("Resource_mv06w")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_j0pgg"]
 script = ExtResource("2_4i2sm")
@@ -1623,7 +1590,6 @@ script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 trap = ExtResource("14_c27bh")
 contents = [SubResource("Resource_gt0lj")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_dvrgw"]
 script = ExtResource("2_4i2sm")
@@ -2018,7 +1984,6 @@ item = SubResource("Resource_bpjxx")
 script = ExtResource("8_f8a1f")
 scene = ExtResource("7_5uafj")
 contents = [SubResource("Resource_mkmis"), SubResource("Resource_8sdt2")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_5xuvj"]
 script = ExtResource("2_4i2sm")
@@ -2080,7 +2045,6 @@ count = 12
 script = ExtResource("8_f8a1f")
 scene = ExtResource("104_iwjer")
 contents = [SubResource("Resource_qaghn"), SubResource("Resource_lk4jv")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_jfsu4"]
 script = ExtResource("2_4i2sm")
@@ -2110,7 +2074,6 @@ count = 3
 script = ExtResource("8_f8a1f")
 scene = ExtResource("104_iwjer")
 contents = [SubResource("Resource_tq0ev"), SubResource("Resource_q016w")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_0ofpg"]
 script = ExtResource("2_4i2sm")

@@ -45,6 +45,33 @@ public class WorldScriptApi
 
     public bool CloseDoor(string name) => SetDoorsOpen(name, false);
 
+    // Switch every entity with this placement name off, or back on, whether or
+    // not it is streamed in: a disabled trigger fires nothing, a disabled
+    // interactive cannot be used. Saved with the entity. False, with an error,
+    // when nothing has the name.
+    public bool Disable(string name) => SetDisabled(name, true);
+
+    public bool Enable(string name) => SetDisabled(name, false);
+
+    // Several at once — one line per moment that ends a stretch of the story.
+    public void Disable(params string[] names)
+    {
+        foreach (string name in names)
+        {
+            SetDisabled(name, true);
+        }
+    }
+
+    private bool SetDisabled(string name, bool disabled)
+    {
+        if (_sim.SetEntityDisabled(name, disabled) > 0)
+        {
+            return true;
+        }
+        GD.PushError($"World script: nothing is named '{name}' to {(disabled ? "disable" : "enable")}.");
+        return false;
+    }
+
     // Opens the conversation of the mob an author gave this name, as if the
     // player had talked to it. It must be streamed in — place it near where the
     // party will be. False, with an error, when no resident mob has the name or
@@ -66,8 +93,8 @@ public class WorldScriptApi
     // typed over it in its language, paragraphs advancing on their own, nothing
     // for the player to press. The last paragraph stays until the next Say,
     // Hush, a conversation with that mob, or the mob leaving the world. The
-    // branch must have no choices and no line actions (that is a conversation —
-    // StartConversation), and the mob must be streamed in. False, with an
+    // branch must have no choices and no line actions but `vocalize` on a
+    // paragraph's start (the rest is a conversation — StartConversation), and the mob must be streamed in. False, with an
     // error, otherwise.
     public bool Say(string mob, string key)
     {

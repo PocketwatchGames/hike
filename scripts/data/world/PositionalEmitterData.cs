@@ -1,5 +1,12 @@
 using Godot;
 
+// Written into .tres as an int — append only.
+public enum EEmitterCell
+{
+    Any = 0,
+    Water = 1,
+}
+
 // One positional emitter "kind" — a stream + the rules for placing
 // AudioStreamPlayer3D instances within a chunk based on the chunk's
 // voxel/detail content. ChunkAmbienceSpawner walks each chunk's zone's
@@ -9,9 +16,12 @@ using Godot;
 //
 // Examples (recommended setups):
 //   * birds in trees   — spawnDetailGroupId = (tree group), instancesPerChunk = 1, TOD curve = day
-//   * frogs by water   — spawnVoxelType = Water + requiresAdjacentSolid = true (shoreline cells), TOD = night
+//   * frogs by water   — spawnCell = Water + requiresAdjacentSolid = true (shoreline cells), TOD = night
 //   * crickets in grass — spawnDetailGroupId = (grass group), TOD = dusk-to-dawn
-//   * dripping in caves — spawnVoxelType = Stone + requiresAirAbove = true, TOD = always
+//
+// minSkyExposure keeps an outdoor sound out of caves; the reverse — a sound
+// that belongs under rock — is an AmbientSoundSpawnEntry with requireCeiling,
+// in a cave scatter set.
 //
 // Multiple emitters per zone are independent — each rolls its own
 // instance positions from a per-emitter seed salt.
@@ -31,9 +41,9 @@ public partial class PositionalEmitterData : Resource
     // a candidate cell qualifies if it matches all non-null/non-zero
     // criteria. Leave fields at their defaults to ignore that criterion.
 
-    // If non-Air, only voxels of this type qualify. Use Water for
-    // shoreline emitters, Stone for cave emitters.
-    [Export] public int spawnVoxelType = Blocks.AirId;
+    // What kind of voxel qualifies. A category, never a block id: water is
+    // several blocks, and an id test silently misses every type but one.
+    [Export] public EEmitterCell spawnCell = EEmitterCell.Any;
 
     // If non-zero, only voxels with this exact DetailGroup id qualify
     // (matches painted scatter — grass, flowers, etc.).
@@ -47,6 +57,11 @@ public partial class PositionalEmitterData : Resource
     // If true, the qualifying voxel must have at least one solid
     // (non-Air, non-Water) horizontal neighbor — i.e. shoreline cells.
     [Export] public bool requiresAdjacentSolid = false;
+
+    // Minimum vertical sky exposure (0..1) of the cell directly above — the
+    // baked SkyExposure field rain uses, so rock or a roof overhead reads 0
+    // and tree canopy reads partial. 0 = no requirement.
+    [Export(PropertyHint.Range, "0,1,0.05")] public float minSkyExposure = 0f;
 
     // Max instances spawned in any single chunk. The spawner uniformly
     // samples this many qualifying cells (with replacement from the
@@ -66,6 +81,12 @@ public partial class PositionalEmitterData : Resource
     // Drives AudioStreamPlayer3D.MaxDistance and the streaming-pause
     // boundary; default 24m matches "audible across a few chunks".
     [Export(PropertyHint.Range, "1,80,0.5")] public float maxDistance = 24f;
+
+    // Distance (m) at which the emitter plays at volumeDb; each doubling
+    // past it is -6 dB, and closer is louder (capped +3 dB). Godot cuts the
+    // sound off hard at maxDistance, so keep unitSize small enough that it
+    // is already quiet there — roughly maxDistance / 5.
+    [Export(PropertyHint.Range, "0.5,40,0.5")] public float unitSize = 10f;
 
     // Salt mixed with the chunk coord for the deterministic spawn RNG.
     // Two emitters with the same fields but different seeds produce

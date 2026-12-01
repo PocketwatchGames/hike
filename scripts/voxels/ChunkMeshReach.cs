@@ -21,7 +21,7 @@ public static class ChunkMeshReach
         above = Vector3I.One * Math.Max(ChunkMesherDC.READ_ABOVE, Math.Max(WaterMesher.READ_REACH, WaterWallMesher.READ_REACH));
         foreach (LedgeBarrierClasses.Entry ledgeClass in LedgeBarrierClasses.All)
         {
-            LedgeBarrierMesher.ReadReach(ledgeClass.MaxFallVoxels, out Vector3I ledgeBelow, out Vector3I ledgeAbove);
+            LedgeBarrierMesher.ReadReach(ledgeClass.MaxFallVoxels, ledgeClass.MinClearanceVoxels, out Vector3I ledgeBelow, out Vector3I ledgeAbove);
             below = below.Max(ledgeBelow);
             above = above.Max(ledgeAbove);
         }

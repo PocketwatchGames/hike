@@ -19,8 +19,6 @@ public interface ISyncsSimState
 public struct EntitySpawnStamp
 {
     public string Name;
-    public StringName DisabledVariable;
-    public EDisabledWhen DisabledWhen;
     // The placement's resolved hooks; every entity it files gets its own
     // EntityHooks over them.
     public EntityHookSpec[] Hooks;
@@ -56,10 +54,10 @@ public abstract class EntitySimState
     // the handle a world script finds it by (WorldState.FindNamed).
     public string Name;
 
-    // The Bool script variable that switches this entity off as an interactive,
-    // and which value of it does. Null = never disabled.
-    public StringName DisabledVariable;
-    public EDisabledWhen DisabledWhen;
+    // Switched off by a script or a `disable:` command (Sim.SetEntityDisabled):
+    // a disabled trigger fires nothing and a disabled interactive cannot be
+    // used. Saved with the entity, so it outlives streaming and a load.
+    public bool Disabled;
 
     // What this entity's placement runs when it raises an EEntityEvent
     // (Sim.RaiseEntityEvent). Null when it authored none.
@@ -69,14 +67,6 @@ public abstract class EntitySimState
     // a forge). Written by the Discoverable at runtime; never set by a bake.
     public bool Discovered;
 
-    public bool IsDisabled(ScriptVariableBank vars)
-    {
-        if (DisabledVariable == null || DisabledVariable.IsEmpty || vars == null)
-        {
-            return false;
-        }
-        return vars.GetBool(DisabledVariable) == (DisabledWhen == EDisabledWhen.True);
-    }
 
     protected EntitySimState(Vector3 worldPosition, PackedScene scene)
     {

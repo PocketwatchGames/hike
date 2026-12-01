@@ -65,7 +65,6 @@ modifiers = []
 
 [resource]
 script = ExtResource("1_weapon")
-typeTags = 2
 damageProfiles = Dictionary[StringName, ExtResource("5_damage")]({
 &"primary": SubResource("Resource_damage_primary")
 })
@@ -76,3 +75,4 @@ maxVerticalAttackRange = 3.0
 desiredAttackRange = 2.0
 cooldownSeconds = 1.6
 displayName = &"Drake Bite"
+typeTags = 2

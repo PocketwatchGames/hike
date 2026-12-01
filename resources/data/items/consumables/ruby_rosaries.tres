@@ -48,7 +48,6 @@ script = ExtResource("3_returnhome")
 
 [resource]
 script = ExtResource("1_consumable")
-typeTags = 16
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_return_home")])
 actionProfile = SubResource("Profile_pray")
 displayName = &"Ruby Rosaries"
@@ -56,3 +55,4 @@ description = "Hold to pray. You wake at your last campfire the next morning, wi
 maxStack = 9
 value = 20
 inventorySprite = ExtResource("9_icon")
+typeTags = 16

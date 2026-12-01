@@ -296,6 +296,10 @@ the scene editor's roofs it has no palette file: the tool authors the whole
   OnTriggerExited`. `Once` state (`EnterFired`/`ExitFired`) is saved through the
   chunk content diff; who is inside is runtime only, so an actor already standing
   in a box when it streams in counts as entering.
+- **A box is switched off by NAME** (`disable:<name>` from a conversation or a
+  hook, `WorldScriptApi.Disable` from a script) — there is no per-box gate
+  variable. `worldmap_check` and every bake check each such name, and a world
+  script's tagged constants, against the document (`ReportReferences`).
 - `worldmap_check` lists every box and warns about one that admits nobody or does
   nothing with no name for a script.
 

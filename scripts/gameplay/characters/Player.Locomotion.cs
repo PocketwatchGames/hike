@@ -458,40 +458,74 @@ public partial class Player : CharacterBody3D
 	private const float LandingClearStep = 0.1f;
 
 	// Whether the movement capsule fits at a candidate landing, nudging it up in
-	// small steps if it is shallowly buried. Uses the body's own shape against
-	// the real collision world, which is the only thing that knows where the
-	// meshed surface actually is.
+	// small steps if it is shallowly buried.
 	private bool TryClearLanding(ref MantleProbe.Candidate candidate)
 	{
 		Vector3 landing = candidate.landing;
+		if (!TryFitBodyAt(ref landing))
+		{
+			return false;
+		}
+		candidate = new MantleProbe.Candidate(
+			landing, candidate.rise + (landing.Y - candidate.landing.Y), candidate.ontoWater);
+		return true;
+	}
+
+	// Lift `feet` to the lowest height within LandingClearMaxLift at which the
+	// body fits. A landing read off the nav grid's integer heights sits within a
+	// voxel of the dual-contoured surface the collider actually has, so it is
+	// often shallowly buried and only needs lifting clear.
+	private bool TryFitBodyAt(ref Vector3 feet)
+	{
+		for (float lift = 0f; lift <= LandingClearMaxLift; lift += LandingClearStep)
+		{
+			Vector3 at = new(feet.X, feet.Y + lift, feet.Z);
+			if (BodyFitsAt(at))
+			{
+				feet = at;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// Does the movement capsule fit with its feet here? Uses the body's own shape
+	// against the real collision world, which is the only thing that knows where
+	// the meshed surface actually is.
+	private bool BodyFitsAt(Vector3 feet)
+	{
 		// "Does the body fit here" is a question ABOUT the world, and a ledge
 		// barrier is not part of the world — it is felt and never seen (see
-		// ECollisionLayer.FeltOnly). Left masked in, the very barrier
-		// standing at the lip refuses the traversal meant to get past it — a
-		// water wall included, since mantling up a fall is the way past one.
+		// ECollisionLayer.FeltOnly). Left masked in, the very barrier standing at
+		// the lip refuses the traversal meant to get past it — a water wall
+		// included, since mantling up a fall is the way past one.
 		uint saved = CollisionMask;
 		CollisionMask = saved & ~(uint)ECollisionLayer.FeltOnly;
 		try
 		{
-			for (float lift = 0f; lift <= LandingClearMaxLift; lift += LandingClearStep)
-			{
-				Transform3D at = GlobalTransform;
-				at.Origin = new Vector3(landing.X, landing.Y + lift, landing.Z);
-				if (!TestMove(at, Vector3.Zero, null, 0.001f, recoveryAsCollision: true))
-				{
-					candidate = new MantleProbe.Candidate(
-						new Vector3(landing.X, landing.Y + lift, landing.Z),
-						candidate.rise + lift,
-						candidate.ontoWater);
-					return true;
-				}
-			}
+			Transform3D at = GlobalTransform;
+			at.Origin = feet;
+			return !TestMove(at, Vector3.Zero, null, 0.001f, recoveryAsCollision: true);
 		}
 		finally
 		{
 			CollisionMask = saved;
 		}
-		return false;
+	}
+
+	// Height of the movement capsule's top above the feet.
+	private float CrownHeight()
+	{
+		return _movementCollision?.Shape is CapsuleShape3D capsule
+			? _movementCollision.Position.Y + capsule.Height * 0.5f
+			: 0f;
+	}
+
+	// Would a carry from here to `to` pass the head through anything overhead?
+	private bool IsCarryHeadPathClear(Vector3 to)
+	{
+		return LedgeCarry.IsHeadPathClear(GetWorld3D().DirectSpaceState, GlobalPosition, to,
+			CrownHeight(), (uint)ECollisionLayer.Solid);
 	}
 
 	// Begin a mantle if there's a ledge in front. Returns false when there isn't,
@@ -516,6 +550,14 @@ public partial class Player : CharacterBody3D
 			{
 				GD.Print($"[mantle] refused — landing ({candidate.landing.X:F2},"
 					+ $"{candidate.landing.Y:F2},{candidate.landing.Z:F2}) is not clear");
+			}
+			return false;
+		}
+		if (!IsCarryHeadPathClear(candidate.landing))
+		{
+			if (CVars.debugMantle.Value)
+			{
+				GD.Print("[mantle] refused — something overhead on the way up");
 			}
 			return false;
 		}
@@ -1524,6 +1566,23 @@ public partial class Player : CharacterBody3D
 			return false;
 		}
 		landing = new Vector3(wx + 0.5f, y, wz + 0.5f);
+		return TryFitClimbLanding(ref landing);
+	}
+
+	// A climb exit lands where the walk field says there is ground, and the walk
+	// field reads voxels: it knows nothing of the meshed surface, an overhang
+	// lower than the voxels suggest, or the arc the carry takes to get there.
+	// Hold the landing to what the body can actually reach and stand in.
+	private bool TryFitClimbLanding(ref Vector3 landing)
+	{
+		if (!TryFitBodyAt(ref landing) || !IsCarryHeadPathClear(landing))
+		{
+			if (CVars.debugClimb.Value)
+			{
+				GD.Print($"[climb] landing ({landing.X:F2},{landing.Y:F2},{landing.Z:F2}) refused — body does not fit");
+			}
+			return false;
+		}
 		return true;
 	}
 
@@ -1565,7 +1624,8 @@ public partial class Player : CharacterBody3D
 			return false;
 		}
 		landing = new Vector3(pos.X, y, pos.Z);
-		return true;
+		// Water is dropped into, never stood in, so there is nothing to fit.
+		return ontoWater || TryFitClimbLanding(ref landing);
 	}
 
 	// Let go with nothing to step onto — over a drop, or over water. Clears the

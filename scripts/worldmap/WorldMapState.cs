@@ -3307,7 +3307,7 @@ public class WorldMapState
         }
         for (int i = 0; i < rows.Length; i++)
         {
-            if (rows[i] != null && rows[i].SpawnsIn(band)
+            if (rows[i] != null && rows[i].SpawnsIn(band) && rows[i].entry?.NeedsCeiling != true
                 && AreaRoll(Hash(px, pz, ENTITY_SALT + (uint)i), rows[i].squareMetersPerSpawn, density))
             {
                 return IndexOfSet(ScatterSets, set);

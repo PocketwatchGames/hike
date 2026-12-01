@@ -1,18 +1,57 @@
-[gd_resource type="Resource" script_class="PositionalEmitterData" format=3 uid="uid://wak0099uxpxya"]
+[gd_resource type="Resource" script_class="PositionalEmitterData" load_steps=20 format=3 uid="uid://wak0099uxpxya"]
 
 [ext_resource type="Script" uid="uid://cpvqe8otxhh1d" path="res://scripts/data/world/PositionalEmitterData.cs" id="emitter_script"]
-[ext_resource type="AudioStream" uid="uid://q4ufw8hi1lig" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_01.wav" id="stream_shore"]
+[ext_resource type="AudioStream" uid="uid://q4ufw8hi1lig" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_01.wav" id="clip_0"]
+[ext_resource type="AudioStream" uid="uid://wjqse1xfui41" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_02.wav" id="clip_1"]
+[ext_resource type="AudioStream" uid="uid://ctxseuam07s4v" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_03.wav" id="clip_2"]
+[ext_resource type="AudioStream" uid="uid://caq8ub11f2kqe" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_04.wav" id="clip_3"]
+[ext_resource type="AudioStream" uid="uid://bn84x5yrwggbl" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_05.wav" id="clip_4"]
+[ext_resource type="AudioStream" uid="uid://c455o1ictcwji" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_06.wav" id="clip_5"]
+[ext_resource type="AudioStream" uid="uid://bttf2f8tje5aw" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_07.wav" id="clip_6"]
+[ext_resource type="AudioStream" uid="uid://ljxwwn43snqw" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_08.wav" id="clip_7"]
+[ext_resource type="AudioStream" uid="uid://ta4mondf6t6i" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_09.wav" id="clip_8"]
+[ext_resource type="AudioStream" uid="uid://bm4owj4vtsnh3" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_10.wav" id="clip_9"]
+[ext_resource type="AudioStream" uid="uid://d3lb7jawinyl4" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_11.wav" id="clip_10"]
+[ext_resource type="AudioStream" uid="uid://lvt0sml2h0lt" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_12.wav" id="clip_11"]
+[ext_resource type="AudioStream" uid="uid://cbms5aw43xkux" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_13.wav" id="clip_12"]
+[ext_resource type="AudioStream" uid="uid://0jvcxere0i6l" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_14.wav" id="clip_13"]
+[ext_resource type="AudioStream" uid="uid://xxlb5kuhqog0" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_15.wav" id="clip_14"]
+[ext_resource type="AudioStream" uid="uid://3atfd8sus3d2" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_16.wav" id="clip_15"]
+[ext_resource type="AudioStream" uid="uid://c3b3pqpdut80p" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_17.wav" id="clip_16"]
+
+[sub_resource type="AudioStreamPlaylist" id="playlist"]
+shuffle = true
+fade_time = 0.6
+stream_count = 17
+stream_0 = ExtResource("clip_0")
+stream_1 = ExtResource("clip_1")
+stream_2 = ExtResource("clip_2")
+stream_3 = ExtResource("clip_3")
+stream_4 = ExtResource("clip_4")
+stream_5 = ExtResource("clip_5")
+stream_6 = ExtResource("clip_6")
+stream_7 = ExtResource("clip_7")
+stream_8 = ExtResource("clip_8")
+stream_9 = ExtResource("clip_9")
+stream_10 = ExtResource("clip_10")
+stream_11 = ExtResource("clip_11")
+stream_12 = ExtResource("clip_12")
+stream_13 = ExtResource("clip_13")
+stream_14 = ExtResource("clip_14")
+stream_15 = ExtResource("clip_15")
+stream_16 = ExtResource("clip_16")
 
 [resource]
 script = ExtResource("emitter_script")
-stream = ExtResource("stream_shore")
+stream = SubResource("playlist")
 bus = "World3D"
-spawnVoxelType = 7
-spawnDetailGroupId = 0
-requiresAirAbove = false
+spawnCell = 1
+requiresAirAbove = true
 requiresAdjacentSolid = true
-instancesPerChunk = 2
-volumeDb = -6.0
-maxDistance = 28.0
+minSkyExposure = 0.5
+instancesPerChunk = 3
+volumeDb = 0.0
+maxDistance = 12.0
+unitSize = 2.5
 seed = 1001
 yOffset = 1.0

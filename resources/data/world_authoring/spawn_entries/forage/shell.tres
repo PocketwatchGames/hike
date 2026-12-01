@@ -14,4 +14,3 @@ item = ExtResource("r2")
 script = ExtResource("script")
 scene = ExtResource("r1")
 item = SubResource("ItemDescriptor_mig0")
-disabledVariable = null

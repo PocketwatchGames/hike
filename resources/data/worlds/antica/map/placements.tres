@@ -78,6 +78,7 @@
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/rocks/crystal_cluster_large.tres" id="77_rb5st"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/rocks/crystal_cluster_small.tres" id="78_og6bv"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/mobs/rat/rat_island_elite.tres" id="82_a3q8t"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/lights/candelabra_floor.tres" id="83_0wuby"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/mobs/rat/rat_island.tres" id="83_61vef"]
 [ext_resource type="Resource" path="res://resources/data/worlds/antica/inscriptions/vyeshal1.tres" id="84_0wuby"]
 [ext_resource type="PackedScene" path="res://scenes/interactives/knowledge_book.tscn" id="85_eaidk"]
@@ -106,7 +107,6 @@ species = ExtResource("6_tnxmk")
 initialBehavior = &""
 respawnsOnRest = false
 invulnerable = true
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_6skfk"]
 script = ExtResource("7_1qx4t")
@@ -179,7 +179,6 @@ initialBehavior = &""
 carriedLoot = Array[ExtResource("1_a5xhh")]([SubResource("Resource_q4cjd"), SubResource("Resource_ar4ge")])
 respawnsOnRest = false
 dead = true
-disabledVariable = &""
 metadata/_custom_type_script = "uid://hp1b1xye8rsv"
 
 [sub_resource type="Resource" id="Resource_0sbeh"]
@@ -191,7 +190,7 @@ custom = SubResource("Resource_y7d5i")
 
 [sub_resource type="Resource" id="Resource_1l3hx"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(32, 195)
+anchorXZ = Vector2i(32, 194)
 floorY = 11
 source = ExtResource("32_esoxi")
 
@@ -237,12 +236,11 @@ inventory = [SubResource("Resource_apavy"), SubResource("Resource_kicyx")]
 species = ExtResource("20_cim0t")
 initialBehavior = &""
 respawnsOnRest = false
-disabledVariable = &""
 metadata/_custom_type_script = "uid://hp1b1xye8rsv"
 
 [sub_resource type="Resource" id="Resource_bto32"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(37, 194)
+anchorXZ = Vector2i(37, 193)
 floorY = 11
 name = "festering_man"
 source = ExtResource("21_k4cij")
@@ -252,11 +250,10 @@ custom = SubResource("Resource_gp7n2")
 script = ExtResource("31_aarnj")
 scene = ExtResource("30_c6uuj")
 lit = true
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_hoevj"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(33, 190)
+anchorXZ = Vector2i(33, 189)
 floorY = 11
 source = ExtResource("32_cim0t")
 custom = SubResource("Resource_7yhs3")
@@ -270,7 +267,6 @@ script = ExtResource("38_gp7n2")
 scene = ExtResource("37_e2gst")
 item = SubResource("Resource_fw2xx")
 style = ExtResource("39_bto32")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_tfvip"]
 script = ExtResource("7_1qx4t")
@@ -360,7 +356,6 @@ source = ExtResource("9_tf1ad")
 script = ExtResource("54_p408l")
 scene = ExtResource("53_4vgdq")
 inscription = ExtResource("insc_0")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_og6bv"]
 script = ExtResource("7_1qx4t")
@@ -403,7 +398,6 @@ item = SubResource("Resource_itcdu")
 script = ExtResource("47_mvljt")
 scene = ExtResource("46_grigp")
 contents = [SubResource("Resource_n3cwx")]
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_0lonx"]
 script = ExtResource("7_1qx4t")
@@ -469,7 +463,6 @@ bone = ExtResource("71_k8rsf")
 boneSpecies = ExtResource("67_upae5")
 scene = ExtResource("37_e2gst")
 style = ExtResource("39_bto32")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_tb0tq"]
 script = ExtResource("7_1qx4t")
@@ -643,7 +636,6 @@ source = ExtResource("9_tf1ad")
 script = ExtResource("54_p408l")
 scene = ExtResource("75_ohxtm")
 inscription = ExtResource("insc_2")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_w3fjj"]
 script = ExtResource("7_1qx4t")
@@ -671,7 +663,7 @@ source = ExtResource("89_0wuby")
 
 [sub_resource type="Resource" id="Resource_t3cfd"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(65, 193)
+anchorXZ = Vector2i(62, 193)
 facing = 1
 source = ExtResource("90_eaidk")
 
@@ -734,7 +726,6 @@ item = ExtResource("28_mgj0k")
 [sub_resource type="Resource" id="Resource_i20mv"]
 script = ExtResource("91_bnkyu")
 item = SubResource("Resource_45tdv")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_0r3vj"]
 script = ExtResource("7_1qx4t")
@@ -749,7 +740,6 @@ item = ExtResource("28_mgj0k")
 [sub_resource type="Resource" id="Resource_njy6a"]
 script = ExtResource("91_bnkyu")
 item = SubResource("Resource_0esom")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_cxx1i"]
 script = ExtResource("7_1qx4t")
@@ -833,7 +823,6 @@ initialBehavior = &""
 carriedLoot = Array[ExtResource("1_a5xhh")]([SubResource("Resource_jbkyc"), SubResource("Resource_gv6mo"), SubResource("Resource_eh4e3")])
 respawnsOnRest = false
 dead = true
-disabledVariable = &""
 metadata/_custom_type_script = "uid://hp1b1xye8rsv"
 
 [sub_resource type="Resource" id="Resource_x3fqi"]
@@ -954,11 +943,21 @@ anchorXZ = Vector2i(67, 181)
 facing = 6
 source = ExtResource("82_a3q8t")
 
+[sub_resource type="Resource" id="Resource_d8n8l"]
+script = ExtResource("7_1qx4t")
+anchorXZ = Vector2i(34, 188)
+source = ExtResource("83_0wuby")
+
+[sub_resource type="Resource" id="Resource_ab4q2"]
+script = ExtResource("7_1qx4t")
+anchorXZ = Vector2i(40, 188)
+floorY = 11
+source = ExtResource("83_0wuby")
+
 [sub_resource type="Resource" id="Resource_v71hq"]
 script = ExtResource("86_bnkyu")
 scene = ExtResource("85_eaidk")
 inscription = ExtResource("84_0wuby")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_v7lrc"]
 script = ExtResource("69_g6wiu")
@@ -969,7 +968,6 @@ custom = SubResource("Resource_v71hq")
 script = ExtResource("86_bnkyu")
 scene = ExtResource("85_eaidk")
 inscription = ExtResource("90_t51h4")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_ugndq"]
 script = ExtResource("69_g6wiu")
@@ -980,7 +978,6 @@ custom = SubResource("Resource_p1xmd")
 script = ExtResource("86_bnkyu")
 scene = ExtResource("85_eaidk")
 inscription = ExtResource("89_n3cwx")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_lqinr"]
 script = ExtResource("69_g6wiu")
@@ -990,7 +987,7 @@ custom = SubResource("Resource_mxywa")
 [sub_resource type="Resource" id="Resource_kkc0b"]
 script = ExtResource("64_upae5")
 path = "res://resources/data/world_authoring/subscenes/small_broken_house.hikescene"
-anchorXZ = Vector2i(31, 188)
+anchorXZ = Vector2i(31, 187)
 entityOverrides = [SubResource("Resource_v7lrc"), SubResource("Resource_ugndq"), SubResource("Resource_lqinr")]
 
 [sub_resource type="Resource" id="Resource_s82tm"]
@@ -1004,7 +1001,6 @@ fixedY = 2
 script = ExtResource("37_y7d5i")
 scene = ExtResource("36_pf02c")
 lockData = ExtResource("35_bto32")
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_jgumg"]
 script = ExtResource("69_g6wiu")
@@ -1014,14 +1010,13 @@ custom = SubResource("Resource_5uspq")
 [sub_resource type="Resource" id="Resource_7ufi1"]
 script = ExtResource("3_eaidk")
 hookEvent = 2
-commands = "var:antica_bridge_opened=true; var:antica_guts_done=true"
+commands = "disable:fairy_follow; disable:tut_climb; disable:tut_melee; disable:tut_sneak; disable:tut_ranged; var:antica_guts_done=true"
 once = true
 
 [sub_resource type="Resource" id="Resource_vuk2g"]
 script = ExtResource("37_y7d5i")
 scene = ExtResource("75_odsir")
 lockData = ExtResource("35_bto32")
-disabledVariable = &""
 hooks = Array[ExtResource("3_eaidk")]([SubResource("Resource_7ufi1")])
 
 [sub_resource type="Resource" id="Resource_p1fgo"]
@@ -1081,7 +1076,6 @@ enterSetsVariable = &""
 exitSetsVariable = &""
 sizeX = 12
 sizeZ = 9
-disabledVariable = &"antica_guts_done"
 
 [sub_resource type="Resource" id="Resource_sgafk"]
 script = ExtResource("7_1qx4t")
@@ -1096,7 +1090,6 @@ enterSetsVariable = &""
 exitSetsVariable = &""
 sizeX = 12
 sizeZ = 9
-disabledVariable = &"antica_bridge_opened"
 
 [sub_resource type="Resource" id="Resource_odmug"]
 script = ExtResource("7_1qx4t")
@@ -1111,7 +1104,6 @@ enterSetsVariable = &""
 exitSetsVariable = &""
 sizeX = 11
 sizeZ = 13
-disabledVariable = &"antica_bridge_opened"
 
 [sub_resource type="Resource" id="Resource_br2c0"]
 script = ExtResource("7_1qx4t")
@@ -1126,7 +1118,6 @@ enterSetsVariable = &""
 exitSetsVariable = &""
 sizeX = 15
 sizeZ = 14
-disabledVariable = &"antica_bridge_opened"
 
 [sub_resource type="Resource" id="Resource_y5gjg"]
 script = ExtResource("7_1qx4t")
@@ -1141,7 +1132,6 @@ enterSetsVariable = &""
 exitSetsVariable = &""
 sizeX = 11
 sizeZ = 9
-disabledVariable = &"antica_lessons_done"
 
 [sub_resource type="Resource" id="Resource_8oyq6"]
 script = ExtResource("7_1qx4t")
@@ -1157,7 +1147,6 @@ exitSetsVariable = &""
 sizeX = 17
 sizeZ = 17
 heightAbove = 10
-disabledVariable = &"antica_dead_friend_found"
 
 [sub_resource type="Resource" id="Resource_3pb2v"]
 script = ExtResource("7_1qx4t")
@@ -1173,7 +1162,6 @@ exitSetsVariable = &""
 sizeX = 7
 sizeZ = 10
 heightAbove = 8
-disabledVariable = &"antica_guide_arrived"
 
 [sub_resource type="Resource" id="Resource_2j6ac"]
 script = ExtResource("7_1qx4t")
@@ -1188,7 +1176,6 @@ enterSetsVariable = &""
 exitSetsVariable = &""
 sizeX = 12
 sizeZ = 11
-disabledVariable = &"antica_guide_arrived"
 
 [sub_resource type="Resource" id="Resource_bb8oj"]
 script = ExtResource("7_1qx4t")
@@ -1203,7 +1190,6 @@ enterSetsVariable = &""
 exitSetsVariable = &""
 sizeX = 15
 sizeZ = 12
-disabledVariable = &"antica_dead_friend_found"
 
 [sub_resource type="Resource" id="Resource_lp77c"]
 script = ExtResource("7_1qx4t")
@@ -1218,7 +1204,6 @@ enterSetsVariable = &""
 exitSetsVariable = &""
 sizeX = 10
 sizeZ = 9
-disabledVariable = &"antica_dead_friend_found"
 
 [sub_resource type="Resource" id="Resource_meuyd"]
 script = ExtResource("7_1qx4t")
@@ -1234,7 +1219,6 @@ enterSetsVariable = &""
 exitSetsVariable = &""
 sizeX = 6
 sizeZ = 8
-disabledVariable = &""
 
 [sub_resource type="Resource" id="Resource_kivux"]
 script = ExtResource("7_1qx4t")
@@ -1249,7 +1233,6 @@ enterSetsVariable = &""
 exitSetsVariable = &""
 sizeX = 10
 sizeZ = 7
-disabledVariable = &"antica_bridge_opened"
 
 [sub_resource type="Resource" id="Resource_lyg2i"]
 script = ExtResource("7_1qx4t")
@@ -1260,7 +1243,7 @@ custom = SubResource("Resource_0mufs")
 [resource]
 script = ExtResource("1_ghrgx")
 placements = [SubResource("Resource_kkc0b"), SubResource("Resource_s82tm"), SubResource("Resource_pdibh"), SubResource("Resource_37k6u"), SubResource("Resource_3nkm1"), SubResource("Resource_fcimt"), SubResource("Resource_xim08"), SubResource("Resource_r2i2v"), SubResource("Resource_72rig")]
-entities = [SubResource("Resource_6skfk"), SubResource("Resource_biew4"), SubResource("Resource_ki3pu"), SubResource("Resource_tnxmk"), SubResource("Resource_tf1ad"), SubResource("Resource_1qx4t"), SubResource("Resource_q6pm2"), SubResource("Resource_0sbeh"), SubResource("Resource_1l3hx"), SubResource("Resource_bto32"), SubResource("Resource_hoevj"), SubResource("Resource_tfvip"), SubResource("Resource_upae5"), SubResource("Resource_mxty6"), SubResource("Resource_len05"), SubResource("Resource_87wr4"), SubResource("Resource_odsir"), SubResource("Resource_kq0fb"), SubResource("Resource_53cks"), SubResource("Resource_wcwq6"), SubResource("Resource_1wcul"), SubResource("Resource_k8rsf"), SubResource("Resource_bodnb"), SubResource("Resource_n5m4u"), SubResource("Resource_0vt3u"), SubResource("Resource_ohxtm"), SubResource("Resource_b0eil"), SubResource("Resource_og6bv"), SubResource("Resource_grigp"), SubResource("Resource_61vef"), SubResource("Resource_0wuby"), SubResource("Resource_y6bqp"), SubResource("Resource_0lonx"), SubResource("Resource_yd32f"), SubResource("Resource_cvfvb"), SubResource("Resource_88djj"), SubResource("Resource_ud8eg"), SubResource("Resource_nfewt"), SubResource("Resource_4vgdq"), SubResource("Resource_p408l"), SubResource("Resource_6qgqu"), SubResource("Resource_wdkrc"), SubResource("Resource_qnjb3"), SubResource("Resource_tb0tq"), SubResource("Resource_ekt8t"), SubResource("Resource_juqss"), SubResource("Resource_qkfoj"), SubResource("Resource_7ou3a"), SubResource("Resource_od3xu"), SubResource("Resource_fkfvo"), SubResource("Resource_aencs"), SubResource("Resource_33hco"), SubResource("Resource_08tv4"), SubResource("Resource_b7kvo"), SubResource("Resource_2sv38"), SubResource("Resource_w517f"), SubResource("Resource_33a4f"), SubResource("Resource_qnfyx"), SubResource("Resource_db5ax"), SubResource("Resource_p6xia"), SubResource("Resource_sda72"), SubResource("Resource_74ivd"), SubResource("Resource_s8q8e"), SubResource("Resource_0ttxf"), SubResource("Resource_1fkgs"), SubResource("Resource_uiil1"), SubResource("Resource_ycw85"), SubResource("Resource_nvgq7"), SubResource("Resource_c4cbb"), SubResource("Resource_dqkgl"), SubResource("Resource_oafjk"), SubResource("Resource_o2t8n"), SubResource("Resource_qt8tg"), SubResource("Resource_w3fjj"), SubResource("Resource_70gfp"), SubResource("Resource_i2fbn"), SubResource("Resource_bopsc"), SubResource("Resource_t3cfd"), SubResource("Resource_qcnv3"), SubResource("Resource_iw03r"), SubResource("Resource_d6u5f"), SubResource("Resource_b54do"), SubResource("Resource_qwjuc"), SubResource("Resource_14i54"), SubResource("Resource_1xm47"), SubResource("Resource_xroho"), SubResource("Resource_jh77i"), SubResource("Resource_0r3vj"), SubResource("Resource_cxx1i"), SubResource("Resource_tpgv1"), SubResource("Resource_eaidk"), SubResource("Resource_bnkyu"), SubResource("Resource_tyokh"), SubResource("Resource_ifr7m"), SubResource("Resource_x0jg5"), SubResource("Resource_x3fqi"), SubResource("Resource_llb85"), SubResource("Resource_8t3nc"), SubResource("Resource_cg2m1"), SubResource("Resource_i5i7n"), SubResource("Resource_p5xke"), SubResource("Resource_uoh6v"), SubResource("Resource_fbqk8"), SubResource("Resource_pctx6"), SubResource("Resource_t32nv"), SubResource("Resource_qlp7f"), SubResource("Resource_11tej"), SubResource("Resource_wwrru"), SubResource("Resource_86h5t"), SubResource("Resource_60c6k"), SubResource("Resource_bq3jf"), SubResource("Resource_ngnwc"), SubResource("Resource_a15na"), SubResource("Resource_85lh3")]
+entities = [SubResource("Resource_6skfk"), SubResource("Resource_biew4"), SubResource("Resource_ki3pu"), SubResource("Resource_tnxmk"), SubResource("Resource_tf1ad"), SubResource("Resource_1qx4t"), SubResource("Resource_q6pm2"), SubResource("Resource_0sbeh"), SubResource("Resource_1l3hx"), SubResource("Resource_bto32"), SubResource("Resource_hoevj"), SubResource("Resource_tfvip"), SubResource("Resource_upae5"), SubResource("Resource_mxty6"), SubResource("Resource_len05"), SubResource("Resource_87wr4"), SubResource("Resource_odsir"), SubResource("Resource_kq0fb"), SubResource("Resource_53cks"), SubResource("Resource_wcwq6"), SubResource("Resource_1wcul"), SubResource("Resource_k8rsf"), SubResource("Resource_bodnb"), SubResource("Resource_n5m4u"), SubResource("Resource_0vt3u"), SubResource("Resource_ohxtm"), SubResource("Resource_b0eil"), SubResource("Resource_og6bv"), SubResource("Resource_grigp"), SubResource("Resource_61vef"), SubResource("Resource_0wuby"), SubResource("Resource_y6bqp"), SubResource("Resource_0lonx"), SubResource("Resource_yd32f"), SubResource("Resource_cvfvb"), SubResource("Resource_88djj"), SubResource("Resource_ud8eg"), SubResource("Resource_nfewt"), SubResource("Resource_4vgdq"), SubResource("Resource_p408l"), SubResource("Resource_6qgqu"), SubResource("Resource_wdkrc"), SubResource("Resource_qnjb3"), SubResource("Resource_tb0tq"), SubResource("Resource_ekt8t"), SubResource("Resource_juqss"), SubResource("Resource_qkfoj"), SubResource("Resource_7ou3a"), SubResource("Resource_od3xu"), SubResource("Resource_fkfvo"), SubResource("Resource_aencs"), SubResource("Resource_33hco"), SubResource("Resource_08tv4"), SubResource("Resource_b7kvo"), SubResource("Resource_2sv38"), SubResource("Resource_w517f"), SubResource("Resource_33a4f"), SubResource("Resource_qnfyx"), SubResource("Resource_db5ax"), SubResource("Resource_p6xia"), SubResource("Resource_sda72"), SubResource("Resource_74ivd"), SubResource("Resource_s8q8e"), SubResource("Resource_0ttxf"), SubResource("Resource_1fkgs"), SubResource("Resource_uiil1"), SubResource("Resource_ycw85"), SubResource("Resource_nvgq7"), SubResource("Resource_c4cbb"), SubResource("Resource_dqkgl"), SubResource("Resource_oafjk"), SubResource("Resource_o2t8n"), SubResource("Resource_qt8tg"), SubResource("Resource_w3fjj"), SubResource("Resource_70gfp"), SubResource("Resource_i2fbn"), SubResource("Resource_bopsc"), SubResource("Resource_t3cfd"), SubResource("Resource_qcnv3"), SubResource("Resource_iw03r"), SubResource("Resource_d6u5f"), SubResource("Resource_b54do"), SubResource("Resource_qwjuc"), SubResource("Resource_14i54"), SubResource("Resource_1xm47"), SubResource("Resource_xroho"), SubResource("Resource_jh77i"), SubResource("Resource_0r3vj"), SubResource("Resource_cxx1i"), SubResource("Resource_tpgv1"), SubResource("Resource_eaidk"), SubResource("Resource_bnkyu"), SubResource("Resource_tyokh"), SubResource("Resource_ifr7m"), SubResource("Resource_x0jg5"), SubResource("Resource_x3fqi"), SubResource("Resource_llb85"), SubResource("Resource_8t3nc"), SubResource("Resource_cg2m1"), SubResource("Resource_i5i7n"), SubResource("Resource_p5xke"), SubResource("Resource_uoh6v"), SubResource("Resource_fbqk8"), SubResource("Resource_pctx6"), SubResource("Resource_t32nv"), SubResource("Resource_qlp7f"), SubResource("Resource_11tej"), SubResource("Resource_wwrru"), SubResource("Resource_86h5t"), SubResource("Resource_60c6k"), SubResource("Resource_bq3jf"), SubResource("Resource_ngnwc"), SubResource("Resource_a15na"), SubResource("Resource_85lh3"), SubResource("Resource_d8n8l"), SubResource("Resource_ab4q2")]
 triggers = [SubResource("Resource_sgafk"), SubResource("Resource_odmug"), SubResource("Resource_br2c0"), SubResource("Resource_y5gjg"), SubResource("Resource_8oyq6"), SubResource("Resource_3pb2v"), SubResource("Resource_2j6ac"), SubResource("Resource_bb8oj"), SubResource("Resource_lp77c"), SubResource("Resource_meuyd"), SubResource("Resource_kivux"), SubResource("Resource_lyg2i")]
 hasSpawn = true
 spawnXZ = Vector2i(60, 216)

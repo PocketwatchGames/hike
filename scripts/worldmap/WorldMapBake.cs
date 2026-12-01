@@ -74,6 +74,8 @@ public class WorldMapBake
         // A placement's forked entry, and anything that entry authors inline,
         // lives in this document - which is a bake input and does not ship.
         ws.AuthoringDocument = Map.Data.PlacementsPath ?? "";
+        ws.SourceDocument = Map.Data.ResourcePath ?? "";
+        ws.SourceDocumentHash = WorldMapData.HashDocument(ws.SourceDocument);
         BindZoneTerrains(palette);
 
         // Runtime zone table comes from the PAINTED palette, so a chunk's stamped
@@ -728,7 +730,7 @@ public class WorldMapBake
                 : Map.TerrainHeight(px, pz) + 1f;
             var pos = new Vector3(Map.Data.WorldMinX + px + 0.5f, anchorY, Map.Data.WorldMinZ + pz + 0.5f);
             SpawnScatterData set = Map.MobSetAt(px, pz, out float mobDensity);
-            ScatterMobColumn(set, band, mobDensity, pos,
+            ScatterMobColumn(set, band, mobDensity, pos, underRock: false,
                 i => WorldMapState.Hash(px, pz, WorldMapState.ENTITY_SALT + (uint)i));
         }
         // Then every passage floor in the column, each off its own scatter. The
@@ -745,7 +747,8 @@ public class WorldMapBake
             }
             var pos = new Vector3(Map.Data.WorldMinX + px + 0.5f, floor + 1f, Map.Data.WorldMinZ + pz + 0.5f);
             int floorY = floor;
-            ScatterMobColumn(set, ESpawnBand.Dry, density, pos, i => WorldMapState.PassageHash(px, pz, floorY, i));
+            ScatterMobColumn(set, ESpawnBand.Dry, density, pos, underRock: true,
+                i => WorldMapState.PassageHash(px, pz, floorY, i));
         }
     }
 
@@ -790,8 +793,9 @@ public class WorldMapBake
     // Mobs: each row's OWN authored rate, then its own Spawn logic. The hash
     // decides placement; the seeded Random only fills in details, so the map
     // preview stays exact.
+    // `underRock` is false for the surface pass, whose column tops are open sky.
     private void ScatterMobColumn(SpawnScatterData set, ESpawnBand band, float density, Vector3 pos,
-        System.Func<int, uint> rowHash)
+        bool underRock, System.Func<int, uint> rowHash)
     {
         SpawnListRow[] rows = set?.RowsFlat;
         if (rows == null)
@@ -801,7 +805,7 @@ public class WorldMapBake
         for (int i = 0; i < rows.Length; i++)
         {
             SpawnListRow row = rows[i];
-            if (row?.entry == null || !row.SpawnsIn(band))
+            if (row?.entry == null || !row.SpawnsIn(band) || (!underRock && row.entry.NeedsCeiling))
             {
                 continue;
             }

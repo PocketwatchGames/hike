@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://rgsn3i1pdqkv" path="res://scripts/data/items/ItemCount.cs" id="4_dr0ja"]
 [ext_resource type="Resource" uid="uid://w5olwf3iq444" path="res://resources/data/worlds/swamp_world/conversations/hermit_conversation.tres" id="5_conv"]
 [ext_resource type="Script" uid="uid://bxtvjnrohraru" path="res://scripts/data/items/ItemTagPreference.cs" id="6_6jrqx"]
+[ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="6_dr0ja"]
 [ext_resource type="Script" uid="uid://3h0g6cv5drq7" path="res://scripts/data/characters/LoyaltyGift.cs" id="8_3u5d5"]
 [ext_resource type="Resource" uid="uid://1td133j0mecv" path="res://resources/data/worlds/shared/languages/muddish.tres" id="9_lang"]
 [ext_resource type="Resource" uid="uid://b8sb4docghyjo" path="res://resources/data/worlds/shared/party/hermit.tres" id="10_recruit"]
@@ -22,7 +23,6 @@ idleAnimation = &"idle_old_man"
 recruitTemplate = ExtResource("10_recruit")
 species = ExtResource("D_standard_npc")
 initialBehavior = null
-disabledVariable = null
 metadata/_custom_type_script = "uid://hp1b1xye8rsv"
 
 [sub_resource type="Resource" id="Row_Hermit"]

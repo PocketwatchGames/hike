@@ -253,6 +253,15 @@ public partial class Sim : Node3D
         AddChild(_chunkManager);
         _chunkManager.onChunkLoaded += OnChunkLoaded;
         _chunkManager.onChunkUnloaded += OnChunkUnloaded;
+
+        // Must bind before ChunkManager.Initialize: that call loads the whole
+        // starting chunk set synchronously, and a chunk loaded before the
+        // spawner subscribes never gets its emitters.
+        _chunkAmbienceSpawner = new ChunkAmbienceSpawner();
+        _chunkAmbienceSpawner.Name = "ChunkAmbienceSpawner";
+        AddChild(_chunkAmbienceSpawner);
+        _chunkAmbienceSpawner.Bind(this);
+
         _chunkManager.Initialize(worldState, spawnPosition, camera, fogMaterial, getPlayerPosition);
 
         // Spawned programmatically here rather than authored into game.tscn
@@ -305,11 +314,6 @@ public partial class Sim : Node3D
         _fairySpawner = new FairySpawner();
         _fairySpawner.Name = "FairySpawner";
         AddChild(_fairySpawner);
-
-        _chunkAmbienceSpawner = new ChunkAmbienceSpawner();
-        _chunkAmbienceSpawner.Name = "ChunkAmbienceSpawner";
-        AddChild(_chunkAmbienceSpawner);
-        _chunkAmbienceSpawner.Bind(this);
 
         // Minimap and HeatField are authored as embedded child scenes under
         // GameClient in game.tscn (so their tuning is inspector-visible); World

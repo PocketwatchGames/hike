@@ -23,20 +23,29 @@ public static class LedgeBarrierClasses
         // top of everything deeper.
         public readonly int MaxFallVoxels;
         public readonly ECollisionLayer Layer;
+        // Headroom a floor needs, in voxels, for a body of this class to stand
+        // on it — the least verticalClearance of any body that masks this layer.
+        // A floor with less is somewhere nothing in the class can be, so it must
+        // not raise a barrier: a one-voxel window is "air over solid" exactly as
+        // a floor is, and read as one it walled off the stairs beside it.
+        public readonly int MinClearanceVoxels;
 
-        public Entry(int maxFallVoxels, ECollisionLayer layer)
+        public Entry(int maxFallVoxels, ECollisionLayer layer, int minClearanceVoxels)
         {
             MaxFallVoxels = maxFallVoxels;
             Layer = layer;
+            MinClearanceVoxels = minClearanceVoxels;
         }
     }
 
     // Ordered shallowest first — LayerFor relies on it.
     public static readonly Entry[] All =
     {
-        new(1, ECollisionLayer.LedgeBarrierFall1),
-        new(2, ECollisionLayer.LedgeBarrierFall2),
-        new(4, ECollisionLayer.LedgeBarrierFall4),
+        // The player alone masks the 1-voxel class, and a 1.5m capsule needs two
+        // voxels. Mobs share the others, and some author verticalClearance = 1.
+        new(1, ECollisionLayer.LedgeBarrierFall1, 2),
+        new(2, ECollisionLayer.LedgeBarrierFall2, 1),
+        new(4, ECollisionLayer.LedgeBarrierFall4, 1),
     };
 
     private static bool _warned;

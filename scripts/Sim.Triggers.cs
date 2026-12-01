@@ -164,8 +164,7 @@ public partial class Sim
     public void FireTrigger(TriggerZone zone, bool enter, Node3D who, ETriggerActors kind)
     {
         TriggerSimState state = zone.State;
-        ScriptVariableBank vars = _worldState?.SimState?.ScriptVars;
-        if (vars != null && state.IsDisabled(vars))
+        if (state.Disabled)
         {
             return;
         }
@@ -188,7 +187,7 @@ public partial class Sim
         StringName variable = enter ? state.EnterSetsVariable : state.ExitSetsVariable;
         if (variable != null && !variable.IsEmpty)
         {
-            vars?.SetBool(variable, true);
+            _worldState?.SimState?.ScriptVars?.SetBool(variable, true);
         }
 
         ConversationAction[] actions = enter ? state.EnterActions : state.ExitActions;

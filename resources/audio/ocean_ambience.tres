@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ZoneAmbienceData" format=3]
+[gd_resource type="Resource" script_class="ZoneAmbienceData" format=3 uid="uid://qv4ws4zksa0pz"]
 
 [ext_resource type="Script" uid="uid://vovph8nbb6ae" path="res://scripts/data/world/ZoneAmbienceData.cs" id="ambience_script"]
 [ext_resource type="Resource" uid="uid://kbtsmbjt1c5" path="res://resources/audio/layers/base_daytime.tres" id="layer_day"]
@@ -10,8 +10,9 @@
 [ext_resource type="Resource" uid="uid://dkqwxtbykl8c4" path="res://resources/audio/layers/rain_medium.tres" id="layer_rain_medium"]
 [ext_resource type="Resource" uid="uid://bpgcjil20211p" path="res://resources/audio/layers/rain_heavy.tres" id="layer_rain_heavy"]
 [ext_resource type="Resource" uid="uid://wak0099uxpxya" path="res://resources/audio/emitters/water_shore.tres" id="emitter_water_shore"]
+[ext_resource type="Resource" uid="uid://97954ux4thoyd" path="res://resources/audio/emitters/water_surf.tres" id="emitter_water_surf"]
 
 [resource]
 script = ExtResource("ambience_script")
 globalLayers = [ExtResource("layer_day"), ExtResource("layer_sunset"), ExtResource("layer_night"), ExtResource("layer_underground"), ExtResource("layer_wind_heavy"), ExtResource("layer_wind_stormy"), ExtResource("layer_rain_medium"), ExtResource("layer_rain_heavy")]
-positionalEmitters = [ExtResource("emitter_water_shore")]
+positionalEmitters = [ExtResource("emitter_water_shore"), ExtResource("emitter_water_surf")]

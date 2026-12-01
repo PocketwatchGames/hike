@@ -13,7 +13,7 @@
 [ext_resource type="PackedScene" uid="uid://bt7pua1s6vobx" path="res://scenes/fx/knife_kill.tscn" id="7_hitkill"]
 [ext_resource type="PackedScene" uid="uid://cadmd8mrirh38" path="res://scenes/fx/knife_hit_armor.tscn" id="7_hitsolid"]
 [ext_resource type="PackedScene" uid="uid://g2gnagaooy8y" path="res://scenes/fx/fists_attack_heavy.tscn" id="8_atkheavy"]
-[ext_resource type="PackedScene" uid="uid://xl0hbo1n939d1" path="res://scenes/fx/knife_attack_light.tscn" id="8_atklight"]
+[ext_resource type="PackedScene" uid="uid://fj8rdi5vv0tg" path="res://scenes/fx/knife_attack_light.tscn" id="8_atklight"]
 [ext_resource type="PackedScene" uid="uid://dmlri0vh6oc8f" path="res://scenes/fx/sword_charge_head.tscn" id="8_chghead"]
 [ext_resource type="PackedScene" uid="uid://dmlrncbt6oc8f" path="res://scenes/fx/sword_charge_loop.tscn" id="8_chgloop"]
 [ext_resource type="PackedScene" uid="uid://dmlruv4p6oc8f" path="res://scenes/fx/sword_charge_tail.tscn" id="8_chgtail"]
@@ -237,7 +237,6 @@ metadata/_custom_type_script = "uid://65nod8j9othuq"
 
 [resource]
 script = ExtResource("2_weapon")
-typeTags = 2
 damageProfiles = Dictionary[StringName, ExtResource("1_damage")]({
 &"charged": SubResource("Resource_qsf28"),
 &"primary": SubResource("Resource_damage")
@@ -252,6 +251,7 @@ displayName = &"Hunting Knife"
 description = "A light, fast blade. Cuts that reach flesh make it bleed; extra damage from behind, and keen enough to butcher a kill."
 value = 50
 inventorySprite = ExtResource("26_nxnxc")
+typeTags = 2
 heldModel = ExtResource("17_held")
 salvage = Array[ExtResource("material_count")]([SubResource("salvage_yield_steel")])
 toolUses = Array[ExtResource("tool_use")]([SubResource("ToolUse_main")])

@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="SpawnGroupData" format=3 uid="uid://ndilv758jxnj"]
 
+[ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="1_w1u7k"]
 [ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="2_r5qgu"]
 [ext_resource type="Script" uid="uid://ci23e7ltpsb6o" path="res://scripts/data/spawn/SpawnGroupData.cs" id="10_x87yb"]
 [ext_resource type="Resource" uid="uid://bw6x3su3im3b2" path="res://resources/data/world_gen/spawn_entries/chest_camp_potions.tres" id="e_chest_camp_potions"]
@@ -24,4 +25,3 @@ initialBehavior = null
 script = ExtResource("10_x87yb")
 scatterRadius = 5.0
 rows = Array[ExtResource("grouprow")]([SubResource("Row_goblin_desert_torchbearer_camp"), SubResource("Row_chest_camp_potions")])
-disabledVariable = null

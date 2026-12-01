@@ -330,7 +330,10 @@ public static class WorldFile
     //      (event, once, fired, resolved commands).
     // v95: BombWall tag added (BombWallSimState: scene, crack surface, broken
     //      flag, world cells); EEntityEvent gains Break.
-    public const uint VERSION = 95;
+    // v96: every entity's common trailer carries a Disabled bool in place of
+    //      its disabled variable + EDisabledWhen; the header carries the painted
+    //      document a world was baked from and a hash of its files, after BakeId.
+    public const uint VERSION = 96;
 
     public struct IndexEntry
     {
@@ -385,6 +388,11 @@ public static class WorldFile
         public uint ChunkCount;
         // Fresh on every Write: two bakes of the same document differ here.
         public string BakeId;
+        // The painted document (WorldMapData path) this world was baked from and
+        // WorldMapData.HashDocument of its files then. Empty for a generated
+        // world. Lets a dev load warn that the document has moved on.
+        public string SourceDocument;
+        public string SourceDocumentHash;
     }
 
     // Writes every chunk in `worldState` to `path`. Used by the world_export
@@ -466,6 +474,8 @@ public static class WorldFile
             // authored as embedded sub-resources, which have no path of their own.
             w.Write(worldState.StartContentPath ?? "");
             w.Write(Guid.NewGuid().ToString("N"));
+            w.Write(worldState.SourceDocument ?? "");
+            w.Write(worldState.SourceDocumentHash ?? "");
             TerrainPalette palette = worldState.Terrains ?? TerrainPalette.Empty;
             string[] terrainSlots = palette.SlotNames();
             w.Write((uint)terrainSlots.Length);
@@ -562,6 +572,8 @@ public static class WorldFile
             SimDataPath = r.ReadString(),
             StartContentPath = r.ReadString(),
             BakeId = r.ReadString(),
+            SourceDocument = r.ReadString(),
+            SourceDocumentHash = r.ReadString(),
         };
         uint terrainSlotCount = r.ReadUInt32();
         header.TerrainSlots = new string[terrainSlotCount];

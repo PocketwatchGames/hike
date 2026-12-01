@@ -25,6 +25,7 @@ public partial class Fx : Node3D
 	readonly List<GpuParticles3D> _particles = new();
 	readonly List<AudioStreamPlayer3D> _audio = new();
 	bool _stopping;
+	bool _suspended;
 
 	// Live voices per group, oldest first, and when each group last accepted
 	// one. Wall clock: limiting is presentational, so slow-mo must not stretch
@@ -265,6 +266,40 @@ public partial class Fx : Node3D
 		}
 		a.Play();
 	}
+
+	// The farthest any of this effect's own audio carries (its players'
+	// MaxDistance): 0 with no audio of its own, infinity if one is unlimited.
+	// Valid once the node has entered the tree.
+	public float AudibleRange()
+	{
+		float range = 0f;
+		foreach (var a in _audio)
+		{
+			if (a.MaxDistance <= 0f)
+			{
+				return float.PositiveInfinity;
+			}
+			range = Mathf.Max(range, a.MaxDistance);
+		}
+		return range;
+	}
+
+	// Silences a loop in place without ending it — its owner's way to stop
+	// mixing a source the listener is out of earshot of. Audio is paused where it
+	// stands and resumes from there.
+	public void SetSuspended(bool suspended)
+	{
+		if (_suspended == suspended)
+		{
+			return;
+		}
+		_suspended = suspended;
+		foreach (var a in _audio)
+		{
+			a.StreamPaused = suspended;
+		}
+	}
+
 
 	// Owner calls this when the loop should end. Particles stop spawning new
 	// puffs (existing ones fade naturally) and audio is halted immediately.

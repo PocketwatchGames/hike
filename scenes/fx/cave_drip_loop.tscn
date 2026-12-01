@@ -1,0 +1,89 @@
+[gd_scene format=3 uid="uid://9no05t6e9j79e"]
+
+[ext_resource type="Script" uid="uid://dal1ab13gblx7" path="res://scripts/utils/Fx.cs" id="1_fx"]
+[ext_resource type="Script" uid="uid://cjuke5gcfifir" path="res://scripts/gameplay/entities/DripCycle.cs" id="2_cycle"]
+[ext_resource type="Shader" uid="uid://byak3jq7vpm2t" path="res://shaders/particle_lit.gdshader" id="3_plit"]
+[ext_resource type="AudioStream" uid="uid://b5eh6cgcrhupg" path="res://assets/audio/source/ambience/cave_drip/cave_drip_01.wav" id="4_drip"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_water"]
+shader = ExtResource("3_plit")
+shader_parameter/albedo = Color(0.72, 0.8, 0.9, 0.75)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_drop"]
+particle_flag_align_y = true
+direction = Vector3(0, -1, 0)
+spread = 0.0
+gravity = Vector3(0, -9.8, 0)
+
+[sub_resource type="QuadMesh" id="QuadMesh_drop"]
+material = SubResource("ShaderMaterial_water")
+size = Vector2(0.06, 0.3)
+
+[sub_resource type="Gradient" id="Gradient_splashFade"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_splashFade"]
+gradient = SubResource("Gradient_splashFade")
+width = 32
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_splash"]
+particle_flag_align_y = true
+direction = Vector3(0, 1, 0)
+spread = 35.0
+initial_velocity_min = 1.2
+initial_velocity_max = 2.5
+gravity = Vector3(0, -20, 0)
+scale_min = 0.8
+scale_max = 1.2
+color_ramp = SubResource("GradientTexture1D_splashFade")
+
+[sub_resource type="QuadMesh" id="QuadMesh_splash"]
+material = SubResource("ShaderMaterial_water")
+size = Vector2(0.05, 0.12)
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_cavedrip"]
+playback_mode = 1
+random_pitch = 1.4
+random_volume_offset_db = 4.0
+streams_count = 1
+stream_0/stream = ExtResource("4_drip")
+stream_0/weight = 1.0
+
+[node name="CaveDripLoop" type="Node3D"]
+script = ExtResource("1_fx")
+_loop = true
+
+[node name="DripCycle" type="Node3D" parent="." node_paths=PackedStringArray("_drop", "_splash", "_sound")]
+script = ExtResource("2_cycle")
+_drop = NodePath("Drop")
+_splash = NodePath("Splash")
+_sound = NodePath("Sound")
+
+[node name="Drop" type="GPUParticles3D" parent="DripCycle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
+emitting = false
+amount = 1
+lifetime = 1.0
+one_shot = true
+explosiveness = 1.0
+visibility_aabb = AABB(-0.5, -4, -0.5, 1, 4.5, 1)
+process_material = SubResource("ParticleProcessMaterial_drop")
+draw_pass_1 = SubResource("QuadMesh_drop")
+
+[node name="Splash" type="GPUParticles3D" parent="DripCycle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+emitting = false
+amount = 6
+lifetime = 0.35
+one_shot = true
+explosiveness = 1.0
+visibility_aabb = AABB(-1, -0.5, -1, 2, 1.5, 2)
+process_material = SubResource("ParticleProcessMaterial_splash")
+draw_pass_1 = SubResource("QuadMesh_splash")
+
+[node name="Sound" type="AudioStreamPlayer3D" parent="DripCycle"]
+stream = SubResource("AudioStreamRandomizer_cavedrip")
+volume_db = -10.0
+unit_size = 4.0
+max_distance = 16.0
+bus = &"World3D"

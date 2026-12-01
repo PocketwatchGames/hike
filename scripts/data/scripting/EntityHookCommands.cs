@@ -9,6 +9,7 @@ public sealed class HookCommand
 {
     public EActionCommand Kind;
     // SetVar: the variable id. StartQuest / CompleteQuest / Named: a res:// path.
+    // Disable / Enable: the placement name of what it switches.
     public string Ref;
     public int Op;
     public int Operand;
@@ -33,6 +34,9 @@ public sealed class HookCommand
                 return new CompleteQuestAction { quest = LoadOrError<QuestData>() };
             case EActionCommand.Named:
                 return LoadOrError<ConversationAction>();
+            case EActionCommand.Disable:
+            case EActionCommand.Enable:
+                return new SetEntityDisabledAction { entity = Ref, disabled = Kind == EActionCommand.Disable };
             default:
                 GD.PushError($"HookCommand: {Kind} cannot run on a placement hook.");
                 return null;
@@ -189,6 +193,11 @@ public static class EntityHookCommands
                 }
                 return new HookCommand { Kind = command.Kind, Ref = path };
             }
+            case EActionCommand.Disable:
+            case EActionCommand.Enable:
+                // The name is checked against the world's placements by
+                // worldmap_check (WorldReferenceCheck), which knows them all.
+                return new HookCommand { Kind = command.Kind, Ref = command.Name };
             case EActionCommand.Teach:
                 error = $"'{command.Token}' - a lesson is identified by the file it comes from, and a hook is not one; teach from an authored action file instead";
                 return null;
@@ -229,7 +238,7 @@ public static class EntityHookCommands
     }
 
     // Every declared variable id, of either type.
-    private static string[] DeclaredVariables()
+    public static string[] DeclaredVariables()
     {
         var names = new List<string>();
         foreach (string path in ResourceTypeIndex.Candidates(typeof(ScriptVariableRegistry), null))

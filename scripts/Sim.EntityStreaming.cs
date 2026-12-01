@@ -1076,6 +1076,27 @@ public partial class Sim
         }
     }
 
+    // Switch every entity named `name` off (or back on), resident or not, and
+    // tell a live node whose look depends on it. A disabled trigger fires
+    // nothing; a disabled interactive cannot be used (IInteractive.CanUse).
+    // The flag is the entity's own state, so it saves through the chunk content
+    // diff like anything else. Returns how many entities have the name.
+    public int SetEntityDisabled(string name, bool disabled)
+    {
+        int count = 0;
+        foreach (EntitySimState state in _worldState.FindNamed(name))
+        {
+            count++;
+            if (state.Disabled == disabled)
+            {
+                continue;
+            }
+            state.Disabled = disabled;
+            (state.RuntimeNode as IShowsDisabled)?.SyncDisabled();
+        }
+        return count;
+    }
+
     // Open or close a door in the SIM, resident or not: a door out of streaming
     // range has no node, and a world script opening the town gate while the
     // party sleeps across the map must still find it open. The doorway voxels
@@ -1146,14 +1167,13 @@ public partial class Sim
         });
     }
 
-    // Is this interactive switched off by its placement's disabled gate? False
-    // for a node not materialized from a sim state (an editor preview, a scene
-    // added outside streaming), which has no gate to read.
+    // Is this interactive switched off (SetEntityDisabled)? False for a node
+    // not materialized from a sim state (an editor preview, a scene added
+    // outside streaming), which has no flag to read.
     public bool IsEntityDisabled(Node3D node)
     {
         Node3D root = FindEntityRoot(node);
-        return root != null && _entityStates.TryGetValue(root, out EntitySimState state)
-            && state.IsDisabled(_worldState?.SimState?.ScriptVars);
+        return root != null && _entityStates.TryGetValue(root, out EntitySimState state) && state.Disabled;
     }
 
     // The placement name of the entity `node` belongs to, or null.
