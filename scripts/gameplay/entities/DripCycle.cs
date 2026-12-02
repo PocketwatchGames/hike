@@ -27,18 +27,27 @@ public partial class DripCycle : Node3D
     [Export(PropertyHint.Range, "0,60,0.1")] private float _gapMin = 1.5f;
     [Export(PropertyHint.Range, "0,60,0.1")] private float _gapMax = 6f;
 
-    // Rock between the landing and the listener: within this many metres of
-    // the same height the drip is heard muffled (a wall, a bend in the
-    // passage); farther above or below it is a different level and is silent.
-    [Export(PropertyHint.Range, "0,20,0.5")] private float _muffleVerticalReach = 3f;
+    // How the drip reaches the listener, from the air path against the straight
+    // line (SoundPropagation): up to _clearDetourRatio it is heard clear; up to
+    // _maxDetourRatio, muffled (round a bend, through a closed door); past it,
+    // or with no path within the player's MaxDistance, not at all — a different
+    // level, or a sealed passage beside this one. The line never counts as
+    // shorter than _detourMinStraight, so a drip a metre round a pillar isn't a
+    // huge detour.
+    [Export(PropertyHint.Range, "1,4,0.05")] private float _clearDetourRatio = 1.3f;
+    [Export(PropertyHint.Range, "1,8,0.1")] private float _maxDetourRatio = 2.5f;
+    [Export(PropertyHint.Range, "0,16,0.5")] private float _detourMinStraight = 4f;
+    // How far past the drip's range its sound field is built ahead of the
+    // listener, so it is ready before they can hear the first landing.
+    [Export(PropertyHint.Range, "0,32,0.5")] private float _prefetchMargin = 8f;
     // The muffled sound: quieter than the authored player, and through a
     // low-passed bus. Not the player's own attenuation filter — that scales
     // with distance and does next to nothing to a drip a few metres away.
     [Export(PropertyHint.Range, "-40,0,0.5")] private float _muffledVolumeDb = -12f;
     [Export] private StringName _muffledBus = "World3DMuffled";
 
-    // Where the line to the listener is drawn from and to — off the floor, and
-    // about head height — so neither end starts inside the voxel it stands on.
+    // Where the sound leaves and arrives — off the floor, and about head
+    // height — so neither end starts inside the voxel it stands on.
     private static readonly Vector3 LandingEar = new Vector3(0f, 0.5f, 0f);
     private static readonly Vector3 ListenerEar = new Vector3(0f, 1.5f, 0f);
 
@@ -47,6 +56,7 @@ public partial class DripCycle : Node3D
     private double _fallSeconds;
     private double _timer;
     private bool _falling;
+    private SoundFieldTracker _tracker;
 
     public override void _Ready()
     {
@@ -63,12 +73,24 @@ public partial class DripCycle : Node3D
         _drop.Lifetime = _fallSeconds;
         _clearVolumeDb = _sound.VolumeDb;
         _clearBus = _sound.Bus;
+        _tracker = new SoundFieldTracker(_sound.MaxDistance, _prefetchMargin);
+        _tracker.Attach(Sim.Current);
         // A wait first, so drips that stream in together don't land in unison.
         _timer = RollGap();
     }
 
+    public override void _ExitTree()
+    {
+        _tracker?.Detach();
+    }
+
     public override void _Process(double delta)
     {
+        Player player = Sim.Current?.player;
+        if (player != null)
+        {
+            _tracker.Tick(delta, GlobalPosition + LandingEar, player.GlobalPosition + ListenerEar, wanted: true);
+        }
         _timer -= delta;
         if (_timer > 0.0)
         {
@@ -88,28 +110,29 @@ public partial class DripCycle : Node3D
     }
 
     // Decided once per landing: a drip is a single short sound, so nothing is
-    // gained by re-checking while it plays.
+    // gained by re-checking while it plays. No listener (a scene editor preview)
+    // hears it plain; a listener whose field isn't ready yet hears nothing,
+    // never sound through rock.
     private void PlayHeard()
     {
         Player player = Sim.Current?.player;
-        WorldState ws = Sim.Current?.WorldState;
         bool muffled = false;
-        if (player != null && ws != null)
+        if (player != null)
         {
-            Vector3 landing = GlobalPosition;
-            Vector3 listener = player.GlobalPosition;
-            if (landing.DistanceTo(listener) > _sound.MaxDistance)
+            Vector3 source = GlobalPosition + LandingEar;
+            Vector3 ears = player.GlobalPosition + ListenerEar;
+            float straight = source.DistanceTo(ears);
+            bool ready = _tracker.TryPathMetres(ears, out float path);
+            if (straight > _sound.MaxDistance || !ready || float.IsPositiveInfinity(path))
             {
                 return;
             }
-            if (SoundOcclusion.IsBlocked(ws, landing + LandingEar, listener + ListenerEar))
+            float ratio = path / Mathf.Max(straight, _detourMinStraight);
+            if (ratio > _maxDetourRatio)
             {
-                if (Mathf.Abs(listener.Y - landing.Y) > _muffleVerticalReach)
-                {
-                    return;
-                }
-                muffled = true;
+                return;
             }
+            muffled = ratio > _clearDetourRatio;
         }
         _sound.VolumeDb = muffled ? _clearVolumeDb + _muffledVolumeDb : _clearVolumeDb;
         _sound.Bus = muffled ? _muffledBus : _clearBus;

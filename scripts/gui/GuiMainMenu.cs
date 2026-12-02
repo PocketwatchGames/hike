@@ -12,6 +12,9 @@ public partial class GuiMainMenu : Node
 	// Controller / keyboard binding list, shown over the menu in place of the
 	// button column.
 	[Export] public ControlsScreen controlsScreen;
+	[Export] public CreditsScreen creditsScreen;
+	// The small Credits button in the corner; hidden with the button column.
+	[Export] public Control creditsCorner;
 	// Play opens this: pick a save slot to load, or an empty one to start a new
 	// game in.
 	[Export] public ProfileScreen profileScreen;
@@ -105,10 +108,7 @@ public partial class GuiMainMenu : Node
 			ShowNewGameOptions();
 			return;
 		}
-		if (buttonPanel != null)
-		{
-			buttonPanel.Visible = false;
-		}
+		SetButtonsVisible(false);
 		if (fileSelector != null)
 		{
 			fileSelector.Visible = false;
@@ -165,11 +165,18 @@ public partial class GuiMainMenu : Node
 		{
 			return;
 		}
-		if (buttonPanel != null)
-		{
-			buttonPanel.Visible = false;
-		}
+		SetButtonsVisible(false);
 		controlsScreen.Open(ShowButtons);
+	}
+
+	public void ShowCredits()
+	{
+		if (creditsScreen == null)
+		{
+			return;
+		}
+		SetButtonsVisible(false);
+		creditsScreen.Open(ShowButtons);
 	}
 
 	// --- File selector --------------------------------------------------
@@ -220,10 +227,7 @@ public partial class GuiMainMenu : Node
 
 	private void ShowSelector()
 	{
-		if (buttonPanel != null)
-		{
-			buttonPanel.Visible = false;
-		}
+		SetButtonsVisible(false);
 		if (fileSelector != null)
 		{
 			fileSelector.Visible = true;
@@ -240,9 +244,18 @@ public partial class GuiMainMenu : Node
 		{
 			fileSelector.Visible = false;
 		}
+		SetButtonsVisible(true);
+	}
+
+	private void SetButtonsVisible(bool visible)
+	{
 		if (buttonPanel != null)
 		{
-			buttonPanel.Visible = true;
+			buttonPanel.Visible = visible;
+		}
+		if (creditsCorner != null)
+		{
+			creditsCorner.Visible = visible;
 		}
 	}
 

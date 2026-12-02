@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="CreditsData" format=3]
+
+[ext_resource type="Script" uid="uid://0nn7ydz7qf8w1" path="res://scripts/data/credits/CreditsData.cs" id="1_data"]
+[ext_resource type="Script" uid="uid://u3882sbkz7klp" path="res://scripts/data/credits/CreditSectionData.cs" id="2_section"]
+[ext_resource type="Script" uid="uid://4c3un9ecnj9wx" path="res://scripts/data/credits/CreditEntryData.cs" id="3_entry"]
+
+[sub_resource type="Resource" id="Resource_path_to_lake_land"]
+script = ExtResource("3_entry")
+work = "Path to Lake Land"
+author = "Alexandr Zhelanov"
+licenseName = "CC BY 3.0"
+licenseUrl = "https://creativecommons.org/licenses/by/3.0/"
+sourceUrl = "https://opengameart.org/content/path-to-lake-land"
+
+[sub_resource type="Resource" id="Resource_cinematic_suspense"]
+script = ExtResource("3_entry")
+work = "Cinematic Suspense Series Episode 001"
+author = "Sascha Ende"
+licenseName = "CC BY 4.0"
+licenseUrl = "https://creativecommons.org/licenses/by/4.0/"
+
+[sub_resource type="Resource" id="Resource_dance_of_the_savanna"]
+script = ExtResource("3_entry")
+work = "Dance of the Savanna"
+author = "Sascha Ende"
+licenseName = "CC BY 4.0"
+licenseUrl = "https://creativecommons.org/licenses/by/4.0/"
+
+[sub_resource type="Resource" id="Resource_flight_pack_segeln"]
+script = ExtResource("3_entry")
+work = "Flight Pack 1 46 Segeln"
+author = "Sascha Ende"
+licenseName = "CC BY 4.0"
+licenseUrl = "https://creativecommons.org/licenses/by/4.0/"
+
+[sub_resource type="Resource" id="Resource_lost_place_atmospheres"]
+script = ExtResource("3_entry")
+work = "Lost Place Atmospheres 004"
+author = "Sascha Ende"
+licenseName = "CC BY 4.0"
+licenseUrl = "https://creativecommons.org/licenses/by/4.0/"
+
+[sub_resource type="Resource" id="Resource_sounds_of_the_sea"]
+script = ExtResource("3_entry")
+work = "Sounds of the Sea 4"
+author = "Sascha Ende"
+licenseName = "CC BY 4.0"
+licenseUrl = "https://creativecommons.org/licenses/by/4.0/"
+
+[sub_resource type="Resource" id="Resource_music"]
+script = ExtResource("2_section")
+headingKey = &"credits_music"
+entries = [SubResource("Resource_path_to_lake_land"), SubResource("Resource_cinematic_suspense"), SubResource("Resource_dance_of_the_savanna"), SubResource("Resource_flight_pack_segeln"), SubResource("Resource_lost_place_atmospheres"), SubResource("Resource_sounds_of_the_sea")]
+
+[resource]
+script = ExtResource("1_data")
+sections = [SubResource("Resource_music")]

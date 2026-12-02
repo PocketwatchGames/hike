@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TestScenarioData" format=3]
+
+[ext_resource type="Script" uid="uid://ctiaf4vfszxoh" path="res://scripts/data/world/TestScenarioData.cs" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+scenarioName = "music"
+description = "A music source at your feet with its reading logged once a second (air-path vs straight-line distance, detour ratio, gain). Walk over a hill, into a house, down a cave: full volume within 10m of path, gone by 30m, cut off where the path is 2.5x the straight line."
+commands = "debug_music_emitters 1
+spawn_music track_camp"
+metadata/_custom_type_script = "uid://ctiaf4vfszxoh"

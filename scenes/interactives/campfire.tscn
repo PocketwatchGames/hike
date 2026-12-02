@@ -30,6 +30,8 @@
 [ext_resource type="Texture2D" uid="uid://c4e77bjjtnm2l" path="res://assets/textures/map_markers/campfire.png" id="32_mapicon"]
 [ext_resource type="Script" uid="uid://cfl7jgnj40oc6" path="res://scripts/gameplay/SafetyZone.cs" id="33_safety"]
 [ext_resource type="Script" uid="uid://b2fkvr3ckw3ze" path="res://scripts/gameplay/entities/PorousBody.cs" id="porous_body"]
+[ext_resource type="Script" uid="uid://rhxairy5gayt4" path="res://scripts/audio/MusicEmitter.cs" id="34_music"]
+[ext_resource type="Resource" uid="uid://mio7or6m714e" path="res://resources/data/audio/music/track_camp.tres" id="35_camptrack"]
 
 [sub_resource type="Resource" id="Resource_torch_event_open"]
 script = ExtResource("6_xn81r")
@@ -80,7 +82,7 @@ radius = 5.0
 [sub_resource type="SphereShape3D" id="SphereShape3D_safety"]
 radius = 8.0
 
-[node name="Campfire" type="Node3D" unique_id=2008818935 node_paths=PackedStringArray("_glowModel", "_light", "_hudNode", "_damageZone", "_warmthZone", "_safetyZone")]
+[node name="Campfire" type="Node3D" unique_id=2008818935 node_paths=PackedStringArray("_glowModel", "_light", "_hudNode", "_damageZone", "_warmthZone", "_safetyZone", "_campMusic")]
 script = ExtResource("1_5bkwe")
 _glowModel = NodePath("Model/SM_Prop_Camp_Fireplace_01")
 _litMaterial = ExtResource("26_lit")
@@ -90,6 +92,7 @@ _hudNode = NodePath("HUDNode")
 _damageZone = NodePath("DamageZone")
 _warmthZone = NodePath("WarmthZone")
 _safetyZone = NodePath("SafetyZone")
+_campMusic = NodePath("CampMusic")
 _litActions = Array[ExtResource("5_yf2vb")]([SubResource("Resource_campfire_action_camp")])
 _unlitActions = Array[ExtResource("5_yf2vb")]([SubResource("Resource_campfire_action_light")])
 _lightOnEffectScene = ExtResource("2_q0pgg")
@@ -175,3 +178,12 @@ displayName = &"Campfire"
 hasActiveState = true
 iconModulate = Color(0.6, 0.6, 0.6, 1)
 activeModulate = Color(1, 0.62, 0.22, 1)
+
+[node name="CampMusic" type="Node3D" parent="." unique_id=556208027 node_paths=PackedStringArray("_player")]
+script = ExtResource("34_music")
+_player = NodePath("Player")
+track = ExtResource("35_camptrack")
+sounding = false
+
+[node name="Player" type="AudioStreamPlayer3D" parent="CampMusic" unique_id=112783064]
+bus = &"Music"

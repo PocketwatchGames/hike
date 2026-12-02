@@ -87,7 +87,6 @@ public partial class CampScreen : Control
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 		_player?.ClearInteractive();
 		_player?.EnterCamp();
-		MusicManager.Instance?.SetCamping(true);
 		_gameClient?.GatherPartyAt(campfirePosition);
 		// Lower-pitch zoomed-in framing focused on the campfire (with a transition
 		// blur) and hold the day/night clock while resting.
@@ -118,7 +117,7 @@ public partial class CampScreen : Control
 		_open = false;
 		Visible = false;
 		_player?.ExitCamp();
-		MusicManager.Instance?.SetCamping(false);
+		Forge?.SetCampMusic(false);
 		_gameClient?.camera?.SetCampMode(false);
 		if (_player?.Sim != null) { _player.Sim.TimeOfDayFrozen = false; }
 		if (_gameClient != null)
@@ -314,7 +313,7 @@ public partial class CampScreen : Control
 		_open = false;
 		Visible = false;
 		_player?.ExitCamp();
-		MusicManager.Instance?.SetCamping(false);
+		Forge?.SetCampMusic(false);
 		_gameClient?.camera?.SetCampMode(false);
 		if (_player?.Sim != null) { _player.Sim.TimeOfDayFrozen = false; }
 		if (_gameClient != null)

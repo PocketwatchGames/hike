@@ -35,6 +35,9 @@ public partial class Campfire : Node3D, IInteractive, IWorldEntity, IMobWard
     // wander away while the player stands in it (see SafetyZone). Toggled with
     // the flame — a doused fire offers no safety.
     [Export] private SafetyZone _safetyZone;
+    // The party's music while camped here — diegetic, so it carries out of camp
+    // like any music source. Silent until SetCampMusic.
+    [Export] private MusicEmitter _campMusic;
     // Actions shown while the forge is lit — the Camp entry (Cook / Sleep / Stash).
     [Export] private Godot.Collections.Array<InteractiveAction> _litActions = new();
     // Actions shown while the forge is unlit — typically a single Light entry.
@@ -108,6 +111,13 @@ public partial class Campfire : Node3D, IInteractive, IWorldEntity, IMobWard
             return;
         }
         SetLit(!_active);
+    }
+
+    // The party plays while camped here: on as they settle in, off when they
+    // sleep or leave.
+    public void SetCampMusic(bool playing)
+    {
+        _campMusic?.SetSounding(playing);
     }
 
     // Light the fire if it isn't already. Public entry for the camp-entry flow,

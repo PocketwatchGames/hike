@@ -1,13 +1,15 @@
-[gd_resource type="Resource" script_class="WeaponData" format=3]
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://2dapruuywyrx"]
 
 [ext_resource type="Script" uid="uid://b5h7q3xk1an2m" path="res://scripts/data/effects/StatusEffectBuildup.cs" id="1_buildup"]
 [ext_resource type="Script" uid="uid://dvmit3ddkahg8" path="res://scripts/data/combat/DamageData.cs" id="1_damage"]
 [ext_resource type="Resource" uid="uid://dh3yxk7q5oap2" path="res://resources/data/status_effects/status_dizzy.tres" id="1_dizzy"]
 [ext_resource type="Script" uid="uid://bjryk6qlmyyo4" path="res://scripts/data/combat/DamageDataModifier.cs" id="1_modifier"]
 [ext_resource type="Script" uid="uid://dfbdsehg1sfpm" path="res://scripts/data/items/WeaponData.cs" id="2_weapon"]
+[ext_resource type="Script" uid="uid://b0aim8x4d2h1m" path="res://scripts/data/actions/AreaIntervalSpec.cs" id="3_86wtw"]
 [ext_resource type="Script" uid="uid://cmw4pa3roleml" path="res://scripts/data/actions/ItemEvent.cs" id="3_event"]
 [ext_resource type="Script" uid="uid://dk8raobkwkxje" path="res://scripts/data/actions/ItemAction.cs" id="4_charged"]
 [ext_resource type="Script" uid="uid://djnuloo7jgw0k" path="res://scripts/data/actions/ActionRequirement.cs" id="4_in4wh"]
+[ext_resource type="Script" uid="uid://urfubfyfd34p" path="res://scripts/data/effects/ItemEffect.cs" id="4_qhog8"]
 [ext_resource type="Script" uid="uid://cw3xkqqamn5tr" path="res://scripts/data/actions/requirements/ActorStateRequirement.cs" id="4_state"]
 [ext_resource type="Script" uid="uid://1gsdh71q41bn" path="res://scripts/data/actions/ItemActionProfile.cs" id="5_profile"]
 [ext_resource type="PackedScene" uid="uid://dowapbty01c52" path="res://scenes/fx/sword_hit_creature.tscn" id="7_hitcreature"]
@@ -16,9 +18,11 @@
 [ext_resource type="PackedScene" uid="uid://dkxvi0v1okv8f" path="res://scenes/fx/sword_attack_heavy.tscn" id="8_atkheavy"]
 [ext_resource type="PackedScene" uid="uid://dkxvm42mjkv8f" path="res://scenes/fx/sword_attack_light.tscn" id="8_atklight"]
 [ext_resource type="PackedScene" uid="uid://ncybxa3beup5" path="res://scenes/fx/club_smear_light.tscn" id="9_smearlight"]
+[ext_resource type="Script" uid="uid://dd4u1l732brym" path="res://scripts/data/combat/ContinuousDamageData.cs" id="16_nfu2r"]
 [ext_resource type="PackedScene" uid="uid://bs6g5vb3w6472" path="res://scenes/items/mace_held.tscn" id="17_held"]
 [ext_resource type="Resource" uid="uid://bswd4n1msetq7" path="res://resources/data/characters/human/anim_sets/sword.tres" id="20_animset"]
 [ext_resource type="Script" uid="uid://mdffi1hq8u6y" path="res://scripts/data/actions/ActionRepeatOverride.cs" id="21_repeat"]
+[ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="26_3d84u"]
 [ext_resource type="Texture2D" uid="uid://bna05g3ywr0ca" path="res://assets/textures/items/weapons/Hammer.png" id="26_oee8w"]
 [ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="material_count"]
 [ext_resource type="Resource" path="res://resources/data/items/materials/steel.tres" id="salvage_steel"]
@@ -95,15 +99,15 @@ chargedActions = Array[ExtResource("4_charged")]([SubResource("Resource_charged_
 queueable = true
 queueWindowSeconds = 0.25
 
-[sub_resource type="Resource" id="Resource_buildup_dizzy_backstab"]
-script = ExtResource("1_buildup")
-effect = ExtResource("1_dizzy")
-amount = 1.0
-
 [sub_resource type="Resource" id="Resource_buildup_dizzy"]
 script = ExtResource("1_buildup")
 effect = ExtResource("1_dizzy")
 amount = 0.85
+
+[sub_resource type="Resource" id="Resource_buildup_dizzy_backstab"]
+script = ExtResource("1_buildup")
+effect = ExtResource("1_dizzy")
+amount = 1.0
 
 [sub_resource type="Resource" id="Resource_mod_backstab"]
 script = ExtResource("1_modifier")
@@ -138,7 +142,6 @@ metadata/_custom_type_script = "uid://l6gx1iwvvcgsx"
 
 [resource]
 script = ExtResource("2_weapon")
-typeTags = 2
 damageProfiles = Dictionary[StringName, ExtResource("1_damage")]({
 &"primary": SubResource("Resource_damage")
 })
@@ -152,5 +155,6 @@ displayName = &"Mace"
 description = "A flanged iron head on a stout haft. Heavy and slow, and it rattles whatever it hits."
 value = 50
 inventorySprite = ExtResource("26_oee8w")
+typeTags = 2
 heldModel = ExtResource("17_held")
 salvage = Array[ExtResource("material_count")]([SubResource("salvage_yield_steel")])

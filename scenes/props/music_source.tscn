@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://5quioi287ijbg" path="res://scripts/gameplay/entities/MusicSource.cs" id="1_source"]
+[ext_resource type="Script" uid="uid://rhxairy5gayt4" path="res://scripts/audio/MusicEmitter.cs" id="2_emitter"]
+
+[node name="MusicSource" type="Node3D" unique_id=897734801 node_paths=PackedStringArray("_emitter")]
+script = ExtResource("1_source")
+_emitter = NodePath("MusicEmitter")
+
+[node name="MusicEmitter" type="Node3D" parent="." unique_id=1117036502 node_paths=PackedStringArray("_player")]
+script = ExtResource("2_emitter")
+_player = NodePath("Player")
+
+[node name="Player" type="AudioStreamPlayer3D" parent="MusicEmitter" unique_id=2096646266]
+bus = &"Music"

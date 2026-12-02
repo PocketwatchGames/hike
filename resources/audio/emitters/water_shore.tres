@@ -1,6 +1,5 @@
-[gd_resource type="Resource" script_class="PositionalEmitterData" load_steps=20 format=3 uid="uid://wak0099uxpxya"]
+[gd_resource type="Resource" script_class="PositionalEmitterData" format=3 uid="uid://cxjn20ol4pk6g"]
 
-[ext_resource type="Script" uid="uid://cpvqe8otxhh1d" path="res://scripts/data/world/PositionalEmitterData.cs" id="emitter_script"]
 [ext_resource type="AudioStream" uid="uid://q4ufw8hi1lig" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_01.wav" id="clip_0"]
 [ext_resource type="AudioStream" uid="uid://wjqse1xfui41" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_02.wav" id="clip_1"]
 [ext_resource type="AudioStream" uid="uid://ctxseuam07s4v" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_03.wav" id="clip_2"]
@@ -18,6 +17,7 @@
 [ext_resource type="AudioStream" uid="uid://xxlb5kuhqog0" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_15.wav" id="clip_14"]
 [ext_resource type="AudioStream" uid="uid://3atfd8sus3d2" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_16.wav" id="clip_15"]
 [ext_resource type="AudioStream" uid="uid://c3b3pqpdut80p" path="res://assets/audio/source/ambience/water_shore/amb_loc_shore_a_17.wav" id="clip_16"]
+[ext_resource type="Script" uid="uid://cpvqe8otxhh1d" path="res://scripts/data/world/PositionalEmitterData.cs" id="emitter_script"]
 
 [sub_resource type="AudioStreamPlaylist" id="playlist"]
 shuffle = true
@@ -44,13 +44,11 @@ stream_16 = ExtResource("clip_16")
 [resource]
 script = ExtResource("emitter_script")
 stream = SubResource("playlist")
-bus = "World3D"
 spawnCell = 1
 requiresAirAbove = true
 requiresAdjacentSolid = true
 minSkyExposure = 0.5
 instancesPerChunk = 3
-volumeDb = 0.0
 maxDistance = 12.0
 unitSize = 2.5
 seed = 1001

@@ -9,8 +9,8 @@
 [ext_resource type="Resource" uid="uid://dbh7iblyn0w6w" path="res://resources/audio/layers/wind_med.tres" id="layer_wind_med"]
 [ext_resource type="Resource" uid="uid://1l2f58w6y4hk" path="res://resources/audio/layers/rain_light.tres" id="layer_rain_light"]
 [ext_resource type="Resource" uid="uid://dkqwxtbykl8c4" path="res://resources/audio/layers/rain_medium.tres" id="layer_rain_medium"]
-[ext_resource type="Resource" uid="uid://wak0099uxpxya" path="res://resources/audio/emitters/water_shore.tres" id="emitter_water_shore"]
-[ext_resource type="Resource" uid="uid://97954ux4thoyd" path="res://resources/audio/emitters/water_surf.tres" id="emitter_water_surf"]
+[ext_resource type="Resource" uid="uid://cxjn20ol4pk6g" path="res://resources/audio/emitters/water_shore.tres" id="emitter_water_shore"]
+[ext_resource type="Resource" uid="uid://gmctdouqns5h" path="res://resources/audio/emitters/water_surf.tres" id="emitter_water_surf"]
 
 [resource]
 script = ExtResource("ambience_script")

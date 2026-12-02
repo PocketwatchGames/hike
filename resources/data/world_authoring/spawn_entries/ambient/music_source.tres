@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="MusicSourceSpawnEntry" format=3]
+
+[ext_resource type="Script" uid="uid://w6v4fcek16esp" path="res://scripts/data/spawn/MusicSourceSpawnEntry.cs" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/props/music_source.tscn" id="r1"]
+
+[resource]
+script = ExtResource("script")
+scene = ExtResource("r1")

@@ -38,6 +38,12 @@ public static class DebugContentIndex
     // The shared spawn-entry palette (what the painter offers).
     public static Dictionary<string, string> SpawnEntries => _spawnEntries ??= Scan(SpawnEntryRoot);
 
+    private const string MusicTrackRoot = "res://resources/data/audio/music";
+    private static Dictionary<string, string> _musicTracks;
+
+    // Every authored MusicTrackData, for spawn_music.
+    public static Dictionary<string, string> MusicTracks => _musicTracks ??= Scan(MusicTrackRoot);
+
     // The items a game in `world` may name (WorldScope): that world's own, then
     // every unscoped one. A world's own item shadows an unscoped one of the same
     // name, and another world's are not listed at all.

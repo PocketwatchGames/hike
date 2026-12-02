@@ -2,10 +2,9 @@ using Godot;
 
 // Named map region. Multiple zones (the small map subdivisions in
 // ZoneData) reference the same RegionData when they belong to the
-// same named place — "The Hollow Reach", "Verdant Lands", etc. The
-// banner / music / loot table hooks live ON the banner scene and
-// future systems; this resource just identifies the region and
-// carries its display name.
+// same named place — "The Hollow Reach", "Verdant Lands", etc. It
+// identifies the region, carries its display name and the score cue
+// that plays on entering it.
 //
 // Border zones (ZoneData.region == null) don't change the player's
 // current region. GameClient.UpdateRegion handles the dwell +
@@ -24,4 +23,8 @@ public partial class RegionData : Resource
     // through Loc later when localization is plumbed across the
     // codebase rather than picking a different convention here.
     [Export] public StringName displayName;
+
+    // Played by MusicManager every time this region's banner shows. Null:
+    // entering is silent.
+    [Export] public MusicTrackData music;
 }

@@ -1,12 +1,14 @@
 using Godot;
 
 // One musical asset — the stream plus its mix metadata. Authored as a .tres and
-// wired into a MusicManager track slot in the autoload scene; never loaded by
-// path from code.
+// wired into a MusicManager slot, a RegionData, or a MusicEmitter; never loaded
+// by path from code.
 //
-// `stream` is a full top-level piece (MusicManager is single-layer and crossfades
-// between whole tracks). A looping AudioStream plays continuously; a non-looping
-// one is manually re-played by the manager so the ambient keeps going.
+// `stream` is a full piece. A non-looping one is re-played by whoever loops it
+// (the manager's beds, an emitter).
+// [Tool]: reachable from RegionData, which is in the item closure — see the
+// [Tool]-parent rule in the root CLAUDE.md.
+[Tool]
 [GlobalClass]
 public partial class MusicTrackData : Resource
 {

@@ -8,3 +8,4 @@ blockName = &"Barrier"
 blockId = 1
 minimapColor = Color(0.05,0.05,0.06, 1)
 groundType = 1
+soundPassCost = 8.0

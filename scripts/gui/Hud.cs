@@ -118,6 +118,9 @@ public partial class Hud : Control
 	// from _Process by TickRegionBanner. Discoveries queue on the announcement
 	// banner instead, and everything else goes straight to the event log.
 	readonly List<Announcement> _announcementQueue = new();
+	// A region banner just appeared — the moment the score plays the region's
+	// cue. Fires again if a banner pulled for UI is replayed.
+	public Action<RegionData> onRegionBannerShown;
 	Announcement _announcementInFlight;
 	// A region banner waits until no other UI (loading, story card, screens,
 	// conversations, pause, console, bird's-eye) has been up for this long, so
@@ -606,6 +609,7 @@ public partial class Hud : Control
 		}
 		_announcementInFlight = next;
 		_regionBanner.Show(next.region, OnRegionBannerDone);
+		onRegionBannerShown?.Invoke(next.region);
 	}
 
 	void OnRegionBannerDone()

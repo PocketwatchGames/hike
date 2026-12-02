@@ -24,7 +24,7 @@
 [ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="24_nbsv1"]
 [ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="material_count"]
 [ext_resource type="Resource" path="res://resources/data/items/materials/steel.tres" id="salvage_steel"]
-[ext_resource type="Resource" path="res://resources/data/screen_flashes/weapon_fire.tres" id="fire_flash"]
+[ext_resource type="Resource" uid="uid://de7x71tv3loun" path="res://resources/data/screen_flashes/weapon_fire.tres" id="fire_flash"]
 
 [sub_resource type="Resource" id="Resource_event_scatter"]
 script = ExtResource("3_event")

@@ -9,3 +9,4 @@ blockId = 23
 minimapColor = Color(0.05,0.05,0.06, 1)
 transparent = true
 groundType = 1
+soundPassCost = 8.0

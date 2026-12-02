@@ -502,6 +502,15 @@ public partial class GameClient : Node3D
 	public Action<List<BoonData>, Action<BoonData>> startUpgradeSelection;
 	public Action<bool> onPauseToggled;
 	public Action onQuitToMenu;
+	// The world is built and the loading screen is leaving — before the intro
+	// story card, if there is one. LoadFinished stays true for a listener that
+	// binds afterwards.
+	public Action onLoadFinished;
+	public bool LoadFinished { get; private set; }
+	// The loading screen (or the intro story card) has handed the screen to
+	// play. Revealed stays true for a listener that binds afterwards.
+	public Action onGameRevealed;
+	public bool Revealed { get; private set; }
 
 	// The named region the player is currently within, or null on unnamed /
 	// border terrain. Border chunks (RegionIndex points at a Regions[] entry
@@ -547,20 +556,14 @@ public partial class GameClient : Node3D
 	// Player combat state, aggregated by CombatTracker from per-mob reports:
 	// combat is on while a dangerous, player-perceived enemy is in an attack
 	// behavior, lingers combatExitGraceSeconds after the player runs away, and
-	// ends immediately when the last perceived threat is killed. These edge
-	// events are the seam for music and any other in-combat reaction.
+	// ends immediately when the last perceived threat is killed.
 	public CombatTracker Combat { get; private set; }
-	public Action onCombatBegin;
-	public Action onCombatEnd;
 
 	// Controller rumble driver — haptic sibling of the camera's Shake. Trigger
 	// via Rumble.AddImpulse(...) or a ControllerRumble ItemEvent. Ticked in
 	// _Process below.
 	private readonly ControllerRumble _rumble = new();
 	public ControllerRumble Rumble => _rumble;
-	// Fires alongside onCombatEnd when combat ends by killing the last threat
-	// (not by running away). Drives the victory music sting + finisher slow-mo.
-	public Action onCombatVictory;
 	public bool InCombat => Combat?.InCombat ?? false;
 	[Export(PropertyHint.Range, "0,30,0.5")] public float combatExitGraceSeconds = 5f;
 	// Wall-clock seconds to hold the finisher slow-mo before auto-releasing
@@ -804,14 +807,9 @@ public partial class GameClient : Node3D
 		var phaseSw = Stopwatch.StartNew();
 		_world = new Sim();
 		Combat = new CombatTracker(combatExitGraceSeconds);
-		Combat.onCombatBegin = () => onCombatBegin?.Invoke();
-		Combat.onCombatEnd = () =>
-		{
-			// The next peaceful encounter again requires the player to choose the
-			// fight before a guard companion will attack (Player.CombatEngaged).
-			_player?.ResetCombatEngaged();
-			onCombatEnd?.Invoke();
-		};
+		// The next peaceful encounter again requires the player to choose the
+		// fight before a guard companion will attack (Player.CombatEngaged).
+		Combat.onCombatEnd = () => _player?.ResetCombatEngaged();
 		Combat.onCombatVictory = OnCombatVictory;
 		// Parented under worldHUD so the pooled HUDs inherit the same canvas and
 		// pause behaviour they had when each mob owned one outright.
@@ -939,6 +937,8 @@ public partial class GameClient : Node3D
 		// autostart is the unattended / dev-iteration path; a card waiting for a
 		// click would hold every headless run paused forever.
 		StoryData introStory = save == null && !CVars.autostart.Value ? worldState?.IntroStory : null;
+		LoadFinished = true;
+		onLoadFinished?.Invoke();
 		if (introStory != null && storyScreen != null)
 		{
 			// The card is opaque from its first frame, so the loading screen goes
@@ -950,6 +950,7 @@ public partial class GameClient : Node3D
 
 		loadingScreen?.HideWithFade();
 		InputSuppressed = false;
+		MarkRevealed();
 
 		if (save == null)
 		{
@@ -963,6 +964,12 @@ public partial class GameClient : Node3D
 
 	// A real tree pause, but not the pause MENU (`paused` stays false); the input
 	// gate set at the top of Init stays up until the player clicks through.
+	void MarkRevealed()
+	{
+		Revealed = true;
+		onGameRevealed?.Invoke();
+	}
+
 	void ShowIntroStory(StoryData story)
 	{
 		GetTree().Paused = true;
@@ -970,6 +977,7 @@ public partial class GameClient : Node3D
 		{
 			GetTree().Paused = false;
 			InputSuppressed = false;
+			MarkRevealed();
 			// Deferred: the click that closed the card must not also reach
 			// whatever the script opens (a conversation would take it as accept).
 			Callable.From(() => _world?.DispatchNewGame()).CallDeferred();
@@ -1140,6 +1148,9 @@ public partial class GameClient : Node3D
 		// player opens the map. Knowledge that newly landed in the pool is announced
 		// (on top of the camp screen) inside NotifyCampedAt.
 		NotifyCampedAt(forge.GlobalPosition);
+		// Only a deliberate camp starts the camp music. A camp screen opened by a
+		// wake (Ruby Rosaries, death) leaves the wake to the score's sunrise cue.
+		forge.SetCampMusic(true);
 		if (campFade != null && !campFade.Busy)
 		{
 			campFade.Play(() => campScreen.Open(_player, forge.GlobalPosition));
@@ -3162,12 +3173,10 @@ public partial class GameClient : Node3D
 	}
 
 	// CombatTracker victory bridge: combat ended by killing the last perceived
-	// threat. Forwards to subscribers (music plays its victory sting), punches
-	// the finisher slow-mo + zoom, and focuses the camera on the finishing
+	// threat. Punches the finisher slow-mo + zoom, and focuses the camera on the finishing
 	// blow's victim; all auto-release after combatVictorySlowMoSeconds.
 	void OnCombatVictory(Mob killedMob)
 	{
-		onCombatVictory?.Invoke();
 		slowMotion?.Trigger();
 		if (killedMob != null)
 		{
@@ -3309,8 +3318,10 @@ public partial class GameClient : Node3D
 		{
 			return;
 		}
-		// Camp music stops the moment the player sleeps; the wake plays the
-		// time-of-day ambient cue (MusicManager.OnCampSleepWake via EndSleep).
+		// The camp music stops the moment the party sleeps and does not come back
+		// on the wake, which belongs to the score's sunrise cue
+		// (MusicManager.OnCampSleepWake via EndSleep).
+		LitCampfireNode?.SetCampMusic(false);
 		MusicManager.Instance?.OnCampSleepStart();
 		_sleepingAt = null;
 		StartSleep(hours, healFractionPerHour, onWake);

@@ -1,34 +1,30 @@
 using Godot;
 
-// Project-global dynamic music director (Godot autoload, autoloads/music_manager.tscn)
+// Project-global score director (Godot autoload, autoloads/music_manager.tscn)
 // so the single instance outlives the menu <-> game scene swaps. Mirrors
 // MaterialRegistry's singleton shape (static Instance set in _EnterTree; NOT
 // [Tool], so Instance is null in the editor).
 //
-// SINGLE-LAYER: one piece plays at a time, crossfading; nothing ducks under
-// another and swells back. Pieces fall in two categories:
+// The SCORE only — music nobody in the world is playing. Everything else a
+// player hears is diegetic: a MusicEmitter on a music source or the camp, heard
+// by how far it carries through the world. The score has five pieces:
 //
-//   RESPONSIVE / EVENT BEDS (continuous — loop while their state holds):
-//     * Death   — interrupts everything, cannot be interrupted; until respawn.
-//     * Combat  — interrupts everything except Death; until combat ends.
-//     * Camp    — when the player activates camp (from outside). Stops when they
-//                 sleep (→ silence, then the wake ambient) and when they leave
-//                 (→ an ambient cue). Menu / Loading are beds too.
+//   * Menu    — the title screen, carried through the loading screen; fades
+//               out as loading finishes, before any intro story card.
+//   * Region  — RegionData.music, every time that region's banner shows
+//               (Hud.onRegionBannerShown) — the first shortly after spawn.
+//   * Sunrise / Sunset — once as the clock enters each window, and on every
+//               wake (camp sleep, respawn) in one.
+//   * Death   — interrupts everything, cannot be interrupted; loops until respawn.
 //
-//   AMBIENT CUES (one-shot — play once, then silence):
-//     * Sunrise / Daytime / Sunset / Night. Triggered once on: waking from a
-//       camp sleep, leaving camp, a time-of-day phase transition during play, or
-//       respawn — always the cue for the CURRENT phase (wake mid-sunset → Sunset).
-//       They interrupt each other on a phase change but never re-trigger the same
-//       phase. Daytime is the old "explore" track, now played when Sunrise ends.
-//
-// Combat / Death / Camp interrupt the ambient cues; the ambient cues never
-// interrupt them. Region entry deliberately does NOT touch the music.
+// Region and time-of-day cues are one-shots that interrupt each other — the
+// latest moment wins — then fall to silence. The score ducks under diegetic
+// music (diegeticDuckDb at the loudest source's full volume) so a cue never
+// talks over a band the player is standing beside.
 //
 // Event wiring: a GameClient is created/destroyed per session, so the manager
-// holds no permanent reference. Main calls BindGame on the fresh client (and
-// pushes SetLoading); CampScreen pushes camp enter/leave/sleep; BindGame hooks
-// onQuitToMenu to auto-detach.
+// holds no permanent reference. Main calls BindGame on the fresh client;
+// BindGame hooks onQuitToMenu to auto-detach.
 [GlobalClass]
 public partial class MusicManager : Node
 {
@@ -38,41 +34,36 @@ public partial class MusicManager : Node
     {
         Silent,
         Menu,
-        Loading,
-        Camp,
-        Combat,
+        Region,
         Death,
         Sunrise,
-        Daytime,
         Sunset,
-        Night,
     }
 
-    // One track per piece, wired in the autoload scene's inspector.
     [ExportGroup("Tracks")]
     [Export] public MusicTrackData menuTrack;
-    [Export] public MusicTrackData loadingTrack;
-    [Export] public MusicTrackData campTrack;
-    [Export] public MusicTrackData combatTrack;
     [Export] public MusicTrackData deathTrack;
     [Export] public MusicTrackData sunriseTrack;
-    [Export] public MusicTrackData daytimeTrack;
     [Export] public MusicTrackData sunsetTrack;
-    [Export] public MusicTrackData nightTrack;
 
     [Export(PropertyHint.Range, "0.1,8,0.1")] public float crossfadeSeconds = 2.0f;
 
     // Master music level, stacked on top of each track's own volumeDb.
     [Export(PropertyHint.Range, "-40,6,0.5")] public float masterVolumeDb = 0f;
 
+    // Score attenuation while diegetic music is audible, scaled by the loudest
+    // source's gain.
+    [Export(PropertyHint.Range, "-60,0,0.5")] public float diegeticDuckDb = -24f;
+
     // Time-of-day (0 = sunrise, 0.25 = noon, 0.5 = sunset, 0.75 = midnight,
-    // 1 = the next sunrise) phase boundaries. [sunrise, daytime) → Sunrise cue;
-    // [daytime, sunset) → Daytime; [sunset, night) → Sunset; the rest → Night.
-    [ExportGroup("Time Of Day Phases")]
+    // 1 = the next sunrise) windows: [sunrise, sunriseEnd) plays the Sunrise
+    // cue on entry, [sunset, sunsetEnd) the Sunset cue. Outside both, a phase
+    // change plays nothing and lets the last cue ring out.
+    [ExportGroup("Time Of Day Windows")]
     [Export(PropertyHint.Range, "0,1,0.01")] public float sunriseTimeOfDay = 0.0f;
-    [Export(PropertyHint.Range, "0,1,0.01")] public float daytimeTimeOfDay = 0.09f;
+    [Export(PropertyHint.Range, "0,1,0.01")] public float sunriseEndTimeOfDay = 0.09f;
     [Export(PropertyHint.Range, "0,1,0.01")] public float sunsetTimeOfDay = 0.5f;
-    [Export(PropertyHint.Range, "0,1,0.01")] public float nightTimeOfDay = 0.5625f;
+    [Export(PropertyHint.Range, "0,1,0.01")] public float sunsetEndTimeOfDay = 0.5625f;
 
     private const string MUSIC_BUS = "Music";
     private const float DB_FLOOR = -80f;
@@ -86,16 +77,12 @@ public partial class MusicManager : Node
     private float _fade = 1f;
 
     private GameClient _game;
-    private bool _loading;
+    private bool _revealed;
     private bool _playerDead;
-    private bool _inCombat;
-    private bool _camping;
     private bool _inEditor;
 
-    // Piece currently loaded on _active. Drives the same-piece guard (an ambient
-    // cue never re-triggers itself) and the loop / one-shot finish handling.
     private EMusicPiece _currentPiece = EMusicPiece.Silent;
-    // Previous-frame time-of-day for phase-transition detection; NaN until first
+    // Previous-frame time-of-day for window-entry detection; NaN until first
     // sampled so a fresh bind doesn't fire on the initial reading.
     private double _prevTimeOfDay = double.NaN;
 
@@ -115,7 +102,7 @@ public partial class MusicManager : Node
         ProcessMode = ProcessModeEnum.Always;
         _active = NewPlayer("MusicA");
         _idle = NewPlayer("MusicB");
-        Play(EMusicPiece.Menu);
+        Play(EMusicPiece.Menu, menuTrack);
     }
 
     private AudioStreamPlayer NewPlayer(string name)
@@ -135,120 +122,131 @@ public partial class MusicManager : Node
     public void BindGame(GameClient game)
     {
         if (game == null) { return; }
-        Unbind();
+        DetachGame();
         _game = game;
-        _loading = false;
+        _revealed = false;
         _playerDead = false;
-        _inCombat = false;
-        _camping = false;
         _prevTimeOfDay = double.NaN;
 
-        _game.onCombatBegin += OnCombatBegin;
-        _game.onCombatEnd += OnCombatEnd;
         _game.onPlayerDied += OnPlayerDied;
         _game.onPlayerRespawned += OnPlayerRespawned;
+        if (_game.hud != null)
+        {
+            _game.hud.onRegionBannerShown += OnRegionBannerShown;
+        }
+        _game.onLoadFinished += OnLoadFinished;
+        _game.onGameRevealed += OnGameRevealed;
         _game.onQuitToMenu += Unbind;
         Log("bound game");
+        if (_game.LoadFinished)
+        {
+            OnLoadFinished();
+        }
+        if (_game.Revealed)
+        {
+            OnGameRevealed();
+        }
     }
 
     public void Unbind()
     {
-        if (_game != null)
-        {
-            _game.onCombatBegin -= OnCombatBegin;
-            _game.onCombatEnd -= OnCombatEnd;
-            _game.onPlayerDied -= OnPlayerDied;
-            _game.onPlayerRespawned -= OnPlayerRespawned;
-            _game.onQuitToMenu -= Unbind;
-            _game = null;
-        }
-        _inCombat = false;
-        _playerDead = false;
-        _camping = false;
-        Play(EMusicPiece.Menu);
+        DetachGame();
+        Play(EMusicPiece.Menu, menuTrack);
         Log("unbound game");
     }
 
-    // Pushed by Main: Loading bed while the loading screen is up, then the
-    // current time-of-day ambient cue once the game is in (or Menu if none).
+    private void DetachGame()
+    {
+        if (_game != null)
+        {
+            _game.onPlayerDied -= OnPlayerDied;
+            _game.onPlayerRespawned -= OnPlayerRespawned;
+            if (_game.hud != null)
+            {
+                _game.hud.onRegionBannerShown -= OnRegionBannerShown;
+            }
+            _game.onLoadFinished -= OnLoadFinished;
+            _game.onGameRevealed -= OnGameRevealed;
+            _game.onQuitToMenu -= Unbind;
+            _game = null;
+        }
+        _revealed = false;
+        _playerDead = false;
+    }
+
+    // Pushed by Main around the loading screen. The menu piece carries straight
+    // through it, so this only matters on the way BACK to the menu (a failed
+    // load included), where it hands the menu piece back.
     public void SetLoading(bool loading)
     {
-        _loading = loading;
-        if (loading)
+        if (!loading && _game == null)
         {
-            Play(EMusicPiece.Loading);
-        }
-        else if (_game != null)
-        {
-            Play(CurrentPhase());
-        }
-        else
-        {
-            Play(EMusicPiece.Menu);
+            Play(EMusicPiece.Menu, menuTrack);
         }
     }
 
     // ----- Event handlers --------------------------------------------------
 
-    private void OnCombatBegin()
+    private void OnLoadFinished()
     {
-        _inCombat = true;
-        Play(EMusicPiece.Combat);
+        if (_currentPiece == EMusicPiece.Menu)
+        {
+            Play(EMusicPiece.Silent, null);
+        }
     }
 
-    private void OnCombatEnd()
+    private void OnGameRevealed()
     {
-        _inCombat = false;
-        // Combat end → silence (it is not an ambient-cue trigger). Death still
-        // wins if it landed this frame.
-        if (!_playerDead)
-        {
-            Play(EMusicPiece.Silent);
-        }
+        _revealed = true;
+    }
+
+    private void OnRegionBannerShown(RegionData region)
+    {
+        if (region?.music?.stream == null) { return; }
+        Play(EMusicPiece.Region, region.music);
     }
 
     private void OnPlayerDied(Player player)
     {
         _playerDead = true;
-        Play(EMusicPiece.Death);
+        Play(EMusicPiece.Death, deathTrack);
     }
 
+    // A respawn is a sunrise wake.
     private void OnPlayerRespawned(Player player)
     {
         _playerDead = false;
-        Play(CurrentPhase());
-    }
-
-    // Camp enter / leave, pushed by CampScreen.Open / Close. Entering from outside
-    // plays camp music; leaving stops it and plays the current ambient cue.
-    public void SetCamping(bool camping)
-    {
-        if (camping == _camping) { return; }
-        _camping = camping;
-        Play(camping ? EMusicPiece.Camp : CurrentPhase());
+        PlayCurrentWindow(orSilence: true);
     }
 
     // The world editor runs silent — pushed by WorldEditor.Init / _ExitTree, so
     // every entry path (menu button, autostart_editor) is covered. While set, Play
-    // ignores every non-Silent piece; clearing it hands the menu bed back.
+    // ignores every non-Silent piece; clearing it hands the menu piece back.
     public void SetEditor(bool inEditor)
     {
         if (inEditor == _inEditor) { return; }
         _inEditor = inEditor;
-        Play(inEditor ? EMusicPiece.Silent : EMusicPiece.Menu);
+        if (inEditor)
+        {
+            Play(EMusicPiece.Silent, null);
+        }
+        else
+        {
+            Play(EMusicPiece.Menu, menuTrack);
+        }
     }
 
-    // Sleeping at a camp stops the camp music (→ silence through the fade/skip).
+    // The score goes quiet as the party lies down; the camp's own music is the
+    // campfire's to stop.
     public void OnCampSleepStart()
     {
-        Play(EMusicPiece.Silent);
+        Play(EMusicPiece.Silent, null);
     }
 
-    // Waking from a camp sleep plays the cue for whatever phase the player woke
-    // in — even mid-phase (wake during sunset → Sunset).
+    // Waking from a camp sleep plays the cue for the window the player woke in.
     public void OnCampSleepWake()
     {
-        Play(CurrentPhase());
+        PlayCurrentWindow(orSilence: false);
     }
 
     // ----- Per-frame -------------------------------------------------------
@@ -258,7 +256,7 @@ public partial class MusicManager : Node
         PollTimeOfDay();
         TickCrossfade((float)delta);
 
-        // Continuous beds loop; ambient one-shots fall to silence when they end.
+        // Continuous pieces loop; one-shots fall to silence when they end.
         if (_fade >= 1f && _currentPiece != EMusicPiece.Silent && !_active.Playing)
         {
             if (IsContinuous(_currentPiece))
@@ -268,14 +266,14 @@ public partial class MusicManager : Node
             else
             {
                 _currentPiece = EMusicPiece.Silent;
+                _activeTrack = null;
             }
         }
     }
 
-    // Fire the matching ambient cue on a time-of-day phase change during normal
-    // play. Only acts in the ambient layer (no bed active) — phase changes under
-    // Combat / Camp / Death are silent — but _prevTimeOfDay is tracked every
-    // frame so returning to the ambient layer doesn't fire a stale change.
+    // Plays the cue for a time-of-day window as the clock enters it. Phase
+    // changes under Death are skipped, but _prevTimeOfDay is tracked every
+    // frame so a respawn doesn't fire a stale change.
     private void PollTimeOfDay()
     {
         if (_game == null) { return; }
@@ -285,38 +283,34 @@ public partial class MusicManager : Node
         double t = ws.TimeOfDay01;
         double prev = _prevTimeOfDay;
         _prevTimeOfDay = t;
-        if (double.IsNaN(prev)) { return; }
-        if (!InAmbientLayer()) { return; }
+        if (double.IsNaN(prev) || !_revealed || _playerDead) { return; }
 
-        EMusicPiece phaseNow = PhaseCue(t);
-        if (phaseNow != PhaseCue(prev))
+        EMusicPiece now = WindowCue(t);
+        if (now != EMusicPiece.Silent && now != WindowCue(prev))
         {
-            Play(phaseNow);
+            Play(now, TrackFor(now));
         }
     }
 
-    private bool InAmbientLayer()
+    private void PlayCurrentWindow(bool orSilence)
     {
-        return _game != null && !_loading && !_playerDead && !_inCombat && !_camping;
+        EMusicPiece cue = WindowCue(Sim.Current?.WorldState?.TimeOfDay01 ?? 0.0);
+        if (cue != EMusicPiece.Silent || orSilence)
+        {
+            Play(cue, TrackFor(cue));
+        }
     }
 
     private static bool IsContinuous(EMusicPiece p)
     {
-        return p == EMusicPiece.Menu || p == EMusicPiece.Loading
-            || p == EMusicPiece.Camp || p == EMusicPiece.Combat || p == EMusicPiece.Death;
+        return p == EMusicPiece.Menu || p == EMusicPiece.Death;
     }
 
-    private EMusicPiece CurrentPhase()
+    private EMusicPiece WindowCue(double tod)
     {
-        return PhaseCue(Sim.Current?.WorldState?.TimeOfDay01 ?? 0.0);
-    }
-
-    private EMusicPiece PhaseCue(double tod)
-    {
-        if (tod >= sunriseTimeOfDay && tod < daytimeTimeOfDay) { return EMusicPiece.Sunrise; }
-        if (tod >= daytimeTimeOfDay && tod < sunsetTimeOfDay) { return EMusicPiece.Daytime; }
-        if (tod >= sunsetTimeOfDay && tod < nightTimeOfDay) { return EMusicPiece.Sunset; }
-        return EMusicPiece.Night;
+        if (tod >= sunriseTimeOfDay && tod < sunriseEndTimeOfDay) { return EMusicPiece.Sunrise; }
+        if (tod >= sunsetTimeOfDay && tod < sunsetEndTimeOfDay) { return EMusicPiece.Sunset; }
+        return EMusicPiece.Silent;
     }
 
     private MusicTrackData TrackFor(EMusicPiece piece)
@@ -324,30 +318,32 @@ public partial class MusicManager : Node
         return piece switch
         {
             EMusicPiece.Menu => menuTrack,
-            EMusicPiece.Loading => loadingTrack,
-            EMusicPiece.Camp => campTrack,
-            EMusicPiece.Combat => combatTrack,
             EMusicPiece.Death => deathTrack,
             EMusicPiece.Sunrise => sunriseTrack,
-            EMusicPiece.Daytime => daytimeTrack,
             EMusicPiece.Sunset => sunsetTrack,
-            EMusicPiece.Night => nightTrack,
             _ => null,
         };
     }
 
     // ----- Crossfade -------------------------------------------------------
 
-    // Crossfade to a piece. No-op if it's already current — so an ambient cue
-    // never interrupts itself (a phase that's already playing, or a re-fired
-    // leave/wake of the same phase, is left to keep playing or stay silent).
-    private void Play(EMusicPiece piece)
+    // Crossfade to a piece. No-op if that exact track is already current, so a
+    // cue never interrupts itself. Death cannot be interrupted except by its
+    // own end (a respawn sets _playerDead false first).
+    private void Play(EMusicPiece piece, MusicTrackData track)
     {
-        if (piece == _currentPiece || (_inEditor && piece != EMusicPiece.Silent))
+        if (piece == _currentPiece && track == _activeTrack)
         {
             return;
         }
-        MusicTrackData track = TrackFor(piece);
+        if (_inEditor && piece != EMusicPiece.Silent)
+        {
+            return;
+        }
+        if (_playerDead && piece != EMusicPiece.Death)
+        {
+            return;
+        }
         _currentPiece = piece;
         // Swap roles: the old _active fades out as _idle; the new track fades in.
         (_active, _idle) = (_idle, _active);
@@ -375,8 +371,11 @@ public partial class MusicManager : Node
             _fade = Mathf.Min(1f, _fade + step);
         }
 
-        ApplyVolume(_active, _activeTrack, _fade);
-        ApplyVolume(_idle, _idleTrack, 1f - _fade);
+        float duckDb = _game != null && _currentPiece != EMusicPiece.Death
+            ? diegeticDuckDb * MusicEmitter.LoudestGain()
+            : 0f;
+        ApplyVolume(_active, _activeTrack, _fade, duckDb);
+        ApplyVolume(_idle, _idleTrack, 1f - _fade, duckDb);
 
         if (_fade >= 1f && _idle.Playing)
         {
@@ -385,14 +384,14 @@ public partial class MusicManager : Node
         }
     }
 
-    private void ApplyVolume(AudioStreamPlayer player, MusicTrackData track, float amp)
+    private void ApplyVolume(AudioStreamPlayer player, MusicTrackData track, float amp, float duckDb)
     {
         if (track?.stream == null || amp <= SILENCE_AMP)
         {
             player.VolumeDb = DB_FLOOR;
             return;
         }
-        player.VolumeDb = Mathf.LinearToDb(amp) + track.volumeDb + masterVolumeDb;
+        player.VolumeDb = Mathf.LinearToDb(amp) + track.volumeDb + masterVolumeDb + duckDb;
     }
 
     private static void Log(string msg)

@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="SpeciesData" format=3 uid="uid://cewbb2s8o2k2d"]
 
 [ext_resource type="Script" uid="uid://bo0x78pb2x4nh" path="res://scripts/data/characters/SpeciesData.cs" id="1_species"]
-[ext_resource type="Resource" uid="uid://01trfhtbad76" path="res://resources/data/characters/rat/rat.tres" id="2_mob"]
+[ext_resource type="Resource" uid="uid://byj6lxe80fviw" path="res://resources/data/characters/rat/rat.tres" id="2_mob"]
 [ext_resource type="Script" uid="uid://dfbdsehg1sfpm" path="res://scripts/data/items/WeaponData.cs" id="3_weapon"]
 [ext_resource type="Resource" uid="uid://bkh775jv8bf30" path="res://resources/data/characters/rat/rat_bite.tres" id="4_bite"]
 [ext_resource type="Script" uid="uid://esxkt6kn9aw5a" path="res://scripts/data/characters/RuneData.cs" id="rune_script"]

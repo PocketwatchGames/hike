@@ -342,6 +342,47 @@ public static class DebugVerbs
         GD.Print($"spawn_bomb_wall: {cells.Count} cells at {face} facing {-dir} ({changed.Count} dressed).");
     }
 
+    // `spawn_music <track>` — a music source at the player's feet playing that
+    // track, through the palette's music_source entry. Transient, like
+    // spawn_mob: never filed in the WorldState, so it reaches no save and is
+    // gone when its node is.
+    private const string MusicSourceEntryName = "music_source";
+
+    public static void SpawnMusic(string arg)
+    {
+        Sim sim = Sim.Current;
+        Player player = sim?.player;
+        if (sim == null || player == null)
+        {
+            GD.PrintErr("spawn_music: no running game.");
+            return;
+        }
+        string[] tokens = Tokenize(arg);
+        if (tokens.Length == 0 || tokens[0] == ListToken)
+        {
+            GD.Print("spawn_music: usage `spawn_music <track>`. Known: "
+                + string.Join(", ", DebugContentIndex.Names(DebugContentIndex.MusicTracks)));
+            return;
+        }
+        MusicTrackData track = DebugContentIndex.Resolve<MusicTrackData>(DebugContentIndex.MusicTracks,
+            tokens[0], out string error);
+        if (track == null)
+        {
+            GD.PrintErr($"spawn_music: {error}. `spawn_music ?` lists them.");
+            return;
+        }
+        MusicSourceSpawnEntry entry = DebugContentIndex.Resolve<MusicSourceSpawnEntry>(DebugContentIndex.SpawnEntries,
+            MusicSourceEntryName, out error);
+        if (entry?.scene == null)
+        {
+            GD.PrintErr($"spawn_music: no '{MusicSourceEntryName}' spawn entry with a scene ({error}).");
+            return;
+        }
+        var state = new MusicSourceSimState(player.GlobalPosition, entry.scene, track);
+        state.RuntimeNode = MusicSource.Create(sim, state);
+        GD.Print($"spawn_music: {track.displayName} at {player.GlobalPosition}.");
+    }
+
     // The first solid cell along the axis the player faces, else the nearest one
     // along any horizontal axis — so the verb still finds a wall when the player
     // is turned slightly away from it.

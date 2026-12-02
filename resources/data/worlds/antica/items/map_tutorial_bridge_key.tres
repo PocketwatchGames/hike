@@ -14,9 +14,9 @@ randomizeRotation = false
 
 [resource]
 script = ExtResource("4_2ttrx")
-typeTags = 256
 concept = SubResource("Concept")
 unidentifiedDisplayName = &"Weathered Map"
 description = "The Festering Man buried the key to the bridge."
 value = 15
 inventorySprite = ExtResource("2_05wpf")
+typeTags = 256

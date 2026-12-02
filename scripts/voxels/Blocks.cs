@@ -48,6 +48,7 @@ public static class Blocks
     private static float[] _edgeRoughness;
     private static float[] _edgeRoughnessVerticalScale;
     private static float[] _waterTurbidity;
+    private static byte[] _soundPassQuanta;
 
     // Fills LOCAL tables and publishes them at the end, so a reader on another
     // thread only ever sees a finished set.
@@ -78,6 +79,7 @@ public static class Blocks
         var edgeRoughness = new float[n];
         var edgeRoughnessVerticalScale = new float[n];
         var waterTurbidity = new float[n];
+        var soundPassQuanta = new byte[n];
 
         BlockCatalog catalog = BlockCatalog.Active;
         for (int id = 0; id < n; id++)
@@ -109,6 +111,7 @@ public static class Blocks
             // "Nothing here" — space you can stand in, see through and walk out
             // of. Water is NOT empty: it is non-solid but it is content.
             empty[id] = !b.solid && b.IsInvisible();
+            soundPassQuanta[id] = SoundPropagation.PassQuanta(b.solid, b.soundPassCost);
         }
 
         // A door's markers (Barrier, ClearBarrier) are solid but produce no surface,
@@ -135,6 +138,7 @@ public static class Blocks
         _edgeRoughness = edgeRoughness;
         _edgeRoughnessVerticalScale = edgeRoughnessVerticalScale;
         _waterTurbidity = waterTurbidity;
+        _soundPassQuanta = soundPassQuanta;
 
         AirId = catalog.GetIdByName("Air");
         DefaultWaterId = catalog.GetIdByName("Water");
@@ -209,6 +213,10 @@ public static class Blocks
             _climbable[id] = value;
         }
     }
+
+    // What a world sound pays to cross this block, in SoundPropagation's
+    // quanta; SoundPropagation.BLOCKED stops it.
+    public static byte SoundPassQuanta(int id) => _soundPassQuanta[id];
 
     // The ceiling cutaway's column rule reads this as part of the wall.
     public static bool CutawayIsWall(int id) => _cutawayIsWall[id];

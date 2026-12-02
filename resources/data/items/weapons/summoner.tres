@@ -13,7 +13,7 @@
 [ext_resource type="PackedScene" uid="uid://mt0fme7pe5yp" path="res://scenes/items/scroll_held.tscn" id="9_held"]
 [ext_resource type="Script" uid="uid://dvmit3ddkahg8" path="res://scripts/data/combat/DamageData.cs" id="9_xlfev"]
 [ext_resource type="Texture2D" uid="uid://bpipsawp1f6tc" path="res://assets/textures/items/Scroll.png" id="10_inv"]
-[ext_resource type="Resource" path="res://resources/data/screen_flashes/summon.tres" id="11_flash"]
+[ext_resource type="Resource" uid="uid://bihp7wqubrxv6" path="res://resources/data/screen_flashes/summon.tres" id="11_flash"]
 
 
 [sub_resource type="Resource" id="Resource_summon_event"]

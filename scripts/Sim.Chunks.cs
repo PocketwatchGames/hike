@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 
@@ -51,6 +52,11 @@ public partial class Sim
     // relight of the moved cells, and dropping the walkability samples over them.
     // Re-meshing is separate (RemeshVoxels) because a geometry-less write — a
     // door's Barrier — needs no new mesh, but it does change what can be walked.
+    // Raised after every runtime voxel write, with the cells written. For
+    // listeners that cache something derived from the voxels near them
+    // (MusicEmitter's sound field).
+    public Action<List<Vector3I>> onVoxelsChanged;
+
     public void OnVoxelsChanged(List<Vector3I> changedPositions)
     {
         _chunkManager.UpdateLighting(changedPositions);
@@ -62,6 +68,7 @@ public partial class Sim
                 SharedWalkabilityCache.InvalidateChunk(WorldToChunkCoord(cell));
             }
         }
+        onVoxelsChanged?.Invoke(changedPositions);
     }
 
     public void FlushLighting()

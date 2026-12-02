@@ -1,7 +1,15 @@
-[gd_resource type="Resource" script_class="RegionData" format=3 uid="uid://xipwx91yg6gmm"]
+[gd_resource type="Resource" script_class="RegionData" format=3 uid="uid://capfxjg2x621"]
 
+[ext_resource type="Script" uid="uid://fdcqwbmthxrzl" path="res://scripts/data/audio/MusicTrackData.cs" id="1_abyp2"]
 [ext_resource type="Script" uid="uid://bj1yp8np3xx0j" path="res://scripts/data/world/RegionData.cs" id="1_script"]
+[ext_resource type="AudioStream" uid="uid://f0y8n4bkvnpr" path="res://assets/audio/source/music/flight-pack-1-46-segeln-by-sascha-ende-from-filmmusic-io.mp3" id="2_sqn5l"]
+
+[sub_resource type="Resource" id="Resource_8g4di"]
+script = ExtResource("1_abyp2")
+stream = ExtResource("2_sqn5l")
+metadata/_custom_type_script = "uid://bhwvb8pkwqv8t"
 
 [resource]
 script = ExtResource("1_script")
 displayName = &"The Crowns"
+music = SubResource("Resource_8g4di")

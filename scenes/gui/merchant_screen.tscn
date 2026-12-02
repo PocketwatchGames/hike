@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://b4jsgyw5h7jda" path="res://scenes/gui/inventory_panel.tscn" id="4_pl1cs"]
 [ext_resource type="PackedScene" uid="uid://v4mo1ix03sv0" path="res://scenes/gui/button_hint.tscn" id="5_fvgyx"]
 [ext_resource type="PackedScene" uid="uid://d24s8gbo4c7n5" path="res://scenes/gui/item_count_panel.tscn" id="6_32vq5"]
-[ext_resource type="Script" uid="uid://tt18tfaenljp" path="res://scripts/gui/TypingText.cs" id="7_typing"]
+[ext_resource type="Script" uid="uid://6q30x9rawallt" path="res://scripts/gui/TypingText.cs" id="7_typing"]
 [ext_resource type="AudioStream" uid="uid://b5qptponk8lfi" path="res://assets/audio/source/ui/sfx_ui_dialogue_tick_01.wav" id="8_tick"]
 [ext_resource type="Script" uid="uid://dxbje8s6mp5rh" path="res://scripts/gui/FloatBesideFocus.cs" id="float_beside_focus"]
 

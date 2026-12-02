@@ -46,6 +46,7 @@ public static class EntitySerializer
         Trigger = 35,
         BombWall = 36,
         AmbientSound = 37,
+        MusicSource = 38,
     }
 
     // Legacy PropType byte values for loot. PropSimState used to cover loot
@@ -894,6 +895,13 @@ public static class EntitySerializer
                 WriteScene(w, sound.Scene);
                 break;
 
+            case MusicSourceSimState music:
+                w.Write((byte)Tag.MusicSource);
+                WriteVec3(w, music.WorldPosition);
+                WriteScene(w, music.Scene);
+                WriteResource(w, music.Track);
+                break;
+
             default:
                 throw new InvalidOperationException($"EntitySerializer has no writer for {e.GetType().Name}");
         }
@@ -1441,6 +1449,13 @@ public static class EntitySerializer
                 Vector3 pos = ReadVec3(r);
                 PackedScene scene = ReadScene(r);
                 return new AmbientSoundSimState(pos, scene);
+            }
+            case Tag.MusicSource:
+            {
+                Vector3 pos = ReadVec3(r);
+                PackedScene scene = ReadScene(r);
+                var track = ReadResource<MusicTrackData>(r);
+                return new MusicSourceSimState(pos, scene, track);
             }
             default:
                 throw new InvalidOperationException($"Unknown entity tag {(byte)tag}");

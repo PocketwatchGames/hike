@@ -1,7 +1,15 @@
 [gd_resource type="Resource" script_class="RegionData" format=3 uid="uid://d0ug3yi0poqvb"]
 
+[ext_resource type="Script" uid="uid://fdcqwbmthxrzl" path="res://scripts/data/audio/MusicTrackData.cs" id="1_7rk7s"]
 [ext_resource type="Script" uid="uid://bj1yp8np3xx0j" path="res://scripts/data/world/RegionData.cs" id="1_sdvqb"]
+[ext_resource type="AudioStream" uid="uid://bh4k5q7lujf4o" path="res://assets/audio/source/music/lost-place-atmospheres-004-by-sascha-ende-from-filmmusic-io.mp3" id="2_edj5y"]
+
+[sub_resource type="Resource" id="Resource_ff2bx"]
+script = ExtResource("1_7rk7s")
+stream = ExtResource("2_edj5y")
+metadata/_custom_type_script = "uid://bhwvb8pkwqv8t"
 
 [resource]
 script = ExtResource("1_sdvqb")
-displayName = &"Mire of the Lost"
+displayName = &"Iluna\'s Rock"
+music = SubResource("Resource_ff2bx")

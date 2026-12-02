@@ -49,6 +49,10 @@ public static class CVars
     // and why) so dynamic-music issues can be diagnosed from console.
     public static CVarBool debugMusic = new CVarBool("debug_music", false);
 
+    // Once a second per music source in reach: the air-path and straight-line
+    // distance to the listener, the detour ratio and the gain they give.
+    public static CVarBool debugMusicEmitters = new CVarBool("debug_music_emitters", false);
+
     // Logs safety-zone events — player enter/exit of a zone (IsSafe flips) and
     // mob Retreat behavior entries — so pacify / disengage issues can be
     // diagnosed from console.
@@ -2545,6 +2549,13 @@ public static class CVars
     public static CVarString spawnBombWall = new CVarString("spawn_bomb_wall", "", (cvar) =>
     {
         DebugVerbs.SpawnBombWall(((CVarString)cvar).Value);
+    });
+
+    // `spawn_music <track>` — a transient music source at the player's feet.
+    // `spawn_music ?` lists the tracks.
+    public static CVarString spawnMusic = new CVarString("spawn_music", "", (cvar) =>
+    {
+        DebugVerbs.SpawnMusic(((CVarString)cvar).Value);
     });
 
     // `setup <name>` — run an authored scenario's command list (SimData

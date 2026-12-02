@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://bptqj1l2sfaks" path="res://assets/textures/items/BerriesBlue.png" id="2_icon"]
 [ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="3_u8rmy"]
 [ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="5_7vca3"]
-[ext_resource type="PackedScene" path="res://scenes/fx/eat_gulp.tscn" id="eat_gulp_fx"]
+[ext_resource type="PackedScene" uid="uid://cr82wkp0skeks" path="res://scenes/fx/eat_gulp.tscn" id="eat_gulp_fx"]
 
 [resource]
 script = ExtResource("1_loot_data")

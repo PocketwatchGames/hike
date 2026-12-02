@@ -48,6 +48,12 @@ controls_select_spell	Select Spell
 controls_toggle_ceiling	Toggle Ceiling
 controls_rotate_camera	Rotate Camera
 controls_map	Map
+credits_title	Credits
+credits_back	Back
+credits_music	Music
+credits_work_by	"%0" by %1
+credits_licensed_under	Licensed under %0
+credits_source	Source: %0
 profile_new_game	New Game
 profile_delete	Delete
 profile_delete_confirm	Confirm Delete?

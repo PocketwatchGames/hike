@@ -1,11 +1,13 @@
-[gd_resource type="Resource" script_class="WeaponData" format=3]
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://bqacqg8xqu3ik"]
 
 [ext_resource type="Script" uid="uid://dvmit3ddkahg8" path="res://scripts/data/combat/DamageData.cs" id="1_damage"]
 [ext_resource type="Script" uid="uid://dfbdsehg1sfpm" path="res://scripts/data/items/WeaponData.cs" id="2_weapon"]
 [ext_resource type="Script" uid="uid://cmw4pa3roleml" path="res://scripts/data/actions/ItemEvent.cs" id="3_event"]
+[ext_resource type="Script" uid="uid://b0aim8x4d2h1m" path="res://scripts/data/actions/AreaIntervalSpec.cs" id="4_2wbrf"]
 [ext_resource type="Script" uid="uid://dk8raobkwkxje" path="res://scripts/data/actions/ItemAction.cs" id="4_charged"]
 [ext_resource type="Script" uid="uid://djnuloo7jgw0k" path="res://scripts/data/actions/ActionRequirement.cs" id="4_req"]
 [ext_resource type="Script" uid="uid://cw3xkqqamn5tr" path="res://scripts/data/actions/requirements/ActorStateRequirement.cs" id="4_state"]
+[ext_resource type="Script" uid="uid://urfubfyfd34p" path="res://scripts/data/effects/ItemEffect.cs" id="5_kq75k"]
 [ext_resource type="Script" uid="uid://1gsdh71q41bn" path="res://scripts/data/actions/ItemActionProfile.cs" id="5_profile"]
 [ext_resource type="PackedScene" path="res://scenes/fx/sling_hit_creature.tscn" id="7_hitcreature"]
 [ext_resource type="PackedScene" path="res://scenes/fx/sling_kill.tscn" id="7_hitkill"]
@@ -13,24 +15,27 @@
 [ext_resource type="PackedScene" path="res://scenes/fx/musket_cock.tscn" id="8_cock"]
 [ext_resource type="PackedScene" path="res://scenes/fx/pistol_fire.tscn" id="8_fire"]
 [ext_resource type="PackedScene" uid="uid://b3la8d0l81l6i" path="res://scenes/projectiles/lead_shot.tscn" id="10_ajm0v"]
+[ext_resource type="Script" uid="uid://mdffi1hq8u6y" path="res://scripts/data/actions/ActionRepeatOverride.cs" id="12_jg3w0"]
 [ext_resource type="Texture2D" uid="uid://bnhaipspr5igu" path="res://assets/textures/items/weapons/Pistol.png" id="15_sprite"]
+[ext_resource type="Script" uid="uid://dd4u1l732brym" path="res://scripts/data/combat/ContinuousDamageData.cs" id="17_ft1pe"]
 [ext_resource type="PackedScene" path="res://scenes/items/pistol_held.tscn" id="20_held"]
 [ext_resource type="Resource" uid="uid://cbow4n1msetla" path="res://resources/data/characters/human/anim_sets/bow.tres" id="21_animset"]
+[ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="27_30fau"]
 [ext_resource type="PackedScene" path="res://scenes/fx/gun_misfire.tscn" id="dryfire"]
+[ext_resource type="Resource" uid="uid://de7x71tv3loun" path="res://resources/data/screen_flashes/weapon_fire.tres" id="fire_flash"]
 [ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="material_count"]
 [ext_resource type="Resource" path="res://resources/data/items/materials/gunpowder.tres" id="repair_gunpowder"]
 [ext_resource type="Resource" path="res://resources/data/items/materials/lead.tres" id="repair_lead"]
 [ext_resource type="Resource" path="res://resources/data/items/materials/steel.tres" id="salvage_steel"]
-[ext_resource type="Resource" path="res://resources/data/screen_flashes/weapon_fire.tres" id="fire_flash"]
 
 [sub_resource type="Resource" id="Resource_event_scatter"]
 script = ExtResource("3_event")
 type = 42278980
-screenFlash = ExtResource("fire_flash")
 fx = ExtResource("8_fire")
 cameraShakeMagnitude = 0.12
 cameraShakeDuration = 0.12
 cameraShakeRange = 15.0
+screenFlash = ExtResource("fire_flash")
 noiseDecibels = 0.2
 impactEnvironmentEffect = ExtResource("7_hitsolid")
 impactHealthEffect = ExtResource("7_hitcreature")
@@ -107,7 +112,6 @@ item = ExtResource("salvage_steel")
 
 [resource]
 script = ExtResource("2_weapon")
-typeTags = 2
 ammoType = 2
 dryFireEffect = ExtResource("dryfire")
 rightHandSlot = true
@@ -128,5 +132,6 @@ displayName = &"Pistol"
 description = "A short flintlock that fires a single lead ball. Quick to shoot."
 value = 60
 inventorySprite = ExtResource("15_sprite")
+typeTags = 2
 heldModel = ExtResource("20_held")
 salvage = Array[ExtResource("material_count")]([SubResource("salvage_gunpowder"), SubResource("salvage_lead"), SubResource("salvage_steel")])

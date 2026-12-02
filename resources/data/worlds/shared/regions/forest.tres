@@ -1,7 +1,15 @@
-[gd_resource type="Resource" script_class="RegionData" format=3 uid="uid://22wxp5pnkhxtu"]
+[gd_resource type="Resource" script_class="RegionData" format=3 uid="uid://02ulravl2tji"]
 
+[ext_resource type="Script" uid="uid://fdcqwbmthxrzl" path="res://scripts/data/audio/MusicTrackData.cs" id="1_d0nmc"]
 [ext_resource type="Script" uid="uid://bj1yp8np3xx0j" path="res://scripts/data/world/RegionData.cs" id="1_script"]
+[ext_resource type="AudioStream" uid="uid://f0y8n4bkvnpr" path="res://assets/audio/source/music/flight-pack-1-46-segeln-by-sascha-ende-from-filmmusic-io.mp3" id="2_tusjp"]
+
+[sub_resource type="Resource" id="Resource_s6djt"]
+script = ExtResource("1_d0nmc")
+stream = ExtResource("2_tusjp")
+metadata/_custom_type_script = "uid://bhwvb8pkwqv8t"
 
 [resource]
 script = ExtResource("1_script")
 displayName = &"The Greenwood"
+music = SubResource("Resource_s6djt")

@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using Godot;
 
 // Aggregates per-mob combat reports into a single "is the player in combat"
-// state and raises edge events (onCombatBegin / onCombatEnd) on GameClient for
-// music and any other client-side reaction. Owned by GameClient, ticked each
+// state and raises onCombatEnd / onCombatVictory for the client's reactions
+// (companion engagement reset, finisher slow-mo). Owned by GameClient, ticked each
 // frame after Sim.Tick. Distinct from AIOutput.inCombat (a mob's own
 // awareness, used for AI-tick LOD): combat here keys off the PLAYER perceiving
 // a dangerous enemy that is actively attacking.
@@ -41,11 +41,10 @@ public class CombatTracker
     private ulong _exitDeadlineMs;      // 0 = no pending exit
 
     public bool InCombat => _inCombat;
-    public Action onCombatBegin;
     public Action onCombatEnd;
     // Fired in addition to onCombatEnd when combat ends specifically because the
     // player killed the last perceived threat (vs running away). The "you won
-    // the fight" flourish — victory sting + slow-mo + camera focus — hangs off
+    // the fight" flourish — slow-mo + camera focus — hangs off
     // this. Carries the mob whose death ended the fight (the finisher target).
     public Action<Mob> onCombatVictory;
 
@@ -144,7 +143,6 @@ public class CombatTracker
         if (_inCombat == value) { return; }
         _inCombat = value;
         _exitDeadlineMs = 0;
-        if (value) { onCombatBegin?.Invoke(); }
-        else { onCombatEnd?.Invoke(); }
+        if (!value) { onCombatEnd?.Invoke(); }
     }
 }
