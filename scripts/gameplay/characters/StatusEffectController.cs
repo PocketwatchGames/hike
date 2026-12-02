@@ -63,6 +63,10 @@ public class StatusEffectController
 	// so Add can apply it to a loop spawned while the actor is already hidden.
 	bool _loopFxVisible = true;
 
+	// What the actor's surroundings do to fire on it. See SetFireExposure.
+	bool _submerged;
+	float _burnOutSpeed = 1f;
+
 	public IReadOnlyList<StatusEffectState> StatusEffects => _statusEffects;
 
 	// `actor` and `applyHealthDelta` may be null for item-owned controllers
@@ -576,7 +580,7 @@ public class StatusEffectController
 	// Remove every active instance whose category overlaps `mask`. The category
 	// axis is orthogonal to RemoveByTagMask's tag axis: tags say "what kind of
 	// effect" (Poison, Fire) for cure-by-element; category says "what bucket"
-	// (Transient / Permanent / Elite) so a clear can spare an elite signature
+	// (Transient / Trait / Elite) so a clear can spare an elite signature
 	// or a permanent quirk while wiping ordinary combat states. Matching buildup
 	// meters are zeroed so a partially-charged effect doesn't immediately
 	// re-apply after the clear.
@@ -800,7 +804,7 @@ public class StatusEffectController
 	// owns lifecycle.
 	public bool AddBuildup(StatusEffectData data, float amount, float potency = 1f, HazardProfileData hazard = null)
 	{
-		if (data == null || amount == 0f)
+		if (data == null || amount == 0f || CannotIgnite(data))
 		{
 			return false;
 		}
@@ -1071,7 +1075,7 @@ public class StatusEffectController
 	// onto the instance for weapon-mod matching (see StatusEffectState.appliedUpgradeSlot).
 	public StatusEffectState Add(StatusEffectData data, int level = 0, EUpgradeSlot appliedSlot = EUpgradeSlot.None, float potency = 1f, HazardProfileData hazard = null)
 	{
-		if (data == null)
+		if (data == null || CannotIgnite(data))
 		{
 			return null;
 		}
@@ -1238,6 +1242,19 @@ public class StatusEffectController
 		return false;
 	}
 
+	// Every instance no meter armed: what a save or a copy carries beside the
+	// meters. An armed instance carried without its meter would never be released.
+	public IEnumerable<StatusEffectState> EnumerateUnmetered()
+	{
+		for (int i = 0; i < _statusEffects.Count; i++)
+		{
+			if (!IsArmedByBuildup(_statusEffects[i]))
+			{
+				yield return _statusEffects[i];
+			}
+		}
+	}
+
 	public void Remove(StatusEffectState state)
 	{
 		if (state == null)
@@ -1257,6 +1274,21 @@ public class StatusEffectController
 			bs.armedInstance = null;
 		}
 	}
+
+	// Driven by the actor each environment tick. In water every Fire-family status
+	// goes out and none can land or build up; otherwise their timers run
+	// `burnOutSpeed` times as fast (Sim.RainBurnOutSpeed).
+	public void SetFireExposure(bool submerged, float burnOutSpeed)
+	{
+		if (submerged && !_submerged)
+		{
+			RemoveByTagMask(EHitTag.Fire);
+		}
+		_submerged = submerged;
+		_burnOutSpeed = burnOutSpeed;
+	}
+
+	private bool CannotIgnite(StatusEffectData data) => _submerged && (data.tags & EHitTag.Fire) != 0;
 
 	// Remove every active instance whose data.tags overlaps `mask`. Used by
 	// cure-style consumables (cure-poison potion clears any effect tagged
@@ -1397,6 +1429,10 @@ public class StatusEffectController
 			{
 				_statusEffects.RemoveAt(i);
 				continue;
+			}
+			if (_burnOutSpeed > 1f && (s.data.tags & EHitTag.Fire) != 0)
+			{
+				s.HastenExpiry(dt * (_burnOutSpeed - 1f));
 			}
 			DamageOverTimeData dot = s.data.dot;
 			if (dot == null)
@@ -1546,32 +1582,18 @@ public class StatusEffectController
 		return running;
 	}
 
-	// Self-apply each active effect's onDamagedEffect when a hit whose tags overlap
-	// that effect's onDamagedTags lands on the wearer (Thin Skinned → its "+5% damage
-	// taken" debuff on physical damage). Called from the actor's hit pipeline after
-	// damage resolves. The applied effect's own maxStack governs whether repeat hits
-	// stack or just refresh the timer. Snapshots the effects to apply first because
-	// Add mutates _statusEffects mid-scan. Also strikes the attacker back with each
-	// matching effect's onDamagedRetaliation.
-	public void TriggerOnDamaged(in HitInfo hit, IActionActor wearer)
+	// Self-apply each active effect's onDamagedEffect (Thin Skinned) when the wearer
+	// loses health or armor to any source: a hit, a zone, or a status tick.
+	// `hitTags` is None for a status tick, which only an unfiltered effect answers.
+	// The applied effect's own maxStack governs whether repeats stack or refresh.
+	// Snapshots first because Add mutates _statusEffects mid-scan.
+	public void ApplyOnDamaged(EHitTag hitTags)
 	{
 		List<StatusEffectData> toApply = null;
 		for (int i = 0; i < _statusEffects.Count; i++)
 		{
 			StatusEffectData data = _statusEffects[i]?.data;
-			if (data == null || (data.onDamagedEffect == null && data.onDamagedRetaliation == null))
-			{
-				continue;
-			}
-			if (data.onDamagedTags != EHitTag.None && (data.onDamagedTags & hit.tags) == 0)
-			{
-				continue;
-			}
-			if (data.onDamagedRetaliation != null)
-			{
-				Retaliate(data.onDamagedRetaliation, hit.source, wearer);
-			}
-			if (data.onDamagedEffect != null)
+			if (data?.onDamagedEffect != null && MatchesOnDamaged(data, hitTags))
 			{
 				(toApply ??= new List<StatusEffectData>()).Add(data.onDamagedEffect);
 			}
@@ -1584,6 +1606,25 @@ public class StatusEffectController
 		{
 			Add(toApply[i]);
 		}
+	}
+
+	// Strike the attacker back with each matching effect's onDamagedRetaliation.
+	// Discrete hits only, and answered even when armor or a shield took the blow.
+	public void RetaliateOnHit(in HitInfo hit, IActionActor wearer)
+	{
+		for (int i = 0; i < _statusEffects.Count; i++)
+		{
+			StatusEffectData data = _statusEffects[i]?.data;
+			if (data?.onDamagedRetaliation != null && MatchesOnDamaged(data, hit.tags))
+			{
+				Retaliate(data.onDamagedRetaliation, hit.source, wearer);
+			}
+		}
+	}
+
+	private static bool MatchesOnDamaged(StatusEffectData data, EHitTag hitTags)
+	{
+		return data.onDamagedTags == EHitTag.None || (data.onDamagedTags & hitTags) != 0;
 	}
 
 	// Hit `attacker` back with `damage`, attributed to `wearer`. Only an actor that

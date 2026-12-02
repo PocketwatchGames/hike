@@ -22,9 +22,8 @@ public partial class AlmanacScreen : Control
 	[Export] SpellScreen _spellScreen;
 	[Export] ButtonHint _tabLeftButtonHint;
 	[Export] ButtonHint _tabRightButtonHint;
-	// Contextual action hints along the bottom. Only the inventory tab has
-	// actions, and it drives them itself (InventoryScreen.BindActionHints);
-	// every other tab shows none.
+	// Contextual action hints along the bottom, driven by the tab on display: the
+	// inventory uses all four, the world map two for its view. The other tabs show none.
 	[Export] ButtonHint _buttonHintA;
 	[Export] ButtonHint _buttonHintX;
 	[Export] ButtonHint _buttonHintUse;
@@ -46,6 +45,7 @@ public partial class AlmanacScreen : Control
 		UpdateTab(_spellScreen, _spellTab, false);
 
 		_inventoryScreen?.BindActionHints(_buttonHintA, _buttonHintX, _buttonHintUse, _buttonHintDrop);
+		_worldMapScreen?.BindViewHints(_buttonHintX, _buttonHintUse);
 		_tabLeftButtonHint?.SetHint("TabLeft", string.Empty);
 		_tabRightButtonHint?.SetHint("TabRight", string.Empty);
 
@@ -106,8 +106,7 @@ public partial class AlmanacScreen : Control
 	public void ShowTab(EAlmanacTab tab)
 	{
 		_curTab = tab;
-		// Hidden before the tabs switch: showing the inventory tab is what lets it
-		// put its own hints back up.
+		// Hidden before the tabs switch: a tab puts its own hints up as it is shown.
 		HideActionHints();
 		UpdateTab(_inventoryScreen, _inventoryTab, tab == EAlmanacTab.Inventory);
 		UpdateTab(_worldMapScreen, _worldMapTab, tab == EAlmanacTab.WorldMap);
@@ -148,7 +147,10 @@ public partial class AlmanacScreen : Control
 		{
 			return;
 		}
-		if (e.IsActionPressed("ui_cancel") || e.IsActionPressed("Map") || e.IsActionPressed("Inventory"))
+		// The pad's Map button is d-pad up, which is menu navigation in here; only
+		// the key toggles the almanac shut.
+		bool mapKey = e is InputEventKey && e.IsActionPressed("Map");
+		if (e.IsActionPressed("ui_cancel") || mapKey || e.IsActionPressed("Inventory"))
 		{
 			Close();
 			GetViewport().SetInputAsHandled();

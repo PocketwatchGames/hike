@@ -8,8 +8,9 @@
 script = ExtResource("1_se")
 icon = ExtResource("3_icon")
 displayName = &"Poison Thorns"
-description = "Melee attackers are poisoned until sunrise."
+description = "Melee attackers are poisoned."
 upgradeSlot = 4
+category = 0
 durationType = 2
 maxStack = 1
 removesOnApply = []

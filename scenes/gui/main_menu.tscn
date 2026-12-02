@@ -42,8 +42,7 @@ theme_override_constants/margin_top = 100
 
 [node name="Title" type="Label" parent="MarginContainer" unique_id=637082008]
 layout_mode = 2
-theme_type_variation = &"DisplayLabel"
-theme_override_font_sizes/font_size = 72
+theme_type_variation = &"HeadlineLabel"
 text = "HIKE"
 horizontal_alignment = 1
 
@@ -70,25 +69,21 @@ layout_mode = 2
 [node name="PlayButton" type="Button" parent="HBoxContainer/PanelContainer/VBoxContainer" unique_id=210051487]
 layout_mode = 2
 theme_type_variation = &"ParchmentButton"
-theme_override_font_sizes/font_size = 32
 text = "Play"
 
 [node name="WorldEditorButton" type="Button" parent="HBoxContainer/PanelContainer/VBoxContainer" unique_id=386196368]
 layout_mode = 2
 theme_type_variation = &"ParchmentButton"
-theme_override_font_sizes/font_size = 32
 text = "World Editor"
 
 [node name="WorldMapPainterButton" type="Button" parent="HBoxContainer/PanelContainer/VBoxContainer" unique_id=583950794]
 layout_mode = 2
 theme_type_variation = &"ParchmentButton"
-theme_override_font_sizes/font_size = 32
 text = "World Map Painter"
 
 [node name="ControlsButton" type="Button" parent="HBoxContainer/PanelContainer/VBoxContainer" unique_id=1112579681]
 layout_mode = 2
 theme_type_variation = &"ParchmentButton"
-theme_override_font_sizes/font_size = 32
 text = "Controls"
 
 [node name="VersionContainer" type="MarginContainer" parent="." unique_id=31600513]
@@ -134,7 +129,6 @@ theme_override_constants/margin_bottom = 20
 [node name="CreditsButton" type="Button" parent="CreditsContainer"]
 layout_mode = 2
 theme_type_variation = &"ParchmentButton"
-theme_override_font_sizes/font_size = 20
 text = "Credits"
 
 [node name="File Selector" type="PanelContainer" parent="." unique_id=907387346]
@@ -167,13 +161,11 @@ alignment = 2
 [node name="BackButton" type="Button" parent="File Selector/VBoxContainer/HBoxContainer" unique_id=1347109895]
 layout_mode = 2
 theme_type_variation = &"ParchmentFrameButton"
-theme_override_font_sizes/font_size = 24
 text = "Back"
 
 [node name="ContinueButton" type="Button" parent="File Selector/VBoxContainer/HBoxContainer" unique_id=1540251623]
 layout_mode = 2
 theme_type_variation = &"ParchmentFrameButton"
-theme_override_font_sizes/font_size = 24
 text = "Continue"
 
 [node name="ControlsScreen" parent="." unique_id=1444851353 instance=ExtResource("6_controls")]

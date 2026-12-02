@@ -502,6 +502,7 @@ public partial class Sim : Node3D
             _worldState.GameTimeMs += (ulong)(step * 1000.0);
             AdvanceWorldClock(step / dayLength);
             _player.TickStatusEffects((float)step);
+            _player.TickWetnessAsleep((float)step);
             advanced += step;
         }
 

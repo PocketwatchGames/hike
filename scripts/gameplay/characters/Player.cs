@@ -551,15 +551,9 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	// (the Wet effect is authored as EBuildupBehavior.ContinuousArm) — the
 	// controller arms / releases the effect via armThreshold / disarmThreshold
 	// hysteresis whenever the meter is updated.
-	// Count of overlapping active warmth zones (campfires). > 0 suppresses
-	// wet entirely and clears any in-flight wet timer. Counter (not bool) so
-	// two adjacent campfires don't release the player from one's overlap
-	// when they leave the other's.
-	int _warmthZoneCount;
-	// Sum of warmingTemperature across every active warmth zone the player
-	// is standing inside. Added to the GameClient-sampled environmental
-	// temperature when computing bodyTemperature drift each tick.
-	float _warmthBonus;
+	// Active warmth zones the player stands in (EnterWarmthZone): their warmth goes
+	// into body temperature and their drying into TickWetEffect.
+	private readonly List<WarmthZone> _warmthZones = new();
 	// Count of overlapping active safety zones (starting areas, lit campfires).
 	// > 0 marks the player "safe": aggressive mobs break off, stare, and wander
 	// away rather than attacking (see IsSafe). Counter (not bool) so overlapping
@@ -823,12 +817,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 				buildups.Add((data, amount));
 			}
 		}
-		w.Write(buildups.Count);
-		foreach ((StatusEffectData data, float amount) in buildups)
-		{
-			EntitySerializer.WriteRef(w, data);
-			w.Write(amount);
-		}
+		EntitySerializer.WriteBuildups(w, buildups);
 	}
 
 	// The inverse, on a freshly spawned node (its traits / well-rested buff are
@@ -841,19 +830,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		_oil = Mathf.Clamp(r.ReadSingle(), 0f, data.oilCapacity);
 		_inventory.Restore(r);
 		List<EntitySerializer.StatusEffectRecord> effects = EntitySerializer.ReadStatusEffects(r);
-		int buildupCount = r.ReadInt32();
-		var buildups = new List<(StatusEffectData data, float amount)>(buildupCount);
-		for (int i = 0; i < buildupCount; i++)
-		{
-			StatusEffectData data = EntitySerializer.ReadRef<StatusEffectData>(r);
-			float amount = r.ReadSingle();
-			if (data != null)
-			{
-				buildups.Add((data, amount));
-			}
-		}
-
-		_statusEffects.RestoreBuildups(buildups);
+		_statusEffects.RestoreBuildups(EntitySerializer.ReadBuildups(r));
 		foreach (EntitySerializer.StatusEffectRecord effect in effects)
 		{
 			effect.AddTo(_statusEffects);
@@ -1157,7 +1134,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	// Reconcile the daily WellRested stat buff to the hosted member's flag. Called
 	// after the sunrise lottery (GameClient) and from Initialize for a member who
 	// spawns already rested. Applied to every party member's node regardless of
-	// active state — a Permanent modifier on an idle body is inert until they act,
+	// active state — a modifier on an idle body is inert until they act,
 	// so no special-casing on the control switch. The campfire glow particle
 	// follows the same flag but is gated on sitting at the fire, so it's driven
 	// per-tick in UpdateWellRestedFx rather than here.
@@ -1183,8 +1160,8 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	// thin canopy soaks you slowly and a thick one keeps you dry. Water-state
 	// is handled separately by the caller (it snaps wetness to 1 directly).
 	//
-	// Single signal: WorldState.GetSkyExposure01, the non-leaky VERTICAL sky
-	// reach baked into the SkyExposure field. It already folds in solid cover
+	// Single signal: WorldState.GetStandingRainExposure01, the non-leaky VERTICAL
+	// sky reach of the SkyExposure field, with holed roofs counted as whole. It already folds in solid cover
 	// (a roof/overhang/cave ceiling extinguishes the column) AND tree canopy
 	// density (canopy attenuates the column proportionally), so one value
 	// covers both shelter sources. No physics raycast: the field is immune to
@@ -1220,7 +1197,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		{
 			return 0f;
 		}
-		float sky01 = ws.GetStandingSkyExposure01(GlobalPosition);
+		float sky01 = ws.GetStandingRainExposure01(GlobalPosition);
 		float threshold = data.rainShelterSkyThreshold;
 		if (threshold >= 1f)
 		{

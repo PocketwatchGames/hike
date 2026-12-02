@@ -52,14 +52,12 @@ theme_override_constants/separation = 20
 
 [node name="Title" type="Label" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
-theme_type_variation = &"ParchmentTitle"
-theme_override_font_sizes/font_size = 36
+theme_type_variation = &"ParchmentHeading"
 horizontal_alignment = 1
 
 [node name="Field" type="LineEdit" parent="Center/Panel/Margin/VBox"]
 custom_minimum_size = Vector2(480, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
 alignment = 1
 max_length = 24
 context_menu_enabled = false

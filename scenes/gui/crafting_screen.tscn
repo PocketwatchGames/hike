@@ -152,7 +152,6 @@ layout_mode = 2
 [node name="Button" type="Button" parent="MarginContainer/CraftingPanel/HBoxContainer/StationContainer/CraftingPanel/VBoxContainer/PanelContainer2/MarginContainer/VBoxContainer/MarginContainer/MarginContainer" unique_id=1264359417]
 custom_minimum_size = Vector2(200, 60)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
 text = "Craft!"
 
 [node name="RecipePanel" type="PanelContainer" parent="MarginContainer/CraftingPanel/HBoxContainer/StationContainer/CraftingPanel/VBoxContainer" unique_id=323899001]
@@ -171,7 +170,6 @@ theme_override_constants/separation = 15
 
 [node name="Label" type="Label" parent="MarginContainer/CraftingPanel/HBoxContainer/StationContainer/CraftingPanel/VBoxContainer/RecipePanel/MarginContainer/VBoxContainer" unique_id=108017551]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
 text = "Recipes"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -289,7 +287,6 @@ theme_override_constants/separation = 10
 
 [node name="Label" type="Label" parent="MarginContainer3/VBoxContainer/QueuePanel/MarginContainer/VBoxContainer" unique_id=590633640]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
 text = "Queue"
 horizontal_alignment = 1
 

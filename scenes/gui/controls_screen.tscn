@@ -47,7 +47,6 @@ theme_override_constants/separation = 8
 [node name="Title" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_type_variation = &"ParchmentTitle"
-theme_override_font_sizes/font_size = 48
 text = "Controls"
 horizontal_alignment = 1
 
@@ -65,7 +64,6 @@ theme_override_constants/separation = 4
 theme_type_variation = &"ParchmentFrameButton"
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 24
 text = "Back"
 
 [connection signal="pressed" from="PanelContainer/MarginContainer/VBoxContainer/BackButton" to="." method="Close"]

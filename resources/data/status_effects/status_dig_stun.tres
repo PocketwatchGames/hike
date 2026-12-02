@@ -23,6 +23,7 @@ metadata/_custom_type_script = "uid://bovyciaikopwb"
 script = ExtResource("1_data")
 icon = ExtResource("1_yp3he")
 displayName = &"Stun"
+description = "Can't act. A hit ends it, and is likely to crit."
 tags = 8
 duration = 2.0
 maxStack = 1

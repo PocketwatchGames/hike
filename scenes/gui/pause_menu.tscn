@@ -48,26 +48,22 @@ theme_type_variation = &"ParchmentTitle"
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 48
 text = "Game Paused"
 horizontal_alignment = 1
 
 [node name="ResumeButton" type="Button" parent="PanelContainer/MarginContainer/VBoxContainer" unique_id=982488480]
 layout_mode = 2
 theme_type_variation = &"ParchmentFrameButton"
-theme_override_font_sizes/font_size = 32
 text = "Resume"
 
 [node name="ControlsButton" type="Button" parent="PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_type_variation = &"ParchmentFrameButton"
-theme_override_font_sizes/font_size = 32
 text = "Controls"
 
 [node name="QuitButton" type="Button" parent="PanelContainer/MarginContainer/VBoxContainer" unique_id=2142242905]
 layout_mode = 2
 theme_type_variation = &"ParchmentFrameButton"
-theme_override_font_sizes/font_size = 32
 text = "Quit to Menu"
 
 [node name="MarginContainer" type="MarginContainer" parent="PanelContainer/MarginContainer/VBoxContainer" unique_id=1254404579]
@@ -78,7 +74,6 @@ theme_override_constants/margin_top = 10
 [node name="VersionLabel" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer/MarginContainer" unique_id=954580598]
 theme_type_variation = &"ParchmentLabel"
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
 text = "v 10543503948"
 
 [node name="ControlsScreen" parent="." instance=ExtResource("2_controls")]

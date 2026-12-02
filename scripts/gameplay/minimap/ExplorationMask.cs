@@ -3,8 +3,8 @@ using System.IO;
 
 // CPU-side fog-of-war reveal buffers — the party's charted map (MapChart). R8
 // bytes matching the minimap's exploration texture layout: one world-sized
-// outdoor buffer plus a sparse per-slice-level dictionary for the indoor atlas.
-// Reveal writes max(existing, falloff) (see MinimapTextures / MinimapSliceAtlas,
+// outdoor buffer plus a sparse dictionary of what was seen inside, per cut level.
+// Reveal writes max(existing, falloff) (see MinimapTextures / MinimapCutaway,
 // which own the geometry and do the writes into these buffers). Allocated lazily
 // on first reveal. Plain byte data — SaveGame-serializable.
 public class ExplorationMask
@@ -13,8 +13,8 @@ public class ExplorationMask
     // revealed. Sized by the minimap to MinimapTextures' exploration dimensions.
     public byte[] Outdoor;
 
-    // Per-slice-level R8 buffers (IndoorMetersPerPixel, full XZ extent), keyed by
-    // sliceLevel. Sparse — only slices the party has actually revealed exist.
+    // World-extent buffers keyed by cut level, in MinimapCutaway's byte layout.
+    // Sparse — only levels the party has actually seen the inside of exist.
     public readonly Dictionary<int, byte[]> Slices = new();
 
     public byte[] EnsureOutdoor(int size)

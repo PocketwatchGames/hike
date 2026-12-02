@@ -948,6 +948,18 @@ public partial class GameCamera : Camera3D
 		}
 	}
 
+	// Slack on the eye, so standing exactly where it meets a plateau doesn't flip
+	// the cut on float noise.
+	const float CutLevelSlack = 0.05f;
+
+	// The plateau the manual cutaway cuts at for a body standing at `footY`: the
+	// cut sits ClipClearance below level * PLATEAU_STEP. The maps cut at the same
+	// one (Minimap.UpdateMode).
+	public static int ManualCutLevel(float footY)
+	{
+		return Mathf.CeilToInt((footY + EYE_HEIGHT - CutLevelSlack) / PLATEAU_STEP);
+	}
+
 	// Commits a base cutaway elevation, resolved by ClipIris from its probe ring.
 	//
 	// The manual reveal floors it: R3 forces the cutaway down to the plateau above
@@ -969,7 +981,7 @@ public partial class GameCamera : Camera3D
 
 		if (_clipAlways)
 		{
-			float alwaysClip = Mathf.Ceil(eyeY / PLATEAU_STEP) * PLATEAU_STEP - ClipClearance;
+			float alwaysClip = ManualCutLevel(playerPos.Y) * PLATEAU_STEP - ClipClearance;
 			targetClip = Mathf.Min(targetClip, alwaysClip);
 		}
 

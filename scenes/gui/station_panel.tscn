@@ -88,7 +88,6 @@ layout_mode = 2
 [node name="Button" type="Button" parent="VBoxContainer/PanelContainer2/MarginContainer/VBoxContainer/MarginContainer/MarginContainer" unique_id=1890653951]
 custom_minimum_size = Vector2(200, 60)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
 text = "Cook!"
 
 [node name="RecipePanel" type="PanelContainer" parent="VBoxContainer" unique_id=1187067588]
@@ -107,7 +106,6 @@ theme_override_constants/separation = 15
 
 [node name="Label" type="Label" parent="VBoxContainer/RecipePanel/MarginContainer/VBoxContainer" unique_id=831592116]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
 text = "Recipes"
 horizontal_alignment = 1
 vertical_alignment = 1

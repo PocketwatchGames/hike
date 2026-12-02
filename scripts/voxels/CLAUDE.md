@@ -91,6 +91,9 @@ already-built world. What that path still does, because the file does not carry 
 - **`ComputeSkyExposure`** (off the main thread, one worker per chunk-X slice —
   a column writes only into the chunk stack at its own `(cx, cz)`, and that
   disjointness is the whole reason the split is by chunk x). Derived, not stored.
+  The same scan answers RAIN separately (`GetRainExposure`, the map's G channel): a
+  roof hole admits light but never rain, because the cutaway hides the hole from
+  whoever is standing under it. "Does rain land here" reads the rain version.
 
 **A change to the light pipeline is caught by `LightEngine.LIGHT_VERSION`**, which
 rides in the worldgen-cache fingerprint: bump it and every cached world gets a new

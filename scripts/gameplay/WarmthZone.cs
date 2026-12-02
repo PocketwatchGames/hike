@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using Godot;
 
-// Area3D that suppresses and clears the player's Wet status while they stand
-// inside it. Authored on lit heat sources (campfire, brazier) and toggled
-// active/inactive by the source's lifecycle — see Torch._active.
+// Area3D that warms the players inside it and helps them dry. It adds to ordinary
+// drying, so it does nothing against water or soaking rain. Authored on heat
+// sources (campfire, cookpot, torch) and toggled by the source's lifecycle.
 //
 // Tracks every overlapping Player regardless of the active flag so a fire
 // that lights while a soggy player is already standing nearby can still dry
@@ -14,8 +14,13 @@ public partial class WarmthZone : Area3D
 {
 	// Degrees F this zone adds to the player's sampled environmental
 	// temperature while they're inside. Summed across every overlapping
-	// active warmth zone in Player.SampleEnvironmentTemperature.
+	// active warmth zone in Player.ComposeWarmth.
 	[Export] public float warmingTemperature = 20f;
+	// Seconds this heat alone takes to dry a soaked player or garment; added to
+	// ordinary drying. 0 = dries nothing.
+	[Export(PropertyHint.Range, "0,600,1,or_greater")] public float drySeconds = 10f;
+
+	public static float DryRate(float drySeconds) => drySeconds > 0f ? 1f / drySeconds : 0f;
 
 	private bool _active = true;
 	private readonly List<Player> _overlapping = new();

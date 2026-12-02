@@ -84,7 +84,6 @@ layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 theme_override_colors/font_color = Color(0, 0, 0, 0)
-theme_override_font_sizes/font_size = 26
 autowrap_mode = 3
 
 [node name="Text" type="Label" parent="Content/VBoxContainer/TextSizer" unique_id=1818047148]
@@ -97,7 +96,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.92, 0.88, 0.8, 1)
-theme_override_font_sizes/font_size = 26
 autowrap_mode = 3
 visible_characters_behavior = 1
 

@@ -203,26 +203,23 @@ layout_mode = 2
 size_flags_vertical = 8
 
 [node name="Label" type="Label" parent="Hud/PauseMenu/PanelContainer/MarginContainer/VBoxContainer" unique_id=46615074]
+theme_type_variation = &"EmphasisLabel"
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_font_sizes/font_size = 48
 text = "Paused"
 horizontal_alignment = 1
 
 [node name="SaveButton" type="Button" parent="Hud/PauseMenu/PanelContainer/MarginContainer/VBoxContainer" unique_id=667290133]
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
 text = "Save & Bake"
 
 [node name="ResumeButton" type="Button" parent="Hud/PauseMenu/PanelContainer/MarginContainer/VBoxContainer" unique_id=538997551]
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
 text = "Resume"
 
 [node name="QuitButton" type="Button" parent="Hud/PauseMenu/PanelContainer/MarginContainer/VBoxContainer" unique_id=996338998]
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
 text = "Quit to Menu"
 
 [node name="MarginContainer" type="MarginContainer" parent="Hud/PauseMenu/PanelContainer/MarginContainer/VBoxContainer" unique_id=1261318222]
@@ -232,7 +229,6 @@ theme_override_constants/margin_top = 10
 
 [node name="VersionLabel" type="Label" parent="Hud/PauseMenu/PanelContainer/MarginContainer/VBoxContainer/MarginContainer" unique_id=1602759221]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
 text = "v0.00.001"
 
 [connection signal="pressed" from="Hud/PauseMenu/PanelContainer/MarginContainer/VBoxContainer/SaveButton" to="Hud/PauseMenu" method="OnSaveButtonPressed"]

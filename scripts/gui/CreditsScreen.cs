@@ -98,7 +98,7 @@ public partial class CreditsScreen : Control
 			{
 				text.Append('\n');
 			}
-			text.Append("[font_size=32][b]").Append(Escape(Loc.Get(section.headingKey))).Append("[/b][/font_size]\n");
+			text.Append("[b]").Append(Escape(Loc.Get(section.headingKey))).Append("[/b]\n");
 			foreach (CreditEntryData entry in section.entries)
 			{
 				if (entry != null)
@@ -130,11 +130,11 @@ public partial class CreditsScreen : Control
 			string license = string.IsNullOrEmpty(entry.licenseUrl)
 				? Escape(entry.licenseName)
 				: Link(entry.licenseName, entry.licenseUrl);
-			text.Append("[font_size=20]").Append(Loc.Format(Loc.Keys.credits_licensed_under, license)).Append("[/font_size]\n");
+			text.Append(Loc.Format(Loc.Keys.credits_licensed_under, license)).Append('\n');
 		}
 		if (!string.IsNullOrEmpty(entry.sourceUrl))
 		{
-			text.Append("[font_size=20]").Append(Loc.Format(Loc.Keys.credits_source, Link(entry.sourceUrl, entry.sourceUrl))).Append("[/font_size]\n");
+			text.Append(Loc.Format(Loc.Keys.credits_source, Link(entry.sourceUrl, entry.sourceUrl))).Append('\n');
 		}
 		text.Append('\n');
 	}

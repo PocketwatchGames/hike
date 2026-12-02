@@ -21,12 +21,6 @@ tag = 2
 value = 0.7
 metadata/_custom_type_script = "uid://11t1a8dvp0j6n"
 
-[sub_resource type="Resource" id="m_burning"]
-script = ExtResource("tagmod_1")
-tag = 4096
-value = 0.7
-metadata/_custom_type_script = "uid://11t1a8dvp0j6n"
-
 [sub_resource type="Resource" id="outfit"]
 script = ExtResource("outfit_script")
 bodyMeshNamesFemale = PackedStringArray("F_Knight_Top", "F_Knight_Bottom", "F_Knight_Pauldrons", "F_Knight_Skirt")
@@ -49,7 +43,7 @@ metadata/_custom_type_script = "uid://l6gx1iwvvcgsx"
 script = ExtResource("2_armor")
 typeTags = 8
 maxArmor = 1500.0
-modifiers = Array[ExtResource("modifier_1")]([SubResource("m_pen"), SubResource("m_fire"), SubResource("m_burning")])
+modifiers = Array[ExtResource("modifier_1")]([SubResource("m_pen"), SubResource("m_fire")])
 outfit = SubResource("outfit")
 weight = 1.5
 maxDurability = 15000

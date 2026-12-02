@@ -126,7 +126,9 @@ public partial class PlayerVitalsHud : VBoxContainer
 		// 0..MaxHealth range as the health bar, so it always shares its width.
 		SetBarWidth(_healthBar, maxHealth * _pixelsPerHealthPoint);
 		SetBarWidth(_drainedHealthBar, maxHealth * _pixelsPerHealthPoint);
-		SetValueText(_healthValueLabel, Mathf.CeilToInt(_player.Health) + "/" + FormatValue(maxHealth));
+		// Ceil so a sliver of health never reads 0, capped so full never reads over max.
+		int shownMaxHealth = Mathf.RoundToInt(maxHealth);
+		SetValueText(_healthValueLabel, Mathf.Min(Mathf.CeilToInt(_player.Health), shownMaxHealth) + "/" + shownMaxHealth);
 		UpdateBonusBar(_bonusHealthBar, _player.BonusHealth, _pixelsPerHealthPoint);
 
 		if (_drainedHealthBar != null)
@@ -156,7 +158,7 @@ public partial class PlayerVitalsHud : VBoxContainer
 		_armorBar.Visible = maxArmor > 0f;
 		_armorBar.Value = maxArmor > 0f ? _player.Armor / maxArmor : 0f;
 		SetBarWidth(_armorBar, maxArmor * _pixelsPerArmorPoint);
-		SetValueText(_armorValueLabel, FormatValue(maxArmor));
+		SetValueText(_armorValueLabel, StatFormat.Whole(maxArmor));
 
 		UpdateBlockArmorBar();
 		UpdateParryIcon();
@@ -321,7 +323,7 @@ public partial class PlayerVitalsHud : VBoxContainer
 		_blockArmorBar.MaxValue = 1;
 		_blockArmorBar.Value = shield.guard / capacity;
 		SetBarWidth(_blockArmorBar, capacity * _pixelsPerArmorPoint);
-		SetValueText(_blockArmorValueLabel, FormatValue(capacity));
+		SetValueText(_blockArmorValueLabel, StatFormat.Whole(capacity));
 		_blockArmorBar.Modulate = _player.IsSneaking ? _blockArmorActiveColor : _blockArmorIdleColor;
 	}
 

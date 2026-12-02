@@ -15,7 +15,7 @@ metadata/_custom_type_script = "uid://bovyciaikopwb"
 [resource]
 script = ExtResource("1_data")
 displayName = &"Webbed"
-description = "Sticky webbing clings to you, slowing you down. Another strand renews it."
+description = "Another strand renews it."
 duration = 0.6
 maxStack = 1
 buildupRemovalDelay = 1.0

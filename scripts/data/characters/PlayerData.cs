@@ -662,20 +662,16 @@ public partial class PlayerData : Resource
 	// snaps the meter to 1 immediately — you're soaked the moment you step
 	// in.
 	//
-	// Times here are seconds to go 0→1 (soak) or 1→0 (dry) when the
-	// corresponding input is at full strength. wetnessRainSoakSeconds = 50
-	// means ~25 seconds in full RainIntensity = 1 rain to cross a 0.5
-	// meter mark (and ~50 seconds to fully saturate). wetnessDrySeconds is
-	// the *baseline* dry time at calm, neutral-humidity conditions — wind
-	// and humidity scale the dry rate via the modifiers below.
-	// wetnessWarmthDrySeconds is the campfire dry time, deliberately
-	// unaffected by weather (radiant heat, not evaporation) and used as a
-	// FLOOR on the effective rate inside a warmth zone — so a stiff
-	// outdoor wind can still beat a fire but a humid still day never
-	// drops you below it. Set to 0 to disable that source/sink.
-	[Export(PropertyHint.Range, "0,600,1,or_greater")] public float wetnessRainSoakSeconds = 50f;
+	// Times here are seconds to go 0→1 (soak) or 1→0 (dry). Rain soaks in
+	// wetnessLightRainSoakSeconds at the weakest rain that soaks at all
+	// (SimData.rainLightThreshold) and wetnessHeavyRainSoakSeconds at full
+	// intensity; Wet arms at half the meter. wetnessDrySeconds is the *baseline*
+	// dry time at calm, neutral-humidity conditions — wind and humidity scale it
+	// via the modifiers below. Heat sources add their own drying
+	// (WarmthZone.drySeconds).
+	[Export(PropertyHint.Range, "1,600,1,or_greater")] public float wetnessLightRainSoakSeconds = 120f;
+	[Export(PropertyHint.Range, "1,600,1,or_greater")] public float wetnessHeavyRainSoakSeconds = 5f;
 	[Export(PropertyHint.Range, "0,600,1,or_greater")] public float wetnessDrySeconds = 333.33f;
-	[Export(PropertyHint.Range, "0,600,1,or_greater")] public float wetnessWarmthDrySeconds = 10f;
 	// Rain shelter threshold against vertical sky exposure (WorldState
 	// .GetSkyExposure01, in [0,1]: 1 = open sky, 0 = fully covered by a roof /
 	// overhang / cave ceiling / dense canopy). At or below this exposure the

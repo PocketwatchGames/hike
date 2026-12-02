@@ -37,9 +37,9 @@ theme_override_constants/margin_right = 15
 theme_override_constants/margin_bottom = 15
 
 [node name="Label" type="Label" parent="MarginContainer/MarginContainer" unique_id=1499300504]
+theme_type_variation = &"EmphasisLabel"
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0, 0.016666412, 1)
-theme_override_font_sizes/font_size = 40
 text = "35"
 horizontal_alignment = 1
 vertical_alignment = 2

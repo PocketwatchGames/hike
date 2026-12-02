@@ -129,6 +129,8 @@ public partial class ItemData : Resource
 	public virtual bool TakesWetness => false;
 	// Scales how fast this item dries; 1 = the environment's own rate.
 	public virtual float WetnessDryMultiplier() => 1f;
+	// This item's own EStat.RainSoak: 1 = no rain resistance, 0 = rainproof. Water ignores it.
+	public virtual float RainSoakMultiplier() => 1f;
 
 	// Whether `salvager` can break one unit of this down right now. Tool work is
 	// not done in combat (CombatTracker), the same rule as digging.

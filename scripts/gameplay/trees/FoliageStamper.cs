@@ -32,6 +32,7 @@ public static class FoliageStamper
         world.CanopyAttenuation.Clear();
         world.CanopyShade.Clear();
         world.SunOpaque.Clear();
+        world.RainCover.Clear();
 
         // Tuning lives on SimData (Foliage Canopy Shadow group). baseDensity is
         // the density of ONE NOMINAL BLOB, authored as a 0..1 float and scaled

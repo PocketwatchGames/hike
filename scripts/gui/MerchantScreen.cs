@@ -6,12 +6,13 @@ using System.Collections.Generic;
 // offers in, and — when trading — the merchant's stock and a Get pile of what
 // they ask for. Gift mode hides the merchant's two sides.
 //
-// The member's inventory and the Give pile are the player's side; the stock and
-// the Get pile are the merchant's. Nothing crosses between the two until a
-// commit, and every move goes through ItemTransfer, as on the stash screen.
+// The Give and Get piles only POINT at stacks: an offered item stays in the
+// inventory (equipped, belted) and a requested one in the stock, greyed out while
+// all of it is on the counter. Nothing moves until a commit.
 // Trading is all this screen does — no equipping, using or dropping.
 //   A  — send the stack across the trade: inventory <-> Give (offer / take
-//        back), stock <-> Get (request / return). Hold to send only some.
+//        back), stock <-> Get (request / return). A greyed-out stack is taken
+//        back from where it lies. Hold to send only some.
 //        On the Trade / Gift button, press it.
 //   B  — close the screen.
 [GlobalClass]
@@ -74,6 +75,94 @@ public partial class MerchantScreen : Control
 		public bool Is(Slot other) => side == other.side && grid == other.grid && index == other.index;
 	}
 
+	// Stacks on the counter: each slot names a stack still held by its owner and how
+	// many of its units are staged. A stack takes one slot however often it is added to.
+	sealed class Pile
+	{
+		readonly ItemState[] _items;
+		readonly int[] _counts;
+
+		public Pile(int capacity)
+		{
+			_items = new ItemState[capacity];
+			_counts = new int[capacity];
+		}
+
+		public IReadOnlyList<ItemState> Items => _items;
+		public IReadOnlyList<int> Counts => _counts;
+		public bool IsEmpty => Array.TrueForAll(_items, item => item == null);
+
+		public ItemState At(int index) => index >= 0 && index < _items.Length ? _items[index] : null;
+
+		public int CountOf(ItemState item)
+		{
+			int index = item != null ? Array.IndexOf(_items, item) : -1;
+			return index >= 0 ? _counts[index] : 0;
+		}
+
+		// Stage `count` more units of `item`, up to all of it. False when nothing was
+		// added: no free slot, or no units left to stage.
+		public bool Add(ItemState item, int count)
+		{
+			int index = Array.IndexOf(_items, item);
+			if (index < 0)
+			{
+				index = Array.IndexOf(_items, null);
+			}
+			count = Mathf.Min(count, item.stackCount - CountOf(item));
+			if (index < 0 || count <= 0)
+			{
+				return false;
+			}
+			_items[index] = item;
+			_counts[index] += count;
+			return true;
+		}
+
+		public bool Remove(ItemState item, int count)
+		{
+			int index = item != null ? Array.IndexOf(_items, item) : -1;
+			if (index < 0 || count <= 0)
+			{
+				return false;
+			}
+			SetCount(index, _counts[index] - count);
+			return true;
+		}
+
+		// Let go of what its owner no longer holds, or holds fewer of (spoiled, spent).
+		public void Reconcile(Func<ItemState, bool> held)
+		{
+			for (int i = 0; i < _items.Length; i++)
+			{
+				if (_items[i] != null)
+				{
+					SetCount(i, held(_items[i]) ? Mathf.Min(_counts[i], _items[i].stackCount) : 0);
+				}
+			}
+		}
+
+		public IEnumerable<(ItemState item, int count)> Staged()
+		{
+			for (int i = 0; i < _items.Length; i++)
+			{
+				if (_items[i] != null)
+				{
+					yield return (_items[i], _counts[i]);
+				}
+			}
+		}
+
+		void SetCount(int index, int count)
+		{
+			_counts[index] = Mathf.Max(0, count);
+			if (_counts[index] == 0)
+			{
+				_items[index] = null;
+			}
+		}
+	}
+
 	Action _onClose;
 	GameClient _gameClient;
 	Player _player;
@@ -82,15 +171,10 @@ public partial class MerchantScreen : Control
 	// The moment the remark last spoke, so an unchanged appraisal isn't retyped.
 	string _lastMoment;
 
-	// Staged piles. Give holds stacks detached from the member's inventory, Get
-	// stacks detached from the stock; both go back where they came from on close.
-	ItemGrid _give;
-	ItemGrid _get;
-	// This session's copy of the merchant's shop side (secret entries skipped),
-	// written back to the mob only on a successful commit so a cancel leaves its
-	// stock untouched.
+	Pile _give;
+	Pile _get;
+	// The merchant's own stacks on sale (secret entries skipped), in display order.
 	ItemGrid _stock;
-	readonly Dictionary<ItemData, MobInventoryItem> _stockSourceByData = new();
 
 	Slot _focused = Slot.None;
 
@@ -113,6 +197,7 @@ public partial class MerchantScreen : Control
 			_inventoryPanel.onGridSlotFocused += (grid, index, _) => OnSlotFocused(new Slot(ESide.Carried, index, grid));
 			_inventoryPanel.onGridSlotButtonDown += (grid, index, _) => OnSendDown(new Slot(ESide.Carried, index, grid));
 			_inventoryPanel.onGridSlotButtonUp += (grid, index, _) => OnSendUp(new Slot(ESide.Carried, index, grid));
+			_inventoryPanel.onTabChanged += ApplySlotStates;
 			_inventoryPanel.onTabsFocused += () => OnSlotFocused(Slot.None);
 		}
 		if (_tradeButton != null)
@@ -166,8 +251,8 @@ public partial class MerchantScreen : Control
 		}
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 		_player?.ClearInteractive();
-		_give = new ItemGrid(_giveSlots);
-		_get = new ItemGrid(_getSlots);
+		_give = new Pile(_giveSlots);
+		_get = new Pile(_getSlots);
 		PopulateStock();
 		if (_player?.Inventory != null)
 		{
@@ -199,7 +284,6 @@ public partial class MerchantScreen : Control
 		{
 			_player.Inventory.onChanged -= Refresh;
 		}
-		ReturnGiveToInventory();
 		_countPanel?.Dismiss();
 		_stockGrid?.ClearVisuals();
 		_giveGrid?.ClearVisuals();
@@ -220,7 +304,6 @@ public partial class MerchantScreen : Control
 		_give = null;
 		_get = null;
 		_stock = null;
-		_stockSourceByData.Clear();
 		_merchant = null;
 		_player = null;
 		Action cb = _onClose;
@@ -241,34 +324,52 @@ public partial class MerchantScreen : Control
 
 	// ---- Sides -----------------------------------------------------------------
 
-	IItemGrid Grid(Slot slot)
+	ItemState ItemAt(Slot slot)
 	{
 		return slot.side switch
 		{
-			ESide.Carried => slot.grid,
-			ESide.Give => _give,
-			ESide.Stock => _stock,
-			ESide.Get => _get,
+			ESide.Carried => slot.grid?.At(slot.index),
+			ESide.Give => _give?.At(slot.index),
+			ESide.Stock => _stock?.At(slot.index),
+			ESide.Get => _get?.At(slot.index),
 			_ => null,
 		};
 	}
 
-	ItemState ItemAt(Slot slot)
-	{
-		return Grid(slot)?.At(slot.index);
-	}
-
-	// Where Send moves a stack: across the trade, within its owner's side.
-	IItemGrid SendTarget(ESide side, ItemState item)
+	// The pile a side's stacks are staged in.
+	Pile PileOf(ESide side)
 	{
 		return side switch
 		{
-			ESide.Carried => _give,
-			ESide.Give => _player?.Inventory?.Backpack,
-			ESide.Stock => _get,
-			ESide.Get => _stock,
+			ESide.Carried or ESide.Give => _give,
+			ESide.Stock or ESide.Get => _get,
 			_ => null,
 		};
+	}
+
+	// Whether Send takes the stack off the counter: from its pile, or from where it
+	// lies greyed out because all of it is staged.
+	bool Unstages(Slot slot)
+	{
+		return slot.side is ESide.Give or ESide.Get || IsFullyStaged(PileOf(slot.side), ItemAt(slot));
+	}
+
+	static bool IsFullyStaged(Pile pile, ItemState item)
+	{
+		return pile != null && item != null && pile.CountOf(item) >= item.stackCount;
+	}
+
+	// How many units Send can move from the slot.
+	int SendableCount(Slot slot)
+	{
+		ItemState item = ItemAt(slot);
+		Pile pile = PileOf(slot.side);
+		if (item == null || pile == null)
+		{
+			return 0;
+		}
+		int staged = pile.CountOf(item);
+		return Unstages(slot) ? staged : item.stackCount - staged;
 	}
 
 	// ---- Focus -----------------------------------------------------------------
@@ -314,7 +415,7 @@ public partial class MerchantScreen : Control
 		{
 			return;
 		}
-		Send(slot, item.stackCount);
+		Send(slot, SendableCount(slot));
 	}
 
 	void TickSendHold(float dt)
@@ -337,12 +438,13 @@ public partial class MerchantScreen : Control
 		_sendHoldFired = true;
 		_hintSend?.SetProgress(0f);
 		Slot slot = _sendPressed;
-		if (item.stackCount <= 1)
+		int sendable = SendableCount(slot);
+		if (sendable <= 1)
 		{
-			Send(slot, item.stackCount);
+			Send(slot, sendable);
 			return;
 		}
-		_countPanel?.Open(item.stackCount, count => Send(slot, count), prompt: Loc.Get(Loc.Keys.stash_send_how_many));
+		_countPanel?.Open(sendable, count => Send(slot, count), prompt: Loc.Get(Loc.Keys.stash_send_how_many));
 	}
 
 	// A sack goes over the counter empty, or not at all — its contents would be
@@ -359,14 +461,19 @@ public partial class MerchantScreen : Control
 
 	void Send(Slot slot, int count)
 	{
-		bool sent;
-		if (SendTarget(slot.side, ItemAt(slot)) == _give && RefuseFilledSack(ItemAt(slot)))
+		ItemState item = ItemAt(slot);
+		Pile pile = PileOf(slot.side);
+		bool sent = false;
+		if (item != null && pile != null && count > 0)
 		{
-			sent = false;
-		}
-		else
-		{
-			sent = count > 0 && ItemTransfer.Send(Grid(slot), slot.index, count, SendTarget(slot.side, ItemAt(slot))) > 0;
+			if (Unstages(slot))
+			{
+				sent = pile.Remove(item, count);
+			}
+			else if (pile != _give || !RefuseFilledSack(item))
+			{
+				sent = pile.Add(item, count);
+			}
 		}
 		if (sent)
 		{
@@ -392,25 +499,21 @@ public partial class MerchantScreen : Control
 		{
 			return null;
 		}
-		int giving = _give.OccupiedCount();
-		int getting = _get?.OccupiedCount() ?? 0;
-		if (giving == 0 && getting == 0)
+		bool giving = !_give.IsEmpty;
+		bool getting = _get != null && !_get.IsEmpty;
+		if (!giving && !getting)
 		{
 			return ShopMoment.TakeBack;
 		}
-		if (getting > 0)
+		if (getting)
 		{
-			if (giving == 0)
+			if (!giving)
 			{
 				return ShopMoment.PickStock;
 			}
 			// The same comparison CommitTrade refuses on.
-			float giveValue = _merchant.CalculatePersonalValue(Occupied(_give));
-			float getValue = 0f;
-			foreach (ItemState s in Occupied(_get))
-			{
-				getValue += _merchant.PerUnitValue(s.data) * s.stackCount;
-			}
+			float giveValue = _merchant.CalculatePersonalValue(_give.Staged());
+			float getValue = RequestedValue();
 			if (getValue >= giveValue)
 			{
 				return ShopMoment.DealBad;
@@ -419,10 +522,10 @@ public partial class MerchantScreen : Control
 		}
 		int offered = 0;
 		int acceptable = 0;
-		foreach (ItemState s in Occupied(_give))
+		foreach ((ItemState item, int count) in _give.Staged())
 		{
-			offered += s.stackCount;
-			acceptable += _merchant.AcceptableUnits(s.data, s.stackCount);
+			offered += count;
+			acceptable += _merchant.AcceptableUnits(item.data, count);
 		}
 		if (acceptable == 0)
 		{
@@ -512,7 +615,7 @@ public partial class MerchantScreen : Control
 
 	bool IsGiftCommit()
 	{
-		return _give != null && _give.OccupiedCount() > 0 && (_get == null || _get.OccupiedCount() == 0);
+		return _give != null && !_give.IsEmpty && (_get == null || _get.IsEmpty);
 	}
 
 	void OnTradeButtonPressed()
@@ -533,7 +636,7 @@ public partial class MerchantScreen : Control
 
 	void CommitGift()
 	{
-		if (_give.OccupiedCount() == 0)
+		if (_give.IsEmpty)
 		{
 			Say(ShopMoment.GiftNothingOffered);
 			return;
@@ -555,7 +658,8 @@ public partial class MerchantScreen : Control
 		}
 		List<LoyaltyGiftState> awarded = _merchant.AcceptGift(accepted, loyaltyGained, _player);
 		ApplyAwardedGifts(awarded);
-		FinalizeMerchantInventoryAfterCommit(accepted);
+		AddSoldItemsToMerchantInventory(accepted);
+		PopulateStock();
 		if (awarded.Count > 0)
 		{
 			Say(ShopMoment.GiftRewarded);
@@ -573,7 +677,7 @@ public partial class MerchantScreen : Control
 
 	void CommitTrade()
 	{
-		if (_give.OccupiedCount() == 0 && _get.OccupiedCount() == 0)
+		if (_give.IsEmpty && _get.IsEmpty)
 		{
 			Say(ShopMoment.TradeNothing);
 			return;
@@ -582,25 +686,16 @@ public partial class MerchantScreen : Control
 		{
 			return;
 		}
-		float giveValue = _merchant.CalculatePersonalValue(Occupied(_give));
-		float getValue = 0f;
-		foreach (ItemState s in Occupied(_get))
-		{
-			getValue += _merchant.PerUnitValue(s.data) * s.stackCount;
-		}
+		float giveValue = _merchant.CalculatePersonalValue(_give.Staged());
+		float getValue = RequestedValue();
 		if (getValue >= giveValue)
 		{
 			Say(ShopMoment.TradeRefused);
 			return;
 		}
 		List<ItemState> accepted = TakeAcceptableFromGive(out _, out _);
-		for (int i = 0; i < _get.Capacity; i++)
+		foreach (ItemState received in TakeRequestedFromStock())
 		{
-			ItemState received = _get.Take(i, int.MaxValue);
-			if (received?.data == null)
-			{
-				continue;
-			}
 			int initial = received.stackCount;
 			// Acquire, as a pickup does: gear whose equip slot is empty goes on.
 			int added = _player?.Inventory?.Acquire(received) ?? 0;
@@ -612,53 +707,68 @@ public partial class MerchantScreen : Control
 		float loyaltyGained = giveValue - getValue;
 		List<LoyaltyGiftState> awarded = _merchant.AcceptGift(accepted, loyaltyGained, _player);
 		ApplyAwardedGifts(awarded);
-		FinalizeMerchantInventoryAfterCommit(accepted);
+		AddSoldItemsToMerchantInventory(accepted);
+		PopulateStock();
 		Say(awarded.Count > 0 ? ShopMoment.TradeDoneGift : ShopMoment.TradeDone);
 		Refresh();
 	}
 
-	static IEnumerable<ItemState> Occupied(ItemGrid grid)
+	float RequestedValue()
 	{
-		foreach (ItemState s in grid.Slots)
+		float value = 0f;
+		foreach ((ItemState item, int count) in _get.Staged())
 		{
-			if (s?.data != null && s.stackCount > 0)
-			{
-				yield return s;
-			}
+			value += _merchant.PerUnitValue(item.data) * count;
 		}
+		return value;
 	}
 
-	// Detach from the Give pile every unit the merchant will take; the rest stays
-	// staged for the player to take back.
+	// Take out of the inventory every offered unit the merchant will accept; the
+	// rest stays offered for the player to take back.
 	List<ItemState> TakeAcceptableFromGive(out bool anyLeftover, out float loyaltyGained)
 	{
 		anyLeftover = false;
 		loyaltyGained = 0f;
-		List<ItemState> accepted = new();
-		if (_merchant == null)
+		var taking = new List<(ItemState item, int count)>();
+		foreach ((ItemState item, int count) in _give.Staged())
 		{
-			return accepted;
-		}
-		for (int i = 0; i < _give.Capacity; i++)
-		{
-			ItemState stack = _give.At(i);
-			if (stack?.data == null)
-			{
-				continue;
-			}
-			int units = _merchant.AcceptableUnits(stack.data, stack.stackCount);
-			if (units < stack.stackCount)
+			int units = _merchant.AcceptableUnits(item.data, count);
+			if (units < count)
 			{
 				anyLeftover = true;
 			}
-			if (units <= 0)
+			if (units > 0)
 			{
+				loyaltyGained += _merchant.PerUnitValue(item.data) * units;
+				taking.Add((item, units));
+			}
+		}
+		// Off the counter first: the take repaints this screen.
+		foreach ((ItemState item, int count) in taking)
+		{
+			_give.Remove(item, count);
+		}
+		return _player?.Inventory?.TakeAll(taking) ?? new List<ItemState>();
+	}
+
+	// Take everything requested out of the merchant's inventory.
+	List<ItemState> TakeRequestedFromStock()
+	{
+		var taken = new List<ItemState>();
+		foreach ((ItemState item, int count) in new List<(ItemState item, int count)>(_get.Staged()))
+		{
+			_get.Remove(item, count);
+			if (count < item.stackCount)
+			{
+				taken.Add(item.SplitOff(count));
 				continue;
 			}
-			loyaltyGained += _merchant.PerUnitValue(stack.data) * units;
-			accepted.Add(_give.Take(i, units));
+			_merchant.Inventory.RemoveAll(entry => entry?.item == item);
+			taken.Add(item);
 		}
-		return accepted;
+		// The bought stacks are the player's now; the stock must stop showing them.
+		PopulateStock();
+		return taken;
 	}
 
 	void ApplyAwardedGifts(List<LoyaltyGiftState> awarded)
@@ -707,12 +817,11 @@ public partial class MerchantScreen : Control
 		_player.Sim.DropItem(item, basePos + offset, impulse, requireInteract: true);
 	}
 
-	// ---- Merchant stock snapshot -------------------------------------------------
+	// ---- Merchant stock -----------------------------------------------------------
 
 	void PopulateStock()
 	{
-		_stockSourceByData.Clear();
-		var entries = new List<MobInventoryItem>();
+		var items = new List<ItemState>();
 		if (_merchant?.Inventory != null)
 		{
 			foreach (MobInventoryItem entry in _merchant.Inventory)
@@ -721,25 +830,14 @@ public partial class MerchantScreen : Control
 				{
 					continue;
 				}
-				entries.Add(entry);
+				items.Add(entry.item);
 			}
 		}
-		_stock = new ItemGrid(Mathf.Max(_stockMinSlots, entries.Count));
-		for (int i = 0; i < entries.Count; i++)
+		_stock = new ItemGrid(Mathf.Max(_stockMinSlots, items.Count));
+		for (int i = 0; i < items.Count; i++)
 		{
-			MobInventoryItem entry = entries[i];
-			ItemState snapshot = entry.item.data.CreateState();
-			snapshot.SetCount(entry.item.stackCount);
-			_stock[i] = snapshot;
-			_stockSourceByData[entry.item.data] = entry;
+			_stock[i] = items[i];
 		}
-	}
-
-	void FinalizeMerchantInventoryAfterCommit(IList<ItemState> sold)
-	{
-		WriteBackMerchantInventory();
-		AddSoldItemsToMerchantInventory(sold);
-		PopulateStock();
 	}
 
 	void AddSoldItemsToMerchantInventory(IList<ItemState> sold)
@@ -791,76 +889,51 @@ public partial class MerchantScreen : Control
 		}
 	}
 
-	// The stock grid back onto the mob's entries, by kind: whatever was bought
-	// out of a kind leaves its entry.
-	void WriteBackMerchantInventory()
-	{
-		if (_merchant?.Inventory == null || _stockSourceByData.Count == 0)
-		{
-			return;
-		}
-		var remaining = new Dictionary<ItemData, int>();
-		foreach (ItemState s in Occupied(_stock))
-		{
-			remaining.TryGetValue(s.data, out int prior);
-			remaining[s.data] = prior + s.stackCount;
-		}
-		List<MobInventoryItem> inv = _merchant.Inventory;
-		foreach (var kv in _stockSourceByData)
-		{
-			MobInventoryItem entry = kv.Value;
-			if (entry?.item == null)
-			{
-				continue;
-			}
-			remaining.TryGetValue(kv.Key, out int total);
-			if (total > 0)
-			{
-				entry.item.SetCount(total);
-			}
-			else
-			{
-				inv.Remove(entry);
-			}
-		}
-	}
-
-	void ReturnGiveToInventory()
-	{
-		if (_give == null)
-		{
-			return;
-		}
-		for (int i = 0; i < _give.Capacity; i++)
-		{
-			ItemState staged = _give.Take(i, int.MaxValue);
-			if (staged?.data == null)
-			{
-				continue;
-			}
-			int initial = staged.stackCount;
-			int added = _player?.Inventory?.TryAdd(staged) ?? 0;
-			if (added < initial)
-			{
-				_player?.DropAtFeet(staged);
-			}
-		}
-	}
-
 	// ---- Repaint -----------------------------------------------------------------
 
 	void Refresh()
 	{
+		// An offered sack something has since landed in is no longer tradeable.
+		_give?.Reconcile(item => _player?.Inventory?.Contains(item) == true && !SackState.IsFilled(item));
+		_get?.Reconcile(item => _stock.IndexOf(item) >= 0);
 		_stockGrid?.Refresh(_stock?.Slots);
-		_giveGrid?.Refresh(_give?.Slots);
-		_getGrid?.Refresh(_get?.Slots);
+		_giveGrid?.Refresh(_give?.Items, _give?.Counts);
+		_getGrid?.Refresh(_get?.Items, _get?.Counts);
 		_inventoryPanel?.Paint(_player?.Inventory);
+		ApplySlotStates();
 		_itemInfoPanel?.SetItem(ItemAt(_focused));
 		if (_tradeButton != null)
 		{
 			_tradeButton.Text = IsGiftCommit() ? "Gift" : "Trade";
 		}
 		UpdateHints();
+	}
+
+	// What a pile does to the stacks it points at, which the plain repaint doesn't
+	// know: one staged whole is greyed out, one staged in part shows what is left.
+	void ApplySlotStates()
+	{
+		ApplySlotStates(_inventoryPanel?.GridPanel, _give);
+		ApplySlotStates(_stockGrid, _get);
+	}
+
+	static void ApplySlotStates(BackpackPanel panel, Pile pile)
+	{
+		if (panel == null)
+		{
+			return;
+		}
+		foreach (ItemSlotPanel slot in panel.EnumerateSlots())
+		{
+			ItemState item = slot.Item;
+			int staged = pile?.CountOf(item) ?? 0;
+			bool whole = IsFullyStaged(pile, item);
+			slot.SetDimmed(whole);
+			if (staged > 0 && !whole)
+			{
+				slot.SetItem(item, item.stackCount - staged);
+			}
+		}
 	}
 
 	void UpdateHints()
@@ -874,20 +947,19 @@ public partial class MerchantScreen : Control
 		}
 		else
 		{
-			label = ItemAt(_focused) != null ? SendVerb(_focused.side) : null;
+			label = ItemAt(_focused) != null ? SendVerb(_focused) : null;
 		}
 		ShowHint(_hintSend, SendAction, label);
 	}
 
-	static string SendVerb(ESide side)
+	string SendVerb(Slot slot)
 	{
-		return side switch
+		bool unstages = Unstages(slot);
+		if (slot.side is ESide.Stock or ESide.Get)
 		{
-			ESide.Give => Loc.Get(Loc.Keys.merchant_take_back),
-			ESide.Stock => Loc.Get(Loc.Keys.merchant_request),
-			ESide.Get => Loc.Get(Loc.Keys.merchant_return),
-			_ => Loc.Get(Loc.Keys.merchant_offer),
-		};
+			return Loc.Get(unstages ? Loc.Keys.merchant_return : Loc.Keys.merchant_request);
+		}
+		return Loc.Get(unstages ? Loc.Keys.merchant_take_back : Loc.Keys.merchant_offer);
 	}
 
 	// A null label hides the hint.

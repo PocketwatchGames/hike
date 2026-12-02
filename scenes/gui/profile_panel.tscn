@@ -35,8 +35,7 @@ mouse_filter = 2
 [node name="NameLabel" type="Label" parent="MarginContainer/VBoxContainer2/VBoxContainer" unique_id=1373310275]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"ParchmentTitle"
-theme_override_font_sizes/font_size = 32
+theme_type_variation = &"ParchmentHeading"
 text = "New Game"
 horizontal_alignment = 1
 vertical_alignment = 1

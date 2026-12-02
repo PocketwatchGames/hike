@@ -1,6 +1,6 @@
 [gd_resource type="FontVariation" format=3 uid="uid://dpmggkg2kklc"]
 
-[ext_resource type="FontFile" uid="uid://cr7ckll44hql0" path="res://assets/fonts/alegreya_sans/AlegreyaSans-Italic.ttf" id="1_face"]
+[ext_resource type="FontFile" uid="uid://cq26dshoba5j1" path="res://assets/fonts/m5x7.ttf" id="1_face"]
 [ext_resource type="FontFile" uid="uid://dmlxqf6agcojt" path="res://assets/fonts/alien_glyphs.ttf" id="2_glyphs"]
 
 [resource]

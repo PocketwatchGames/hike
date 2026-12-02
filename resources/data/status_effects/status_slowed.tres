@@ -21,7 +21,6 @@ metadata/_custom_type_script = "uid://bovyciaikopwb"
 script = ExtResource("1_data")
 icon = ExtResource("2_icon")
 displayName = &"Slowed"
-description = "Movement and actions are sluggish."
 duration = 4.0
 maxStack = 1
 buildupRemovalDelay = 3.0

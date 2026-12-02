@@ -42,6 +42,7 @@ public partial class UpgradePanel : PanelContainer
 		if (_descriptionLabel != null)
 		{
 			_descriptionLabel.Text = upgrade?.Description ?? string.Empty;
+			_descriptionLabel.Visible = _descriptionLabel.Text.Length > 0;
 		}
 		if (_iconTextureRect != null)
 		{

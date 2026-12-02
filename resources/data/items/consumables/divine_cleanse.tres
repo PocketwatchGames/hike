@@ -24,7 +24,7 @@ animName = 21
 
 [sub_resource type="Resource" id="Resource_cure_poison"]
 script = ExtResource("5_cure")
-tagMask = 8192
+tagMask = 256
 effects = []
 
 [sub_resource type="Resource" id="Resource_event_apply_decrement"]

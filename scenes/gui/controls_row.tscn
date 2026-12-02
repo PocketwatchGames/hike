@@ -15,19 +15,16 @@ _gamepad = NodePath("Gamepad")
 theme_type_variation = &"ParchmentLabel"
 custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
 text = "Action"
 
 [node name="Keyboard" type="Label" parent="."]
 theme_type_variation = &"ParchmentLabel"
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
 text = "Key"
 
 [node name="Gamepad" type="Label" parent="."]
 theme_type_variation = &"ParchmentLabel"
 custom_minimum_size = Vector2(160, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
 text = "Button"

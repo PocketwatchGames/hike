@@ -2,13 +2,19 @@ using System.Collections.Generic;
 using Godot;
 
 [GlobalClass]
-public partial class PlayerStatsPanel : PanelContainer
+public partial class PlayerStatsPanel : Control
 {
 	[Export] private Label _nameLabel;
 	[Export] private Label _descriptionLabel;
-	[Export] private Control _statContainer;
+	[Export] private Control _characterStatContainer;
+	// The gear section, hidden while no equipped gear changes a stat.
+	[Export] private Control _gearPanel;
+	[Export] private Label _gearTitle;
+	[Export] private Control _gearStatContainer;
 	[Export] private PackedScene _statScene;
 	[Export] private PackedScene _statusEffectInfoScene;
+	// Trait-category effects; everything else goes in _statusEffectContainer.
+	[Export] private Control _traitContainer;
 	[Export] private Control _statusEffectContainer;
 	[Export] private TextureRect _playerClassIcon;
 	// Off where a PlayerVitalsHud beside the panel already shows health, stamina
@@ -41,11 +47,16 @@ public partial class PlayerStatsPanel : PanelContainer
 	readonly List<(StatusEffectData data, EUpgradeSlot slot)> _seenOrder = new();
 	readonly List<(StatusEffectData data, EUpgradeSlot slot)> _displayOrder = new();
 
-	// Per-frame stat snapshot. Built fresh into _currentStats, compared
-	// positionally to the live StatPanel children — same count + positions
-	// means in-place SetText (no instantiate / free churn), shape change
-	// means full rebuild.
+	// Live rows of each stat section, updated in place; _currentStats is the
+	// per-refresh snapshot they are matched against by position.
+	readonly List<StatPanel> _characterStats = new();
+	readonly List<StatPanel> _gearStats = new();
 	readonly List<(string name, string value)> _currentStats = new();
+
+	public override void _Ready()
+	{
+		_gearTitle.Text = Loc.Get(Loc.Keys.stats_gear);
+	}
 
 	public void SetPlayer(Player player)
 	{
@@ -53,7 +64,7 @@ public partial class PlayerStatsPanel : PanelContainer
 		if (player == null)
 		{
 			ClearStatusEffectPanels();
-			ClearStatPanels();
+			RefreshStats();
 			return;
 		}
 		// Name / class / icon are fixed for the run, so set them once here rather
@@ -93,83 +104,49 @@ public partial class PlayerStatsPanel : PanelContainer
 		_panels.Clear();
 	}
 
-	void ClearStatPanels()
-	{
-		if (_statContainer == null)
-		{
-			return;
-		}
-		foreach (Node child in _statContainer.GetChildren())
-		{
-			if (child is StatPanel existing)
-			{
-				existing.QueueFree();
-			}
-		}
-	}
-
 	void Refresh()
 	{
 		RefreshStats();
 		RefreshStatusEffects();
 	}
 
-	// In-place update path. Equipping a piece of armor changes which stats
-	// surface (e.g., Cold Resist appears) so the StatPanel count can shift
-	// across frames — handle the structure change with a full rebuild, but
-	// the common case (same stats, ticking values) just rewrites the text.
 	void RefreshStats()
 	{
-		if (_statContainer == null || _statScene == null)
-		{
-			return;
-		}
+		RefreshStatSection(StatList.PlayerCharacter(_player, _showPools), _characterStatContainer, _characterStats);
+		RefreshStatSection(StatList.PlayerGear(_player), _gearStatContainer, _gearStats);
+		_gearPanel.Visible = _gearStats.Count > 0;
+	}
+
+	void RefreshStatSection(IEnumerable<(string name, string value)> stats, Control container, List<StatPanel> panels)
+	{
 		_currentStats.Clear();
-		foreach (var entry in StatList.PlayerStats(_player, _showPools))
-		{
-			_currentStats.Add(entry);
-		}
+		_currentStats.AddRange(stats);
 
-		Godot.Collections.Array<Node> children = _statContainer.GetChildren();
-		int statChildCount = 0;
-		for (int i = 0; i < children.Count; i++)
+		while (panels.Count > _currentStats.Count)
 		{
-			if (children[i] is StatPanel)
-			{
-				statChildCount++;
-			}
+			int last = panels.Count - 1;
+			panels[last].QueueFree();
+			panels.RemoveAt(last);
 		}
-
-		if (statChildCount != _currentStats.Count)
+		while (panels.Count < _currentStats.Count)
 		{
-			ClearStatPanels();
-			for (int i = 0; i < _currentStats.Count; i++)
-			{
-				StatPanel stat = _statScene.Instantiate<StatPanel>();
-				_statContainer.AddChild(stat);
-				stat.SetText(_currentStats[i].name, _currentStats[i].value);
-			}
-			return;
+			StatPanel panel = _statScene.Instantiate<StatPanel>();
+			container.AddChild(panel);
+			panels.Add(panel);
 		}
-
-		int statIndex = 0;
-		for (int i = 0; i < children.Count; i++)
+		for (int i = 0; i < panels.Count; i++)
 		{
-			if (children[i] is StatPanel stat)
-			{
-				stat.SetText(_currentStats[statIndex].name, _currentStats[statIndex].value);
-				statIndex++;
-			}
+			panels[i].SetText(_currentStats[i].name, _currentStats[i].value);
 		}
 	}
 
 	// Group the player's effects by (data, applied slot), drop panels whose key is
 	// no longer held, instantiate panels for newly-appeared keys, refresh the HUD
-	// count + timer on the rest, and order the container by display tier
-	// (traits → meal → upgrades → no-timer states → timed effects; see BuildDisplayOrder).
+	// count + timer on the rest, and order each container by display tier
+	// (traits, in their own container; then meal → upgrades → no-timer states → timed effects; see BuildDisplayOrder).
 	void RefreshStatusEffects()
 	{
-		if (_statusEffectContainer == null || _statusEffectInfoScene == null)
+		if (_traitContainer == null || _statusEffectContainer == null || _statusEffectInfoScene == null)
 		{
 			return;
 		}
@@ -225,11 +202,16 @@ public partial class PlayerStatsPanel : PanelContainer
 		BuildDisplayOrder();
 
 		// Add / refresh panels for currently-held effects, in display order.
+		int traitIndex = 0;
+		int statusEffectIndex = 0;
 		for (int i = 0; i < _displayOrder.Count; i++)
 		{
 			var key = _displayOrder[i];
 			StatusEffectData data = key.data;
 			int count = _counts[key];
+			bool isTrait = (data.category & EEffectCategory.Trait) != 0;
+			Control container = isTrait ? _traitContainer : _statusEffectContainer;
+			int childIndex = isTrait ? traitIndex++ : statusEffectIndex++;
 			bool hasTimer = _minProgress.TryGetValue(key, out float progress);
 			// Continuous-state effects (currently wet) override the timer-
 			// based progress with a player-side value.
@@ -242,7 +224,7 @@ public partial class PlayerStatsPanel : PanelContainer
 			if (!_panels.TryGetValue(key, out StatusEffectInfoPanel panel))
 			{
 				panel = _statusEffectInfoScene.Instantiate<StatusEffectInfoPanel>();
-				_statusEffectContainer.AddChild(panel);
+				container.AddChild(panel);
 				_panels[key] = panel;
 				_levels.TryGetValue(key, out int level);
 				panel.SetStatusEffect(data, count, progress, hasTimer, 0f, level, key.slot);
@@ -251,11 +233,11 @@ public partial class PlayerStatsPanel : PanelContainer
 			{
 				panel.RefreshHud(count, progress, hasTimer);
 			}
-			// Keep the container's child order aligned with _displayOrder. MoveChild
+			// Keep each container's child order aligned with _displayOrder. MoveChild
 			// only when out of position, so the steady state (order unchanged) is free.
-			if (panel.GetIndex() != i)
+			if (panel.GetIndex() != childIndex)
 			{
-				_statusEffectContainer.MoveChild(panel, i);
+				container.MoveChild(panel, childIndex);
 			}
 		}
 	}
@@ -264,7 +246,7 @@ public partial class PlayerStatsPanel : PanelContainer
 	// effect (see SortKey) since a boon leaves no runtime marker on the effect it
 	// grants: fairy boons are authored until-sunrise, so they ride the no-timer tier
 	// alongside wet/persistent states rather than carving out their own band.
-	const float TierTrait = 0f;    // Permanent-category perks / afflictions
+	const float TierTrait = 0f;    // Trait-category perks / afflictions (_traitContainer)
 	const float TierMeal = 1f;     // the last cooked meal (Meal category)
 	const float TierUpgrade = 2f;  // forge upgrades (appliedUpgradeSlot != None)
 	const float TierNoTimer = 3f;  // no countdown bar (until-sunrise boons, wet, persistent)
@@ -297,7 +279,7 @@ public partial class PlayerStatsPanel : PanelContainer
 	float SortKey((StatusEffectData data, EUpgradeSlot slot) key)
 	{
 		StatusEffectData data = key.data;
-		if ((data.category & EEffectCategory.Permanent) != 0)
+		if ((data.category & EEffectCategory.Trait) != 0)
 		{
 			return TierTrait;
 		}

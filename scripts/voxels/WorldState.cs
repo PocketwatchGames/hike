@@ -327,6 +327,12 @@ public class WorldState
     // the entity list on load.
     public readonly Dictionary<Vector3I, bool[,,]> SunOpaque = new();
 
+    // Voxels that stop RAIN, for roofs: the whole sheet over the walls, holes
+    // included, where SunOpaque is punched through so light still comes in. The
+    // cutaway hides the roof from a player standing under it, so a hole that
+    // leaked would be invisible. Same lifetime as SunOpaque.
+    public readonly Dictionary<Vector3I, bool[,,]> RainCover = new();
+
     // Same pattern for WaterCurrentMap. Populated by anything that mutates
     // water-current vectors at runtime; ChunkManager drains it each frame
     // to push only touched chunks back to the GPU.
@@ -777,6 +783,36 @@ public class WorldState
     // question (rain, sunburn, shade, puddles, the grounding blob).
     public float GetStandingSkyExposure01(Godot.Vector3 feetPos)
     {
+        Vector3I cell = StandingCell(feetPos);
+        return SkyExposure01At(cell.X, cell.Y, cell.Z);
+    }
+
+    // The rain counterparts of the two reads above: a roof shelters from rain
+    // whether or not it is holed. Use these for "does rain land here".
+    public float GetRainExposure01(Godot.Vector3 worldPos)
+    {
+        return RainExposure01At(
+            Mathf.FloorToInt(worldPos.X),
+            Mathf.FloorToInt(worldPos.Y),
+            Mathf.FloorToInt(worldPos.Z));
+    }
+
+    public float GetStandingRainExposure01(Godot.Vector3 feetPos)
+    {
+        Vector3I cell = StandingCell(feetPos);
+        return RainExposure01At(cell.X, cell.Y, cell.Z);
+    }
+
+    // GetSkyLight01 of the air cell a body standing at `feetPos` occupies. On a
+    // slope the feet sink into the solid grade voxel, which reads 0.
+    public float GetStandingSkyLight01(Godot.Vector3 feetPos)
+    {
+        Vector3I cell = StandingCell(feetPos);
+        return Mathf.Clamp((float)GetSunlightWorld(cell.X, cell.Y, cell.Z) / LightEngine.MAX_LIGHT, 0f, 1f);
+    }
+
+    private Vector3I StandingCell(Godot.Vector3 feetPos)
+    {
         int wx = Mathf.FloorToInt(feetPos.X);
         int wy = Mathf.FloorToInt(feetPos.Y + 0.5f);
         int wz = Mathf.FloorToInt(feetPos.Z);
@@ -784,7 +820,17 @@ public class WorldState
         {
             wy++;
         }
-        return SkyExposure01At(wx, wy, wz);
+        return new Vector3I(wx, wy, wz);
+    }
+
+    private float RainExposure01At(int wx, int wy, int wz)
+    {
+        if (!_chunks.TryGetValue(WorldToChunkCoord(wx, wy, wz), out ChunkState chunk))
+        {
+            return 0f;
+        }
+        int level = chunk.GetRainExposure(Mod(wx, ChunkState.SIZE), Mod(wy, ChunkState.SIZE), Mod(wz, ChunkState.SIZE));
+        return Mathf.Clamp((float)level / LightEngine.MAX_LIGHT, 0f, 1f);
     }
 
     private float SkyExposure01At(int wx, int wy, int wz)
@@ -920,9 +966,25 @@ public class WorldState
         // the cell decomposition gets that one appeared.
     }
 
-    // Wipes both non-voxel occlusion fields at one voxel. They are cleared as a
-    // pair because they are two halves of one answer — a regional restamp that
-    // reset only one would leave the other's stale stamp behind.
+    // Allocates the chunk's array on demand, but only if the chunk is resident.
+    public void SetRainCoverWorld(int wx, int wy, int wz)
+    {
+        Vector3I cc = WorldToChunkCoord(wx, wy, wz);
+        if (!_chunks.ContainsKey(cc))
+        {
+            return;
+        }
+        if (!RainCover.TryGetValue(cc, out bool[,,] arr))
+        {
+            arr = new bool[ChunkState.SIZE, ChunkState.SIZE, ChunkState.SIZE];
+            RainCover[cc] = arr;
+        }
+        arr[Mod(wx, ChunkState.SIZE), Mod(wy, ChunkState.SIZE), Mod(wz, ChunkState.SIZE)] = true;
+    }
+
+    // Wipes every non-voxel occlusion field at one voxel. They are cleared
+    // together because a regional restamp that reset only some would leave the
+    // others' stale stamps behind.
     public void ClearSunOcclusionWorld(int wx, int wy, int wz)
     {
         Vector3I cc = WorldToChunkCoord(wx, wy, wz);
@@ -940,6 +1002,10 @@ public class WorldState
         if (SunOpaque.TryGetValue(cc, out bool[,,] opaque))
         {
             opaque[lx, ly, lz] = false;
+        }
+        if (RainCover.TryGetValue(cc, out bool[,,] rain))
+        {
+            rain[lx, ly, lz] = false;
         }
     }
 

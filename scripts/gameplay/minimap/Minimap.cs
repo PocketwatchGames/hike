@@ -106,19 +106,20 @@ public partial class Minimap : Node3D
 
     private Sim _world;
     private MinimapTextures _textures;
-    private MinimapSliceAtlas _sliceAtlas;
+    private MinimapCutaway _cutaway;
     private MinimapFoliageColors _foliageColors;
     private Texture2D _tileLutTexture;
     // Reused buffers for chunk data generation — sized once at Initialize so
     // the per-chunk-load path allocates nothing.
     private MinimapData.SurfaceCell[] _surfaceCells;
-    private MinimapData.SliceCell[] _sliceCells;
     // Scratch for one prop's collision footprint; reused across every stamp.
     private readonly List<Vector2I> _footprintColumns = new();
 
     private double _revealAccumulator;
     private Vector3 _lastRevealPos;
     private bool _hasRevealedOnce;
+    private EMinimapMode _lastRevealMode;
+    private int _lastRevealCutLevel;
 
     // Chart-reveal sweep state. Baseline = the chart's outdoor buffer before a
     // bulk reveal; target = after it. _chartRevealCells lists the pixels that
@@ -140,37 +141,27 @@ public partial class Minimap : Node3D
     private readonly HashSet<MapMarker> _markers = new();
 
     private EMinimapMode _mode = EMinimapMode.Outdoor;
-    private int _activeSliceLevel;
+    private int _cutLevel;
 
-    // Smoothed reference elevation. Indoor target snaps at slice
-    // boundaries; this lerp glides between the snap values so off-plateau
-    // pixels don't reclassify all at once.
+    // Smoothed reference elevation, so a jump or a step glides.
     private float _smoothedReferenceY;
     private bool _referenceInitialized;
     private const float ReferenceLerpRate = 6f;
 
-    // Ping-pong render-state for crossfading mode toggles and slice level
-    // crossings. Each frame the live ("B") snapshot reflects the current
-    // mode + slice; when either changes, the previous B becomes A and the
-    // transition fades from 0 (showing A) → 1 (showing B) over ~0.3s.
+    // One way of cutting the map (see minimap.gdshader). The HUD ping-pongs two:
+    // each frame the live ("B") snapshot reflects the current mode + cut level;
+    // when either changes, the previous B becomes A and the transition fades from
+    // 0 (showing A) → 1 (showing B) over ~0.3s.
     public struct StateSnapshot
     {
-        public Texture2D Surface;
-        public Texture2D SurfaceBelow1;
-        public Texture2D SurfaceBelow2;
-        public Texture2D Exploration;
-        public Texture2D ExplorationBelow1;
-        public Texture2D ExplorationBelow2;
-        // What the world map samples: the same chart as above, except that the
-        // outdoor layer shows the chart-reveal sweep while one is armed.
-        public Texture2D WorldMapExploration;
-        public Texture2D WorldMapExplorationBelow1;
-        public Texture2D WorldMapExplorationBelow2;
-        public Vector2I WorldOriginXZ;
-        public Vector2 ExtentPixels;
-        public float MetersPerPixel;
-        public float ReferenceElevation;
+        // Null when uncut.
+        public Texture2D CutTexture;
+        public Texture2D CutExploration;
+        // Highest surface below the cut, in the textures' biased height space.
+        public float CutHeight;
     }
+    // Above any surface a ushort can hold.
+    private const float UncutHeight = 1000000f;
     private StateSnapshot _stateA;
     private StateSnapshot _stateB;
     // 0 = render A; 1 = render B. Lerped to 1 each frame; reset to 0 on
@@ -178,7 +169,7 @@ public partial class Minimap : Node3D
     private float _stateTransition = 1f;
     private bool _stateInitialized;
     private EMinimapMode _lastCapturedMode;
-    private int _lastCapturedSliceLevel;
+    private int _lastCapturedCutLevel;
     private const float StateLerpRate = 7f;
 
     // Reveal cadence. Reveal radius is vision × revealMultiplier; the view radius
@@ -191,6 +182,9 @@ public partial class Minimap : Node3D
 
     public ImageTexture SurfaceTexture => _textures?.SurfaceTexture;
     public ImageTexture ExplorationTexture => _textures?.ExplorationTexture;
+    // What the world map samples: the same chart, except that it shows the
+    // chart-reveal sweep while one is armed.
+    public ImageTexture WorldMapExplorationTexture => _textures?.WorldMapExplorationTexture;
 
     public StateSnapshot StateA => _stateA;
     public StateSnapshot StateB => _stateB;
@@ -206,14 +200,7 @@ public partial class Minimap : Node3D
     public int SurfaceHeightAt(int wx, int wz) => _textures?.GetHeightAtWorld(wx, wz) ?? 0;
 
     public EMinimapMode Mode => _mode;
-    public int ActiveSliceLevel => _activeSliceLevel;
-    public float ActiveMetersPerPixel => _mode == EMinimapMode.Outdoor
-        ? MinimapData.OutdoorMetersPerPixel
-        : MinimapData.IndoorMetersPerPixel;
-    // Damped-lerped reference elevation. Outdoor target tracks the
-    // player's eye height continuously (already smooth); indoor target
-    // jumps at slice boundaries and the lerp glides between them so the
-    // per-pixel above/below treatment doesn't pop.
+    // Damped-lerped reference elevation: the player's eye height.
     public float ActiveReferenceElevationY => _smoothedReferenceY;
 
     // In BIASED height space, matching what the surface textures store — the
@@ -222,138 +209,12 @@ public partial class Minimap : Node3D
     // reference elevation must bias it too (see WorldMapScreen's treasure map).
     private float ComputeReferenceElevationTarget()
     {
-        if (_mode == EMinimapMode.Outdoor)
-        {
-            float foot = _world?.player?.GlobalPosition.Y ?? 0f;
-            return foot + GameCamera.EYE_HEIGHT - HeightBias;
-        }
-        return _activeSliceLevel * MinimapData.PlateauHeight + MinimapData.PlateauHeight * 0.5f - HeightBias;
+        float foot = _world?.player?.GlobalPosition.Y ?? 0f;
+        return foot + GameCamera.EYE_HEIGHT - HeightBias;
     }
 
     // Offset between real world Y and the heights stored in the map textures.
     public int HeightBias => _world?.WorldState != null ? MinimapData.HeightBias(_world.WorldState) : 0;
-
-    // The texture and exploration map currently fronted by the HUD. The
-    // shader sees one (surface_texture, exploration_texture) pair regardless
-    // of mode — the coordinator picks the right pair each frame.
-    public ImageTexture ActiveSurfaceTexture
-    {
-        get
-        {
-            if (_mode == EMinimapMode.Outdoor)
-            {
-                return _textures?.SurfaceTexture;
-            }
-            return _sliceAtlas?.TryGetLayer(_activeSliceLevel)?.TileTexture;
-        }
-    }
-    public ImageTexture ActiveExplorationTexture
-    {
-        get
-        {
-            if (_mode == EMinimapMode.Outdoor)
-            {
-                return _textures?.ExplorationTexture;
-            }
-            return _sliceAtlas?.TryGetLayer(_activeSliceLevel)?.ExplorationTexture;
-        }
-    }
-    public ImageTexture ActiveWorldMapExplorationTexture
-    {
-        get
-        {
-            if (_mode == EMinimapMode.Outdoor)
-            {
-                return _textures?.WorldMapExplorationTexture;
-            }
-            return ActiveExplorationTexture;
-        }
-    }
-
-    // Underlying-slice textures for indoor display. The shader composites
-    // active + below1 + below2 with brightness multipliers so the player
-    // can see content at the slice below them when there's a hole in the
-    // active slice. In outdoor mode these fall back to the active textures
-    // — the composite then collapses to just the active layer (same content
-    // sampled three times at 100/50/25% brightness; "current has content"
-    // gating means the current always wins where it has data, and the
-    // below layers contribute nothing new at empty pixels either).
-    public ImageTexture ActiveSurfaceTextureBelow1
-    {
-        get
-        {
-            if (_mode == EMinimapMode.Outdoor || _sliceAtlas == null)
-            {
-                return ActiveSurfaceTexture;
-            }
-            return _sliceAtlas.TryGetLayer(_activeSliceLevel - 1)?.TileTexture
-                ?? ActiveSurfaceTexture;
-        }
-    }
-    public ImageTexture ActiveSurfaceTextureBelow2
-    {
-        get
-        {
-            if (_mode == EMinimapMode.Outdoor || _sliceAtlas == null)
-            {
-                return ActiveSurfaceTexture;
-            }
-            return _sliceAtlas.TryGetLayer(_activeSliceLevel - 2)?.TileTexture
-                ?? ActiveSurfaceTextureBelow1;
-        }
-    }
-    public ImageTexture ActiveExplorationTextureBelow1
-    {
-        get
-        {
-            if (_mode == EMinimapMode.Outdoor || _sliceAtlas == null)
-            {
-                return ActiveExplorationTexture;
-            }
-            return _sliceAtlas.TryGetLayer(_activeSliceLevel - 1)?.ExplorationTexture
-                ?? ActiveExplorationTexture;
-        }
-    }
-    public ImageTexture ActiveExplorationTextureBelow2
-    {
-        get
-        {
-            if (_mode == EMinimapMode.Outdoor || _sliceAtlas == null)
-            {
-                return ActiveExplorationTexture;
-            }
-            return _sliceAtlas.TryGetLayer(_activeSliceLevel - 2)?.ExplorationTexture
-                ?? ActiveExplorationTextureBelow1;
-        }
-    }
-    public ImageTexture ActiveWorldMapExplorationTextureBelow1 =>
-        _mode == EMinimapMode.Outdoor ? ActiveWorldMapExplorationTexture : ActiveExplorationTextureBelow1;
-    public ImageTexture ActiveWorldMapExplorationTextureBelow2 =>
-        _mode == EMinimapMode.Outdoor ? ActiveWorldMapExplorationTexture : ActiveExplorationTextureBelow2;
-    public Vector2I ActiveWorldOriginXZ
-    {
-        get
-        {
-            if (_mode == EMinimapMode.Outdoor)
-            {
-                return _textures?.WorldOriginXZ ?? Vector2I.Zero;
-            }
-            return _sliceAtlas?.WorldOriginXZ ?? Vector2I.Zero;
-        }
-    }
-    public Vector2 ActiveExtentPixels
-    {
-        get
-        {
-            if (_mode == EMinimapMode.Outdoor)
-            {
-                if (_textures == null) { return Vector2.One; }
-                return new Vector2(_textures.WidthPixels, _textures.HeightPixels);
-            }
-            if (_sliceAtlas == null) { return Vector2.One; }
-            return new Vector2(_sliceAtlas.WidthPixels, _sliceAtlas.HeightPixels);
-        }
-    }
 
     // The party's charted fog-of-war — the reveal target. Null before the roster
     // exists, in which case reveal no-ops.
@@ -366,7 +227,7 @@ public partial class Minimap : Node3D
     {
         ExplorationMask chart = ChartExploration;
         _textures?.RebuildExploration(chart?.Outdoor);
-        _sliceAtlas?.RebuildExploration(chart);
+        _cutaway?.Rebuild(chart);
     }
 
     // Chart-reveal sweep: newly charted ground grows in on the WORLD MAP instead
@@ -553,9 +414,8 @@ public partial class Minimap : Node3D
         _foliageColors = foliageColors;
 
         _textures = new MinimapTextures(sim.WorldState);
-        _sliceAtlas = new MinimapSliceAtlas(sim.WorldState);
+        _cutaway = new MinimapCutaway(sim.WorldState, _textures);
         _surfaceCells = new MinimapData.SurfaceCell[MinimapData.OutdoorPixelsPerChunkSq];
-        _sliceCells = new MinimapData.SliceCell[MinimapData.IndoorPixelsPerChunkSq];
 
         _tileLutTexture = BuildTileLutTexture();
 
@@ -563,6 +423,7 @@ public partial class Minimap : Node3D
         sim.onChunkEntitiesLoaded += OnChunkEntitiesLoaded;
         sim.onMapMarkerSpawned += OnMapMarkerSpawned;
         sim.onMapMarkerRemoved += OnMapMarkerRemoved;
+        sim.onVoxelsChanged += OnVoxelsChanged;
 
         // Catch up on chunks that loaded before we subscribed (typical when
         // Initialize runs after WorldGen has populated the world synchronously).
@@ -583,9 +444,11 @@ public partial class Minimap : Node3D
             _world.onChunkEntitiesLoaded -= OnChunkEntitiesLoaded;
             _world.onMapMarkerSpawned -= OnMapMarkerSpawned;
             _world.onMapMarkerRemoved -= OnMapMarkerRemoved;
+            _world.onVoxelsChanged -= OnVoxelsChanged;
         }
     }
 
+    private void OnVoxelsChanged(List<Vector3I> changed) => _cutaway.RefreshColumns(changed, ChartExploration);
     private void OnMapMarkerSpawned(MapMarker marker) => _markers.Add(marker);
     private void OnMapMarkerRemoved(MapMarker marker) => _markers.Remove(marker);
 
@@ -616,6 +479,10 @@ public partial class Minimap : Node3D
         // makes re-running on a stationary player essentially free.
         bool moved = !_hasRevealedOnce
             || (player.IsBirdsEye)
+            // Each mode and level charts something else, so a cutaway opening
+            // round a player who is standing still has to chart too.
+            || _mode != _lastRevealMode
+            || _cutLevel != _lastRevealCutLevel
             || (playerPos - _lastRevealPos).LengthSquared() >= RevealMoveThresholdSquared;
         if (_revealAccumulator >= RevealIntervalSeconds)
         {
@@ -633,7 +500,7 @@ public partial class Minimap : Node3D
         UpdateChartReveal();
 
         _textures.Flush();
-        _sliceAtlas.Flush();
+        _cutaway.Flush();
     }
 
     // One reveal pass at playerPos into the party's chart (+ the display buffer).
@@ -666,18 +533,15 @@ public partial class Minimap : Node3D
             {
                 _textures.RevealViewshed(playerPos, revealRadius, innerFraction, los, ws, chartOutdoor);
             }
-            // Slice-column reveal gated by terrain LOS on the ground, but ungated in
-            // bird's-eye (looking down over the terrain) and when LOS is off.
-            RevealOutdoorSliceColumns(playerPos, innerFraction, chart, los, ws, gate: los.Enabled && !birdsEye);
         }
         else
         {
-            // Indoor / underground: reveal only the active slice, with walls
-            // occluding at the player's real eye height.
-            float eyeY = playerPos.Y + GameCamera.EYE_HEIGHT;
-            _sliceAtlas.RevealCircle(_activeSliceLevel, playerPos, revealRadius, innerFraction, chart, ws, eyeY, los);
+            // Cut open: what can be seen from here at eye height, walls occluding.
+            _cutaway.Reveal(_cutLevel, playerPos, revealRadius, innerFraction, chart, GameCamera.EYE_HEIGHT, los);
         }
         _lastRevealPos = playerPos;
+        _lastRevealMode = _mode;
+        _lastRevealCutLevel = _cutLevel;
         _hasRevealedOnce = true;
     }
 
@@ -700,11 +564,11 @@ public partial class Minimap : Node3D
         RevealOnce(playerPos);
         UpdateMarkerDiscovery(playerPos);
         _textures.Flush();
-        _sliceAtlas.Flush();
+        _cutaway.Flush();
     }
 
     // Cheat (`reveal_map`): chart the whole world at once — the outdoor buffer plus
-    // every allocated slice layer — name every region and sense every currently-
+    // the inside of every cut level — name every region and sense every currently-
     // loaded map marker. Goes through the chart-reveal sweep like any other bulk
     // charting, so it grows in the next time the world map opens. Markers that
     // haven't streamed in yet aren't sensed; they discover on their usual path.
@@ -721,7 +585,7 @@ public partial class Minimap : Node3D
         }
         BeginChartReveal();
         System.Array.Fill(chart.EnsureOutdoor(_textures.ExplorationBufferSize), byte.MaxValue);
-        _sliceAtlas.FillAllSlices(chart);
+        _cutaway.ChartEverything(chart);
         WorldState ws = _world.WorldState;
         foreach (RegionData region in ws.RegionCentroidsXZ.Keys)
         {
@@ -735,7 +599,7 @@ public partial class Minimap : Node3D
             UpdateMarkerDiscovery(player.GlobalPosition);
         }
         _textures.Flush();
-        _sliceAtlas.Flush();
+        _cutaway.Flush();
     }
 
     // Diagnostic (`debug_minimap_probe`): print what the shader's height-derived terms
@@ -757,86 +621,14 @@ public partial class Minimap : Node3D
 
     // Mirror the camera's cutaway state — the minimap and the camera should
     // never disagree about whether we're "indoors". This means the player's
-    // Map button (CameraDown → ToggleClipAlways) toggles both at once. Slice
-    // level always reflects the player's current Y so the indoor texture
-    // matches whatever band they're standing in.
+    // Map button (CameraDown → ToggleClipAlways) toggles both at once. The cut
+    // level is the camera's manual one, so the map opens where its cut would.
     private void UpdateMode(Vector3 playerPos)
     {
         GameCamera cam = _world.Camera;
         bool indoor = cam != null && cam.IsIndoorMode;
         _mode = indoor ? EMinimapMode.Indoor : EMinimapMode.Outdoor;
-        int py = Mathf.FloorToInt(playerPos.Y);
-        _activeSliceLevel = (int)Mathf.Floor((float)py / MinimapData.PlateauHeight);
-    }
-
-    // For each cell in a disk around the player, look up the ground height
-    // from the outdoor heightmap and reveal that cell on the slice layer
-    // whose Y range contains the ground voxel. Cells whose column has never
-    // been stamped (height=0) are skipped — there's no ground to register
-    // as visible. Cells whose target slice has no allocated layer no-op
-    // inside the atlas (cheap dictionary miss).
-    private void RevealOutdoorSliceColumns(Vector3 playerPos, float innerFraction, ExplorationMask chart, in MinimapLos los, WorldState ws, bool gate)
-    {
-        if (_textures == null || _sliceAtlas == null)
-        {
-            return;
-        }
-        float radius = ComputeSliceRevealRadiusMeters(playerPos);
-        if (radius <= 0f)
-        {
-            return;
-        }
-        float innerR = radius * Mathf.Clamp(innerFraction, 0f, 1f);
-        float innerSq = innerR * innerR;
-        float outerSq = radius * radius;
-        int r = Mathf.CeilToInt(radius);
-        int cx = Mathf.FloorToInt(playerPos.X);
-        int cz = Mathf.FloorToInt(playerPos.Z);
-        Vector2 eyeXZ = new Vector2(playerPos.X, playerPos.Z);
-        float eyeY = playerPos.Y + los.EyeHeightMeters;
-        for (int dz = -r; dz <= r; dz++)
-        {
-            for (int dx = -r; dx <= r; dx++)
-            {
-                int distSq = dx * dx + dz * dz;
-                if (distSq > outerSq)
-                {
-                    continue;
-                }
-                int wx = cx + dx;
-                int wz = cz + dz;
-                int height = _textures.GetHeightAtWorld(wx, wz);
-                if (height == 0)
-                {
-                    continue;
-                }
-                int groundY = height - 1;
-                int sliceLevel = (int)Mathf.Floor((float)groundY / MinimapData.PlateauHeight);
-                byte target;
-                if (distSq <= innerSq)
-                {
-                    target = 255;
-                }
-                else
-                {
-                    float t = (outerSq - distSq) / (outerSq - innerSq);
-                    target = (byte)Mathf.Clamp((int)(t * 255f), 0, 255);
-                }
-                if (gate)
-                {
-                    // A cliff face hidden behind a ridge shouldn't reveal its
-                    // slice either — scale by the same terrain LOS the surface
-                    // reveal uses (fog excluded; this is the secondary trace).
-                    float vis = _textures.ColumnVisibility(eyeXZ, eyeY, wx, wz, los);
-                    if (vis <= 0f)
-                    {
-                        continue;
-                    }
-                    target = (byte)Mathf.Clamp((int)(target * vis), 0, 255);
-                }
-                _sliceAtlas.RevealCellAtWorld(sliceLevel, wx, wz, target, chart);
-            }
-        }
+        _cutLevel = GameCamera.ManualCutLevel(playerPos.Y);
     }
 
     private MinimapLos BuildLos()
@@ -886,15 +678,15 @@ public partial class Minimap : Node3D
     }
 
     // Captures the active textures + per-state uniforms into the live
-    // (B) snapshot every frame. When mode or slice level changes, copies
+    // (B) snapshot every frame. When mode or cut level changes, copies
     // the previous B → A and resets _stateTransition to 0 so the shader
     // fades from old to new over ~0.3s.
     private void UpdateStateTransition(double delta)
     {
-        StateSnapshot live = CaptureCurrentState();
+        StateSnapshot live = CaptureState(_mode);
         bool changed = !_stateInitialized
             || _mode != _lastCapturedMode
-            || (_mode == EMinimapMode.Indoor && _activeSliceLevel != _lastCapturedSliceLevel);
+            || (_mode == EMinimapMode.Indoor && _cutLevel != _lastCapturedCutLevel);
         if (changed)
         {
             // First-ever capture skips the fade — start fully on B.
@@ -903,68 +695,30 @@ public partial class Minimap : Node3D
             _stateTransition = _stateInitialized ? 0f : 1f;
             _stateInitialized = true;
             _lastCapturedMode = _mode;
-            _lastCapturedSliceLevel = _activeSliceLevel;
+            _lastCapturedCutLevel = _cutLevel;
         }
         else
         {
-            // Refresh B in case textures swap out from under us (e.g. a new
-            // chunk loaded into the active slice layer).
             _stateB = live;
             float t = 1f - Mathf.Exp(-StateLerpRate * (float)delta);
             _stateTransition = Mathf.Lerp(_stateTransition, 1f, t);
         }
     }
 
-    private StateSnapshot CaptureCurrentState()
+    // How `mode` cuts the map right now, whichever mode the game itself is in — the
+    // world map switches between the two on its own.
+    public StateSnapshot CaptureState(EMinimapMode mode)
     {
-        Texture2D surf = ActiveSurfaceTexture;
-        Texture2D expl = ActiveExplorationTexture;
-        Texture2D explWorldMap = ActiveWorldMapExplorationTexture;
-        // Empty fallbacks: when no live texture exists yet (e.g. indoor mode
-        // toggled into a slice that never loaded a layer), show void rather
-        // than NaNs.
+        if (mode == EMinimapMode.Outdoor || _cutaway == null)
+        {
+            return new StateSnapshot { CutHeight = UncutHeight };
+        }
+        MinimapCutaway.Layer layer = _cutaway.EnsureLayer(_cutLevel);
         return new StateSnapshot
         {
-            Surface = surf,
-            SurfaceBelow1 = ActiveSurfaceTextureBelow1 ?? surf,
-            SurfaceBelow2 = ActiveSurfaceTextureBelow2 ?? surf,
-            Exploration = expl,
-            ExplorationBelow1 = ActiveExplorationTextureBelow1 ?? expl,
-            ExplorationBelow2 = ActiveExplorationTextureBelow2 ?? expl,
-            WorldMapExploration = explWorldMap,
-            WorldMapExplorationBelow1 = ActiveWorldMapExplorationTextureBelow1 ?? explWorldMap,
-            WorldMapExplorationBelow2 = ActiveWorldMapExplorationTextureBelow2 ?? explWorldMap,
-            WorldOriginXZ = ActiveWorldOriginXZ,
-            ExtentPixels = ActiveExtentPixels,
-            MetersPerPixel = ActiveMetersPerPixel,
-            ReferenceElevation = ActiveReferenceElevationY,
-        };
-    }
-
-    // The outdoor heightmap whatever mode the HUD is in. A treasure map charts a
-    // SURFACE dig spot, so it must not inherit the indoor slice the player happens
-    // to be standing in when they read it. Reference elevation is left 0; the
-    // caller supplies its own.
-    public StateSnapshot CaptureOutdoorState()
-    {
-        Texture2D surf = _textures?.SurfaceTexture;
-        Texture2D expl = _textures?.ExplorationTexture;
-        return new StateSnapshot
-        {
-            Surface = surf,
-            SurfaceBelow1 = surf,
-            SurfaceBelow2 = surf,
-            Exploration = expl,
-            ExplorationBelow1 = expl,
-            ExplorationBelow2 = expl,
-            WorldMapExploration = expl,
-            WorldMapExplorationBelow1 = expl,
-            WorldMapExplorationBelow2 = expl,
-            WorldOriginXZ = _textures?.WorldOriginXZ ?? Vector2I.Zero,
-            ExtentPixels = _textures == null
-                ? Vector2.One
-                : new Vector2(_textures.WidthPixels, _textures.HeightPixels),
-            MetersPerPixel = MinimapData.OutdoorMetersPerPixel,
+            CutTexture = layer.CellTexture,
+            CutExploration = layer.ExplorationTexture,
+            CutHeight = MinimapCutaway.CutSurfaceY(_cutLevel) - HeightBias,
         };
     }
 
@@ -987,33 +741,6 @@ public partial class Minimap : Node3D
             multiplier *= birdsEyeRevealMultiplier;
         }
         return visionRange * multiplier;
-    }
-
-    // Slice reveal radius = reveal radius scaled linearly by perceived
-    // light at the player (ambient sky-light + block-light from torches).
-    // Zero light = zero reveal: you can't chart what you can't see.
-    private float ComputeSliceRevealRadiusMeters(Vector3 playerPos)
-    {
-        float baseRadius = ComputeRevealRadius();
-        WorldState ws = _world?.WorldState;
-        if (ws == null)
-        {
-            return baseRadius;
-        }
-        // GetPerceivedLightWorld returns max(sun, block); over-bright
-        // possible from stacked block lights, so clamp to 1 for the
-        // factor. light01 == 0 collapses the radius to 0.
-        float perceived = ws.GetPerceivedLightWorld(playerPos, sunReachesPoint: true);
-        float light01 = Mathf.Clamp(perceived, 0f, 1f);
-        // Night-vision gear amplifies the light gate so the player can chart
-        // dim slices — the same gain perception applies to sight.
-        Player player = _world?.player;
-        if (player != null)
-        {
-            float nightVisionRelief = Mathf.Clamp(player.ComposeStat(EStat.NightVision) - 1f, 0f, 1f);
-            light01 = PlayerPerception.AmplifyLight(light01, nightVisionRelief);
-        }
-        return baseRadius * light01;
     }
 
     // The reveal distance the player can currently chart, for the adaptive minimap
@@ -1102,12 +829,6 @@ public partial class Minimap : Node3D
         DetailGroupData[] detailPalette = ChunkMesh.ActiveDetailGroups;
         MinimapData.GenerateSurfaceRow(chunk, detailPalette, _surfaceCells, HeightBias);
         _textures.ApplyChunkSurface(coord, _surfaceCells, _foliageColors);
-
-        // Slice tiles for every vertical slice this chunk overlaps. Empty
-        // slices (from pure-air chunks, etc.) are skipped inside the atlas.
-        // WorldState is passed so the top-slice "is the column above solid"
-        // test can peek into the chunk above this one.
-        _sliceAtlas.ApplyChunkSlices(coord, chunk, detailPalette, _world.WorldState, _foliageColors, _sliceCells);
 
         // Try prop stamping in case entities are already loaded (e.g. catch-up
         // pass during Initialize where chunks pre-existed). Normal flow is

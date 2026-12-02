@@ -6,6 +6,10 @@ using Godot;
 // or the action isn't registered.
 public static class InputGlyph
 {
+	// Controls that are a whole wheel or stick, which no single event names.
+	public const string MouseWheel = "MW";
+	public const string RightStick = "RS";
+
 	public static string Resolve(string actionName, InputDevice.EDevice device)
 	{
 		return TryResolve(actionName, device, out string glyph) ? glyph : actionName;
@@ -105,7 +109,7 @@ public static class InputGlyph
 			JoyButton.LeftShoulder => "LB",
 			JoyButton.RightShoulder => "RB",
 			JoyButton.LeftStick => "LS",
-			JoyButton.RightStick => "RS",
+			JoyButton.RightStick => RightStick,
 			JoyButton.Back => "Back",
 			JoyButton.Start => "Start",
 			JoyButton.Guide => "Guide",

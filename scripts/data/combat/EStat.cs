@@ -35,4 +35,5 @@ public enum EStat
 	ThirstDrainRate = 23,     // multiplicative — scale on how fast the thirst meter empties (Hot sets it)
 	FatigueDrainRate = 24,    // multiplicative — scale on how fast the fatigue meter empties
 	MaxArmorMultiplier = 25,  // multiplicative — scale on a piece of armor's own armor points. Read off the ITEM's own composed mods (ArmorState.ComposeMaxArmor), never the wearer's
+	RainSoak = 26,            // multiplicative — 1 - rain resistance of a garment and its wearer (0.5 = only rain past halfway from lightest to heaviest wets them, 0 = none does). Water soaks regardless
 }

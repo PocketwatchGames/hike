@@ -357,6 +357,26 @@ public static class StatList
 		}
 	}
 
+	// Whether `effect` does something StatusEffectInfo has no row for, so only its
+	// description can tell the player. Keep in step with the rows above.
+	public static bool NeedsDescription(StatusEffectData effect)
+	{
+		return effect.conditionalModifiers is { Count: > 0 }
+			|| effect.weaponMod is { ChangesAttacks: true }
+			|| effect.attackImpact != null
+			|| effect.dashBurst != null
+			|| effect.trail != null
+			|| effect.onDamagedEffect != null
+			|| effect.onDamagedRetaliation != null
+			|| effect.instantHealPercent != 0f
+			|| effect.instantStaminaRestore != 0f
+			|| effect.removesOnApply is { Count: > 0 }
+			|| effect.removedOnAttack
+			|| effect.incapacitates
+			|| effect.vulnerable != 0f
+			|| (effect.dot != null && (effect.dot.fractionMaxHealthPerSecond != 0f || effect.dot.maxHealthDrainPerSecond != 0f));
+	}
+
 	// Level-derived combat scaling for a forge upgrade of tier `level` applied to
 	// the concrete `slot`. Offense slots (Melee/Ranged) surface the outgoing
 	// damage+buildup multiplier; the Armor slot surfaces incoming damage reduction.
@@ -404,6 +424,8 @@ public static class StatList
 			EStat.MaxHealth => EStatName.Health,
 			EStat.ColdResist => EStatName.ColdResist,
 			EStat.HeatResist => EStatName.HeatResist,
+			EStat.WetnessDryRate => EStatName.DryingSpeed,
+			EStat.RainSoak => EStatName.WetResist,
 			EStat.FortitudeResistance => EStatName.Fortitude,
 			EStat.OilCost => EStatName.OilCost,
 			EStat.DashDistance => EStatName.DashDistance,
@@ -431,9 +453,6 @@ public static class StatList
 			EHitTag.Magical => EStatName.Magical,
 			EHitTag.Knockback => EStatName.Knockback,
 			EHitTag.Physical => EStatName.Physical,
-			EHitTag.Burning => EStatName.Burning,
-			EHitTag.Poisoned => EStatName.Poisoned,
-			EHitTag.Shocked => EStatName.Shocked,
 			EHitTag.Sunlight => EStatName.Sunlight,
 			EHitTag.Bleeding => EStatName.Bleeding,
 			_ => EStatName.Damage,
@@ -443,7 +462,8 @@ public static class StatList
 	// Walk a modifier list and yield (label, formatted-value) tuples for every
 	// entry off its neutral identity. Multiplicative entries render as scale
 	// deltas ("MoveSpeed: -25%"); additive stats as signed offsets
-	// ("Camouflage: +5"). Used by StatusEffectInfo, ArmorStats and the bestiary.
+	// ("Camouflage: +5"). Resistances are authored as a scale on what is received,
+	// so they render inverted: ×0.5 Poison is "Poison Resist: +50%". Used by StatusEffectInfo, ArmorStats and the bestiary.
 	public static IEnumerable<(string name, string value)> Modifiers(Godot.Collections.Array<Modifier> modifiers)
 	{
 		if (modifiers == null)
@@ -457,33 +477,25 @@ public static class StatList
 			switch (modifiers[i])
 			{
 				case StatModifier m when m.stat != EStat.None:
-					if (StatModifierUtil.IsAdditive(m.stat))
+					if (!Mathf.IsEqualApprox(m.value, StatModifierUtil.NeutralValue(m.stat)))
 					{
-						if (m.value != 0f)
-						{
-							yield return (names[ToStatName(m.stat)], StatFormat.SignedNumber(m.value));
-						}
-					}
-					else if (!Mathf.IsEqualApprox(m.value, 1f))
-					{
-						yield return (names[ToStatName(m.stat)], StatFormat.ScaleDelta(m.value));
+						yield return (names[ToStatName(m.stat)], StatValue(m.stat, m.value));
 					}
 					break;
 				case TagModifier t when t.tag != EHitTag.None && !Mathf.IsEqualApprox(t.value, 1f):
-					yield return (names[ToStatName(t.tag)], StatFormat.ScaleDelta(t.value));
+					yield return (Loc.Format(Loc.Keys.stat_resist, names[ToStatName(t.tag)]), StatFormat.ResistDelta(t.value));
 					break;
 			}
 		}
 	}
 
-	// Composite player readout for the inventory's stats panel. Core dials
-	// (Health / Armor / Stamina / Speed) always render so the player can
-	// confirm their character sheet at a glance. Sense stats render only
-	// when armor or an active status effect moves them off the PlayerData
-	// base. Resistances render only when their summed total is non-zero.
+	// The character section of the player-stats panel: who this member is. The
+	// attributes are the authored sheet (PlayerState), untouched by gear
+	// (PlayerGear's rows) or effects (each effect's own panel). Always shown, so members are
+	// comparable.
 	// `includePools` false drops the Health / Stamina / Armor rows for a screen
 	// that already shows them as bars (PlayerVitalsHud).
-	public static IEnumerable<(string name, string value)> PlayerStats(Player player, bool includePools = true)
+	public static IEnumerable<(string name, string value)> PlayerCharacter(Player player, bool includePools)
 	{
 		if (player == null)
 		{
@@ -493,68 +505,79 @@ public static class StatList
 
 		if (includePools)
 		{
-			yield return (names[EStatName.Health], StatFormat.Number(player.MaxHealth));
+			yield return (names[EStatName.Health], StatFormat.Whole(player.MaxHealth));
 			yield return (names[EStatName.MaxStamina], StatFormat.Number(player.MaxStamina));
-			yield return (names[EStatName.Armor], StatFormat.Number(player.MaxArmor));
+			yield return (names[EStatName.Armor], StatFormat.Whole(player.MaxArmor));
 		}
 
-		// Per-character party sheet (PlayerState) — the authored attributes that
-		// distinguish one member from another on the camp Select-Character panel.
-		// Display-only for now (not yet folded into gameplay), read straight off
-		// the hosted member. Always shown so members are comparable.
 		if (player.Member is PlayerState member)
 		{
-			yield return (names[EStatName.Strength], StatFormat.Number(member.strength));
-			yield return (names[EStatName.Perception], StatFormat.Number(member.perception));
-			yield return (names[EStatName.Stealth], StatFormat.Number(member.stealth));
-			yield return (names[EStatName.Fortitude], StatFormat.Number(member.fortitude));
-		}
-
-		float speed = player.SpeedMultiplier;
-		if (!Mathf.IsEqualApprox(speed, 1f))
-		{
-			yield return (names[EStatName.MoveSpeed], StatFormat.ScaleDelta(speed));
-		}
-
-		player.GetSenseStats(out float camouflage, out float visionMultiplier, out float hearingMultiplier, out float noiseMultiplier, out float scentMultiplier);
-		if (camouflage != 0f)
-		{
-			yield return (names[EStatName.Camouflage], StatFormat.SignedNumber(camouflage));
-		}
-		// Sense modifiers render as signed deltas off neutral 1.0 — the
-		// player reads "-25%" as "I'm 25% quieter" without needing to know
-		// the authored base value. Rows are suppressed at neutral so a
-		// player with no modifier-bearing gear sees no sense rows at all.
-		if (!Mathf.IsEqualApprox(visionMultiplier, 1f))
-		{
-			yield return (names[EStatName.Vision], StatFormat.ScaleDelta(visionMultiplier));
-		}
-		if (!Mathf.IsEqualApprox(hearingMultiplier, 1f))
-		{
-			yield return (names[EStatName.Hearing], StatFormat.ScaleDelta(hearingMultiplier));
-		}
-		if (!Mathf.IsEqualApprox(noiseMultiplier, 1f))
-		{
-			yield return (names[EStatName.Noise], StatFormat.ScaleDelta(noiseMultiplier));
-		}
-		if (!Mathf.IsEqualApprox(scentMultiplier, 1f))
-		{
-			yield return (names[EStatName.Scent], StatFormat.ScaleDelta(scentMultiplier));
-		}
-
-		player.GetThermalResistances(out float cold, out float heat);
-		if (cold != 0f)
-		{
-			yield return (names[EStatName.ColdResist], StatFormat.SignedNumber(cold));
-		}
-		if (heat != 0f)
-		{
-			yield return (names[EStatName.HeatResist], StatFormat.SignedNumber(heat));
+			yield return (names[EStatName.Strength], StatFormat.Attribute(member.strength));
+			yield return (names[EStatName.Perception], StatFormat.Attribute(member.perception));
+			yield return (names[EStatName.Stealth], StatFormat.Attribute(member.stealth));
+			yield return (names[EStatName.Fortitude], StatFormat.Attribute(member.fortitude));
 		}
 	}
 
+	private static readonly EStat[] AllStats = System.Enum.GetValues<EStat>();
+	private static readonly EHitTag[] AllHitTags = System.Enum.GetValues<EHitTag>();
+
+	// The gear section: what worn armor and equipped weight change, summed over
+	// the pieces. Status effects are left out because each lists its own numbers
+	// directly below, and a figure counted in both places reads as two bonuses.
+	public static IEnumerable<(string name, string value)> PlayerGear(Player player)
+	{
+		if (player == null)
+		{
+			yield break;
+		}
+		Dictionary<EStatName, string> names = GameClient.Current.statNames;
+
+		foreach (EStat stat in AllStats)
+		{
+			if (stat == EStat.None)
+			{
+				continue;
+			}
+			float value = player.ComposeGearStat(stat);
+			if (stat == EStat.MoveSpeed)
+			{
+				value *= player.WeightSpeedMultiplier();
+			}
+			else if (stat == EStat.DashDistance)
+			{
+				value *= player.WeightDashDistanceMultiplier();
+			}
+			else if (stat == EStat.MaxStamina)
+			{
+				value -= player.PenalizedWeight();
+			}
+			if (!Mathf.IsEqualApprox(value, StatModifierUtil.NeutralValue(stat)))
+			{
+				yield return (names[ToStatName(stat)], StatValue(stat, value));
+			}
+		}
+		foreach (EHitTag tag in AllHitTags)
+		{
+			float value = player.ComposeGearTagMul(tag);
+			if (!Mathf.IsEqualApprox(value, 1f))
+			{
+				yield return (Loc.Format(Loc.Keys.stat_resist, names[ToStatName(tag)]), StatFormat.ResistDelta(value));
+			}
+		}
+	}
+
+	private static string StatValue(EStat stat, float value)
+	{
+		if (StatModifierUtil.IsAdditive(stat))
+		{
+			return StatFormat.SignedNumber(value);
+		}
+		return stat is EStat.FortitudeResistance or EStat.RainSoak ? StatFormat.ResistDelta(value) : StatFormat.ScaleDelta(value);
+	}
+
 	// Composite base-species readout for the bestiary detail page. Mirrors
-	// PlayerStats — the core character-sheet dials a player would compare
+	// PlayerCharacter — the core character-sheet dials a player would compare
 	// across creatures: health, armor (only when the species has any), move
 	// speed, and sight range. Weapon and loot loadouts are spawn-time
 	// composition (SpeciesData), not base traits, so they're

@@ -2,15 +2,26 @@
 
 Covers `scripts/gameplay/minimap/` and `shaders/minimap.gdshader`.
 
-Two parallel renderers behind one HUD widget — the **world (heightmap) map** for outdoor view, and the **slice (atlas) map** for indoor / underground view. The HUD shader composites them with a state-A/state-B crossfade so mode toggles (camera cutaway) and slice-level crossings glide smoothly instead of snapping.
+**One map — the surface — that can be cut open.** The surface is a heightmap: one top face per column (`MinimapTextures`). The cutaway is that same map with everything above a cut height removed. Both go through one shader as a *state* (a cut height), and two states crossfade so toggling or crossing a level glides.
 
-**Why two paths**: the outdoor map is a top-down silhouette of terrain — one height per XZ column suffices, so it's a single global texture. The slice map answers "what does this *level* of the world look like in plan view?" — every slice is a separate texture per Y-band, sparsely allocated, because most of the world's volume is empty air or solid rock and only the inhabited bands matter.
+**Where the cut is:** `GameCamera.ManualCutLevel(footY)`, the plateau the camera's manual cutaway uses. Shared on purpose: the map used to pick its own 4 m band from the feet and disagreed with the camera.
+
+**What the cutaway draws, per column:**
+
+| Charted | Shows |
+|---|---|
+| nothing | fog (parchment on the world map) |
+| surface, below the cut | the surface map |
+| surface, above the cut | **poche** (`poche_color`), solid or hollow alike |
+| seen inside (`MinimapCutaway`) | the floor, or poche where solid |
+
+**Only charted data may decide what is drawn.** If a column's colour depended on voxels nobody has seen, an undiscovered tunnel would show as a hole in the black. Hence poche as the default that exploring carves out, `MinimapCutaway` writing a cell only for the air space a sightline actually ran through, and step lines measuring the *drawn* height (`drawn_height`). An unentered house is a black block by the same rule.
 
 ## Resolution split
 
 - Outdoor heightmap: **1m/voxel** (`MinimapData.OutdoorMetersPerPixel`) — one pixel per voxel column, so `GenerateSurfaceRow` writes that column's top-face Y directly. It was 2m/voxel (max of each 2×2 block), and the reason it had to change is the **elevation lines**: the map draws a line on a 1 m step, and at 2m/voxel that step did not exist in the data — a one-metre rise was absorbed into its neighbour's max. Cost is **4×** the outdoor surface + both exploration buffers; ~1.2 MB on the shipped 18×16 world, and it grows with world AREA, so a streaming-scale world wants these paged rather than global.
-- Indoor slice atlas: **1m/voxel** (`MinimapData.IndoorMetersPerPixel`). One full-extent texture per slice level the player has visited, allocated lazily into `MinimapSliceAtlas._layers`. Each cell encodes the slice center as its synthesized height (so all in-slice content has the same `h`).
-- Plateau height = 4m (`MinimapData.PlateauHeight`). Slice levels = `floor(Y / 4)`.
+- Cutaway layers: the same 1m grid and dimensions, one lazily allocated per cut level the party has seen inside of. Cells are derived from the voxels when charted (and on load), so a save holds one byte per cell.
+- Cut levels are `MinimapData.PlateauHeight` (4m) apart, matching `GameCamera.PLATEAU_STEP`.
 
 ## Surface texture layout (RGBA8, both maps)
 
@@ -18,7 +29,7 @@ Two parallel renderers behind one HUD widget — the **world (heightmap) map** f
 - B = **`EMinimapCategory`** (0..4 — indexes the five-entry category palette)
 - A = collidable-prop stamp (non-zero = a prop is here; the shader paints the Prop colour over the ground's)
 
-Slice cells that are solid throughout with no air above read as **Stone** (`MinimapData.WallSlotIndex`) — solid rock IS stone, and the map has five colours. Written directly by the slice generator rather than resolved from a block, so every biome's wall pixels agree regardless of what they are made of.
+A cutaway cell with height 0 is solid: the shader fills it with the poche.
 
 ## The map draws five CATEGORIES, not materials
 
@@ -81,7 +92,9 @@ painter's paving IS a block and is unaffected — see the roads note below.
 
 ## Exploration mask
 
-A separate R8 texture per renderer (outdoor mask + per-slice masks). Soft-edged disk reveal writes `max(value, existing)`. Outdoor reveal uses `GameClient.minimapRevealMultiplier × player.visionRange`; slice reveal scales the same value linearly by `WorldState.GetPerceivedLightWorld(playerPos)` (zero light → zero reveal — you can't chart what you can't see).
+One R8 texture for the surface and one per cut level. Soft-edged reveal writes `max(value, existing)`, out to `Minimap.ComputeRevealRadius`. While the game's own cutaway is open (`EMinimapMode.Indoor`), `MinimapCutaway.Reveal` replaces the surface pass: columns below the cut still chart the surface, the rest chart the inside.
+
+**A cutaway byte is reveal in the upper seven bits and a wall bit.** A wall has to be recorded rather than re-derived: the rock the party saw at eye height may have an unseen space above it at the same level. A floor seen later replaces a wall, never the reverse.
 
 **The map is the party's, and it is never provisional.** Reveal writes straight
 into `Party.Chart` (`MapChart`: the `ExplorationMask`, discovered regions and
@@ -110,13 +123,11 @@ Three cases, chosen in `Minimap._PhysicsProcess`:
 
 - **Ground (outdoor)** — `MinimapTextures.RevealViewshed`. For every cell in the disk it marches the **heightmap** from the eye toward the cell, tracking the max terrain elevation angle (the running horizon); the cell reveals when its own ground, lifted by `losForgivenessMeters`, reaches that horizon, fading out over the forgiveness band below. **Generosity is the eye height** (`losEyeHeightMeters`, default 5): a high eye looks down over small rises so a 2 m hillock never shadows what's behind it — only terrain taller than ~eye-height above the player occludes. Per-cell marching (not a spoked radial sweep) so there are no gaps; step grows with distance (`LosMaxStepsPerRay`) so a cell's cost is O(1) regardless of radius. Volumetric fog is accumulated along the same march (see below).
 - **Bird's-eye (outdoor)** — `MinimapTextures.RevealCircleFogged`. No terrain occlusion (scouting looks straight down over the terrain), just a plain disk attenuated per-cell by the **local** fog density × distance. Cheap, and matches "flying above all terrain."
-- **Indoor / underground** — `MinimapSliceAtlas.SliceLayer.RevealCircle` → `ComputeVisibility`. Per-cell 2D raymarch at the player's **real** camera eye height (`GameCamera.EYE_HEIGHT`, *not* the generous outdoor eye — else you'd see over 2-block walls) sampling `WorldState.GetVoxelWorld`; a solid voxel hard-blocks (returns 0), otherwise fog is accumulated along the ray as below. Marches stop one step short of the target so a wall pixel doesn't self-occlude (we still chart the wall face the player sees).
+- **Cut open / underground** — `MinimapCutaway.Reveal`. Per-cell 2D raymarch at the player's **real** eye height (`GameCamera.EYE_HEIGHT`, *not* the generous outdoor eye — else you'd see over 2-block walls); a solid voxel hard-blocks, otherwise fog accumulates. Stops short of the target so a wall doesn't hide its own face. Charts the neighbouring cut levels too where the viewer's own air space reaches them, so a tall room doesn't blank out on its stairs.
 
 **Fog** (`losFogFullBlockMeters`) reads authored per-voxel `WorldState.GetFogWorld` (0–255 painted fog volumes — swamp pools, etc.), *not* the global diurnal haze. It's the meters of thickest fog along a sightline that fully hides the far end. Both ground and underground reveal **raymarch** it — accumulating optical depth (`fog01 × step / FogFullBlockMeters`) sample-by-sample along the sightline. Only bird's-eye skips the march, using the cheaper local-density × distance form instead.
 
-**Slice-column gate** — `RevealOutdoorSliceColumns` (the cliff-face slice trace) is scaled by `MinimapTextures.ColumnVisibility` (terrain-only, fog excluded) on the ground so a cliff hidden behind a ridge stays dark; ungated in bird's-eye and when LOS is off. Because marker discovery reads the same outdoor mask (`UpdateMarkerDiscovery` → `IsRevealed`), landmarks occluded by terrain are no longer auto-sensed — LOS gates POI discovery for free.
-
-**Slice reveal trace** (`Minimap.RevealOutdoorSliceColumns`) — *do not change to use the heightmap directly*. The aliasing reason is gone (the heightmap is per-column now; it used to take the max of each 2×2 block and misclassify cliff-edge cells into the wrong slice), but the **water** reason stands on its own: the trace treats water as content, matching the heightmap and slice-tile passes, and switching to `IsSolid` would skip water surfaces and never reveal lakes. The trace uses the heightmap as a search-start hint and walks `WorldState.GetVoxelWorld(wx, wy, wz)` downward at 1m granularity to find each column's actual topmost-non-air voxel. Treats water as content (matches the heightmap and slice-tile passes); using `IsSolid` would skip water surfaces and never reveal lakes.
+Marker discovery reads the outdoor mask (`UpdateMarkerDiscovery` → `IsRevealed`), so landmarks occluded by terrain are not auto-sensed.
 
 **View radius (adaptive zoom) tracks the reveal distance.** `Minimap.ComputeRevealRadius` = effective vision range × `revealMultiplier`, where the effective vision range folds in the player's vision stats (`EStat.Vision` — base perception, buffs, gear via `ComposeStat`). That radius drives BOTH the charted map reveal and the zoom, so anything extending the player's sight widens both together. The view radius (zoom) is `Minimap.ComputeVisibleRevealRadiusMeters() × viewRevealMargin`, computed in `Hud.UpdateMinimapViewRadius` and damp-lerped. `ComputeVisibleRevealRadiusMeters` dims the reveal radius by the **global time-of-day sun brightness** (`DaylightFactor01` — `SkyController.CurrentPrimaryIntensity` normalized by `SimData.dayIntensityBase`, with night-vision relief lifting the floor) and caps it by the **local painted fog** at the player (`losFogFullBlockMeters / fog01`, same fog model as the reveal viewshed), then floors it at `minViewRadiusMeters`. **Brightness must come from the global sky, NOT a locally-sampled `GetPerceivedLightWorld` — the local light sample flickers hard as the player walks under forest canopy and popped the zoom** (an earlier version did this and had to be reworked). Fog stays a local sample by design (it only flickers at a swamp-pool edge, which the Hud damp-lerp eases). So the map zooms *in* at night or in fog (out again with night-vision gear, at dawn, or leaving the fog) and *out* with a vision buff, up to "just smaller than the max reveal distance". `indoorZoom` divides the target in indoor mode so corridors read closer. Bird's-eye keeps its wider radius (multiplier is inside `ComputeRevealRadius`).
 
@@ -125,7 +136,7 @@ Three cases, chosen in `Minimap._PhysicsProcess`:
 North is the world diagonal **(−X, −Z)** — the direction the isometric camera faces at its default 45° yaw. A world *axis* would read 45° off the screen; this diagonal lands straight up during normal play. Two consumers keep it:
 
 - **HUD minimap** — still rotates its whole `MinimapTexture` to the live camera yaw (unchanged). The "N" glyph is a child of that texture anchored to the upper-left (local −X = left, −Z = up → their diagonal), so it stays glued over the world-(−X,−Z) terrain and swings with the map — riding at the **top** of the disk at the default camera, sweeping away as the player turns. The glyph carries a local −45° rotation to cancel the texture's default 45° spin, so it reads upright while at the top.
-- **World map** (`WorldMapScreen`) — renders north-up via the shader's `map_rotation` uniform (`−π/4`), which spins the world *sampling* (not the Control) so labels/marker text stay upright. The rotated world becomes a diamond inscribed in the square panel, so the view half-extent is widened to the rotated bounding box. `WorldMapScreen.UpdateRegionLabels` and `MapMarkerOverlay` mirror the same rotation (`-map_rotation` on each world offset) so labels and icons track the terrain.
+- **World map** (`WorldMapScreen`) — renders north-up via the shader's `map_rotation` uniform (`−π/4`), which spins the world *sampling* (not the Control) so labels/marker text stay upright. The rotated world becomes a diamond, so the view half-extent is widened to the rotated bounding box. `WorldMapScreen.UpdateRegionLabels` and `MapMarkerOverlay` mirror the same rotation (`-map_rotation` on each world offset) so labels and icons track the terrain.
 
 To repoint north, flip these together: the `Label` anchor **and** its local `rotation` in `hud.tscn`, and `WorldMapScreen.NorthMapRotation`.
 
@@ -135,8 +146,21 @@ The world map is **two render targets, not one shader pass**, cross-faded:
 
 | Level | Render target | Covers |
 |---|---|---|
-| Overview | `overviewMetersPerPixel` (1.25 m/texel), linear + antialiased | `overviewViewMeters` (512 m) across, capped at the world |
+| Overview | `overviewMetersPerPixel` (1.25 m/texel), linear + antialiased | `overviewViewMeters` (512 m) top to bottom, capped at the world |
 | Detail | `detailPixelsPerMeter` (12 texels/m), viewport sized to the panel | a window around the pan center |
+
+**It opens on the Detail level, centered on the player.**
+
+**The map fills its panel, whatever the shape.** Every view radius is the
+VERTICAL half-extent; the shader's `view_aspect` widens the sampling and both
+render targets take the panel's aspect. Anything projecting onto the map scales
+both axes by `panel.Y / (2 · radius)`. The rough fade into the parchment is
+`map_edge_fade.gdshader` on `MapView`, which masks its children — terrain, labels
+and icons alike — through `clip_children = Only`.
+
+**Partly charted ground is broken up by noise** (`reveal_noise_*`, on the world
+map's two materials; off on the HUD minimap). It scales the reveal, and leaves 0
+and 1 exactly where they are.
 
 **The overview's extent is ABSOLUTE, in metres** (`overviewViewMeters`), capped
 at the world's own extent so it never zooms out into void. It was a fraction of
@@ -157,26 +181,25 @@ the overview target is `2 · (Rworld · fraction) / metersPerPixel`, so halving 
 fraction and the metres-per-texel together leaves it exactly the size it was
 (77 texels on the shipped world; 1414 on a 5000 × 5000 one — unchanged across two doublings of the zoom).
 
-**Each level clamps the pan by its OWN radius and the displayed center
-interpolates between them.** That is what lets the zoomed-out level be either
-thing: where `overviewViewMeters` covers the whole world it has no room to pan
-and sits on the world center while the detail level keeps the pan; where it
-covers less, it pans within its own limits.
+**Each level has its OWN pan clamp and the displayed center interpolates between
+them.** The detail center may go anywhere on the world (`ClampToWorld`) — past the
+edge is only parchment. The overview stops at the rotated world's bounding box
+(`ClampOverview`), so an axis it already covers stays centered.
 
-The STORED pan is clamped at the DETAIL level's freedom, the loosest of the two.
-Clamping it by the current (wider) view radius instead dragged it to zero
-whenever you were zoomed out, so zooming back in landed on the middle of the
-world rather than where you had been looking — worth not reintroducing.
+The STORED pan takes the detail clamp, the looser one. Clamping it to the overview
+dragged it to zero whenever you were zoomed out, so zooming back in landed on the
+middle of the world rather than where you had been looking — worth not
+reintroducing.
 
 **Rendering at a FIXED resolution and magnifying with a nearest filter is the whole point of the split** — it is what gives the map an authored pixel size, and what leaves several screen pixels per voxel for per-voxel border lines to be drawn on. Pointing the shader straight at the panel (what the screen used to do) re-renders at whatever size the panel happens to be, so there is no pixel grid to hang a one-pixel line on. Same reasoning as `WorldMapCanvas`, which magnifies its image by an integer rather than fitting it to the control.
 
 **One framing drives both layers.** Zooming animates a single `(center, viewRadius)` and each layer is scaled to the world area *it* covers, so the two stay registered on each other for the whole transition and only their alphas cross-fade. The view radius interpolates **geometrically** (`exp(lerp(log …))`) — a radius is a multiplier, and a linear lerp crawls at the wide end and lurches at the near one. A layer contributing nothing this frame has its `RenderTargetUpdateMode` set to `Disabled`; these are full-screen shader passes.
 
-**Pan is stored in MAP space** (`_panOffsetMap`) — the north-rotated frame the textures are drawn in — because that is the frame pan input arrives in: screen-up is −Y there with no rotation to apply. It is clamped by converting to world space, where each render target is a square turned 45°, so its world-axis bounding half-extent is `radius · √2`. The clamp uses the CURRENT (blended) view radius rather than the detail one, since a wider view has to stop sooner; a world smaller than the window collapses the range to zero and the view stays centered.
+**Pan is stored in MAP space** (`_panOffsetMap`) — the north-rotated frame the textures are drawn in — because that is the frame pan input arrives in: screen-up is −Y there with no rotation to apply.
 
 **Overlays are panel-scale, never children of the layers.** The layers are scaled to the zoom, so an icon parented under one would magnify with the map. Region labels and both marker overlays are siblings sized to the map view, projected with the blended framing. Zoom also gates *what* they show: region names fade out with the overview, and the overview's marker overlay runs with `ActiveCampfireOnly` so the whole-world read carries the lit campfire alone.
 
-Input while the tab is visible: mouse wheel or right stick (`LookUp` / `LookDown`) toggles the level; WASD or left stick (`Move*`) pans. `LookUp` / `LookDown` have no keyboard binding, so nothing collides.
+Input while the tab is visible: mouse wheel or right stick (`LookUp` / `LookDown`) toggles the level; `CameraDown` toggles the MAP's own surface / cutaway view, which starts on the game's and never changes the camera's (`Minimap.CaptureState(mode)` answers for either mode at any time); WASD or left stick (`Move*`) pans. `LookUp` / `LookDown` have no keyboard binding, so nothing collides.
 
 ## Shader sampling rules (`shaders/minimap.gdshader`)
 
@@ -188,7 +211,7 @@ taste — it is which side of 1:1 each one sits on.
 |---|---|
 | surface, magnifying fragment | one `texelFetch` — crisp |
 | surface, minifying fragment | box average of RESOLVED colours over the covered texels |
-| exploration / fog | `texture()`, sampler `filter_nearest` |
+| exploration / fog | `texelFetch`, per column, before averaging |
 | `tile_lut` | `filter_nearest` |
 | detail layer on screen | `texture_filter = 1` (nearest), displayed 1:1 |
 | overview layer on screen | `texture_filter = 2` (linear) |
@@ -205,11 +228,9 @@ source-texel position drives it).
 **The average is over RESOLVED COLOURS, never over the texture, and a linear
 sampler on the surface would be WRONG rather than merely soft.** That texture is
 packed INDEX data — R/G height bytes, B the category enum, A the prop flag — so
-averaging category 1 (Stone) with 3 (Road) yields 2, which is Water. Empty
-texels are skipped rather than averaged in: their height is the 0 sentinel,
-which the elevation shade reads as a cliff and would darken every coastline
-with. Coverage becomes the fraction that hit content, so the world edge fades
-instead of stepping.
+averaging category 1 (Stone) with 3 (Road) yields 2, which is Water. Each tap is
+a fully resolved premultiplied colour (void and fog included), so the world edge
+fades instead of stepping.
 
 **On screen, the overview is linear because it magnifies ~9× at a non-integer
 scale** (77 texels into a ~695 px panel). Nearest there gives blocks of uneven
@@ -311,15 +332,15 @@ sampling above exists to protect.
 - A prop with **static collision** and no authored id now stamps `Minimap.collidablePropFoliageId`. "You can walk into it" is the map-worthy fact, and it needs no per-scene tagging. `StaticBody3D` only: an `Area3D` is a trigger volume and blocks nothing, so a berry bush's pickup radius must not read as an obstacle. Set the id to 0 to restore authored-only behaviour.
 - **A prop marks every column its COLLISION covers, not the one its origin lands in** (`PropFootprint`). A column counts when the collision contains the column's *centre* — the point the pixel stands for — so a boulder reads on the map at the width you actually have to walk around. The test is "does the world-vertical line through that centre hit the shape", run in each shape's local space against the real `BoxShape3D` / `SphereShape3D` / `CylinderShape3D` / `CapsuleShape3D` / `ConcavePolygonShape3D` (anything else falls back to its own bounds), so a shape tilted off vertical is still exact and a rock's trimesh silhouette is not squared off to its AABB. A concave shape's `Data` is marshalled once per stamp, never inside the per-column loop.
 - **Too thin to cover a centre is not "not there".** A 0.3 m tree trunk usually contains no column centre at all, so a prop with static collision and no covered columns still stamps its origin pixel. Where the subtree authored an id, that id — the highest-priority one, when several are authored — is what the footprint stamps; the generic collidable id is only the fallback.
-- **`Mob`s are skipped.** They are in `ActiveEntities` too, and a foliage stamp is burned into the surface texture and never rewritten — stamping one leaves a permanent smear of wherever a wolf stood when its chunk loaded. A stamp writes the A channel of both the outdoor heightmap AND the player's slice atlas layer, and the shader paints the **Prop** colour over whatever category the ground had. Detail scatter (grass tufts) no longer marks the map at all — it is neither collidable nor a category, and it was a third green tone over ordinary ground (slice level computed from `floor((worldY - 1) / PlateauHeight)` so a prop on a plateau's top face lands in the slice that owns the ground).
+- **`Mob`s are skipped.** They are in `ActiveEntities` too, and a foliage stamp is burned into the surface texture and never rewritten — stamping one leaves a permanent smear of wherever a wolf stood when its chunk loaded. A stamp writes the A channel of the surface heightmap, and the shader paints the **Prop** colour over whatever category the ground had. Detail scatter (grass tufts) no longer marks the map at all — it is neither collidable nor a category, and it was a third green tone over ordinary ground.
 
 ## Crossfade state ping-pong
 
-`Minimap.UpdateStateTransition` — captures the *previous* render state into A when mode/slice changes, sets B to the new state, and damps `_stateTransition` 0 → 1 over ~0.3s. The shader renders both states and `mix()`es by transition. Reference elevation is also damp-lerped (`_smoothedReferenceY`) so the per-pixel above/below classification glides at slice crossings instead of every pixel reclassifying in one frame.
+`Minimap.UpdateStateTransition` — captures the *previous* state into A when the mode or cut level changes, sets B to the new one, and damps `_stateTransition` 0 → 1 over ~0.3s. Reference elevation is the player's eye height in both modes, damp-lerped.
 
 ## Reveal cadence
 
-The disk re-fires every `RevealIntervalSeconds` (0.1s) regardless of player movement. The previous movement gate caused chunks loaded async after spawn to never get revealed until the player moved. The mask uses `max()`-merge so re-running on a stationary player is essentially free — only newly-loaded chunks contribute writes.
+`RevealOnce` runs at most every `RevealIntervalSeconds` (0.1s), when the player has moved, is in bird's-eye, or the mode or cut level changed. The last one matters: the cutaway opens round a player who may be standing still, and each mode charts something different.
 
 ## Tuning knobs
 

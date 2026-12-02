@@ -432,7 +432,7 @@ public partial class RainEffect : Node3D
         // of player cover: outdoor ground keeps splashing while the player is
         // inside, and covered floor never splashes even when they're outside.
         // Probe a touch above the surface to sample the air voxel, not the solid.
-        float impactExposure = ws.GetSkyExposure01(point + Vector3.Up * SplashExposureProbeUp);
+        float impactExposure = ws.GetRainExposure01(point + Vector3.Up * SplashExposureProbeUp);
         if (impactExposure < _dropSkyExposureThreshold) { return; }
 
         Transform3D xform = Transform3D.Identity;

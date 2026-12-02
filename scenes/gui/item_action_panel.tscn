@@ -64,7 +64,6 @@ theme_override_constants/separation = 8
 [node name="Name" type="Label" parent="MarginContainer/VBoxContainer/PanelContainer/MarginContainer/TitleRow" unique_id=1165216803]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
 text = "Action"
 
 [node name="AttackTime" type="HBoxContainer" parent="MarginContainer/VBoxContainer/PanelContainer/MarginContainer/TitleRow" unique_id=1165216910]
@@ -84,7 +83,6 @@ stretch_mode = 5
 
 [node name="Value" type="Label" parent="MarginContainer/VBoxContainer/PanelContainer/MarginContainer/TitleRow/AttackTime" unique_id=1165216912]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
 text = "0"
 
 [node name="Stamina" type="HBoxContainer" parent="MarginContainer/VBoxContainer/PanelContainer/MarginContainer/TitleRow" unique_id=1165216920]
@@ -104,7 +102,6 @@ stretch_mode = 5
 
 [node name="Value" type="Label" parent="MarginContainer/VBoxContainer/PanelContainer/MarginContainer/TitleRow/Stamina" unique_id=1165216922]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
 text = "0"
 
 [node name="Oil" type="HBoxContainer" parent="MarginContainer/VBoxContainer/PanelContainer/MarginContainer/TitleRow" unique_id=1165216930]
@@ -124,12 +121,10 @@ stretch_mode = 5
 
 [node name="Value" type="Label" parent="MarginContainer/VBoxContainer/PanelContainer/MarginContainer/TitleRow/Oil" unique_id=1165216932]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
 text = "0"
 
 [node name="Description" type="Label" parent="MarginContainer/VBoxContainer" unique_id=957630041]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
 text = "Description"
 
 [node name="HFlowContainer" type="HFlowContainer" parent="MarginContainer/VBoxContainer" unique_id=1779723869]

@@ -1043,8 +1043,8 @@ Each species has a secret 3–5 rune sequence; a weapon's or armor's inscription
 **Two enums for two questions, and a modifier list holds both.** `EStat` is a
 plain enum of character stats (MoveSpeed, MaxHealth, FortitudeResistance) —
 unbounded, never a mask. `EHitTag` is flags: what a hit IS (Damage, Fire,
-Physical, Melee, …) and a status effect's FAMILY (Dizzy, Burning, Poisoned,
-Shocked, Sunlight). A source's `modifiers` is an `Array<Modifier>` of
+Physical, Melee, …) and a status effect's FAMILY (Fire, Poison, Electrical,
+Dizzy, Sunlight, Bleeding). A source's `modifiers` is an `Array<Modifier>` of
 `StatModifier` (one stat) and `TagModifier` (one tag, always multiplicative).
 
 - **Resistance to a status applies to its BUILDUP only.** A landed effect's DoT
@@ -1052,9 +1052,11 @@ Shocked, Sunlight). A source's `modifiers` is an `Array<Modifier>` of
   `ComposeBuildupResistance(family)`: the family's TagModifiers ×
   FortitudeResistance × the level resist. Direct hits still scale by their hit
   tags and the level resist (`ApplyResistance`).
-- **A hit tag never resists a status.** Fire resists fire damage; Burning
-  resists catching fire. Gear that should do both lists both — say it, don't
-  infer it. `resource_check` refuses a `StatusEffectData` whose `tags` holds
+- **Fire, Poison and Electrical are one resistance each, covering the hit AND
+  the status it causes** — burning is the Fire family, shocked Electrical,
+  poison and food poisoning Poison. One `TagModifier`, one row in the UI; there
+  is no separate Burning / Poisoned / Shocked tag. Sunlight stays its own family
+  (a fire-resistant slime still burns in the sun). `resource_check` refuses a `StatusEffectData` whose `tags` holds
   anything but a family.
 - **Knockback resistance is a CHANCE, never a shorter shove**
   (`HitInfo.ApplyKnockbackResistance`): the composed Knockback multiplier,
@@ -1063,6 +1065,10 @@ Shocked, Sunlight). A source's `modifiers` is an `Array<Modifier>` of
   exactly at its standoff. The SHOVE direction is `HitInfo.KnockbackDirection`
   (`knockbackDirection`, else `hitDirection`); `hitDirection` stays the strike's
   travel because blood and stuck arrows follow it.
+- **Water and rain put fire out, never the Wet status.** In water every Fire-family
+  status ends and none can land; soaking rain only runs its timer faster
+  (`Sim.RainBurnOutSpeed` → `StatusEffectController.SetFireExposure`). So gear that
+  sheds rain (`EStat.RainSoak`, shown as Wet Resist) never stops its wearer being put out.
 - **Both enums are written into `.tres` as ints and are APPEND-ONLY.**
 
 ### Rideable Vehicles (`scripts/gameplay/vehicles/`, `scripts/data/vehicles/`)
@@ -1088,7 +1094,7 @@ Every `global uniform` in a `.gdshader` MUST be seeded from C# at startup before
 
 ### Minimap (`scripts/gameplay/minimap/`, `shaders/minimap.gdshader`)
 
-Two parallel renderers behind one HUD widget — a global outdoor heightmap and a sparse per-slice indoor atlas — composited via an A/B crossfade so mode and slice-level changes glide. Exploration is a separate per-renderer R8 mask. See [scripts/gameplay/minimap/CLAUDE.md](scripts/gameplay/minimap/CLAUDE.md).
+One surface heightmap that can be cut open at the camera's cut level — unseen rock and unseen tunnels are the same poche — with an A/B crossfade between cuts. Exploration is a separate per-renderer R8 mask. See [scripts/gameplay/minimap/CLAUDE.md](scripts/gameplay/minimap/CLAUDE.md).
 
 ### Scene Editor Undo / Redo (`scripts/editor/undo/`)
 

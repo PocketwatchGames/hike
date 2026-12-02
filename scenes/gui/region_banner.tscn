@@ -23,8 +23,7 @@ anchor_right = 0.5
 anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"DisplayLabel"
-theme_override_font_sizes/font_size = 64
+theme_type_variation = &"TitleLabel"
 horizontal_alignment = 1
 vertical_alignment = 1
 

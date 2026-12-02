@@ -250,6 +250,9 @@ public class MinimapTextures
         }
     }
 
+    // The same, for a pass that works out its own cells (MinimapCutaway).
+    public void RevealIndex(int index, byte target, byte[] chart) => WriteReveal(chart, index, target);
+
     // `chart` is the party's outdoor buffer; null before a roster exists, in
     // which case every reveal no-ops.
     public void RevealCircle(Vector3 worldPosXZ, float radiusMeters, float innerFraction, byte[] chart)
@@ -400,15 +403,6 @@ public class MinimapTextures
                 WriteReveal(chart, idx, target);
             }
         }
-    }
-
-    // Terrain-only line-of-sight visibility [0..1] of the column at world
-    // (wx, wz) from the eye — 1 = clear, 0 = fully occluded. Used to gate the
-    // slice-column reveal pass so cliff faces hidden behind a ridge stay dark.
-    // Fog is intentionally excluded here (the slice pass is a secondary trace).
-    public float ColumnVisibility(Vector2 eyeXZ, float eyeY, int wx, int wz, in MinimapLos los)
-    {
-        return ComputeGroundVisibility(eyeXZ, eyeY, wx, wz, los, null, out _);
     }
 
     // Marches the 2 m heightmap from the eye toward the target column, tracking

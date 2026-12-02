@@ -20,6 +20,8 @@ public partial class Cookpot : Node3D, IInteractive, IWorldEntity
     [Export] private Godot.Collections.Array<InteractiveAction> _mealActions = new();
     [Export] private Node3D _hudNode;
     [Export] private StationaryLight _light;
+    // Warms and dries players nearby while the fire is lit.
+    [Export] private WarmthZone _warmthZone;
     // Sub-model swapped between the lit and doused materials — point it at just
     // the part that glows (the logs), so the pot keeps its imported material.
     [Export] private Node3D _glowModel;
@@ -135,6 +137,7 @@ public partial class Cookpot : Node3D, IInteractive, IWorldEntity
     {
         bool lit = IsLit;
         _light?.SetActive(lit, fade);
+        _warmthZone?.SetActive(lit);
         Material mat = lit ? _litMaterial : _dousedMaterial;
         if (mat != null)
         {

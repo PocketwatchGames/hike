@@ -13,8 +13,8 @@ metadata/_custom_type_script = "uid://bovyciaikopwb"
 [resource]
 script = ExtResource("1_data")
 displayName = &"Fleet"
-description = "Dashes carry you farther until sunrise."
 upgradeSlot = 4
+category = 0
 durationType = 2
 maxStack = 1
 removesOnApply = []

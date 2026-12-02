@@ -14,6 +14,19 @@ public static class StatFormat
 		return value.ToString("0.##");
 	}
 
+	// For large values only; a low one (stamina's 3.5) needs its decimals.
+	public static string Whole(float value)
+	{
+		return Mathf.RoundToInt(value).ToString();
+	}
+
+	// A character-sheet attribute (PlayerState.strength, ...): a multiplier around
+	// 1 shown as whole points around 100, so 0.9 reads "90".
+	public static string Attribute(float multiplier)
+	{
+		return Whole(multiplier * 100f);
+	}
+
 	public static string Meters(float meters)
 	{
 		return Number(meters) + "m";
@@ -106,6 +119,13 @@ public static class StatFormat
 	{
 		int deltaPct = Mathf.RoundToInt((multiplier - 1f) * 100f);
 		return deltaPct > 0 ? "+" + deltaPct + "%" : deltaPct + "%";
+	}
+
+	// Renders a received-amount multiplier as resistance: "+50%" for 0.5, "-100%"
+	// (takes double) for 2.
+	public static string ResistDelta(float multiplier)
+	{
+		return ScaleDelta(2f - multiplier);
 	}
 
 	// Renders a combat scale as a leading-cross multiplier ("×4", "×2.5"). Used

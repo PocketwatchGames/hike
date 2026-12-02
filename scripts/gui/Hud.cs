@@ -192,15 +192,7 @@ public partial class Hud : Control
 	// SetShaderParameter when a binding actually changes (mode toggle, slice
 	// crossing, or new chunk loaded into the active layer). Per-state scalar
 	// uniforms still push every frame — they're cheap and can drift.
-	Texture2D _boundTileLut;
-	Texture2D _boundFoliageLut;
-	struct BoundStateTextures
-	{
-		public Texture2D Surface, SurfaceBelow1, SurfaceBelow2;
-		public Texture2D Exploration, ExplorationBelow1, ExplorationBelow2;
-	}
-	BoundStateTextures _boundA;
-	BoundStateTextures _boundB;
+	readonly MinimapMaterialBinding _minimapBinding = new();
 
 	// Weather widget — clock-face container holds a day icon and a night
 	// icon that crossfade across sunrise/sunset, with the container itself
@@ -1265,10 +1257,10 @@ public partial class Hud : Control
 	}
 
 	// Pushes the minimap's two-state crossfade snapshot into the shader
-	// material each frame. State A is the previous mode/slice (decaying);
+	// material each frame. State A is the previous mode/cut level (decaying);
 	// state B is the live one. `state_transition` lerps 0 → 1 so the shader
 	// can mix(render(A), render(B), t) for a smooth fade across mode toggles
-	// and slice crossings.
+	// and level crossings.
 	void UpdateMinimap()
 	{
 		Minimap minimap = gameClient.Sim?.Minimap;
@@ -1280,20 +1272,13 @@ public partial class Hud : Control
 		{
 			return;
 		}
-		if (minimap.StateB.Surface == null)
+		if (minimap.SurfaceTexture == null)
 		{
 			return;
 		}
 
-		// LUT textures are bound once and don't churn.
-		if (minimap.TileLutTexture != _boundTileLut)
-		{
-			mat.SetShaderParameter("tile_lut", minimap.TileLutTexture);
-			_boundTileLut = minimap.TileLutTexture;
-		}
-
-		PushState(mat, minimap.StateA, suffix: "_a", ref _boundA);
-		PushState(mat, minimap.StateB, suffix: "_b", ref _boundB);
+		_minimapBinding.Push(mat, minimap, minimap.ExplorationTexture, minimap.ActiveReferenceElevationY,
+			minimap.StateA, minimap.StateB);
 
 		Vector3 pos = _player?.GlobalPosition ?? Vector3.Zero;
 		float viewRadius = UpdateMinimapViewRadius(minimap);
@@ -1342,32 +1327,6 @@ public partial class Hud : Control
 			_minimapViewRadius = Mathf.Lerp(_minimapViewRadius, target, t);
 		}
 		return _minimapViewRadius;
-	}
-
-	// Per-state uniform writer. Texture uniforms are change-detected to
-	// avoid re-binding the same Godot texture every frame. Per-state
-	// scalars / vectors are pushed every frame since they can drift (e.g.
-	// reference_elevation in outdoor mode tracks the player's eye height).
-	void PushState(ShaderMaterial mat, in Minimap.StateSnapshot s, string suffix, ref BoundStateTextures bound)
-	{
-		Texture2D surf = s.Surface;
-		Texture2D below1 = s.SurfaceBelow1 ?? surf;
-		Texture2D below2 = s.SurfaceBelow2 ?? surf;
-		Texture2D expl = s.Exploration ?? surf;
-		Texture2D explBelow1 = s.ExplorationBelow1 ?? expl;
-		Texture2D explBelow2 = s.ExplorationBelow2 ?? expl;
-
-		if (surf != bound.Surface) { mat.SetShaderParameter("surface_texture" + suffix, surf); bound.Surface = surf; }
-		if (below1 != bound.SurfaceBelow1) { mat.SetShaderParameter("surface_texture_below1" + suffix, below1); bound.SurfaceBelow1 = below1; }
-		if (below2 != bound.SurfaceBelow2) { mat.SetShaderParameter("surface_texture_below2" + suffix, below2); bound.SurfaceBelow2 = below2; }
-		if (expl != bound.Exploration) { mat.SetShaderParameter("exploration_texture" + suffix, expl); bound.Exploration = expl; }
-		if (explBelow1 != bound.ExplorationBelow1) { mat.SetShaderParameter("exploration_texture_below1" + suffix, explBelow1); bound.ExplorationBelow1 = explBelow1; }
-		if (explBelow2 != bound.ExplorationBelow2) { mat.SetShaderParameter("exploration_texture_below2" + suffix, explBelow2); bound.ExplorationBelow2 = explBelow2; }
-
-		mat.SetShaderParameter("world_origin_xz" + suffix, new Vector2(s.WorldOriginXZ.X, s.WorldOriginXZ.Y));
-		mat.SetShaderParameter("world_extent_pixels" + suffix, s.ExtentPixels);
-		mat.SetShaderParameter("meters_per_pixel" + suffix, s.MetersPerPixel);
-		mat.SetShaderParameter("reference_elevation" + suffix, s.ReferenceElevation);
 	}
 
 	// Sync the persistent strip of status-effect icons against the player's

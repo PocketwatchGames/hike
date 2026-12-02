@@ -2,7 +2,7 @@ using Godot;
 
 // ItemEffect that removes every active status effect on the target actor whose
 // data.tags overlaps `tagMask`. Authored on cure potions and similar — the
-// cure-poison potion sets tagMask = Poisoned so every effect of that family
+// cure-poison potion sets tagMask = Poison so every effect of that family
 // (status_poison, status_food_poisoning) is cleared in a single sip. Matching buildup meters are also zeroed so a
 // partially-charged effect doesn't immediately re-apply after the cure.
 // `effects` removes named effects that belong to no family (waking from

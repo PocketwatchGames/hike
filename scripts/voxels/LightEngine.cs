@@ -156,6 +156,7 @@ public static class LightEngine
 
         float level = MAX_LIGHT;
         bool blocked = false;
+        bool rainSheltered = false;
         for (int cy = world.Max.Y; cy >= world.Min.Y; cy--)
         {
             var cc = new Vector3I(cx, cy, cz);
@@ -168,9 +169,12 @@ public static class LightEngine
             byte[,,] sky = chunk.SkyExposure;
             world.CanopyAttenuation.TryGetValue(cc, out byte[,,] canopy);
             world.SunOpaque.TryGetValue(cc, out bool[,,] sunOpaque);
+            world.RainCover.TryGetValue(cc, out bool[,,] rainCover);
 
             for (int ly = ChunkState.SIZE - 1; ly >= 0; ly--)
             {
+                rainSheltered |= rainCover != null && rainCover[lx, ly, lz];
+                chunk.SetRainSheltered(lx, ly, lz, rainSheltered && !blocked);
                 if (blocked)
                 {
                     sky[lx, ly, lz] = 0;

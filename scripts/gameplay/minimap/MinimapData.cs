@@ -3,11 +3,9 @@ using Godot;
 // Pure helpers that turn a single ChunkState into the minimap's per-pixel
 // data — no GPU, no allocations beyond the output buffers the caller supplies.
 //
-// Two passes:
+// One pass:
 //   GenerateSurfaceRow  — overworld heightmap contribution at OutdoorMetersPerPixel
 //                         (1m/pixel → 16x16 pixels per chunk).
-//   GenerateSliceTile   — indoor/underground plan-view tile at IndoorMetersPerPixel
-//                         (1m/pixel → 16x16 per chunk per slice; 4 slices per chunk).
 //
 // Caller is responsible for monotonic merging across chunks (the same column
 // may be updated by multiple vertically-stacked chunk loads — only the highest
@@ -28,36 +26,9 @@ public static class MinimapData
     public const int OutdoorPixelsPerChunk = ChunkState.SIZE / OutdoorMetersPerPixel;
     public const int OutdoorPixelsPerChunkSq = OutdoorPixelsPerChunk * OutdoorPixelsPerChunk;
 
-    // 1 meter per indoor pixel → 16x16 per chunk per slice. Indoor maps trade
-    // memory for fidelity — a 1m corridor still reads as a 1px line.
-    public const int IndoorMetersPerPixel = 1;
-    public const int IndoorPixelsPerChunk = ChunkState.SIZE / IndoorMetersPerPixel;
-    public const int IndoorPixelsPerChunkSq = IndoorPixelsPerChunk * IndoorPixelsPerChunk;
-
-    // Vertical slice height in voxels (= meters). 4 lines up with the
-    // building-floor / cave-stratum cadence; ChunkState.SIZE / 4 = 4 slices
-    // per chunk.
+    // Metres between cut levels. Matches GameCamera.PLATEAU_STEP, the building-floor
+    // and cave-stratum cadence the camera cuts on.
     public const int PlateauHeight = 4;
-    public const int SlicesPerChunk = ChunkState.SIZE / PlateauHeight;
-
-    // Vertical clearance needed for the player to walk through a column.
-    // Used by GenerateSliceTile: a column that has no contiguous air run of
-    // this length within the slice is classified as a wall rather than a
-    // floor / open-air cell.
-    public const int MinHeadroomVoxels = 2;
-
-    // Slice-view wall interiors (columns solid all the way through with no air
-    // above) read as Stone: solid rock IS stone, and the map has five colours.
-    // The slice generator writes this directly rather than resolving a block,
-    // so every biome's wall pixels agree regardless of what they are made of.
-    public const int WallSlotIndex = (int)EMinimapCategory.Stone;
-
-    // Bit values for SliceCell.Flags. Floor = a solid voxel was found in the
-    // slice's Y range with air above it (i.e. you could stand on it). Ceiling
-    // = the voxel directly above the slice's top is solid (the column has a
-    // roof; the slice represents an indoor space, not a top-of-world pixel).
-    public const byte SliceFlagFloor = 1 << 0;
-    public const byte SliceFlagCeiling = 1 << 1;
 
     // Sentinel: no surface contribution from this chunk for this column.
     // Caller's monotonic merge treats Height = 0 as "skip" so a higher chunk's
@@ -98,13 +69,6 @@ public static class MinimapData
         // Detail-scatter foliage stamp. 0 = none. Caller resolves priority
         // against existing pixel state via MinimapFoliageColors.
         public byte FoliageId;
-    }
-
-    public struct SliceCell
-    {
-        public byte TileId;
-        public byte FoliageId;
-        public byte Flags;
     }
 
     // Generate the overworld surface contribution from `chunk`. Each output
@@ -222,190 +186,6 @@ public static class MinimapData
         }
     }
 
-    // Generate one slice tile (16x16 cells) for the given vertical slice band
-    // within `chunk`. The slice's Y range is [sliceInChunk * PlateauHeight,
-    // (sliceInChunk+1) * PlateauHeight) in chunk-local coords.
-    //
-    // Classification per (x,z) column:
-    //   * WALL — no contiguous run of MinHeadroomVoxels (=2) air voxels
-    //     anywhere in the slice. The column can't be walked through at this
-    //     elevation band, so it paints with the dedicated Wall slot.
-    //   * FLOOR — column is passable AND has a topmost solid voxel with
-    //     >= MinHeadroomVoxels of air above it (counting up through the
-    //     slice and into voxels above it). Tile color comes from that voxel.
-    //   * OPEN AIR — passable but no standable surface within the slice.
-    //     TileId = 0, no floor flag.
-    //   * Ceiling flag is set if the voxel just above the slice top is solid
-    //     (still inside this chunk; ignores cross-chunk for now).
-    //
-    // Pure-air chunks produce all zero (caller can skip allocating a slice
-    // tile for them). Pure-solid chunks produce all-wall tiles (no floors).
-    public static void GenerateSliceTile(
-        ChunkState chunk,
-        int sliceInChunk,
-        DetailGroupData[] detailPalette,
-        WorldState worldState,
-        SliceCell[] output)
-    {
-        if (sliceInChunk < 0 || sliceInChunk >= SlicesPerChunk)
-        {
-            GD.PushError($"MinimapData.GenerateSliceTile: sliceInChunk {sliceInChunk} out of range [0,{SlicesPerChunk})");
-            return;
-        }
-        if (output.Length < IndoorPixelsPerChunkSq)
-        {
-            GD.PushError($"MinimapData.GenerateSliceTile: output too small ({output.Length} < {IndoorPixelsPerChunkSq})");
-            return;
-        }
-
-        for (int i = 0; i < IndoorPixelsPerChunkSq; i++)
-        {
-            output[i] = default;
-        }
-
-        ChunkState.EChunkFill fill = chunk.GetFill(out int pureType);
-        int chunkBaseY = chunk.ChunkCoord.Y * ChunkState.SIZE;
-        int sliceBaseY = sliceInChunk * PlateauHeight;
-        int sliceTopY = sliceBaseY + PlateauHeight; // exclusive
-
-        if (fill == ChunkState.EChunkFill.Pure)
-        {
-            if (pureType == Blocks.AirId)
-            {
-                return;
-            }
-            // Pure non-air: every column is walls all the way through. No
-            // floors, no ceiling flag. Wall slot is terrain-agnostic so any
-            // pure-solid chunk (stone, terrain, whatever) reads as the
-            // single dark-grey Wall color.
-            var wall = new SliceCell { TileId = (byte)WallSlotIndex, FoliageId = 0, Flags = 0 };
-            for (int i = 0; i < IndoorPixelsPerChunkSq; i++)
-            {
-                output[i] = wall;
-            }
-            return;
-        }
-
-        for (int z = 0; z < IndoorPixelsPerChunk; z++)
-        {
-            for (int x = 0; x < IndoorPixelsPerChunk; x++)
-            {
-                // Count air voxels stacked directly above the slice (up to
-                // MinHeadroomVoxels). These count toward headroom for a floor
-                // sitting at the slice top. The deep-underground case (chunk
-                // above is solid) is what prevents wall columns from being
-                // misclassified as floors and picking up the surface biome
-                // color above.
-                int airAboveSlice = 0;
-                for (int i = 0; i < MinHeadroomVoxels; i++)
-                {
-                    int yAbove = sliceTopY + i;
-                    int vAbove;
-                    if (yAbove < ChunkState.SIZE)
-                    {
-                        vAbove = chunk.Voxels[x, yAbove, z];
-                    }
-                    else if (worldState != null)
-                    {
-                        int wx = chunk.ChunkCoord.X * ChunkState.SIZE + x;
-                        int wz = chunk.ChunkCoord.Z * ChunkState.SIZE + z;
-                        int wyAbove = chunk.ChunkCoord.Y * ChunkState.SIZE + yAbove;
-                        vAbove = worldState.GetBlockWorld(wx, wyAbove, wz);
-                    }
-                    else
-                    {
-                        vAbove = Blocks.AirId;
-                    }
-                    if (vAbove != Blocks.AirId) { break; }
-                    airAboveSlice++;
-                }
-
-                // Top-down scan within slice. Track:
-                //   * floorY  — topmost solid with >= MinHeadroomVoxels of
-                //               contiguous air above (in-slice + above-slice).
-                //   * anySolid — at least one solid voxel exists in the slice.
-                //   * maxAirRunInSlice — longest contiguous air run within
-                //                        the slice itself; >= MinHeadroomVoxels
-                //                        means the column is passable.
-                int floorY = -1;
-                int floorVoxel = Blocks.AirId;
-                byte floorFoliage = 0;
-                bool anySolid = false;
-                int curAirRun = airAboveSlice; // ongoing air run, seeded from above
-                int maxAirRunInSlice = 0;
-                int curAirRunInSlice = 0;
-
-                for (int y = sliceTopY - 1; y >= sliceBaseY; y--)
-                {
-                    int v = chunk.Voxels[x, y, z];
-                    if (v != Blocks.AirId)
-                    {
-                        anySolid = true;
-                        if (curAirRun >= MinHeadroomVoxels && floorY < 0)
-                        {
-                            floorY = y;
-                            floorVoxel = v;
-                            floorFoliage = ResolveFoliageId(chunk, detailPalette, x, y, z);
-                        }
-                        if (curAirRunInSlice > maxAirRunInSlice) { maxAirRunInSlice = curAirRunInSlice; }
-                        curAirRun = 0;
-                        curAirRunInSlice = 0;
-                    }
-                    else
-                    {
-                        curAirRun++;
-                        curAirRunInSlice++;
-                    }
-                }
-                if (curAirRunInSlice > maxAirRunInSlice) { maxAirRunInSlice = curAirRunInSlice; }
-
-                bool passable = maxAirRunInSlice >= MinHeadroomVoxels;
-
-                byte flags = 0;
-                byte tileId = 0;
-                byte foliageId = 0;
-
-                if (!passable && anySolid)
-                {
-                    // Wall: can't walk through this column at this elevation.
-                    // Painted with the dedicated Wall slot regardless of
-                    // biome / terrain so tunnels read consistently dark grey.
-                    tileId = (byte)WallSlotIndex;
-                }
-                else if (floorY >= 0)
-                {
-                    flags |= SliceFlagFloor;
-                    int floorTerrainId = chunk.GetTerrainId(x, floorY, z);
-                    tileId = (byte)ResolveSurfaceTileId(floorVoxel);
-                    foliageId = floorFoliage;
-                }
-                // else: passable open-air column. TileId stays 0, no flag.
-
-                if (sliceTopY < ChunkState.SIZE && chunk.Voxels[x, sliceTopY, z] != Blocks.AirId)
-                {
-                    flags |= SliceFlagCeiling;
-                }
-
-                output[z * IndoorPixelsPerChunk + x] = new SliceCell
-                {
-                    TileId = tileId,
-                    FoliageId = foliageId,
-                    Flags = flags,
-                };
-            }
-        }
-    }
-
-    // Resolves the renderer's tile layer id for `type` at world Y `worldY`,
-    // mirroring what `voxel_clip.gdshader` does. `useWallTile` controls
-    // which face of the voxel the minimap should pretend to be looking at:
-    //   false (default): top face — the "looking down at flat ground" view
-    //     used for surface heightmap pixels and indoor *floor* pixels (a
-    //     solid voxel with air above it).
-    //   true: side face — the "looking at a wall" view used for indoor
-    //     *wall* pixels (a column that's solid through the entire slice,
-    //     no air above, i.e. underground rock or the inside of a cliff).
-    // An overlay wins outright; otherwise the block's own face supplies the tile.
     // What CATEGORY this voxel reads as. The in-game maps show five of them
     // (road / terrain / water / stone / prop) rather than a colour per material:
     // a player reading the map wants to know where the road, the water, the
@@ -422,11 +202,7 @@ public static class MinimapData
     //   grass, forest soil AND cave limestone.
     // - BlockData.minimapColor. That is the world-map PAINTER's per-material
     //   view, which wants marsh and desert to differ. Different question.
-    //
-    // `useWallTile` no longer changes the answer — a block is the same category
-    // seen from the side as from above — but the parameter is kept so the slice
-    // generator's intent stays readable at its call site.
-    private static int ResolveSurfaceTileId(int type, bool useWallTile = false)
+    public static int ResolveSurfaceTileId(int type)
     {
         BlockData block = BlockCatalog.Active.GetById(type);
         return block != null ? (int)block.minimapCategory : (int)EMinimapCategory.Terrain;

@@ -18,8 +18,7 @@ metadata/_custom_type_script = "uid://fwmd5k3q8x2n"
 [resource]
 script = ExtResource("1_data")
 displayName = &"Brittle"
-description = "This piece wears out twice as fast."
-category = 2
+category = 0
 maxStack = 1
 removesOnApply = []
 modifiers = [SubResource("mod_wear")]

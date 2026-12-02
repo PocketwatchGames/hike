@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b3yy1yx4hje70" path="res://scripts/data/spawn/SpawnListData.cs" id="1_list"]
 [ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="2_nqlyj"]
-[ext_resource type="Resource" uid="uid://g5hl1rjf0upuk" path="res://resources/data/world_authoring/spawn_entries/ambient/cave_drips.tres" id="e_cave_drips"]
+[ext_resource type="Resource" uid="uid://da2qgpl6gnt3s" path="res://resources/data/world_authoring/spawn_entries/ambient/cave_drips.tres" id="e_cave_drips"]
 [ext_resource type="Resource" uid="uid://c7pkj388842sx" path="res://resources/data/world_gen/spawn_entries/chest_cave_potion.tres" id="e_chest_cave_potion"]
 [ext_resource type="Resource" uid="uid://d1tr4270i64sw" path="res://resources/data/world_authoring/spawn_entries/mobs/goblin/goblin_swamp.tres" id="e_goblin_swamp"]
 [ext_resource type="Resource" uid="uid://dmn04bx0aoir2" path="res://resources/data/world_authoring/spawn_entries/mobs/goblin/goblin_swamp_elite.tres" id="e_goblin_swamp_elite"]

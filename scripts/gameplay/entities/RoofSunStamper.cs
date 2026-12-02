@@ -24,13 +24,9 @@ public static class RoofSunStamper
     // clear and one entity walk and no ordering trap between the two passes.
     // `clip` confines the write to a region for a regional restamp; null stamps
     // the whole footprint.
-    // ignoreHoles treats a broken roof as intact. Used by the COVER pass that
-    // feeds classification: a hole lets light in but does not stop the space
-    // beneath being a room, and letting holes punch the cover field made a
-    // broken cottage classify its own middle as outdoors — the brighter the god
-    // ray, the less indoor it read, so the feature fought itself. The lighting
-    // pass still stamps with holes, which is what produces the shafts.
-    public static void Stamp(WorldState world, RoofSimState roof, VoxelBox? clip = null, bool ignoreHoles = false)
+    // Holes let light through but not rain: over the walls every column is
+    // stamped into RainCover, holed or not.
+    public static void Stamp(WorldState world, RoofSimState roof, VoxelBox? clip = null)
     {
         RoofStyleData style = roof.Style;
         if (style == null)
@@ -108,11 +104,19 @@ public static class RoofSunStamper
                 {
                     continue;
                 }
+                bool overWall = alongSeam <= halfSeamBody && alongAcross <= halfAcrossBody;
+                if (overWall)
+                {
+                    for (int d = minD; d <= maxD; d++)
+                    {
+                        world.SetRainCoverWorld(wx, baseY - d, wz);
+                    }
+                }
                 // A hole leaves the column open, so the sun reaches straight
                 // down it and the raymarcher gets a lit shaft through the dust.
                 // Evaluated with the SAME noise the shader discards on, at the
                 // column centre, so the beam lands under the gap you can see.
-                if (!ignoreHoles && RoofBrokenNoise.IsHole(wx + 0.5f, wz + 0.5f, sunThreshold, style.brokenScale, style.brokenScale * style.brokenEdgeRatio, style.brokenEdgeJagged))
+                if (RoofBrokenNoise.IsHole(wx + 0.5f, wz + 0.5f, sunThreshold, style.brokenScale, style.brokenScale * style.brokenEdgeRatio, style.brokenEdgeJagged))
                 {
                     continue;
                 }
@@ -124,7 +128,6 @@ public static class RoofSunStamper
                 // are casting. The angle-correct shadow of the overhang still
                 // comes from the real geometry, via the ShadowsOnly caster in
                 // Roof.Build; this only decides the voxel sun mask.
-                bool overWall = alongSeam <= halfSeamBody && alongAcross <= halfAcrossBody;
                 for (int d = minD; d <= maxD; d++)
                 {
                     if (style.blocksSun && overWall)

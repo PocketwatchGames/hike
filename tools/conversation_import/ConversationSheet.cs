@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 
 // One row of an authored conversation sheet, columns resolved by header name.
 class SheetRow
@@ -753,7 +754,24 @@ static class ConversationSheet
 	static string Cell(string[] cells, Dictionary<string, int> columns, string name)
 	{
 		int index = columns[name];
-		return index < cells.Length ? cells[index].Trim() : "";
+		return index < cells.Length ? PlainPunctuation(cells[index]).Trim() : "";
+	}
+
+	// Spreadsheets autocorrect to typographic punctuation the pixel UI font has no
+	// glyphs for; the OS font substituted for one is taller and pushes its whole
+	// row of text down. Runs per cell, after splitting, so a converted quote is
+	// never read as a cell delimiter.
+	static string PlainPunctuation(string text)
+	{
+		// An em dash set tight between words would read as a hyphen.
+		text = Regex.Replace(text, " *\u2014 *", " - ");
+		return text
+			.Replace('\u2018', '\'')
+			.Replace('\u2019', '\'')
+			.Replace('\u201C', '"')
+			.Replace('\u201D', '"')
+			.Replace('\u2013', '-')
+			.Replace("\u2026", "...");
 	}
 
 	const int WINDOWS_1252 = 1252;

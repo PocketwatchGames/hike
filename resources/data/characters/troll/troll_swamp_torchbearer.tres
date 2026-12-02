@@ -36,6 +36,7 @@ displayName = &"Venomous"
 abilityTell = ExtResource("14_tell")
 description = "Swamp trolls' attacks build poison on the target."
 category = 2
+durationType = 1
 maxStack = 1
 removesOnApply = []
 modifiers = []

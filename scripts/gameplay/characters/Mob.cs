@@ -931,7 +931,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         // the effect's start/loop Fx parent and position correctly.
         if (_simState.Elite)
         {
-            // Shared elite buff applied to every elite. It's categorized Permanent
+            // Shared elite buff applied to every elite. Its category is None
             // (not Elite), so it never collides with a signature Elite-category
             // effect from the descriptor.
             StatusEffectData sharedElite = _world?.SimData?.eliteStatusEffect;
@@ -1745,21 +1745,22 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
     }
 
     // Cap-aware total worth of an offering from the mob's perspective.
-    // Sum across the offered stacks of PerUnitValue * AcceptableUnits, so
+    // Sum across the offered stacks (`count` = the units of each on offer) of
+    // PerUnitValue * AcceptableUnits, so
     // items past the per-type cap or with zero base value contribute
     // nothing. Used for the give-side of a transaction (gift loyalty, the
     // give half of a trade); the get-side of a trade should NOT route
     // through here because the cap only tracks the mob's incoming history.
-    public virtual float CalculatePersonalValue(IEnumerable<ItemState> items)
+    public virtual float CalculatePersonalValue(IEnumerable<(ItemState item, int count)> items)
     {
         if (items == null) { return 0f; }
         float total = 0f;
-        foreach (ItemState s in items)
+        foreach ((ItemState item, int count) in items)
         {
-            if (s == null || s.data == null) { continue; }
-            float value = PerUnitValue(s.data);
+            if (item?.data == null) { continue; }
+            float value = PerUnitValue(item.data);
             if (value <= 0) { continue; }
-            total += value * AcceptableUnits(s.data, s.stackCount);
+            total += value * AcceptableUnits(item.data, count);
         }
         return total;
     }
@@ -2301,8 +2302,11 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         {
             return;
         }
+        bool inWater = _swimming || IsInWater();
+        bool rainedOn = !inWater && RainedOn();
+        _statusEffects.SetFireExposure(inWater, _world.RainBurnOutSpeed(rainedOn ? 1f : 0f));
         float delta;
-        if (_swimming || IsInWater() || RainedOn())
+        if (inWater || rainedOn)
         {
             // Snap the meter to full so the effect arms this tick — mobs are
             // instantly wet in water or rain, no gradual soak.
@@ -2332,7 +2336,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         {
             return false;
         }
-        float sky01 = _world?.WorldState?.GetStandingSkyExposure01(GlobalPosition) ?? 0f;
+        float sky01 = _world?.WorldState?.GetStandingRainExposure01(GlobalPosition) ?? 0f;
         return sky01 >= (_world?.SimData?.mobWetRainSkyThreshold ?? 0.5f);
     }
 
@@ -4872,10 +4876,14 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         if (health - incoming > 0f)
         {
             appliedBuildup = _statusEffects.ApplyHitBuildups(ref hit, incoming);
-            // On-damaged reactions (thorns) — discrete hits only, as on the player.
+            if (incoming > 0f || armorAbsorbed > 0f)
+            {
+                _statusEffects.ApplyOnDamaged(hit.tags);
+            }
+            // Discrete hits only, as on the player.
             if (!hit.dot)
             {
-                _statusEffects.TriggerOnDamaged(hit, this);
+                _statusEffects.RetaliateOnHit(hit, this);
             }
         }
         else if (CVars.debugBuildup.Value && hit.buildups != null)
@@ -5058,6 +5066,10 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
                 if (health <= 0f)
                 {
                     Die();
+                }
+                else
+                {
+                    _statusEffects.ApplyOnDamaged(EHitTag.None);
                 }
             }
         }

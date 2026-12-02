@@ -123,6 +123,7 @@ theme_override_constants/margin_right = 3
 
 [node name="Label" type="Label" parent="MarginContainer/PanelContainer/MarginContainer" unique_id=2034665965]
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
 text = "99"
 horizontal_alignment = 1
 
@@ -139,6 +140,7 @@ size_flags_vertical = 0
 
 [node name="BeltSlotLabel" type="Label" parent="BeltSlot/BeltSlotPanel" unique_id=1753361710]
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
 text = "1"
 horizontal_alignment = 1
 vertical_alignment = 1

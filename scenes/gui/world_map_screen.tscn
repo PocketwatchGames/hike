@@ -5,20 +5,11 @@
 [ext_resource type="Shader" uid="uid://d2apullp4k1sc" path="res://shaders/minimap.gdshader" id="4_wmshader"]
 [ext_resource type="PackedScene" uid="uid://v4mo1ix03sv0" path="res://scenes/gui/button_hint.tscn" id="5_mr766"]
 [ext_resource type="Texture2D" uid="uid://c5ogqm7cj0u3a" path="res://assets/textures/map_markers/question.png" id="mm_question"]
+[ext_resource type="Shader" uid="uid://cqu88pse741do" path="res://shaders/map_edge_fade.gdshader" id="7_edge_fade"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_wmdetail"]
 shader = ExtResource("4_wmshader")
-shader_parameter/world_origin_xz_a = Vector2(0, 0)
-shader_parameter/world_extent_pixels_a = Vector2(1, 1)
-shader_parameter/meters_per_pixel_a = 1.0
-shader_parameter/reference_elevation_a = 0.0
-shader_parameter/world_origin_xz_b = Vector2(0, 0)
-shader_parameter/world_extent_pixels_b = Vector2(1, 1)
-shader_parameter/meters_per_pixel_b = 2.0
-shader_parameter/reference_elevation_b = 0.0
 shader_parameter/state_transition = 1.0
-shader_parameter/below1_brightness = 0.5
-shader_parameter/below2_brightness = 0.25
 shader_parameter/player_world_xz = Vector2(0, 0)
 shader_parameter/view_radius_meters = 32.0
 shader_parameter/map_rotation = 0.0
@@ -33,10 +24,25 @@ shader_parameter/step_line_pixels = 2.0
 shader_parameter/step_edge_max_fraction = 0.34
 shader_parameter/step_fade_start_mpp = 0.6
 shader_parameter/step_fade_end_mpp = 1.2
-shader_parameter/void_color = Color(0.04, 0.04, 0.06, 1)
+shader_parameter/fog_color = Color(0, 0, 0, 0)
+shader_parameter/void_color = Color(0, 0, 0, 0)
+shader_parameter/reveal_noise_strength = 1.0
+shader_parameter/reveal_noise_meters = 4.0
+shader_parameter/reveal_noise_reach = 3.0
 shader_parameter/mask_radius = 0.7071
 shader_parameter/mask_softness = 0.0
 shader_parameter/min_reveal = 0.0
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_premult"]
+blend_mode = 4
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_edge_fade"]
+shader = ExtResource("7_edge_fade")
+shader_parameter/panel_size = Vector2(1, 1)
+shader_parameter/fade_pixels = 100.0
+shader_parameter/noise_pixels = 48.0
+shader_parameter/softness = 0.35
+shader_parameter/block_pixels = 4.0
 
 [node name="WorldMapScreen" type="Control" unique_id=590275791 node_paths=PackedStringArray("mapView", "overviewViewport", "overviewSurface", "overviewRect", "detailViewport", "detailSurface", "detailRect", "regionLabels", "mapSelectorButton", "mapList", "selectMapButtonHint")]
 layout_mode = 3
@@ -46,17 +52,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_wmap")
-mapView = NodePath("Panel/MarginContainer/VBoxContainer/AspectRatio/MapView")
+mapView = NodePath("Panel/MarginContainer/VBoxContainer/MapView")
 overviewViewport = NodePath("OverviewViewport")
 overviewSurface = NodePath("OverviewViewport/Surface")
-overviewRect = NodePath("Panel/MarginContainer/VBoxContainer/AspectRatio/MapView/OverviewRect")
+overviewRect = NodePath("Panel/MarginContainer/VBoxContainer/MapView/OverviewRect")
 overviewMetersPerPixel = 1.0
 overviewViewMeters = 1008.0
 detailViewport = NodePath("DetailViewport")
 detailSurface = NodePath("DetailViewport/Surface")
-detailRect = NodePath("Panel/MarginContainer/VBoxContainer/AspectRatio/MapView/DetailRect")
+detailRect = NodePath("Panel/MarginContainer/VBoxContainer/MapView/DetailRect")
 detailPixelsPerMeter = 6.0
-regionLabels = NodePath("Panel/MarginContainer/VBoxContainer/AspectRatio/MapView/RegionLabels")
+regionLabels = NodePath("Panel/MarginContainer/VBoxContainer/MapView/RegionLabels")
 unknownMarkerIcon = ExtResource("mm_question")
 mapSelectorButton = NodePath("Panel/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer/MapButton")
 mapList = NodePath("Panel/MarginContainer/MarginContainer/VBoxContainer/MapList")
@@ -119,40 +125,38 @@ theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Panel/MarginContainer/VBoxContainer" unique_id=964114756]
 layout_mode = 2
-theme_type_variation = &"ParchmentTitle"
-theme_override_font_sizes/font_size = 32
+theme_type_variation = &"ParchmentHeading"
 text = "World Map"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="AspectRatio" type="AspectRatioContainer" parent="Panel/MarginContainer/VBoxContainer" unique_id=62111397]
+[node name="MapView" type="ColorRect" parent="Panel/MarginContainer/VBoxContainer" unique_id=584817393]
+clip_children = 1
+material = SubResource("ShaderMaterial_edge_fade")
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="MapView" type="Control" parent="Panel/MarginContainer/VBoxContainer/AspectRatio" unique_id=584817393]
-clip_contents = true
-layout_mode = 2
-mouse_filter = 2
-
-[node name="OverviewRect" type="TextureRect" parent="Panel/MarginContainer/VBoxContainer/AspectRatio/MapView" unique_id=785031513]
+[node name="OverviewRect" type="TextureRect" parent="Panel/MarginContainer/VBoxContainer/MapView" unique_id=785031513]
 texture_filter = 2
+material = SubResource("CanvasItemMaterial_premult")
 layout_mode = 0
 offset_right = 40.0
 offset_bottom = 40.0
 mouse_filter = 2
 expand_mode = 1
 
-[node name="DetailRect" type="TextureRect" parent="Panel/MarginContainer/VBoxContainer/AspectRatio/MapView" unique_id=2003575730]
+[node name="DetailRect" type="TextureRect" parent="Panel/MarginContainer/VBoxContainer/MapView" unique_id=2003575730]
 texture_filter = 1
+material = SubResource("CanvasItemMaterial_premult")
 layout_mode = 0
 offset_right = 40.0
 offset_bottom = 40.0
 mouse_filter = 2
 expand_mode = 1
 
-[node name="RegionLabels" type="Control" parent="Panel/MarginContainer/VBoxContainer/AspectRatio/MapView" unique_id=1061466252]
+[node name="RegionLabels" type="Control" parent="Panel/MarginContainer/VBoxContainer/MapView" unique_id=1061466252]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

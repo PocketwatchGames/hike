@@ -13,7 +13,6 @@ damagePerSecond = 4.0
 script = ExtResource("1_data")
 icon = ExtResource("2_icon")
 displayName = &"Bleeding"
-description = "An open wound. Loses health over time."
 tags = 65536
 duration = 8.0
 maxStack = 3

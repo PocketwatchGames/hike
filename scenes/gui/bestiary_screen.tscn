@@ -75,6 +75,7 @@ theme_override_constants/separation = 10
 
 [node name="NameLabel" type="Label" parent="HBoxContainer/VBoxContainer/PanelContainer2/MarginContainer/VBoxContainer" unique_id=982744506]
 layout_mode = 2
+theme_type_variation = &"DisplayLabel"
 text = "spider"
 
 [node name="Portrait" type="TextureRect" parent="HBoxContainer/VBoxContainer/PanelContainer2/MarginContainer/VBoxContainer" unique_id=982744513]

@@ -25,9 +25,9 @@ using Godot;
 // transition and only their alphas cross-fade.
 //
 // The circular alpha mask in the shader is disabled via the materials
-// (mask_radius = 0.7071, softness = 0). Both layers live inside an
-// AspectRatioContainer (ratio 1.0) because the shader's view radius is
-// isotropic — a non-square rect would stretch the world.
+// (mask_radius = 0.7071, softness = 0). The map fills its panel whatever the
+// shape: every "view radius" here is the VERTICAL half-extent, and the width
+// follows from ViewAspect (the shader's view_aspect).
 //
 // Region-name labels and marker icons are overlaid at panel scale, never as
 // children of the map layers: those are scaled to the zoom and would magnify
@@ -36,8 +36,9 @@ using Godot;
 [GlobalClass]
 public partial class WorldMapScreen : Control
 {
-	// Square, un-rotated, clips its contents. Hosts both map layers plus the
-	// label / marker overlays; everything below is positioned in its local px.
+	// Hosts both map layers plus the label / marker overlays; everything below is
+	// positioned in its local px. Its material (map_edge_fade) masks them all with
+	// the rough fade at its edges, through clip_children = Only.
 	[Export] public Control mapView;
 
 	[ExportGroup("Overview Layer")]
@@ -49,7 +50,7 @@ public partial class WorldMapScreen : Control
 	[Export] public TextureRect overviewRect;
 	// World meters per texel of the overview render. Bigger = chunkier.
 	[Export(PropertyHint.Range, "0.25,32,0.25,or_greater")] public float overviewMetersPerPixel = 1.25f;
-	// World distance across the zoomed-OUT view, in METRES — an absolute scale,
+	// World distance from top to bottom of the zoomed-OUT view, in METRES — an absolute scale,
 	// not a fraction of the world. A fraction made the overview mean something
 	// different in every world: the same setting is a 288 m read on the shipped
 	// map and a 5000 m one on a large map, so it could not be authored against.
@@ -70,7 +71,7 @@ public partial class WorldMapScreen : Control
 	[Export] public TextureRect detailRect;
 	// Texels per world meter of the zoomed-in render. The detail viewport is
 	// sized to the panel, so this also sets how much world the zoomed-in view
-	// shows: panelPixels / detailPixelsPerMeter meters across.
+	// shows: panelPixels / detailPixelsPerMeter meters on each axis.
 	//
 	// A free float — nothing wants it integral or a power of two. The map is
 	// sampled through a 45° rotation, so a voxel never maps to an axis-aligned
@@ -82,17 +83,18 @@ public partial class WorldMapScreen : Control
 
 	[ExportGroup("Zoom / Pan")]
 	[Export(PropertyHint.Range, "0.05,2,0.01")] public float zoomTransitionSeconds = 0.25f;
-	// Pan rate as a fraction of the visible width per second, so it feels the
+	// Cross-fade between the surface and the cutaway view.
+	[Export(PropertyHint.Range, "0.05,2,0.01")] public float cutawayTransitionSeconds = 0.3f;
+	// Pan rate as a fraction of the visible height per second, so it feels the
 	// same however far the view is zoomed in.
 	[Export(PropertyHint.Range, "0.1,4,0.05")] public float panScreensPerSecond = 0.9f;
-	// Safety cap on either render target's edge length.
+	// Safety cap on either render target's longer edge.
 	[Export(PropertyHint.Range, "128,4096,1")] public int maxViewportPixels = 2048;
 
 	[ExportGroup("Overlays")]
 	// Overlay control sized to mapView's rect; region labels are added as
 	// children and positioned in local pixels each frame.
 	[Export] public Control regionLabels;
-	[Export(PropertyHint.Range, "8,64,1")] public int regionLabelFontSize = 24;
 	// Shared "?" icon drawn for Sensed (unidentified) map markers. Optional —
 	// null falls back to a drawn "?" glyph. Identified markers use their own icon.
 	[Export] public Texture2D unknownMarkerIcon;
@@ -129,6 +131,8 @@ public partial class WorldMapScreen : Control
 	// produce a zero-area viewport.
 	const int MinViewportPixels = 16;
 
+	const string CutawayAction = "CameraDown";
+
 	// Banked (party-only) markers for the zoomed-in view; the zoomed-out view
 	// shows the lit campfire alone so the whole-world read stays uncluttered.
 	MapMarkerOverlay _overviewMarkers;
@@ -138,6 +142,18 @@ public partial class WorldMapScreen : Control
 	TreasureXMarker _xMarker;
 
 	GameClient _gameClient;
+
+	// In the almanac's bottom hint row, shared with the inventory tab: only written
+	// while this screen is on display.
+	ButtonHint _hintCutaway;
+	ButtonHint _hintZoom;
+
+	public void BindViewHints(ButtonHint cutaway, ButtonHint zoom)
+	{
+		_hintCutaway = cutaway;
+		_hintZoom = zoom;
+		UpdateViewHints();
+	}
 
 	public void Initialize(GameClient gameClient)
 	{
@@ -151,22 +167,8 @@ public partial class WorldMapScreen : Control
 		_pendingMap = map;
 	}
 
-	// Textures already pushed to one layer's material, so an unchanged frame
-	// costs no managed/native crossings. One set per layer: the two materials
-	// are distinct objects and hold their uniforms independently.
-	class BoundStateTextures
-	{
-		public Texture2D Surface, SurfaceBelow1, SurfaceBelow2;
-		public Texture2D Exploration, ExplorationBelow1, ExplorationBelow2;
-	}
-	class LayerBinding
-	{
-		public Texture2D TileLut;
-		public readonly BoundStateTextures A = new();
-		public readonly BoundStateTextures B = new();
-	}
-	readonly LayerBinding _overviewBind = new();
-	readonly LayerBinding _detailBind = new();
+	readonly MinimapMaterialBinding _overviewBind = new();
+	readonly MinimapMaterialBinding _detailBind = new();
 
 	// Lazy-created on first visible frame, once WorldState is available.
 	readonly Dictionary<RegionData, Label> _labels = new();
@@ -181,8 +183,12 @@ public partial class WorldMapScreen : Control
 	bool _listDirty = true;
 
 	// false = overview, true = detail. `_zoomBlend` chases it 0 → 1.
-	bool _zoomedIn;
-	float _zoomBlend;
+	bool _zoomedIn = true;
+	float _zoomBlend = 1f;
+	// The map's OWN cutaway: it starts on whatever the game is showing and never
+	// changes the camera's. `_cutawayBlend` chases it 0 (surface) → 1.
+	bool _cutaway;
+	float _cutawayBlend;
 	// Where the player has panned to, as an offset from the world center, in MAP
 	// space (the north-rotated frame the textures are drawn in), meters. Kept in
 	// map space because that is the frame pan input arrives in — screen up is −Y
@@ -202,6 +208,11 @@ public partial class WorldMapScreen : Control
 		if (mapSelectorButton != null)
 		{
 			mapSelectorButton.Pressed += OpenMapList;
+		}
+		if (mapView != null)
+		{
+			mapView.Resized += PushEdgeFadeSize;
+			PushEdgeFadeSize();
 		}
 		if (mapList != null)
 		{
@@ -242,16 +253,66 @@ public partial class WorldMapScreen : Control
 			// visibility flips on.
 			mapSelectorButton.CallDeferred(Control.MethodName.GrabFocus);
 		}
-		// Always open on the whole world; the detail view re-centers on the
-		// player so the first zoom-in lands where the party is.
-		_zoomedIn = false;
-		_zoomBlend = 0f;
+		ResetView();
+		_cutaway = _gameClient?.Sim?.Minimap?.Mode == Minimap.EMinimapMode.Indoor;
+		_cutawayBlend = _cutaway ? 1f : 0f;
+		UpdateViewHints();
+	}
+
+	// Zoomed in on the party: how the world map always opens.
+	void ResetView()
+	{
+		_zoomedIn = true;
+		_zoomBlend = 1f;
 		_panPrimed = false;
+	}
+
+	// Only the world map zooms and has a cutaway (a treasure map is always the
+	// surface), and the open map list takes the stick and d-pad for itself.
+	bool AcceptsViewInput()
+	{
+		bool listOpen = mapList != null && mapList.Visible;
+		return !listOpen && GetSelectedTreasureMap(_gameClient?.Sim?.WorldState?.SimState) == null;
+	}
+
+	void UpdateViewHints()
+	{
+		if (!Visible)
+		{
+			return;
+		}
+		bool show = AcceptsViewInput();
+		if (_hintCutaway != null)
+		{
+			_hintCutaway.Visible = show;
+			_hintCutaway.SetHint(CutawayAction, Loc.Get(Loc.Keys.map_hint_cutaway));
+		}
+		if (_hintZoom != null)
+		{
+			_hintZoom.Visible = show;
+			_hintZoom.SetHint("LookUp", Loc.Get(Loc.Keys.map_hint_zoom));
+			_hintZoom.GlyphOverrideKeyboard = InputGlyph.MouseWheel;
+			_hintZoom.GlyphOverrideGamepad = InputGlyph.RightStick;
+		}
 	}
 
 	public override void _UnhandledInput(InputEvent e)
 	{
-		if (!Visible || e is not InputEventMouseButton mb || !mb.Pressed)
+		if (!Visible)
+		{
+			return;
+		}
+		// Swallowed even where it does nothing, so it never reaches the camera.
+		if (e.IsActionPressed(CutawayAction))
+		{
+			if (AcceptsViewInput())
+			{
+				_cutaway = !_cutaway;
+			}
+			GetViewport().SetInputAsHandled();
+			return;
+		}
+		if (e is not InputEventMouseButton mb || !mb.Pressed)
 		{
 			return;
 		}
@@ -277,7 +338,7 @@ public partial class WorldMapScreen : Control
 			return;
 		}
 		Minimap minimap = _gameClient?.Sim?.Minimap;
-		if (minimap == null || mapView == null || minimap.StateB.Surface == null)
+		if (minimap == null || mapView == null || minimap.SurfaceTexture == null)
 		{
 			return;
 		}
@@ -290,7 +351,7 @@ public partial class WorldMapScreen : Control
 			return;
 		}
 		// Containers lay out deferred, so the panel has no size on the first frame.
-		if (mapView.Size.X < 1f)
+		if (mapView.Size.X < 1f || mapView.Size.Y < 1f)
 		{
 			return;
 		}
@@ -318,6 +379,18 @@ public partial class WorldMapScreen : Control
 
 	// ---- framing -----------------------------------------------------------
 
+	void PushEdgeFadeSize()
+	{
+		(mapView.Material as ShaderMaterial)?.SetShaderParameter("panel_size", mapView.Size);
+	}
+
+	// Width / height of the map view, and so of both render targets.
+	float ComputeViewAspect()
+	{
+		Vector2 size = mapView.Size;
+		return size.X / size.Y;
+	}
+
 	// World XZ at the middle of the authored world.
 	static Vector2 WorldCenterXZ(Minimap minimap)
 	{
@@ -327,10 +400,9 @@ public partial class WorldMapScreen : Control
 	}
 
 	// Half-extent that fits the WHOLE world. The map is spun so game-north points
-	// up (NorthMapRotation), turning the authored world into a diamond inside the
-	// square view — so the half-extent is the rotated world's bounding box,
-	// ((extentX+extentZ)/2 · cos45). Rect corners past the diamond read as
-	// void_color.
+	// up (NorthMapRotation), turning the authored world into a diamond — so the half-extent is the rotated world's bounding box,
+	// ((extentX+extentZ)/2 · cos45). Rect corners past the diamond are
+	// transparent (void_color).
 	static float WorldViewRadius(Minimap minimap)
 	{
 		Vector2 extent = minimap.ExtentMeters;
@@ -345,11 +417,11 @@ public partial class WorldMapScreen : Control
 		return Mathf.Max(1f, Mathf.Min(overviewViewMeters * 0.5f, WorldViewRadius(minimap)));
 	}
 
-	// Half-extent the detail render covers: its texel count at the authored
+	// Half-extent the detail render covers: its texel height at the authored
 	// texels-per-meter.
 	float DetailViewRadius()
 	{
-		int px = detailViewport?.Size.X ?? MinViewportPixels;
+		int px = detailViewport?.Size.Y ?? MinViewportPixels;
 		return Mathf.Max(1f, px * 0.5f / Mathf.Max(0.05f, detailPixelsPerMeter));
 	}
 
@@ -358,46 +430,53 @@ public partial class WorldMapScreen : Control
 	static Vector2 MapToWorldOffset(Vector2 mapOffset) => mapOffset.Rotated(NorthMapRotation);
 	static Vector2 WorldToMapOffset(Vector2 worldOffset) => worldOffset.Rotated(-NorthMapRotation);
 
-	// Each render target is square in MAP space, so in world space it is a square
-	// turned 45° — its world-axis bounding half-extent is radius · √2. Clamping
-	// that box inside the world rect is what stops a pan running off the edge
-	// into void. A world smaller than the detail window collapses the range to
-	// zero and the view stays centered.
-	Vector2 ClampPan(Vector2 panOffsetMap, Minimap minimap, float detailRadius)
+	// The zoomed-in center may go anywhere on the world: past the edge there is
+	// only parchment, and stopping the VIEW at the edge instead would keep places
+	// near it from ever being centered.
+	static Vector2 ClampToWorld(Vector2 panOffsetMap, Minimap minimap)
 	{
-		Vector2 extent = minimap.ExtentMeters;
-		float reach = detailRadius * Mathf.Sqrt2;
-		float halfX = Mathf.Max(0f, extent.X * 0.5f - reach);
-		float halfZ = Mathf.Max(0f, extent.Y * 0.5f - reach);
-		Vector2 world = MapToWorldOffset(panOffsetMap);
-		world = new Vector2(Mathf.Clamp(world.X, -halfX, halfX), Mathf.Clamp(world.Y, -halfZ, halfZ));
-		return WorldToMapOffset(world);
+		Vector2 half = minimap.ExtentMeters * 0.5f;
+		return WorldToMapOffset(MapToWorldOffset(panOffsetMap).Clamp(-half, half));
+	}
+
+	// The zoomed-out view stops at the bounding box of the rotated world. An axis
+	// it already covers has no room to pan and stays centered.
+	Vector2 ClampOverview(Vector2 panOffsetMap, Minimap minimap, float overviewRadius)
+	{
+		float world = WorldViewRadius(minimap);
+		Vector2 room = new Vector2(
+			Mathf.Max(0f, world - overviewRadius * ComputeViewAspect()),
+			Mathf.Max(0f, world - overviewRadius));
+		return panOffsetMap.Clamp(-room, room);
+	}
+
+	// A render target `height` texels tall in the panel's shape, scaled down whole
+	// if its longer edge would pass the cap.
+	Vector2I ViewportSize(float height)
+	{
+		float aspect = ComputeViewAspect();
+		float cap = Mathf.Max(MinViewportPixels, maxViewportPixels);
+		height *= Mathf.Min(1f, cap / (height * Mathf.Max(1f, aspect)));
+		return new Vector2I(
+			Mathf.Max(MinViewportPixels, Mathf.RoundToInt(height * aspect)),
+			Mathf.Max(MinViewportPixels, Mathf.RoundToInt(height)));
+	}
+
+	static void SetViewportSize(SubViewport viewport, Vector2I size)
+	{
+		if (viewport != null && viewport.Size != size)
+		{
+			viewport.Size = size;
+		}
 	}
 
 	// The overview covers the whole world at the authored meters-per-texel; the
 	// detail render matches the panel so it displays 1:1 when fully zoomed in.
 	void EnsureViewportSizes(Minimap minimap)
 	{
-		int cap = Mathf.Max(MinViewportPixels, maxViewportPixels);
-		if (overviewViewport != null)
-		{
-			float diameter = OverviewViewRadius(minimap) * 2f;
-			int px = Mathf.Clamp(
-				Mathf.CeilToInt(diameter / Mathf.Max(0.05f, overviewMetersPerPixel)),
-				MinViewportPixels, cap);
-			if (overviewViewport.Size.X != px)
-			{
-				overviewViewport.Size = new Vector2I(px, px);
-			}
-		}
-		if (detailViewport != null)
-		{
-			int px = Mathf.Clamp(Mathf.RoundToInt(mapView.Size.X), MinViewportPixels, cap);
-			if (detailViewport.Size.X != px)
-			{
-				detailViewport.Size = new Vector2I(px, px);
-			}
-		}
+		SetViewportSize(overviewViewport,
+			ViewportSize(Mathf.Ceil(OverviewViewRadius(minimap) * 2f / Mathf.Max(0.05f, overviewMetersPerPixel))));
+		SetViewportSize(detailViewport, ViewportSize(mapView.Size.Y));
 	}
 
 	// ---- world map ---------------------------------------------------------
@@ -441,31 +520,34 @@ public partial class WorldMapScreen : Control
 		{
 			_panOffsetMap += pan * (panScreensPerSecond * viewRadius * 2f * delta);
 		}
-		// Each level is clamped by its OWN radius, and the DISPLAYED center
-		// interpolates between the two. This is what lets the zoomed-out level be
-		// either thing: where `overviewViewMeters` covers the whole world it has no
-		// room to pan and sits on the world center while the detail level keeps
-		// the pan, and where it covers less it pans within its own limits.
-		//
-		// The STORED pan is clamped by the DETAIL radius, the loosest of the two.
-		// Clamping it by the current (wider) view radius instead dragged it to
-		// zero whenever you were zoomed out, so zooming back in landed on the
-		// middle of the world rather than where you had been looking.
-		_panOffsetMap = ClampPan(_panOffsetMap, minimap, detailRadius);
-		Vector2 overviewCenterMap = ClampPan(_panOffsetMap, minimap, overviewRadius);
+		// Each level has its OWN clamp, and the DISPLAYED center interpolates between
+		// the two, so the zoomed-out level can sit on the world center while the
+		// detail level keeps the pan. The STORED pan takes the looser, detail one:
+		// clamping it to the overview would lose where the player had been looking.
+		_panOffsetMap = ClampToWorld(_panOffsetMap, minimap);
+		Vector2 overviewCenterMap = ClampOverview(_panOffsetMap, minimap, overviewRadius);
 		Vector2 detailCenterMap = _panOffsetMap;
 		Vector2 viewCenterMap = overviewCenterMap.Lerp(detailCenterMap, t);
 		Vector2 viewCenterWorld = worldCenter + MapToWorldOffset(viewCenterMap);
 
-		PushLayerState(overviewMat, minimap, _overviewBind, includeStateA: true);
-		PushFraming(overviewMat, worldCenter + MapToWorldOffset(overviewCenterMap), overviewRadius,
-			NorthMapRotation, minimap.StateTransition, 0f);
-		PushLayerState(detailMat, minimap, _detailBind, includeStateA: true);
-		PushFraming(detailMat, worldCenter + MapToWorldOffset(detailCenterMap), detailRadius,
-			NorthMapRotation, minimap.StateTransition, 0f);
+		// State A is always the surface and B the cutaway.
+		_cutawayBlend = Mathf.MoveToward(_cutawayBlend, _cutaway ? 1f : 0f,
+			delta / Mathf.Max(0.01f, cutawayTransitionSeconds));
+		Minimap.StateSnapshot surface = minimap.CaptureState(Minimap.EMinimapMode.Outdoor);
+		Minimap.StateSnapshot cutaway = minimap.CaptureState(Minimap.EMinimapMode.Indoor);
+		float stateTransition = Mathf.SmoothStep(0f, 1f, _cutawayBlend);
 
-		// The overview draws opaque underneath and the detail dissolves over it,
-		// so the pair reads as a straight cross-fade with no panel showing
+		_overviewBind.Push(overviewMat, minimap, minimap.WorldMapExplorationTexture, minimap.ActiveReferenceElevationY,
+			surface, cutaway);
+		PushFraming(overviewMat, worldCenter + MapToWorldOffset(overviewCenterMap), overviewRadius,
+			NorthMapRotation, stateTransition, 0f);
+		_detailBind.Push(detailMat, minimap, minimap.WorldMapExplorationTexture, minimap.ActiveReferenceElevationY,
+			surface, cutaway);
+		PushFraming(detailMat, worldCenter + MapToWorldOffset(detailCenterMap), detailRadius,
+			NorthMapRotation, stateTransition, 0f);
+
+		// The overview stays at full alpha underneath and the detail dissolves over
+		// it, so charted ground reads as a straight cross-fade with no panel showing
 		// through at half blend.
 		LayoutLayer(overviewRect, overviewCenterMap, overviewRadius, viewCenterMap, viewRadius, 1f, t < 0.999f);
 		LayoutLayer(detailRect, detailCenterMap, detailRadius, viewCenterMap, viewRadius, t, t > 0.001f);
@@ -491,25 +573,20 @@ public partial class WorldMapScreen : Control
 	// the map's own random heading, centered on the dig spot, with fog forced off
 	// (min_reveal = 1) so the marked land shows even if never explored. Only state
 	// B is used — no crossfade — so state_transition is pinned to 1. Drawn on the
-	// detail layer at panel scale; the world map's own zoom is parked so switching
-	// back to it opens on the whole world again.
+	// detail layer at panel scale; the world map's own view is parked so switching
+	// back to it opens on the party again.
 	void RenderTreasureMap(ShaderMaterial detailMat, Minimap minimap, TreasureMapState map)
 	{
-		_zoomedIn = false;
-		_zoomBlend = 0f;
-		_panPrimed = false;
+		ResetView();
 
-		// Always the surface heightmap: the live state B is the indoor slice
-		// whenever the player reads the map under a roof or underground.
-		PushTileLut(detailMat, minimap, _detailBind);
-		PushState(detailMat, minimap.CaptureOutdoorState(), "_b", _detailBind.B);
+		// Always the uncut surface, even when the player reads the map under a roof or
+		// underground: the dig spot is on the surface. Shaded relative to the dig
+		// site's own elevation, biased into the textures' height space.
+		Minimap.StateSnapshot surface = minimap.CaptureState(Minimap.EMinimapMode.Outdoor);
+		_detailBind.Push(detailMat, minimap, minimap.ExplorationTexture, map.DigLocation.Y - minimap.HeightBias,
+			surface, surface);
 		Vector2 center = new Vector2(map.DigLocation.X, map.DigLocation.Z);
 		PushFraming(detailMat, center, treasureMapViewRadiusMeters, map.MapRotation, 1f, 1f);
-		// Read the surrounding terrain relative to the dig site's own elevation.
-		// Biased into the map textures' height space (see MinimapData.HeightBias);
-		// a raw world Y here would classify the whole map to one side.
-		detailMat.SetShaderParameter("reference_elevation_b", map.DigLocation.Y - minimap.HeightBias);
-
 		LayoutLayer(overviewRect, Vector2.Zero, 1f, Vector2.Zero, 1f, 0f, false);
 		LayoutLayer(detailRect, Vector2.Zero, treasureMapViewRadiusMeters,
 			Vector2.Zero, treasureMapViewRadiusMeters, 1f, true);
@@ -545,12 +622,14 @@ public partial class WorldMapScreen : Control
 			return;
 		}
 		Vector2 panel = mapView.Size;
-		float pxPerMeter = panel.X / Mathf.Max(0.001f, viewRadius * 2f);
-		float side = texRadius * 2f * pxPerMeter;
+		float pxPerMeter = panel.Y / Mathf.Max(0.001f, viewRadius * 2f);
+		Vector2 size = new Vector2(ComputeViewAspect(), 1f) * (texRadius * 2f * pxPerMeter);
 		Vector2 center = panel * 0.5f + (texCenterMap - viewCenterMap) * pxPerMeter;
-		rect.Size = new Vector2(side, side);
-		rect.Position = center - new Vector2(side, side) * 0.5f;
-		rect.Modulate = new Color(1f, 1f, 1f, alpha);
+		rect.Size = size;
+		rect.Position = center - size * 0.5f;
+		// A transparent SubViewport's texture is premultiplied (the rects' material
+		// blends it so), which makes a fade scale rgb as well as alpha.
+		rect.Modulate = new Color(alpha, alpha, alpha, alpha);
 	}
 
 	// A layer contributing nothing this frame stops rendering entirely — these
@@ -568,11 +647,12 @@ public partial class WorldMapScreen : Control
 		}
 	}
 
-	static void PushFraming(ShaderMaterial mat, Vector2 centerWorldXZ, float viewRadius, float rotation,
+	void PushFraming(ShaderMaterial mat, Vector2 centerWorldXZ, float viewRadius, float rotation,
 		float stateTransition, float minReveal)
 	{
 		mat.SetShaderParameter("player_world_xz", centerWorldXZ);
 		mat.SetShaderParameter("view_radius_meters", viewRadius);
+		mat.SetShaderParameter("view_aspect", ComputeViewAspect());
 		mat.SetShaderParameter("map_rotation", rotation);
 		mat.SetShaderParameter("state_transition", stateTransition);
 		mat.SetShaderParameter("min_reveal", minReveal);
@@ -719,6 +799,7 @@ public partial class WorldMapScreen : Control
 			mapList.EnsureCurrentIsVisible();
 		}
 		mapList.GrabFocus();
+		UpdateViewHints();
 	}
 
 	void CloseMapList()
@@ -728,6 +809,7 @@ public partial class WorldMapScreen : Control
 			return;
 		}
 		mapList.Visible = false;
+		UpdateViewHints();
 		if (Visible && mapSelectorButton != null)
 		{
 			mapSelectorButton.CallDeferred(Control.MethodName.GrabFocus);
@@ -771,8 +853,8 @@ public partial class WorldMapScreen : Control
 	// ---- region labels -----------------------------------------------------
 
 	// Mirrors the world→UV math in minimap.gdshader so labels track the shader's
-	// rendered content exactly: a centroid at centerWorldXZ sits at UV (0.5, 0.5);
-	// ±viewRadius on either axis lands at UV 0 / 1. Each label is centered on its
+	// rendered content exactly: a centroid at centerWorldXZ sits mid-panel and
+	// ±viewRadius lands on its top / bottom edge. Each label is centered on its
 	// centroid.
 	void UpdateRegionLabels(Vector2 centerWorldXZ, float viewRadius)
 	{
@@ -822,9 +904,7 @@ public partial class WorldMapScreen : Control
 			Vector2 centroid = kv.Value;
 			// Mirror the shader: screen offset → world offset is a +NorthMapRotation
 			// spin, so world offset → screen inverts it.
-			Vector2 uvCentered = WorldToMapOffset((centroid - centerWorldXZ) / diameter);
-			Vector2 uv = uvCentered + new Vector2(0.5f, 0.5f);
-			Vector2 px = new Vector2(uv.X * panelSize.X, uv.Y * panelSize.Y);
+			Vector2 px = panelSize * 0.5f + WorldToMapOffset(centroid - centerWorldXZ) * (panelSize.Y / diameter);
 			Vector2 labelSize = label.Size;
 			label.Position = new Vector2(px.X - labelSize.X * 0.5f, px.Y - labelSize.Y * 0.5f);
 		}
@@ -837,7 +917,6 @@ public partial class WorldMapScreen : Control
 		label.HorizontalAlignment = HorizontalAlignment.Center;
 		label.VerticalAlignment = VerticalAlignment.Center;
 		label.MouseFilter = Control.MouseFilterEnum.Ignore;
-		label.AddThemeFontSizeOverride("font_size", regionLabelFontSize);
 		// Dark outline keeps the name readable over both bright surface
 		// tiles and dark void margins. Match the panel's warm border tint
 		// so the labels feel like part of the map's frame, not the HUD.
@@ -847,47 +926,4 @@ public partial class WorldMapScreen : Control
 		return label;
 	}
 
-	// ---- shader state ------------------------------------------------------
-
-	void PushLayerState(ShaderMaterial mat, Minimap minimap, LayerBinding bind, bool includeStateA)
-	{
-		PushTileLut(mat, minimap, bind);
-		if (includeStateA)
-		{
-			PushState(mat, minimap.StateA, "_a", bind.A);
-		}
-		PushState(mat, minimap.StateB, "_b", bind.B);
-	}
-
-	static void PushTileLut(ShaderMaterial mat, Minimap minimap, LayerBinding bind)
-	{
-		if (minimap.TileLutTexture != bind.TileLut)
-		{
-			mat.SetShaderParameter("tile_lut", minimap.TileLutTexture);
-			bind.TileLut = minimap.TileLutTexture;
-		}
-	}
-
-	static void PushState(ShaderMaterial mat, in Minimap.StateSnapshot s, string suffix, BoundStateTextures bound)
-	{
-		Texture2D surf = s.Surface;
-		Texture2D below1 = s.SurfaceBelow1 ?? surf;
-		Texture2D below2 = s.SurfaceBelow2 ?? surf;
-		// The world-map variant carries the chart-reveal sweep while one is armed.
-		Texture2D expl = s.WorldMapExploration ?? surf;
-		Texture2D explBelow1 = s.WorldMapExplorationBelow1 ?? expl;
-		Texture2D explBelow2 = s.WorldMapExplorationBelow2 ?? expl;
-
-		if (surf != bound.Surface) { mat.SetShaderParameter("surface_texture" + suffix, surf); bound.Surface = surf; }
-		if (below1 != bound.SurfaceBelow1) { mat.SetShaderParameter("surface_texture_below1" + suffix, below1); bound.SurfaceBelow1 = below1; }
-		if (below2 != bound.SurfaceBelow2) { mat.SetShaderParameter("surface_texture_below2" + suffix, below2); bound.SurfaceBelow2 = below2; }
-		if (expl != bound.Exploration) { mat.SetShaderParameter("exploration_texture" + suffix, expl); bound.Exploration = expl; }
-		if (explBelow1 != bound.ExplorationBelow1) { mat.SetShaderParameter("exploration_texture_below1" + suffix, explBelow1); bound.ExplorationBelow1 = explBelow1; }
-		if (explBelow2 != bound.ExplorationBelow2) { mat.SetShaderParameter("exploration_texture_below2" + suffix, explBelow2); bound.ExplorationBelow2 = explBelow2; }
-
-		mat.SetShaderParameter("world_origin_xz" + suffix, new Vector2(s.WorldOriginXZ.X, s.WorldOriginXZ.Y));
-		mat.SetShaderParameter("world_extent_pixels" + suffix, s.ExtentPixels);
-		mat.SetShaderParameter("meters_per_pixel" + suffix, s.MetersPerPixel);
-		mat.SetShaderParameter("reference_elevation" + suffix, s.ReferenceElevation);
-	}
 }

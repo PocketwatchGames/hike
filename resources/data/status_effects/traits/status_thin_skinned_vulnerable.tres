@@ -13,7 +13,6 @@ metadata/_custom_type_script = "uid://bovyciaikopwb"
 [resource]
 script = ExtResource("1_data")
 displayName = &"Exposed"
-description = "+5% Damage"
 duration = 5.0
 maxStack = 1
 removesOnApply = []

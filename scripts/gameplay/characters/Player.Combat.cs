@@ -354,13 +354,15 @@ public partial class Player : CharacterBody3D
 		if (_health > 0f && !parried)
 		{
 			appliedBuildup = _statusEffects?.ApplyHitBuildups(ref hit, incomingDamage) ?? false;
-			// On-damaged reactions (Thin Skinned → its "+5% damage taken"
-			// debuff; Poison Thorns → poison the attacker). Discrete hits only — a continuous DoT tick shouldn't re-arm
-			// the debuff every physics frame; the tag filter on each effect further
-			// scopes it (e.g. physical only).
+			// Anything that cost health or armor, zones included; a blow the shield
+			// fully absorbed did no damage.
+			if (incomingDamage > 0f || armorAbsorbed > 0f)
+			{
+				_statusEffects?.ApplyOnDamaged(hit.tags);
+			}
 			if (!hit.dot)
 			{
-				_statusEffects?.TriggerOnDamaged(hit, this);
+				_statusEffects?.RetaliateOnHit(hit, this);
 			}
 		}
 
@@ -531,6 +533,10 @@ public partial class Player : CharacterBody3D
 				RefreshArmorRecharge(false);
 			}
 			LoseHealth(bypassed);
+			if (_health > 0f && (bypassed > 0f || armorDamage > 0f))
+			{
+				_statusEffects.ApplyOnDamaged(EHitTag.None);
+			}
 		}
 		// Status-effect ticks already fire at 1Hz from StatusEffectController,
 		// so route directly through onDamage / onHeal — no DoT accumulation
@@ -665,8 +671,7 @@ public partial class Player : CharacterBody3D
 		_bonusHealth = 0f;
 		_bloodRegenStartMs = 0;
 		_bodyTemperature = _world?.SampleAirTemperature(position) ?? 70f;
-		_warmthZoneCount = 0;
-		_warmthBonus = 0f;
+		_warmthZones.Clear();
 		_safeZoneCount = 0;
 		_health = MaxHealth;
 		_armor = MaxArmor;

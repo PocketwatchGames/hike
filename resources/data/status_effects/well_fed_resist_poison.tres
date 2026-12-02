@@ -9,7 +9,7 @@
 
 [sub_resource type="Resource" id="mod_poisoned"]
 script = ExtResource("tagmod_1")
-tag = 8192
+tag = 256
 value = 0.5
 metadata/_custom_type_script = "uid://11t1a8dvp0j6n"
 
@@ -17,7 +17,6 @@ metadata/_custom_type_script = "uid://11t1a8dvp0j6n"
 script = ExtResource("1_data")
 icon = ExtResource("2_icon")
 displayName = &"Well Fed & Poison Resist"
-description = "Half poison buildup until sunrise."
 category = 9
 durationType = 2
 maxStack = 1

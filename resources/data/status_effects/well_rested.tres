@@ -30,7 +30,7 @@ metadata/_custom_type_script = "uid://bovyciaikopwb"
 [resource]
 script = ExtResource("1_data")
 displayName = &"Well Rested"
-category = 2
+category = 0
 durationType = 1
 maxStack = 1
 removesOnApply = []

@@ -32,6 +32,7 @@ public partial class ArmorData : GearData
 
 	public override bool TakesWetness => true;
 	public override float WetnessDryMultiplier() => modifiers != null ? StatModifierUtil.Fold(EStat.WetnessDryRate, ModifiersFlat, 1f) : 1f;
+	public override float RainSoakMultiplier() => StatModifierUtil.Fold(EStat.RainSoak, ModifiersFlat, 1f);
 
 	// The outfit shown on the player's 3D model while this piece is equipped. A
 	// body piece draws its body meshes, a head piece its head meshes; null = no

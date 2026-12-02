@@ -1800,7 +1800,8 @@ public static class EntitySerializer
     }
 
     // ItemState wire format: ItemData resource path + the base ItemState fields,
-    // then the item's status-effect instances, its boon menu, and its subclass
+    // then the item's status-effect instances and buildup meters (a Wet or Dirty
+    // instance is re-armed from its meter, never stored), its boon menu, and its subclass
     // state (length-prefixed, see ItemState.WriteSubclassState).
     // The stack's units are stored as spoil cohorts — a count and each cohort's
     // (units, spoilAtClock) pair — so per-batch spoilage survives save/load; then
@@ -1824,7 +1825,8 @@ public static class EntitySerializer
         w.Write(item.cooldownDurationMs);
         w.Write(item.touched);
         w.Write(item.level);
-        WriteStatusEffects(w, item.statusEffects.StatusEffects);
+        WriteStatusEffects(w, item.statusEffects.EnumerateUnmetered());
+        WriteBuildups(w, item.statusEffects.EnumerateBuildupsForSave());
         w.Write(item.possibleBoons.Count);
         foreach (BoonData boon in item.possibleBoons)
         {
@@ -1864,6 +1866,7 @@ public static class EntitySerializer
         bool touched = r.ReadBoolean();
         int level = r.ReadInt32();
         List<StatusEffectRecord> effects = ReadStatusEffects(r);
+        List<(StatusEffectData data, float amount)> buildups = ReadBuildups(r);
         var boons = new List<BoonData>();
         int boonCount = r.ReadInt32();
         for (int i = 0; i < boonCount; i++)
@@ -1890,6 +1893,7 @@ public static class EntitySerializer
         state.cooldownDurationMs = cooldownDurationMs;
         state.touched = touched;
         state.level = level;
+        state.statusEffects.RestoreBuildups(buildups);
         foreach (StatusEffectRecord effect in effects)
         {
             effect.AddTo(state.statusEffects);
@@ -1979,6 +1983,35 @@ public static class EntitySerializer
             }
         }
         return records;
+    }
+
+    // Buildup meters, under the same rule. The instance a meter armed is not
+    // written: RestoreBuildups re-arms it.
+    public static void WriteBuildups(BinaryWriter w, IEnumerable<(StatusEffectData data, float amount)> buildups)
+    {
+        var kept = new List<(StatusEffectData data, float amount)>(buildups);
+        w.Write(kept.Count);
+        foreach ((StatusEffectData data, float amount) in kept)
+        {
+            WriteResource(w, data);
+            w.Write(amount);
+        }
+    }
+
+    public static List<(StatusEffectData data, float amount)> ReadBuildups(BinaryReader r)
+    {
+        int count = r.ReadInt32();
+        var buildups = new List<(StatusEffectData data, float amount)>(count);
+        for (int i = 0; i < count; i++)
+        {
+            var data = ReadResource<StatusEffectData>(r);
+            float amount = r.ReadSingle();
+            if (data != null)
+            {
+                buildups.Add((data, amount));
+            }
+        }
+        return buildups;
     }
 
     // The head's timing, then each job: a repair's gear or a craft's item and

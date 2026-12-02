@@ -4,13 +4,11 @@ using System;
 // ContinuousDamageData (a sword swing is Damage|Physical|Melee|Blunt), a single
 // family on StatusEffectData, and the key a TagModifier resists or amplifies.
 //
-// Two groups, and the split is the rule:
-//  - HIT tags scale a direct hit at its application sites (damage, armor
-//    bypass, armor chip, knockback).
-//  - STATUS FAMILY tags scale only the BUILDUP feeding an effect of that
-//    family. Once an effect lands it runs at full strength — its DoT is never
-//    resisted. A fire-resistant cloak resists Fire, and resists Burning only
-//    if it also says so.
+// On a hit, a tag scales the hit at its application sites (damage, armor bypass,
+// armor chip, knockback). On a status effect, its FAMILY tag scales the BUILDUP
+// feeding it; once landed it runs at full strength — its DoT is never resisted.
+// Fire, Poison and Electrical are both, so one resistance covers the hit and the
+// burning / poison / shock it causes. Dizzy, Sunlight and Bleeding are families only.
 //
 // Values are written into .tres as ints: APPEND-ONLY, never reassign a bit.
 [Flags]
@@ -39,10 +37,8 @@ public enum EHitTag
 	// Melee/Ranged, which are delivery.
 	Physical = 1 << 11,
 
-	// Status families (buildup only).
-	Burning = 1 << 12,
-	Poisoned = 1 << 13,   // poison AND food poisoning
-	Shocked = 1 << 14,
+	// Bits 12-14 are retired: Burning, Poisoned and Shocked are the Fire, Poison
+	// and Electrical families.
 	// Harm from direct sunlight — for monsters that burn in the sun (slimes,
 	// vampires). Not Fire: a fire-resistant creature is not sun-proof.
 	Sunlight = 1 << 15,
@@ -83,9 +79,9 @@ public static class HitTags
 	// The only tags a StatusEffectData may carry — ResourceCheck enforces it.
 	public const EHitTag StatusFamilies =
 		EHitTag.Dizzy
-		| EHitTag.Burning
-		| EHitTag.Poisoned
-		| EHitTag.Shocked
+		| EHitTag.Fire        // burning
+		| EHitTag.Poison      // poison AND food poisoning
+		| EHitTag.Electrical  // shocked
 		| EHitTag.Sunlight
 		| EHitTag.Bleeding;
 }

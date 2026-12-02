@@ -143,6 +143,11 @@ public class ChunkState
     // still runs (Sunlight itself comes out of the file baked).
     public readonly byte[,,] SkyExposure;
 
+    // Voxels open to the sky only through a hole in a roof: the hole admits light
+    // (SkyExposure keeps its value) but never rain. Written by the same column
+    // scan, null until one is found. Read through GetRainExposure.
+    private bool[,,] _rainSheltered;
+
     // Block light: per-color-channel additive sums of the linear contributions
     // from registered LightSources (255 = Brightness 1 of a white light). Ushort
     // holds the raw sum so subtraction stays exact when stacked lights are
@@ -551,6 +556,25 @@ public class ChunkState
             return 0;
         }
         return SkyExposure[x, y, z];
+    }
+
+    // Sky exposure as rain sees it: a holed roof shelters like an intact one.
+    public int GetRainExposure(int x, int y, int z)
+    {
+        return _rainSheltered != null && _rainSheltered[x, y, z] ? 0 : SkyExposure[x, y, z];
+    }
+
+    public void SetRainSheltered(int x, int y, int z, bool sheltered)
+    {
+        if (_rainSheltered == null)
+        {
+            if (!sheltered)
+            {
+                return;
+            }
+            _rainSheltered = new bool[SIZE, SIZE, SIZE];
+        }
+        _rainSheltered[x, y, z] = sheltered;
     }
 
     public void SetSkyExposure(int x, int y, int z, int level)

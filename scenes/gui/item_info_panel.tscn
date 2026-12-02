@@ -3,52 +3,64 @@
 [ext_resource type="Script" uid="uid://cloo3byck0dx4" path="res://scripts/gui/ItemInfoPanel.cs" id="1_55ro3"]
 [ext_resource type="Texture2D" uid="uid://dqxqpox2lo7gd" path="res://assets/textures/items/Potion_red.png" id="2_08k4j"]
 [ext_resource type="PackedScene" uid="uid://dhdl6e3d0bqna" path="res://scenes/gui/item_action_panel.tscn" id="2_p0emx"]
-[ext_resource type="PackedScene" uid="uid://cxvwydwbyuusq" path="res://scenes/gui/item_action_context_panel.tscn" id="7_prycx"]
 [ext_resource type="PackedScene" uid="uid://be6nv1qgj2e24" path="res://scenes/gui/stat_panel.tscn" id="3_iaocb"]
 [ext_resource type="PackedScene" uid="uid://cbnyp5wql6yh5" path="res://scenes/gui/status_effect_info_panel.tscn" id="4_t78nj"]
 [ext_resource type="PackedScene" uid="uid://blg3pgh6i7iea" path="res://scenes/gui/item_slot_panel.tscn" id="6_t8nb6"]
+[ext_resource type="PackedScene" uid="uid://cxvwydwbyuusq" path="res://scenes/gui/item_action_context_panel.tscn" id="7_prycx"]
 
-[node name="ItemInfoPanel" type="PanelContainer" unique_id=638608018 node_paths=PackedStringArray("_nameLabel", "_descriptionLabel", "_icon", "_durabilityBar", "_durabilityLabel", "_actionPanelContainer", "_statContainer", "_statusContainer", "_reagentsRoot", "_reagentSlots", "_timeLabel", "_salvageRoot", "_salvageSlots", "_reagentsLabel", "_salvageLabel")]
+[node name="ItemInfoPanel" type="Control" unique_id=1905391685 node_paths=PackedStringArray("_nameLabel", "_descriptionLabel", "_icon", "_durabilityBar", "_durabilityLabel", "_actionPanelContainer", "_statContainer", "_statusContainer", "_reagentsRoot", "_reagentSlots", "_reagentsLabel", "_timeLabel", "_salvageRoot", "_salvageSlots", "_salvageLabel")]
 custom_minimum_size = Vector2(500, 0)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 500.0
+offset_bottom = 221.0
 size_flags_horizontal = 4
 size_flags_vertical = 4
-mouse_behavior_recursive = 1
 focus_behavior_recursive = 1
+mouse_behavior_recursive = 1
 script = ExtResource("1_55ro3")
-_nameLabel = NodePath("MarginContainer/VBoxContainer/HBoxContainer/Name")
-_descriptionLabel = NodePath("MarginContainer/VBoxContainer/Description")
-_icon = NodePath("MarginContainer/VBoxContainer/HBoxContainer/Icon")
-_durabilityBar = NodePath("MarginContainer/VBoxContainer/DurabilityBar")
-_durabilityLabel = NodePath("MarginContainer/VBoxContainer/DurabilityBar/Label")
+_nameLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer/Name")
+_descriptionLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Description")
+_icon = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer/Icon")
+_durabilityBar = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/DurabilityBar")
+_durabilityLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/DurabilityBar/Label")
 _actionPanel = ExtResource("2_p0emx")
-_actionPanelContainer = NodePath("MarginContainer/VBoxContainer/Actions")
+_actionPanelContainer = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Actions")
 _contextPanelScene = ExtResource("7_prycx")
-_statContainer = NodePath("MarginContainer/VBoxContainer/HFlowContainer")
+_statContainer = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HFlowContainer")
 _statScene = ExtResource("3_iaocb")
-_statusContainer = NodePath("MarginContainer/VBoxContainer/StatusEffectContainer")
+_statusContainer = NodePath("VBoxContainer/PanelContainer2/StatusEffectContainer")
 _statusScene = ExtResource("4_t78nj")
-_reagentsRoot = NodePath("MarginContainer/VBoxContainer/MarginContainer")
-_reagentSlots = [NodePath("MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer2/ItemSlotPanel"), NodePath("MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer2/ItemSlotPanel2"), NodePath("MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer2/ItemSlotPanel3")]
-_timeLabel = NodePath("MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/TimeLabel")
-_salvageRoot = NodePath("MarginContainer/VBoxContainer/Salvage")
-_reagentsLabel = NodePath("MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/Label")
-_salvageLabel = NodePath("MarginContainer/VBoxContainer/Salvage/HBoxContainer/Label")
-_salvageSlots = [NodePath("MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots/ItemSlotPanel"), NodePath("MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots/ItemSlotPanel2"), NodePath("MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots/ItemSlotPanel3"), NodePath("MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots/ItemSlotPanel4")]
+_reagentsRoot = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/MarginContainer")
+_reagentSlots = [NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer2/ItemSlotPanel"), NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer2/ItemSlotPanel2"), NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer2/ItemSlotPanel3")]
+_reagentsLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/Label")
+_timeLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/TimeLabel")
+_salvageRoot = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Salvage")
+_salvageSlots = [NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots/ItemSlotPanel"), NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots/ItemSlotPanel2"), NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots/ItemSlotPanel3"), NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots/ItemSlotPanel4")]
+_salvageLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Salvage/HBoxContainer/Label")
 
-[node name="MarginContainer" type="MarginContainer" parent="." unique_id=281920321]
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=6036937]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="PanelContainer" type="PanelContainer" parent="VBoxContainer" unique_id=2075418640]
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/PanelContainer" unique_id=281920321]
 layout_mode = 2
 theme_override_constants/margin_left = 15
 theme_override_constants/margin_top = 5
 theme_override_constants/margin_right = 15
 theme_override_constants/margin_bottom = 15
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1267988484]
+[node name="VBoxContainer" type="VBoxContainer" parent="VBoxContainer/PanelContainer/MarginContainer" unique_id=1267988484]
 layout_mode = 2
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=606655189]
+[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=606655189]
 layout_mode = 2
 
-[node name="Icon" type="TextureRect" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=1077008533]
+[node name="Icon" type="TextureRect" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer" unique_id=1077008533]
 custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -57,25 +69,24 @@ texture = ExtResource("2_08k4j")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Name" type="Label" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=635867394]
+[node name="Name" type="Label" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer" unique_id=635867394]
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
+theme_type_variation = &"DisplayLabel"
 text = "Health Potion"
 
-[node name="Description" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1205557154]
+[node name="Description" type="Label" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1205557154]
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 
-[node name="DurabilityBar" type="ProgressBar" parent="MarginContainer/VBoxContainer" unique_id=1006564955]
+[node name="DurabilityBar" type="ProgressBar" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1006564955]
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 max_value = 1.0
 step = 0.001
 show_percentage = false
 
-[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/DurabilityBar" unique_id=1602310526]
+[node name="Label" type="Label" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/DurabilityBar" unique_id=1602310526]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -88,95 +99,98 @@ offset_right = 20.0
 offset_bottom = 11.5
 grow_horizontal = 2
 grow_vertical = 2
-horizontal_alignment = 1
 text = "Durability"
+horizontal_alignment = 1
 
-[node name="StatusEffectContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=237535431]
+[node name="HFlowContainer" type="HFlowContainer" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=405509744]
 layout_mode = 2
 
-[node name="HFlowContainer" type="HFlowContainer" parent="MarginContainer/VBoxContainer" unique_id=405509744]
+[node name="Actions" type="VBoxContainer" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=501643713]
 layout_mode = 2
 
-[node name="Actions" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1120290116]
 layout_mode = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer" unique_id=1120290116]
-layout_mode = 2
-
-[node name="VBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer/MarginContainer" unique_id=181545141]
+[node name="VBoxContainer" type="HBoxContainer" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/MarginContainer" unique_id=181545141]
 layout_mode = 2
 size_flags_vertical = 8
 alignment = 2
 
-[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=2125606067]
+[node name="Label" type="Label" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=2125606067]
 layout_mode = 2
 size_flags_vertical = 8
 text = "Required:"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="HBoxContainer2" type="HBoxContainer" parent="MarginContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=1226961258]
+[node name="HBoxContainer2" type="HBoxContainer" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=1226961258]
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="ItemSlotPanel" parent="MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer2" unique_id=982744505 instance=ExtResource("6_t8nb6")]
+[node name="ItemSlotPanel" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer2" unique_id=982744505 instance=ExtResource("6_t8nb6")]
 custom_minimum_size = Vector2(60, 60)
 layout_mode = 2
 size_flags_vertical = 8
 
-[node name="ItemSlotPanel2" parent="MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer2" unique_id=106910560 instance=ExtResource("6_t8nb6")]
+[node name="ItemSlotPanel2" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer2" unique_id=106910560 instance=ExtResource("6_t8nb6")]
 custom_minimum_size = Vector2(60, 60)
 layout_mode = 2
 size_flags_vertical = 8
 
-[node name="ItemSlotPanel3" parent="MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer2" unique_id=1712010456 instance=ExtResource("6_t8nb6")]
+[node name="ItemSlotPanel3" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/MarginContainer/VBoxContainer/HBoxContainer2" unique_id=1712010456 instance=ExtResource("6_t8nb6")]
 custom_minimum_size = Vector2(60, 60)
 layout_mode = 2
 size_flags_vertical = 8
 
-[node name="TimeLabel" type="Label" parent="MarginContainer/VBoxContainer/MarginContainer/VBoxContainer"]
+[node name="TimeLabel" type="Label" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=460363851]
 visible = false
 layout_mode = 2
 size_flags_vertical = 8
 text = "Time: 1h"
 vertical_alignment = 1
 
-[node name="Salvage" type="MarginContainer" parent="MarginContainer/VBoxContainer"]
+[node name="Salvage" type="MarginContainer" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1177837486]
 visible = false
 layout_mode = 2
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer/Salvage"]
+[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Salvage" unique_id=1301975662]
 layout_mode = 2
 size_flags_vertical = 8
 alignment = 2
 
-[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/Salvage/HBoxContainer"]
+[node name="Label" type="Label" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Salvage/HBoxContainer" unique_id=243327994]
 layout_mode = 2
 size_flags_vertical = 8
 text = "Salvages into:"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Slots" type="HBoxContainer" parent="MarginContainer/VBoxContainer/Salvage/HBoxContainer"]
+[node name="Slots" type="HBoxContainer" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Salvage/HBoxContainer" unique_id=1465524856]
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="ItemSlotPanel" parent="MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots" instance=ExtResource("6_t8nb6")]
+[node name="ItemSlotPanel" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots" unique_id=164807087 instance=ExtResource("6_t8nb6")]
 custom_minimum_size = Vector2(60, 60)
 layout_mode = 2
 size_flags_vertical = 8
 
-[node name="ItemSlotPanel2" parent="MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots" instance=ExtResource("6_t8nb6")]
+[node name="ItemSlotPanel2" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots" unique_id=1586769111 instance=ExtResource("6_t8nb6")]
 custom_minimum_size = Vector2(60, 60)
 layout_mode = 2
 size_flags_vertical = 8
 
-[node name="ItemSlotPanel3" parent="MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots" instance=ExtResource("6_t8nb6")]
+[node name="ItemSlotPanel3" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots" unique_id=1570491497 instance=ExtResource("6_t8nb6")]
 custom_minimum_size = Vector2(60, 60)
 layout_mode = 2
 size_flags_vertical = 8
 
-[node name="ItemSlotPanel4" parent="MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots" instance=ExtResource("6_t8nb6")]
+[node name="ItemSlotPanel4" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Salvage/HBoxContainer/Slots" unique_id=1955436260 instance=ExtResource("6_t8nb6")]
 custom_minimum_size = Vector2(60, 60)
 layout_mode = 2
 size_flags_vertical = 8
+
+[node name="PanelContainer2" type="PanelContainer" parent="VBoxContainer" unique_id=723398457]
+layout_mode = 2
+
+[node name="StatusEffectContainer" type="VBoxContainer" parent="VBoxContainer/PanelContainer2" unique_id=237535431]
+layout_mode = 2

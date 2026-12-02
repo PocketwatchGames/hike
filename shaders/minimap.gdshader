@@ -1,16 +1,15 @@
-// Minimap fragment shader. Renders two render-state snapshots (A = old,
-// B = live) and crossfades between them so mode toggles (outdoor↔indoor)
-// and slice-level crossings transition smoothly instead of snapping.
+// Minimap fragment shader: the HUD minimap and the world map.
 //
-// Each state has its own surface + exploration textures, world extent /
-// origin, meters_per_pixel, and reference elevation — those properties
-// differ between the outdoor heightmap and an indoor slice atlas, so each
-// state needs its own UV math. `state_transition` lerps 0 → 1 (A → B).
+// The map is the SURFACE, optionally cut open. A state is one cut height; below
+// it the surface shows as it is, and a column standing above it is the poche (the
+// flat fill the camera's cutaway uses) with whatever the party has seen inside
+// carved out of it. An uncut state's cut height is above everything.
 //
-// Within each state, three slice layers are sampled (active + below1 +
-// below2) and composited so the player can see partial content of slices
-// below them through holes in the active slice. Outdoor mode binds the
-// same surface texture to all three so the composite collapses to one.
+// Only charted data decides what is drawn. Voxels nobody has seen are not in any
+// texture here, so a hidden tunnel is the same black as the rock round it.
+//
+// Two states crossfade by `state_transition` (A = old, B = live), so toggling the
+// cutaway or crossing a level glides.
 //
 // Surface texture channel layout (RGBA8):
 //   R = height low byte    \  combined: world Y of top face,
@@ -19,29 +18,27 @@
 //   A = collidable-prop stamp (0 = none; non-zero paints the Prop colour)
 shader_type canvas_item;
 
-// Per-state A textures.
-uniform sampler2D surface_texture_a : filter_nearest;
-uniform sampler2D surface_texture_below1_a : filter_nearest;
-uniform sampler2D surface_texture_below2_a : filter_nearest;
-uniform sampler2D exploration_texture_a : filter_nearest;
-uniform sampler2D exploration_texture_below1_a : filter_nearest;
-uniform sampler2D exploration_texture_below2_a : filter_nearest;
-uniform vec2 world_origin_xz_a = vec2(0.0);
-uniform vec2 world_extent_pixels_a = vec2(1.0);
-uniform float meters_per_pixel_a = 2.0;
-uniform float reference_elevation_a = 0.0;
+#include "res://shaders/rough_noise.gdshaderinc"
 
-// Per-state B textures.
-uniform sampler2D surface_texture_b : filter_nearest;
-uniform sampler2D surface_texture_below1_b : filter_nearest;
-uniform sampler2D surface_texture_below2_b : filter_nearest;
-uniform sampler2D exploration_texture_b : filter_nearest;
-uniform sampler2D exploration_texture_below1_b : filter_nearest;
-uniform sampler2D exploration_texture_below2_b : filter_nearest;
-uniform vec2 world_origin_xz_b = vec2(0.0);
-uniform vec2 world_extent_pixels_b = vec2(1.0);
-uniform float meters_per_pixel_b = 2.0;
-uniform float reference_elevation_b = 0.0;
+// Top face of every column, and how well the party has charted it.
+uniform sampler2D surface_texture : filter_nearest;
+uniform sampler2D exploration_texture : filter_nearest;
+uniform vec2 world_origin_xz = vec2(0.0);
+// Height the elevation shading is relative to, in the textures' biased space.
+uniform float reference_elevation = 0.0;
+
+// What has been seen inside at each state's cut level (MinimapCutaway). Same
+// layout as the surface texture; height 0 = solid.
+uniform sampler2D cut_texture_a : filter_nearest, hint_default_black;
+uniform sampler2D cut_exploration_a : filter_nearest, hint_default_black;
+uniform sampler2D cut_texture_b : filter_nearest, hint_default_black;
+uniform sampler2D cut_exploration_b : filter_nearest, hint_default_black;
+// Highest surface still below the cut, biased.
+uniform float cut_height_a = 1000000.0;
+uniform float cut_height_b = 1000000.0;
+
+// Linear, pushed by GameCamera.
+global uniform vec3 poche_color;
 
 // 0 = pure A, 1 = pure B. Lerps to 1 each frame; resets to 0 on mode /
 // slice change so changes fade in.
@@ -49,13 +46,14 @@ uniform float state_transition : hint_range(0.0, 1.0) = 1.0;
 
 // Shared between states.
 uniform sampler2D tile_lut : filter_nearest;
-uniform float below1_brightness : hint_range(0.0, 1.0) = 0.5;
-uniform float below2_brightness : hint_range(0.0, 1.0) = 0.25;
 uniform vec2 player_world_xz = vec2(0.0);
 // Runtime-driven by Hud each frame from Minimap.ActiveViewRadiusMeters
 // (= player vision × multiplier, scaled by indoor-zoom in indoor mode).
 // Don't author in the .tres — any value set there gets clobbered.
 uniform float view_radius_meters = 32.0;
+// Width / height of the surface drawn on. view_radius_meters is the VERTICAL
+// half-extent; a wide surface shows proportionally more world side to side.
+uniform float view_aspect = 1.0;
 
 // Rotates the world sampling around player_world_xz so a chosen world
 // direction lands "up" on screen. 0 = world +X right / +Z down (the HUD
@@ -97,22 +95,42 @@ uniform float step_edge_max_fraction : hint_range(0.05, 0.5) = 0.34;
 uniform float step_fade_start_mpp : hint_range(0.1, 8.0) = 0.6;
 uniform float step_fade_end_mpp : hint_range(0.1, 8.0) = 1.2;
 
+// What shows where the map has nothing to draw: void_color where there is no
+// content (off the world), fog_color over terrain the
+// party has not charted. Alpha 0 leaves that area transparent.
+uniform vec4 fog_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform vec4 void_color : source_color = vec4(0.04, 0.04, 0.06, 1.0);
 uniform float mask_radius : hint_range(0.0, 0.7071) = 0.5;
 uniform float mask_softness : hint_range(0.0, 0.1) = 0.015;
 
 // Floor on the exploration (fog-of-war) reveal. 0 = normal fog (unexplored
-// terrain stays dark). 1 = terrain always fully shown regardless of what the
+// terrain shows fog_color). 1 = terrain always fully shown regardless of what the
 // party has charted — a treasure map depicts land the player may never have
 // visited (WorldMapScreen sets this in treasure-map mode).
 uniform float min_reveal : hint_range(0.0, 1.0) = 0.0;
 
-// Resolve one source-texel's TERRAIN color (tile LUT only — foliage is
-// applied separately below so its edges stay sharp).
-vec3 fetch_terrain_color(sampler2D surf_tex, ivec2 coord) {
-    vec4 s = texelFetch(surf_tex, coord, 0);
-    float tile_id = s.b * 255.0;
-    return texture(tile_lut, vec2((tile_id + 0.5) / 64.0, 0.5)).rgb;
+// Breaks up PARTLY charted ground with noise fixed to the world. Fully charted
+// ground is never touched, and uncharted ground stays uncharted. 0 = off.
+uniform float reveal_noise_strength : hint_range(0.0, 1.0) = 0.0;
+// Size in metres of the largest patches; the finest are single voxels.
+uniform float reveal_noise_meters : hint_range(1.0, 32.0) = 4.0;
+// How far up the reveal the noise reaches: 1 fades it out evenly, higher keeps
+// it strong until ground is nearly fully charted.
+uniform float reveal_noise_reach : hint_range(1.0, 8.0) = 3.0;
+
+// The noise scalar for a spot in the world, 0..1. Constant across a voxel.
+float reveal_grain(vec2 world_xz) {
+    if (reveal_noise_strength <= 0.0) {
+        return 1.0;
+    }
+    // Summed octaves bunch around the middle; stretch them back over 0..1.
+    float n = smoothstep(0.25, 0.75, rough_noise(floor(world_xz) / reveal_noise_meters));
+    return mix(1.0, n, reveal_noise_strength);
+}
+
+float apply_reveal(float charted, float grain) {
+    float reveal = max(charted, min_reveal);
+    return reveal * mix(grain, 1.0, pow(reveal, reveal_noise_reach));
 }
 
 // Height as stored in the surface texture: R low byte + G high byte, in metres
@@ -125,6 +143,12 @@ const float WATER_CATEGORY = 2.0;
 // Metres a body sits below a water surface; mirrors ClimbLedgeMarker
 // .WaterStandDrop and WorldMapState.WaterStandDrop.
 const float WATER_STAND_DROP = 1.0;
+
+// Layers are composited with premultiplied alpha, so a transparent fog or void
+// never bleeds its rgb into the terrain beside it.
+vec4 premultiply(vec4 c) {
+    return vec4(c.rgb * c.a, c.a);
+}
 
 vec3 fetch_category_color(float category) {
     return texture(tile_lut, vec2((category + 0.5) / 64.0, 0.5)).rgb;
@@ -159,8 +183,8 @@ float step_drop(float h_here, float h_there) {
 
 // Resolve ONE already-fetched source texel all the way to its lit colour:
 // category, prop override, elevation shade. Split out so a minifying fragment
-// can average several of them — see sample_layer.
-vec3 resolve_texel(vec4 t, float reference_elev) {
+// can average several of them — see render_state.
+vec3 resolve_texel(vec4 t) {
     vec3 c = fetch_category_color(t.b * 255.0);
     // A collidable prop REPLACES the ground's category colour rather than
     // darkening it: the map draws five categories and a prop is one of them, so
@@ -174,7 +198,7 @@ vec3 resolve_texel(vec4 t, float reference_elev) {
     // the metre step you can walk up versus the cliff you cannot. Gamma below 1
     // is what emphasises them; past the range it clamps so a distant mountain
     // does not run away to white.
-    float d = clamp((decode_height(t) - reference_elev) / max(elevation_shade_range, 0.001), -1.0, 1.0);
+    float d = clamp((decode_height(t) - reference_elevation) / max(elevation_shade_range, 0.001), -1.0, 1.0);
     float shaped = sign(d) * pow(abs(d), max(elevation_shade_gamma, 0.001));
     float shade = shaped >= 0.0
         ? mix(1.0, elevation_shade_above, shaped)
@@ -182,91 +206,62 @@ vec3 resolve_texel(vec4 t, float reference_elev) {
     return c * shade;
 }
 
-// Decode one (surface, exploration) pair at `uv` with the given reference
-// elevation. Returns the lit color, a has_content coverage in 0..1, and the
-// nearest texel's raw height.
-//
-// MAGNIFYING fragments take ONE nearest tap and stay pixel-crisp. MINIFYING
-// ones box-average the source texels they actually cover, and they have to:
-// the zoomed-out level draws 1.25 m of world per texel from a 1 m source, so a
-// single tap keeps one voxel and discards the rest — and because map_rotation
-// spins the sample grid 45° against the axis-aligned voxel grid, that is a
-// moiré that crawls as you pan. The aliasing was baked INTO the render target,
-// so no amount of care at display time could have removed it.
-//
-// The average is over RESOLVED COLOURS, never over the texture. The surface
-// texture is packed INDEX data — R/G height bytes, B the category enum, A the
-// prop flag — so a linear sampler is not merely blurry but wrong: averaging
-// category 1 (Stone) and 3 (Road) yields 2, which is Water.
-//
-// Tap count follows the real footprint (`fwidth` of the source-texel position),
-// so it is exactly 1 wherever the map is magnifying — the detail layer and the
-// HUD minimap pay nothing for this.
-const int MAX_MINIFY_TAPS = 4;
-
-void sample_layer(
-    sampler2D surf_tex, sampler2D expl_tex, vec2 uv, float reference_elev,
-    out vec3 out_color, out float out_has_content, out float out_height
-) {
-    ivec2 itex_size = textureSize(surf_tex, 0);
-    vec2 fsz = vec2(itex_size);
-    ivec2 maxc = itex_size - 1;
-    vec2 pp = uv * fsz;
-    ivec2 nearest_coord = clamp(ivec2(pp), ivec2(0), maxc);
-    vec4 surf_nearest = texelFetch(surf_tex, nearest_coord, 0);
-
-    // The step lines and the caller want THIS cell's height, not a blend of its
-    // neighbours', whatever the tap count.
-    out_height = decode_height(surf_nearest);
-
-    // Source texels covered by one output pixel. Must be outside any branch.
-    vec2 span2 = vec2(fwidth(pp.x), fwidth(pp.y));
-    float span = max(span2.x, span2.y);
-    int taps = clamp(int(ceil(span)), 1, MAX_MINIFY_TAPS);
-
-    vec3 color;
-    if (taps <= 1) {
-        color = resolve_texel(surf_nearest, reference_elev);
-        out_has_content = step(0.5, out_height);
-    } else {
-        vec3 sum = vec3(0.0);
-        float hits = 0.0;
-        float inv = 1.0 / float(taps);
-        for (int j = 0; j < MAX_MINIFY_TAPS; j++) {
-            if (j >= taps) { break; }
-            for (int i = 0; i < MAX_MINIFY_TAPS; i++) {
-                if (i >= taps) { break; }
-                vec2 off = ((vec2(float(i), float(j)) + 0.5) * inv - 0.5) * span;
-                vec4 t = texelFetch(surf_tex, clamp(ivec2(pp + off), ivec2(0), maxc), 0);
-                // Empty texels are skipped rather than averaged in: their height
-                // is the 0 sentinel, which the shade would read as a cliff and
-                // darken the coastline with. Coverage becomes the fraction that
-                // DID hit content, so the world edge fades instead of stepping.
-                if (decode_height(t) < 0.5) { continue; }
-                sum += resolve_texel(t, reference_elev);
-                hits += 1.0;
-            }
-        }
-        out_has_content = hits / float(taps * taps);
-        color = hits > 0.0 ? sum / hits : vec3(0.0);
-    }
-
-    color *= max(texture(expl_tex, uv).r, min_reveal);
-    out_color = color;
+// The poche global is linear and canvas shaders work in sRGB.
+vec4 poche_fill() {
+    vec3 c = max(poche_color, vec3(0.0));
+    return vec4(mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)), 1.0);
 }
 
-// Render one state — UV calc, three-layer composite, void-color masking
-// — and return both the composed color and an "any content found" flag
-// so the caller can mix to void where neither state has data.
-void render_state(
-    vec2 frag_uv,
-    sampler2D surf, sampler2D surf_b1, sampler2D surf_b2,
-    sampler2D expl, sampler2D expl_b1, sampler2D expl_b2,
-    vec2 world_origin, vec2 extent_pixels, float meters_per_pix,
-    float reference_elev,
-    out vec3 out_color, out float out_has_any
-) {
-    vec2 uv_centered = frag_uv - vec2(0.5);
+// One voxel column's colour in a state, premultiplied.
+vec4 shade_column(ivec2 cell, sampler2D cut_tex, sampler2D cut_expl, float cut_height, float grain) {
+    vec4 top = texelFetch(surface_texture, cell, 0);
+    float height = decode_height(top);
+    if (height < 0.5) {
+        return premultiply(void_color);
+    }
+    vec4 fog = premultiply(fog_color);
+    float charted = apply_reveal(texelFetch(exploration_texture, cell, 0).r, grain);
+    if (height <= cut_height + 0.5) {
+        return mix(fog, vec4(resolve_texel(top), 1.0), charted);
+    }
+    vec4 poche = poche_fill();
+    vec4 inside = texelFetch(cut_tex, cell, 0);
+    vec4 inside_color = decode_height(inside) < 0.5 ? poche : vec4(resolve_texel(inside), 1.0);
+    float seen = apply_reveal(texelFetch(cut_expl, cell, 0).r, grain);
+    return mix(mix(fog, poche, charted), inside_color, seen);
+}
+
+// The height a step line may measure in a state: what is DRAWN there, so a line
+// can never trace a floor nobody has seen. 0 = nothing to step against. Also
+// returns how far the cell is revealed.
+float drawn_height(ivec2 cell, sampler2D cut_tex, sampler2D cut_expl, float cut_height, out float reveal) {
+    vec4 top = texelFetch(surface_texture, cell, 0);
+    if (decode_height(top) <= cut_height + 0.5) {
+        reveal = texelFetch(exploration_texture, cell, 0).r;
+        return stand_height(top);
+    }
+    reveal = texelFetch(cut_expl, cell, 0).r;
+    return reveal > 0.0 ? stand_height(texelFetch(cut_tex, cell, 0)) : 0.0;
+}
+
+// MAGNIFYING fragments take ONE column and stay pixel-crisp. MINIFYING ones
+// box-average the columns they actually cover, and they have to: a single tap
+// keeps one voxel and discards the rest, and because map_rotation spins the sample
+// grid 45° against the axis-aligned voxel grid, that is a moiré that crawls as you
+// pan. The aliasing would be baked INTO the render target, so no care at display
+// time could remove it.
+//
+// The average is over RESOLVED COLOURS, never over the texture, which is packed
+// INDEX data: averaging category 1 (Stone) and 3 (Road) yields 2, which is Water.
+//
+// Tap count follows the real footprint, so it is exactly 1 wherever the map is
+// magnifying — the detail layer and the HUD minimap pay nothing for this.
+const int MAX_MINIFY_TAPS = 4;
+
+// One state, premultiplied. The surface texture is one texel per voxel column, so
+// the texel grid IS the voxel grid.
+vec4 render_state(vec2 frag_uv, sampler2D cut_tex, sampler2D cut_expl, float cut_height) {
+    vec2 uv_centered = (frag_uv - vec2(0.5)) * vec2(view_aspect, 1.0);
     // Rotate the screen offset into world space so map_rotation radians of
     // spin put the desired world direction at the top of the panel.
     float map_cos = cos(map_rotation);
@@ -275,50 +270,60 @@ void render_state(
         uv_centered.x * map_cos - uv_centered.y * map_sin,
         uv_centered.x * map_sin + uv_centered.y * map_cos);
     vec2 world_xz = player_world_xz + rot_centered * (view_radius_meters * 2.0);
-    vec2 voxel_extent = extent_pixels * meters_per_pix;
-    vec2 tex_uv = (world_xz - world_origin) / voxel_extent;
-    bool out_of_bounds = tex_uv.x < 0.0 || tex_uv.x > 1.0 || tex_uv.y < 0.0 || tex_uv.y > 1.0;
-    vec2 safe_uv = clamp(tex_uv, vec2(0.0), vec2(1.0));
+    vec2 pos = world_xz - world_origin_xz;
+    ivec2 size = textureSize(surface_texture, 0);
+    ivec2 last = size - 1;
 
-    vec3 c0; float has0; float h0;
-    vec3 c1; float has1; float h1_unused;
-    vec3 c2; float has2; float h2_unused;
-    sample_layer(surf,    expl,    safe_uv, reference_elev, c0, has0, h0);
-    sample_layer(surf_b1, expl_b1, safe_uv, reference_elev, c1, has1, h1_unused);
-    sample_layer(surf_b2, expl_b2, safe_uv, reference_elev, c2, has2, h2_unused);
-    c1 *= below1_brightness;
-    c2 *= below2_brightness;
+    // Metres (= columns) per output pixel. Must be outside any branch.
+    vec2 deriv = vec2(fwidth(pos.x), fwidth(pos.y));
+    float mpp = max(deriv.x, deriv.y);
+    if (any(lessThan(pos, vec2(0.0))) || any(greaterThan(pos, vec2(size)))) {
+        return premultiply(void_color);
+    }
 
-    vec3 composed = c2 * has2;
-    composed = mix(composed, c1, has1);
-    composed = mix(composed, c0, has0);
+    float grain = reveal_grain(world_xz);
+    ivec2 cell = clamp(ivec2(floor(pos)), ivec2(0), last);
+    int taps = clamp(int(ceil(mpp)), 1, MAX_MINIFY_TAPS);
+    vec4 composed;
+    if (taps <= 1) {
+        composed = shade_column(cell, cut_tex, cut_expl, cut_height, grain);
+    } else {
+        vec4 sum = vec4(0.0);
+        float inv = 1.0 / float(taps);
+        for (int j = 0; j < MAX_MINIFY_TAPS; j++) {
+            if (j >= taps) { break; }
+            for (int i = 0; i < MAX_MINIFY_TAPS; i++) {
+                if (i >= taps) { break; }
+                vec2 off = ((vec2(float(i), float(j)) + 0.5) * inv - 0.5) * mpp;
+                ivec2 tap = clamp(ivec2(floor(pos + off)), ivec2(0), last);
+                sum += shade_column(tap, cut_tex, cut_expl, cut_height, grain);
+            }
+        }
+        composed = sum * inv * inv;
+    }
 
     // ---- elevation step lines ----
-    // The surface texture is one texel per voxel column, so the texel grid IS
-    // the voxel grid: a fragment's fractional position inside its texel is its
-    // position inside the metre cell, which is what lets a line be a third of a
-    // cell wide rather than a whole cell.
+    // A fragment's fractional position inside its texel is its position inside the
+    // metre cell, which is what lets a line be a third of a cell wide. Each edge is
+    // tested from the perspective of THIS cell, and only when it is the higher of
+    // the pair, so the line lands on the rim of the plateau. A corner takes the
+    // largest step of the edges that apply.
     //
-    // Each of the four edges is tested from the perspective of THIS cell, and
-    // only when this cell is the higher of the pair — so the line lands on the
-    // rim of the plateau, and the neighbouring fragment across the boundary
-    // draws nothing. A corner takes the largest step of the edges that apply.
-    ivec2 tsz = textureSize(surf, 0);
-    ivec2 tmax = tsz - 1;
-    vec2 cellpp = safe_uv * vec2(tsz);
-    ivec2 cell = clamp(ivec2(floor(cellpp)), ivec2(0), tmax);
-    vec2 cell_frac = fract(cellpp);
+    // Past ~1 metre per output pixel there is no cell left to draw an edge inside,
+    // so the whole-world overview fades them out on its own.
+    float line_fade = 1.0 - smoothstep(step_fade_start_mpp, step_fade_end_mpp, mpp);
+    if (line_fade <= 0.0) {
+        return composed;
+    }
+    vec2 cell_frac = fract(pos);
+    float reveal_here;
+    float unused;
+    float h_here = drawn_height(cell, cut_tex, cut_expl, cut_height, reveal_here);
+    float h_negx = drawn_height(clamp(cell + ivec2(-1, 0), ivec2(0), last), cut_tex, cut_expl, cut_height, unused);
+    float h_posx = drawn_height(clamp(cell + ivec2( 1, 0), ivec2(0), last), cut_tex, cut_expl, cut_height, unused);
+    float h_negy = drawn_height(clamp(cell + ivec2(0, -1), ivec2(0), last), cut_tex, cut_expl, cut_height, unused);
+    float h_posy = drawn_height(clamp(cell + ivec2(0,  1), ivec2(0), last), cut_tex, cut_expl, cut_height, unused);
 
-    float h_here = stand_height(texelFetch(surf, cell, 0));
-    float h_negx = stand_height(texelFetch(surf, clamp(cell + ivec2(-1, 0), ivec2(0), tmax), 0));
-    float h_posx = stand_height(texelFetch(surf, clamp(cell + ivec2( 1, 0), ivec2(0), tmax), 0));
-    float h_negy = stand_height(texelFetch(surf, clamp(cell + ivec2(0, -1), ivec2(0), tmax), 0));
-    float h_posy = stand_height(texelFetch(surf, clamp(cell + ivec2(0,  1), ivec2(0), tmax), 0));
-
-    // Metres per output pixel — needed BEFORE the edge tests now, since the
-    // line width is expressed in pixels and converted into cells here.
-    vec2 world_deriv = vec2(fwidth(world_xz.x), fwidth(world_xz.y));
-    float mpp = max(world_deriv.x, world_deriv.y);
     float w = min(step_line_pixels * mpp, step_edge_max_fraction);
     float drop = 0.0;
     drop = max(drop, step_drop(h_here, h_negx) * step(cell_frac.x, w));
@@ -326,51 +331,21 @@ void render_state(
     drop = max(drop, step_drop(h_here, h_negy) * step(cell_frac.y, w));
     drop = max(drop, step_drop(h_here, h_posy) * step(1.0 - w, cell_frac.y));
 
-    // Past ~1 metre per output pixel there is no cell left to draw an edge
-    // inside, so the whole-world overview fades them out on its own.
-    float line_fade = 1.0 - smoothstep(step_fade_start_mpp, step_fade_end_mpp, mpp);
-
     vec4 step_ink = drop >= 2.5 ? step_ink_3m : (drop >= 1.5 ? step_ink_2m : step_ink_1m);
     // Gated on reveal like the ground under it — a contour in unexplored fog
     // would chart terrain the party has never seen.
-    float line_reveal = max(texelFetch(expl, cell, 0).r, min_reveal);
-    float line_on = step(0.5, drop) * line_fade * line_reveal * has0;
-    composed = mix(composed, step_ink.rgb, step_ink.a * line_on);
-
-    float any = max(has0, max(has1, has2));
-    out_has_any = any * (1.0 - float(out_of_bounds));
-    out_color = composed;
+    float line_on = step(0.5, drop) * line_fade * apply_reveal(reveal_here, grain);
+    return mix(composed, vec4(step_ink.rgb, 1.0), step_ink.a * line_on);
 }
 
 void fragment() {
-    vec3 color_a; float has_a;
-    vec3 color_b; float has_b;
-    render_state(
-        UV,
-        surface_texture_a, surface_texture_below1_a, surface_texture_below2_a,
-        exploration_texture_a, exploration_texture_below1_a, exploration_texture_below2_a,
-        world_origin_xz_a, world_extent_pixels_a, meters_per_pixel_a, reference_elevation_a,
-        color_a, has_a
-    );
-    render_state(
-        UV,
-        surface_texture_b, surface_texture_below1_b, surface_texture_below2_b,
-        exploration_texture_b, exploration_texture_below1_b, exploration_texture_below2_b,
-        world_origin_xz_b, world_extent_pixels_b, meters_per_pixel_b, reference_elevation_b,
-        color_b, has_b
-    );
+    vec4 color_a = render_state(UV, cut_texture_a, cut_exploration_a, cut_height_a);
+    vec4 color_b = render_state(UV, cut_texture_b, cut_exploration_b, cut_height_b);
 
-    // Crossfade between states. Wherever a state has no content, treat its
-    // color as void so the other state's content can fade through cleanly.
-    vec3 void_rgb = void_color.rgb;
-    vec3 a_rgb = mix(void_rgb, color_a, has_a);
-    vec3 b_rgb = mix(void_rgb, color_b, has_b);
-    vec3 composed = mix(a_rgb, b_rgb, state_transition);
-
-    // Either state having content keeps the pixel non-void during the
-    // crossfade so nothing pops to void mid-transition.
-    float any_content = max(has_a, has_b);
-    vec4 rgb_out = mix(void_color, vec4(composed, 1.0), any_content);
+    // Crossfade between states, then back to the straight alpha canvas_item
+    // blending expects.
+    vec4 composed = mix(color_a, color_b, state_transition);
+    vec4 rgb_out = vec4(composed.rgb / max(composed.a, 0.0001), composed.a);
 
     // Circular alpha mask — fades to transparent past mask_radius so the
     // square TextureRect reads as a round minimap.

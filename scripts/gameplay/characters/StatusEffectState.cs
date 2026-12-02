@@ -130,6 +130,18 @@ public class StatusEffectState
 		expireClockDays = 0.0;
 	}
 
+	// Bring a running ms timer `seconds` closer. A paused or untimed one stays so.
+	public void HastenExpiry(float seconds)
+	{
+		if (expireTimeMs == 0)
+		{
+			return;
+		}
+		ulong ms = (ulong)Mathf.RoundToInt(seconds * 1000f);
+		// 0 would mean "no timer".
+		expireTimeMs = expireTimeMs > ms ? expireTimeMs - ms : 1;
+	}
+
 	// (Re)arm the expiry per data.durationType. Timed → now + duration;
 	// UntilTimeOfDay → the next time the clock reaches data.expireAtTimeOfDay01;
 	// Persistent (and Timed with duration 0) → no timer, so the arming system or

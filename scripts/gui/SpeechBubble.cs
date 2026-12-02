@@ -270,6 +270,14 @@ public partial class SpeechBubble : Control
 
 		Vector2 left = new Vector2(baseX - half, edgeY);
 		Vector2 right = new Vector2(baseX + half, edgeY);
+		// The border's anti-aliasing feathers into the body past its width; left
+		// uncovered it shows as a faint line across the tail's mouth.
+		float feather = style != null && style.AntiAliasing ? Mathf.Ceil(style.AntiAliasingSize) : 0f;
+		if (feather > 0f)
+		{
+			float featherY = _flipped ? edgeY : edgeY - feather;
+			tail.DrawRect(new Rect2(left.X, featherY, tailBaseWidth, feather), fill);
+		}
 		tail.DrawColoredPolygon(new[] { left, right, _tailTip }, fill);
 		if (borderWidth > 0f)
 		{

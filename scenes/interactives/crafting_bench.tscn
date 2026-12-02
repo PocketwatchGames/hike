@@ -64,7 +64,7 @@ no_depth_test = true
 fixed_size = true
 pixel_size = 0.0005
 text = "Caltrops 45%"
-font_size = 24
+font_size = 32
 outline_size = 8
 
 [node name="InteractiveMeshHighlight" type="Node3D" parent="." node_paths=PackedStringArray("_collectFrom")]

@@ -14,6 +14,7 @@ fractionMaxHealthPerSecond = 0.05
 script = ExtResource("1_data")
 icon = ExtResource("4_icon")
 displayName = &"Sunburn"
+description = "Burns away a share of maximum health every second."
 tags = 32768
 duration = 5.0
 maxStack = 1

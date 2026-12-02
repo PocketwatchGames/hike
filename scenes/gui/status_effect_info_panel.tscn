@@ -67,7 +67,6 @@ theme_override_constants/separation = 0
 
 [node name="NameLabel" type="Label" parent="MarginContainer/HFlowContainer/PanelContainer/MarginContainer/HBoxContainer/VBoxContainer" unique_id=1137402894]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "Name"
 vertical_alignment = 1
 
@@ -116,5 +115,4 @@ visible = false
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_font_sizes/font_size = 14
 autowrap_mode = 3

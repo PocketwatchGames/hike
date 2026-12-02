@@ -28,6 +28,9 @@ using System.Text;
 //   sweep's loaded graph, since almost every DamageData is a [sub_resource]
 //   inside a weapon / mob / status file rather than a .tres of its own.
 //
+//   Status effects — a Trait is Persistent, and a named effect whose stat rows
+//   leave out something it does carries a description.
+//
 //   Day-clock curves — a Curve over TimeOfDay01 ([TimeOfDayCurve]) must read
 //   the same at 0 and 1. The clock wraps from 1 straight to 0 at sunrise in
 //   plain sight, so a mismatch is an audible / visible jump every dawn.
@@ -521,7 +524,18 @@ public static class ResourceCheck
                 if (stray != EHitTag.None)
                 {
                     problems.Add($"{path}: a StatusEffectData carries non-family tags ({stray}) — "
-                        + "its tags are the buildup family only (Dizzy / Burning / Poisoned / Shocked / Sunlight)");
+                        + "its tags are the buildup family only (Dizzy / Fire / Poison / Electrical / Sunlight / Bleeding)");
+                }
+                if ((s.category & EEffectCategory.Trait) != 0 && s.durationType != EDurationType.Persistent)
+                {
+                    problems.Add($"{path}: '{s.displayName}' is Trait-category but {s.durationType} — "
+                        + "a trait never ends, so make it Persistent, or drop the Trait category");
+                }
+                if (!string.IsNullOrEmpty(s.displayName?.ToString()) && string.IsNullOrEmpty(s.description)
+                    && StatList.NeedsDescription(s))
+                {
+                    problems.Add($"{path}: '{s.displayName}' does something its stat rows don't show "
+                        + "(StatList.NeedsDescription) and has no description to say so");
                 }
                 break;
         }

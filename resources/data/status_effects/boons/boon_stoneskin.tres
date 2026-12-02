@@ -15,7 +15,6 @@ metadata/_custom_type_script = "uid://bovyciaikopwb"
 script = ExtResource("2_se")
 icon = ExtResource("4_icon")
 displayName = &"Stoneskin"
-description = "+150 Armor"
 durationType = 2
 maxStack = 1
 removesOnApply = []

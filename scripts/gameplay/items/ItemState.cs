@@ -98,7 +98,8 @@ public class ItemState
 	{
 		dest.touched = touched;
 		dest.level = level;
-		foreach (StatusEffectState effect in statusEffects.StatusEffects)
+		dest.statusEffects.RestoreBuildups(new List<(StatusEffectData data, float amount)>(statusEffects.EnumerateBuildupsForSave()));
+		foreach (StatusEffectState effect in statusEffects.EnumerateUnmetered())
 		{
 			if (effect?.data != null)
 			{

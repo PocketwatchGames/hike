@@ -120,7 +120,7 @@ void vertex() {
     for (int i = 0; i < IMPACT_WALK_STEPS; i++) {
         float sy = start_y - float(i);
         vec3 suvw = (vec3(column_xz.x, sy, column_xz.y) - sky_exposure_map_origin) * sky_exposure_map_inv_size;
-        if (textureLod(sky_exposure_map, suvw, 0.0).r < sky_exposure_threshold) {
+        if (textureLod(sky_exposure_map, suvw, 0.0).g < sky_exposure_threshold) {
             impact_y = sy;
             break;
         }
@@ -137,7 +137,7 @@ void fragment() {
     float sun_mask = 1.0;
     if (globals_ready) {
         vec3 se_uvw = (world_pos - sky_exposure_map_origin) * sky_exposure_map_inv_size;
-        if (texture(sky_exposure_map, se_uvw).r < sky_exposure_threshold) {
+        if (texture(sky_exposure_map, se_uvw).g < sky_exposure_threshold) {
             discard;
         }
         vec3 uvw = (world_pos - light_map_origin) * light_map_inv_size;

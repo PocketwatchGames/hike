@@ -333,7 +333,9 @@ public static class WorldFile
     // v96: every entity's common trailer carries a Disabled bool in place of
     //      its disabled variable + EDisabledWhen; the header carries the painted
     //      document a world was baked from and a hash of its files, after BakeId.
-    public const uint VERSION = 96;
+    // v97: an item carries its buildup meters after its status effects, and no
+    //      longer the instances those meters armed.
+    public const uint VERSION = 97;
 
     public struct IndexEntry
     {

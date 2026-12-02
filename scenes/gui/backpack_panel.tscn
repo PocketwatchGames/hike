@@ -9,23 +9,13 @@ offset_bottom = 332.0
 size_flags_horizontal = 2
 size_flags_vertical = 0
 script = ExtResource("1_entro")
-_nameLabel = NodePath("VBoxContainer/PanelContainer/Label")
-_nameContainer = NodePath("VBoxContainer/PanelContainer")
+_nameLabel = NodePath("")
+_nameContainer = NodePath("")
 _slotScene = ExtResource("1_lso6f")
 _slotContainer = NodePath("VBoxContainer/GridContainer")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=690100689]
 layout_mode = 2
-
-[node name="PanelContainer" type="PanelContainer" parent="VBoxContainer" unique_id=837044278]
-layout_mode = 2
-
-[node name="Label" type="Label" parent="VBoxContainer/PanelContainer" unique_id=552168849]
-layout_mode = 2
-theme_type_variation = &"DisplayLabel"
-text = "Pack"
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="GridContainer" type="GridContainer" parent="VBoxContainer" unique_id=259826716]
 layout_mode = 2

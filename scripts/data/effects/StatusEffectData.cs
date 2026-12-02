@@ -43,18 +43,21 @@ public enum EDurationType
 // target a mask. HUD routes by category: only Transient shows in the mob status strip;
 // the first Elite effect rides the elite badge.
 //   Transient — ordinary timed / buildup combat states (default).
-//   Permanent — long-term quirks / afflictions (no HUD strip yet).
+//   Trait     — part of who the character or creature is; always Persistent
+//               (ResourceCheck). The stats panel lists these under Traits.
 //   Elite     — elite signature aura (badge only).
 //   Meal      — granted by eating a meal_* consumable. At most one per character
 //               (StatusEffectController.Add evicts the previous); the camp screen's
 //               meal readout shows the active one. Combine with Transient so it still
 //               displays on the normal HUD (e.g. Transient | Meal).
+//   None      — none of these: a rest does not clear it and its own duration, slot or
+//               owner ends it (forge upgrades, gear quality, Well Rested).
 [System.Flags]
 public enum EEffectCategory
 {
 	None = 0,
 	Transient = 1 << 0,
-	Permanent = 1 << 1,
+	Trait = 1 << 1,
 	Elite = 1 << 2,
 	Meal = 1 << 3,
 }
@@ -95,7 +98,9 @@ public partial class StatusEffectData : Resource
 	// mob's intrinsic SpeciesData.statusEffects, not for transient combat states.
 	// See AbilityTellData / ModelAnimator.ApplyPalette.
 	[Export] public AbilityTellData abilityTell;
-	// Inspector flavor text shown under the effect name on detail panels. Keep it short.
+	// Player-facing text beside the stat rows. Say only what the rows (StatList
+	// .StatusEffectInfo) can't: a mechanic they don't list, or how it ends. Blank is
+	// normal; ResourceCheck refuses a blank where StatList.NeedsDescription.
 	[Export(PropertyHint.MultilineText)] public string description = "";
 
 	// Forge upgrade slot ELIGIBILITY (which equipment slots this upgrade MAY apply to;
@@ -120,7 +125,7 @@ public partial class StatusEffectData : Resource
 	// HUD. Player-side display is unaffected. Default false = shows normally.
 	[Export] public bool hideOnMobHud = false;
 
-	// This effect's status family (Burning, Poisoned, …) — the key a receiver's
+	// This effect's status family (Fire, Poison, …) — the key a receiver's
 	// TagModifier resists the BUILDUP feeding it by, and what a cure's tagMask
 	// matches. Once landed the effect runs at full strength: the `dot` tick is
 	// never resisted. Only EHitTag status families belong here (ResourceCheck).
@@ -276,13 +281,11 @@ public partial class StatusEffectData : Resource
 	// authors 1.0 (always crit when triggered).
 	[Export(PropertyHint.Range, "0,1,0.01")] public float vulnerable = 0f;
 
-	// On-damaged reaction — when the wearer takes a hit whose tags overlap
-	// `onDamagedTags`, self-apply `onDamagedEffect`. Thin Skinned uses this to arm a
-	// short "+5% damage taken" debuff each time physical damage lands. Fired from the
-	// actor's hit pipeline (StatusEffectController.TriggerOnDamaged); null effect = no
-	// reaction. onDamagedTags == None matches any damaging hit.
-	// `onDamagedRetaliation` strikes the ATTACKER back with this damage on the same
-	// matching hit (Poison Thorns: a zero-damage hit carrying a Poison buildup).
+	// On-damaged reaction — `onDamagedEffect` is self-applied whenever the wearer loses
+	// health or armor to a source overlapping `onDamagedTags`. None = any damage at all,
+	// status ticks included (Thin Skinned's brief damage boost).
+	// `onDamagedRetaliation` strikes the ATTACKER back with this damage on a
+	// matching discrete hit (Poison Thorns: a zero-damage hit carrying a Poison buildup).
 	// Author it with no Melee/Ranged tag, or two thorned fighters ping-pong.
 	[ExportGroup("On Damaged")]
 	[Export] public StatusEffectData onDamagedEffect;

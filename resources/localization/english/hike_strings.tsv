@@ -3,6 +3,8 @@ weapon_name_prefix	%0 %1
 weapon_name_suffix	%0 %1
 status_duration_until_sunrise	Until sunrise
 status_duration_until_time	Until %0
+stat_resist	%0 Resist
+stats_gear	Gear
 danger_nearby	Danger Nearby
 too_hurt_to_rest	Too Hurt to Rest
 game_saved	Game Saved
@@ -31,6 +33,8 @@ quest_learn_song_of_gods	Learn the Song of the Gods
 quest_find_festering_man	Find the Festering Man
 map_option_world	World Map
 map_option_treasure	Treasure Map %0
+map_hint_zoom	Zoom
+map_hint_cutaway	Cutaway
 controls_title	Controls
 controls_action	Action
 controls_keyboard	Keyboard / Mouse

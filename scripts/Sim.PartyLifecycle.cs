@@ -163,6 +163,13 @@ public partial class Sim
             _player.ClearTransientStatusEffects();
             _player.Heal(_player.MaxHealth * healMultiplier);
         }
+        // The whole party wakes dry, gear and stash included: an idle member's and
+        // the stash's items never tick their own wetness.
+        ForEachPartyNode(node => node.DryOff());
+        if (_worldState.SimState != null)
+        {
+            _player?.DryItems(_worldState.SimState.PartyStash.EnumerateAll());
+        }
         Party party = Party;
         party?.AdvanceRestAndPickWellRested(_worldState.DailyRandom(WELL_RESTED_SALT));
         if (_partyNodes != null)

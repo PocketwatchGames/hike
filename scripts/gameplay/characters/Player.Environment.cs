@@ -4,34 +4,65 @@ using System.Collections.Generic;
 
 public partial class Player : CharacterBody3D
 {
-	// WarmthZone (campfires, etc.) calls these on body enter/exit. Counter,
-	// not bool, so two campfires whose zones overlap don't release the player
-	// from one when they leave the other. Entering accelerates the wetness
-	// decay (PlayerData.wetnessWarmthDrySeconds) — a player walking up to
-	// a fire dries off in seconds rather than minutes, and the wet status
-	// releases naturally once wetness falls below the disarm threshold. The
-	// zone's warmingTemperature is summed into _warmthBonus so
-	// SampleEnvironmentTemperature can stack heat from multiple overlapping
-	// fires.
+	// WarmthZone (campfires, torches) calls these on body enter/exit. Every zone
+	// the player stands in counts, so overlapping fires stack.
 	public void EnterWarmthZone(WarmthZone zone)
 	{
-		_warmthZoneCount++;
-		if (zone != null)
+		if (zone != null && !_warmthZones.Contains(zone))
 		{
-			_warmthBonus += zone.warmingTemperature;
+			_warmthZones.Add(zone);
 		}
 	}
 
 	public void ExitWarmthZone(WarmthZone zone)
 	{
-		if (_warmthZoneCount > 0)
+		_warmthZones.Remove(zone);
+	}
+
+	// Degrees F added by the zones the player stands in and their lit carried light.
+	private float ComposeWarmth()
+	{
+		float warmth = _inventory?.LitLight?.data is CarriedLightData light ? light.warmingTemperature : 0f;
+		for (int i = 0; i < _warmthZones.Count; i++)
 		{
-			_warmthZoneCount--;
-			if (zone != null)
-			{
-				_warmthBonus -= zone.warmingTemperature;
-			}
+			warmth += _warmthZones[i].warmingTemperature;
 		}
+		return warmth;
+	}
+
+	// Meter per second the same sources add to ordinary drying. Fixed amounts, so
+	// neither weather nor a garment's WetnessDryRate scales them.
+	private float ComposeWarmthDryRate()
+	{
+		float rate = _inventory?.LitLight?.data is CarriedLightData light ? WarmthZone.DryRate(light.drySeconds) : 0f;
+		for (int i = 0; i < _warmthZones.Count; i++)
+		{
+			rate += WarmthZone.DryRate(_warmthZones[i].drySeconds);
+		}
+		return rate;
+	}
+
+	// Meter per second that rain of `intensity` soaks in under open sky; 0 below
+	// the light tier, where it is too fine to soak. The soak TIME runs
+	// geometrically between the two authored ends, so each step heavier shortens
+	// it by the same factor. `rainSoak` (EStat.RainSoak) is 1 - resistance, and the
+	// resistance is subtracted from how far the rain is from lightest to heaviest:
+	// at 0.5, rain under the halfway point never soaks.
+	private float RainSoakRate(float intensity, float rainSoak)
+	{
+		float lightest = _world?.SimData?.rainLightThreshold ?? 0f;
+		if (intensity <= 0f || intensity < lightest || rainSoak <= 0f)
+		{
+			return 0f;
+		}
+		float t = Mathf.InverseLerp(lightest, 1f, intensity) - (1f - rainSoak);
+		if (t < 0f)
+		{
+			return 0f;
+		}
+		t = Mathf.Min(t, 1f);
+		return 1f / (data.wetnessLightRainSoakSeconds
+			* Mathf.Pow(data.wetnessHeavyRainSoakSeconds / data.wetnessLightRainSoakSeconds, t));
 	}
 
 	// True while the player stands inside any active safety zone (a starting
@@ -73,17 +104,16 @@ public partial class Player : CharacterBody3D
 	// Sources, in priority order:
 	//   • In water     — every meter (player + each equipped armor) snaps
 	//                    to 1 the moment the player enters water.
-	//   • In soaking rain (light/heavy tier, sky-exposed, not in a warmth
-	//                    zone) — every meter accumulates at
-	//                    1 / wetnessRainSoakSeconds scaled by RainIntensity.
+	//   • In soaking rain (sky-exposed) — a meter accumulates at
+	//                    RainSoakRate and does not dry, not even beside a
+	//                    fire. Each meter has its own RainSoak resistance, and
+	//                    rain too weak to get past it is drizzle to that meter.
 	//                    Drizzle is too fine to soak and is treated as clear.
 	//   • Otherwise    — every meter drains at its OWN rate. The player's
 	//                    drains at baseDryRate × ComposeStat(WetnessDryRate)
 	//                    so equipped wet wool slows it; each armor drains
 	//                    at baseDryRate × its own WetnessDryRate modifier.
-	//                    Inside a warmth zone (campfires) the warmthRate
-	//                    acts as a FLOOR — humid still days can never slow
-	//                    drying below it, but a hot wind outdoors still can.
+	//                    Warmth (zones, a lit torch) adds a fixed amount.
 	private void TickWetEffect(float dt)
 	{
 		if (_wetEffectData == null || data == null)
@@ -91,39 +121,22 @@ public partial class Player : CharacterBody3D
 			return;
 		}
 
-		// Source classification — water beats rain beats nothing. Warmth
-		// zones suppress rain accumulation entirely so the player dries off
-		// at the fire even when it's raining around them; the fast warmth
-		// dry rate then takes everyone down regardless of overhead
-		// conditions. Water still wins over warmth — step into a stream
-		// at a campfire and you're soaked.
+		// Source classification — water beats rain beats drying. Warmth only adds
+		// to drying, so it does nothing in water or soaking rain.
 		bool inWater = _waterState != EWaterState.None;
-		bool inWarmth = _warmthZoneCount > 0;
 		// Rain exposure in [0, 1]: 0 when sheltered (solid roof overhead or
 		// dense enough canopy), up to 1 in fully open sky. A partial canopy
 		// gives partial shelter, so rain soak scales by it.
-		float rainExposure = (!inWater && !inWarmth) ? RainExposure01() : 0f;
-		// Only light and heavy rain soak the player — drizzle is visible falling
-		// rain too fine to register as wetness, so it neither wets nor blocks
-		// drying (the player dries in a drizzle as if it were clear). Swimming
-		// still soaks unconditionally via the inWater branch below.
-		ERainTier rainTier = SkyController.Current?.Palette.RainTier ?? ERainTier.None;
-		bool inSoakingRain = rainExposure > 0f && rainTier >= ERainTier.Light;
-
-		float rainAccum = 0f;
-		if (inSoakingRain && data.wetnessRainSoakSeconds > 0f)
-		{
-			float rainIntensity = Mathf.Clamp(SkyController.Current?.Palette.RainIntensity ?? 0f, 0f, 1f);
-			rainAccum = (dt / data.wetnessRainSoakSeconds) * rainIntensity * rainExposure;
-		}
+		float rainExposure = !inWater ? RainExposure01() : 0f;
+		float rainIntensity = rainExposure > 0f ? Mathf.Clamp(SkyController.Current?.Palette.RainIntensity ?? 0f, 0f, 1f) : 0f;
+		_statusEffects.SetFireExposure(inWater, _world?.RainBurnOutSpeed(rainExposure) ?? 1f);
 
 		// Environmental drying scalar — shared across player and armor.
 		// Each consumer scales its own WetnessDryRate modifier onto this
-		// neutral rate. Skipped during water / rain (you're not drying when
-		// being soaked).
+		// neutral rate.
 		float baseDryRate = 0f;
 		float warmthRate = 0f;
-		if (!inWater && !inSoakingRain)
+		if (!inWater)
 		{
 			float windSpeed = _world?.SampleWindSpeed(GlobalPosition) ?? 0f;
 			float airTemp = _world?.SampleAirTemperature(GlobalPosition) ?? data.dryRateReferenceTempF;
@@ -133,7 +146,15 @@ public partial class Player : CharacterBody3D
 			float tempMul = Mathf.Max(0f, 1f + (airTemp - data.dryRateReferenceTempF) * data.dryRateTempBoostPerF);
 			float envFactor = windMul * humidityMul * tempMul;
 			baseDryRate = data.wetnessDrySeconds > 0f ? envFactor / data.wetnessDrySeconds : 0f;
-			warmthRate = inWarmth && data.wetnessWarmthDrySeconds > 0f ? 1f / data.wetnessWarmthDrySeconds : 0f;
+			warmthRate = ComposeWarmthDryRate();
+		}
+
+		// One meter's change out of the water: soaking if rain gets through to it,
+		// else drying.
+		float RainOrDryDelta(float rainSoak, float dryMultiplier)
+		{
+			float soakRate = RainSoakRate(rainIntensity, rainSoak) * rainExposure;
+			return (soakRate > 0f ? soakRate : -(baseDryRate * dryMultiplier + warmthRate)) * dt;
 		}
 
 		// Item-side wetness uses the modifier-less wet-clothes status so the
@@ -159,8 +180,7 @@ public partial class Player : CharacterBody3D
 				}
 				else
 				{
-					float itemDryRate = Mathf.Max(baseDryRate * item.data.WetnessDryMultiplier(), warmthRate);
-					itemDelta = rainAccum - itemDryRate * dt;
+					itemDelta = RainOrDryDelta(item.data.RainSoakMultiplier(), item.data.WetnessDryMultiplier());
 				}
 				if (itemDelta != 0f)
 				{
@@ -180,9 +200,7 @@ public partial class Player : CharacterBody3D
 		}
 		else
 		{
-			float playerDryMul = ComposeStat(EStat.WetnessDryRate);
-			float playerDryRate = Mathf.Max(baseDryRate * playerDryMul, warmthRate);
-			playerDelta = rainAccum - playerDryRate * dt;
+			playerDelta = RainOrDryDelta(ComposeStat(EStat.RainSoak), ComposeStat(EStat.WetnessDryRate));
 			if (_inventory != null && data.wetnessArmorCascadeRate > 0f)
 			{
 				foreach (ArmorState armor in _inventory.EnumerateEquippedArmor())
@@ -196,6 +214,38 @@ public partial class Player : CharacterBody3D
 		if (playerDelta != 0f)
 		{
 			_statusEffects.AddBuildup(_wetEffectData, playerDelta);
+		}
+	}
+
+	// One nap step (Sim.Doze) of the same wetness rules as waking play.
+	public void TickWetnessAsleep(float dt) => TickWetEffect(dt);
+
+	// A night's rest dries the member and everything they carry.
+	public void DryOff()
+	{
+		if (_wetEffectData != null && _statusEffects.GetBuildup(_wetEffectData) > 0f)
+		{
+			_statusEffects.AddBuildup(_wetEffectData, -1f);
+		}
+		if (_inventory != null)
+		{
+			DryItems(_inventory.EnumerateWettable());
+		}
+	}
+
+	public void DryItems(IEnumerable<ItemState> items)
+	{
+		StatusEffectData wet = _wetClothesEffectData ?? _wetEffectData;
+		if (wet == null)
+		{
+			return;
+		}
+		foreach (ItemState item in items)
+		{
+			if (item != null && item.statusEffects.GetBuildup(wet) > 0f)
+			{
+				item.statusEffects.AddBuildup(wet, -1f);
+			}
 		}
 	}
 
@@ -347,7 +397,7 @@ public partial class Player : CharacterBody3D
 			return;
 		}
 
-		float envTemp = _world.SampleAirTemperature(GlobalPosition) + _warmthBonus;
+		float envTemp = _world.SampleAirTemperature(GlobalPosition) + ComposeWarmth();
 		float speed = data.temperatureAcclimationSpeed;
 		if (speed > 0f)
 		{

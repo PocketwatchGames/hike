@@ -41,9 +41,6 @@ public enum EStatName
 	Melee,
 	Physical,
 	// Status families (EHitTag) — shown as buildup resistances.
-	Burning,
-	Poisoned,
-	Shocked,
 	Sunlight,
 	Bleeding,
 	OutgoingDamage,
@@ -83,4 +80,8 @@ public enum EStatName
 	ArmorChip,
 	// In-world time until a perishable's oldest units spoil.
 	SpoilsIn,
+	// How fast a garment, and its wearer, dry (EStat.WetnessDryRate).
+	DryingSpeed,
+	// How well a garment, and its wearer, shed rain (EStat.RainSoak).
+	WetResist,
 }

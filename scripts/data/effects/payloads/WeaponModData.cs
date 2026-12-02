@@ -169,6 +169,22 @@ public partial class WeaponModData : Resource
 	[ExportGroup("On Kill")]
 	[Export] public ItemEvent onKillEvent;
 
+	// Whether this mod changes an attack at all. An item quality (Brittle) carries an
+	// otherwise empty mod just to name the piece.
+	public bool ChangesAttacks => projectilesDetonateOnContact
+		|| projectilePierceCount != 0
+		|| vampiric != 0f
+		|| staminaOnHit != 0f
+		|| onHitBuildups is { Count: > 0 }
+		|| knockbackBonus != 0f
+		|| knockbackTimeBonus != 0f
+		|| rangeScale != 1f
+		|| attackSpeed != 1f
+		|| bluntBonus != 0f
+		|| chainLightning != null
+		|| onAttackEvent != null
+		|| onKillEvent != null;
+
 	// ============================ Naming ============================
 	// How this mod names the weapons it's attached to (see WeaponNameGenerator).
 

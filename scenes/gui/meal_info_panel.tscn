@@ -45,7 +45,7 @@ stretch_mode = 5
 [node name="Name" type="Label" parent="MarginContainer/VBoxContainer/HBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
+theme_type_variation = &"DisplayLabel"
 autowrap_mode = 3
 
 [node name="Description" type="Label" parent="MarginContainer/VBoxContainer"]

@@ -139,6 +139,7 @@ theme_override_constants/margin_bottom = 20
 [node name="HBoxContainer2" type="HBoxContainer" parent="MarginContainer3" unique_id=718323161]
 layout_mode = 2
 size_flags_vertical = 8
+theme_override_constants/separation = 30
 alignment = 1
 
 [node name="ButtonHintA" parent="MarginContainer3/HBoxContainer2" unique_id=509441122 instance=ExtResource("4_idb3r")]

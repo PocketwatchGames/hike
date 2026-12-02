@@ -1237,6 +1237,27 @@ public class Inventory : IItemSource
 		return split;
 	}
 
+	// Detach `count` units of each owned stack, as one change: taking worn armor
+	// shrinks the backpack, and settling that between takes could drop a stack still
+	// to be taken. Stacks that aren't owned are skipped.
+	public List<ItemState> TakeAll(IReadOnlyList<(ItemState item, int count)> items)
+	{
+		var taken = new List<ItemState>();
+		foreach ((ItemState item, int count) in items)
+		{
+			if (count <= 0 || !Locate(item, out CarriedGrid grid, out int index))
+			{
+				continue;
+			}
+			taken.Add(grid.grid.Take(index, count));
+		}
+		if (taken.Count > 0)
+		{
+			Changed();
+		}
+		return taken;
+	}
+
 	private ItemState PlaceAt(CarriedGrid grid, int index, ItemState incoming, bool allowSwap, out ItemState displaced)
 	{
 		displaced = null;

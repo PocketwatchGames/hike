@@ -132,6 +132,12 @@ public partial class SimData : Resource
     // mob straddling a water edge (re-snapped to full each in-water tick) never
     // blinks wet/dry. Short so mob wetness doesn't linger.
     [Export] public float mobWetDrySeconds = 1.5f;
+    // How many times faster a Fire-family status burns out on someone standing in
+    // soaking rain: the first at the weakest rain that soaks (rainLightThreshold),
+    // the second at full intensity. Water puts fire out outright. Being Wet does
+    // neither, so what someone wears never decides whether they can be put out.
+    [Export(PropertyHint.Range, "1,20,0.01")] public float lightRainBurnOutSpeed = 1.67f;
+    [Export(PropertyHint.Range, "1,20,0.01")] public float heavyRainBurnOutSpeed = 5f;
     // Fire status a sun-vulnerable mob (MobData.sunburnBuildupPerSecond > 0, i.e.
     // gellies) accrues while standing in direct sunlight — shared so every darkness
     // creature ignites with the same fire DoT + flame FX a flaming weapon applies.

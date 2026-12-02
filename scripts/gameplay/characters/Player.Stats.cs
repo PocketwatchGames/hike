@@ -229,11 +229,18 @@ public partial class Player : CharacterBody3D
 		{
 			value = StatModifierUtil.Fold(stat, Member.ModifiersFlat, value);
 		}
-		value = AccumulateArmorStat(EInventorySlot.Helmet, stat, value);
-		value = AccumulateArmorStat(EInventorySlot.Armor, stat, value);
+		value = FoldGearStat(stat, value);
 		value = _statusEffects?.FoldStat(stat, value) ?? value;
-		value *= MemberStat(stat);
-		return value;
+		return value * MemberStat(stat);
+	}
+
+	// What worn armor alone does to a stat, for the stats panel's gear section.
+	public float ComposeGearStat(EStat stat) => FoldGearStat(stat, StatModifierUtil.NeutralValue(stat));
+
+	private float FoldGearStat(EStat stat, float value)
+	{
+		value = AccumulateArmorStat(EInventorySlot.Helmet, stat, value);
+		return AccumulateArmorStat(EInventorySlot.Armor, stat, value);
 	}
 
 	// The hosted party member's multiplicative contribution to a composed
@@ -280,10 +287,18 @@ public partial class Player : CharacterBody3D
 		{
 			product = StatModifierUtil.FoldTags(mask, Member.ModifiersFlat, product);
 		}
-		product = AccumulateArmorTags(EInventorySlot.Helmet, mask, product);
-		product = AccumulateArmorTags(EInventorySlot.Armor, mask, product);
+		product = FoldGearTags(mask, product);
 		product = _statusEffects?.FoldTags(mask, product) ?? product;
 		return product;
+	}
+
+	// ComposeGearStat's twin for hit tags.
+	public float ComposeGearTagMul(EHitTag mask) => FoldGearTags(mask, 1f);
+
+	private float FoldGearTags(EHitTag mask, float product)
+	{
+		product = AccumulateArmorTags(EInventorySlot.Helmet, mask, product);
+		return AccumulateArmorTags(EInventorySlot.Armor, mask, product);
 	}
 
 	// Scale on a combat buildup feeding an effect of `family` (<1 = resistant):
@@ -358,27 +373,11 @@ public partial class Player : CharacterBody3D
 
 	// Composite cold / heat resistance from every equipped armor piece plus
 	// every active status effect. Used by the temperature path to shift the
-	// cold/hot trigger thresholds and by the inventory's player-stats panel
-	// to display the resolved total.
+	// cold/hot trigger thresholds.
 	public void GetThermalResistances(out float coldResistance, out float heatResistance)
 	{
 		coldResistance = ComposeStat(EStat.ColdResist);
 		heatResistance = ComposeStat(EStat.HeatResist);
-	}
-
-	// Composite sense stats from every equipped armor piece plus every
-	// active status effect. Camouflage is an additive sum (0 = neutral);
-	// the four sense modifiers are multiplicative products (1.0 = neutral).
-	// Callers fold the multipliers into a PlayerData base value when an
-	// effective absolute is wanted; the inventory stats panel just renders
-	// them as signed deltas off neutral.
-	public void GetSenseStats(out float camouflage, out float visionMultiplier, out float hearingMultiplier, out float noiseMultiplier, out float scentMultiplier)
-	{
-		camouflage = ComposeStat(EStat.Camouflage);
-		visionMultiplier = ComposeStat(EStat.Vision);
-		hearingMultiplier = ComposeStat(EStat.Hearing);
-		noiseMultiplier = ComposeStat(EStat.Noise);
-		scentMultiplier = ComposeStat(EStat.Scent);
 	}
 
 	// Scale on full run and swim speed (not sneak or tired) and on dash distance from the weight of
@@ -397,10 +396,6 @@ public partial class Player : CharacterBody3D
 	{
 		return Mathf.Max(0f, EquippedWeight() - (_world?.SimData?.minWeightPenalty ?? 0f));
 	}
-
-	// Composite movement multiplier for the stats panel: active status effects
-	// (Cold and similar) times the equipped-weight slowdown on full run speed.
-	public float SpeedMultiplier => (_statusEffects?.FoldStat(EStat.MoveSpeed, 1f) ?? 1f) * WeightSpeedMultiplier();
 
 	// Pushes the armor recharge window out whenever damage actually touches
 	// armor — a direct hit OR a status DoT that chips it (e.g. burn). Damage

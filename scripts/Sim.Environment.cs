@@ -7,6 +7,24 @@ using Godot;
 // `debug_temp` CVar reads the breakdown too. See Sim.cs for the file split.
 public partial class Sim
 {
+    // How many times faster fire burns out on an actor the rain reaches with
+    // `exposure` (0 = sheltered, 1 = open sky). 1 when no soaking rain is falling.
+    public float RainBurnOutSpeed(float exposure)
+    {
+        if (SkyController.Current == null || SimData == null || exposure <= 0f)
+        {
+            return 1f;
+        }
+        DerivedPalette palette = SkyController.Current.Palette;
+        if (palette.RainTier < ERainTier.Light)
+        {
+            return 1f;
+        }
+        float t = Mathf.Clamp(Mathf.InverseLerp(SimData.rainLightThreshold, 1f, palette.RainIntensity), 0f, 1f);
+        float speed = Mathf.Lerp(SimData.lightRainBurnOutSpeed, SimData.heavyRainBurnOutSpeed, t);
+        return Mathf.Lerp(1f, speed, Mathf.Min(exposure, 1f));
+    }
+
     // Sample wind speed in m/s at `worldPos`. Returns 0 when the voxel sun
     // BFS reports no skylight at all — a stand-in for "the player is in a
     // cave or under a roof", where the open-sky wind from the weather
@@ -21,7 +39,7 @@ public partial class Sim
         float wind = sky.Weather.windSpeed;
         if (wind <= 0f) { return 0f; }
 
-        if (_worldState != null && _worldState.GetSkyLight01(worldPos) <= 0f)
+        if (_worldState != null && _worldState.GetStandingSkyLight01(worldPos) <= 0f)
         {
             return 0f;
         }
@@ -81,7 +99,7 @@ public partial class Sim
         s.sunMask = 1f;
         if (_worldState != null)
         {
-            s.sunMask = _worldState.GetSkyLight01(worldPos);
+            s.sunMask = _worldState.GetStandingSkyLight01(worldPos);
         }
         return s;
     }

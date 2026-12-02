@@ -4,13 +4,14 @@
 [ext_resource type="FontVariation" uid="uid://dpmggkg2kklc" path="res://resources/gui/ui_font_italic.tres" id="2_ui_italic"]
 [ext_resource type="FontVariation" uid="uid://cfrln15rwcuwh" path="res://resources/gui/ui_font_bold.tres" id="3_ui_bold"]
 [ext_resource type="FontVariation" uid="uid://cbi8ulk7fo30h" path="res://resources/gui/ui_font_bold_italic.tres" id="4_ui_bold_italic"]
-[ext_resource type="FontVariation" uid="uid://7y3ysa1tjp3o" path="res://resources/gui/display_font.tres" id="5_display"]
 [ext_resource type="FontVariation" uid="uid://b2q0qxr8fmlqh" path="res://resources/gui/ink_font.tres" id="6_ink"]
 [ext_resource type="FontVariation" uid="uid://j8goo1fhj10f" path="res://resources/gui/ink_font_italic.tres" id="7_ink_italic"]
 [ext_resource type="Texture2D" uid="uid://cixkhrgeeqb2d" path="res://assets/textures/gui/parchment_horizontal.png" id="8_parchment"]
 [ext_resource type="Script" uid="uid://d2saxx464n8vt" path="res://scripts/gui/PixelSliceStyleBox.cs" id="9_pixelslice"]
 [ext_resource type="Texture2D" uid="uid://ce2avw0l7w8b8" path="res://assets/textures/gui/parchment_button_frame.png" id="10_frame"]
 [ext_resource type="Texture2D" uid="uid://j7r3abx3q5nk" path="res://assets/textures/gui/parchment_large_square.png" id="11_parchment_large"]
+[ext_resource type="FontVariation" uid="uid://ca5hlxxkfc4w8" path="res://resources/gui/display_bold_font.tres" id="12_display_bold"]
+[ext_resource type="FontVariation" uid="uid://dmok4uo3ccpjr" path="res://resources/gui/small_font.tres" id="13_small"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_bare_panel"]
 
@@ -140,24 +141,50 @@ texture = ExtResource("8_parchment")
 
 [resource]
 default_font = ExtResource("1_ui")
+default_font_size = 32
 BarePanel/base_type = &"PanelContainer"
 BarePanel/styles/panel = SubResource("StyleBoxEmpty_bare_panel")
 DisplayButton/base_type = &"Button"
-DisplayButton/fonts/font = ExtResource("5_display")
+DisplayButton/font_sizes/font_size = 28
+DisplayButton/fonts/font = ExtResource("12_display_bold")
 DisplayLabel/base_type = &"Label"
-DisplayLabel/fonts/font = ExtResource("5_display")
+DisplayLabel/font_sizes/font_size = 28
+DisplayLabel/fonts/font = ExtResource("12_display_bold")
+EmphasisLabel/base_type = &"Label"
+EmphasisLabel/font_sizes/font_size = 64
+HeadlineLabel/base_type = &"Label"
+HeadlineLabel/font_sizes/font_size = 112
+HeadlineLabel/fonts/font = ExtResource("12_display_bold")
 InkLabel/base_type = &"Label"
+InkLabel/font_sizes/font_size = 28
 InkLabel/fonts/font = ExtResource("6_ink")
 InkText/base_type = &"RichTextLabel"
+InkText/font_sizes/bold_font_size = 28
+InkText/font_sizes/bold_italics_font_size = 28
+InkText/font_sizes/italics_font_size = 28
+InkText/font_sizes/normal_font_size = 28
 InkText/fonts/bold_font = ExtResource("6_ink")
 InkText/fonts/bold_italics_font = ExtResource("7_ink_italic")
 InkText/fonts/italics_font = ExtResource("7_ink_italic")
 InkText/fonts/normal_font = ExtResource("6_ink")
 InscriptionText/base_type = &"RichTextLabel"
-InscriptionText/fonts/bold_font = ExtResource("5_display")
-InscriptionText/fonts/bold_italics_font = ExtResource("5_display")
-InscriptionText/fonts/italics_font = ExtResource("5_display")
-InscriptionText/fonts/normal_font = ExtResource("5_display")
+InscriptionText/font_sizes/bold_font_size = 28
+InscriptionText/font_sizes/bold_italics_font_size = 28
+InscriptionText/font_sizes/italics_font_size = 28
+InscriptionText/font_sizes/normal_font_size = 28
+InscriptionText/fonts/bold_font = ExtResource("12_display_bold")
+InscriptionText/fonts/bold_italics_font = ExtResource("12_display_bold")
+InscriptionText/fonts/italics_font = ExtResource("12_display_bold")
+InscriptionText/fonts/normal_font = ExtResource("12_display_bold")
+InscriptionTitle/base_type = &"RichTextLabel"
+InscriptionTitle/font_sizes/bold_font_size = 56
+InscriptionTitle/font_sizes/bold_italics_font_size = 56
+InscriptionTitle/font_sizes/italics_font_size = 56
+InscriptionTitle/font_sizes/normal_font_size = 56
+InscriptionTitle/fonts/bold_font = ExtResource("12_display_bold")
+InscriptionTitle/fonts/bold_italics_font = ExtResource("12_display_bold")
+InscriptionTitle/fonts/italics_font = ExtResource("12_display_bold")
+InscriptionTitle/fonts/normal_font = ExtResource("12_display_bold")
 ParchmentButton/base_type = &"Button"
 ParchmentButton/colors/font_color = Color(0.22, 0.15, 0.09, 1)
 ParchmentButton/colors/font_disabled_color = Color(0.22, 0.15, 0.09, 0.5)
@@ -165,7 +192,8 @@ ParchmentButton/colors/font_focus_color = Color(0.22, 0.15, 0.09, 1)
 ParchmentButton/colors/font_hover_color = Color(0.1, 0.06, 0.03, 1)
 ParchmentButton/colors/font_hover_pressed_color = Color(0.1, 0.06, 0.03, 1)
 ParchmentButton/colors/font_pressed_color = Color(0.1, 0.06, 0.03, 1)
-ParchmentButton/fonts/font = ExtResource("5_display")
+ParchmentButton/font_sizes/font_size = 28
+ParchmentButton/fonts/font = ExtResource("12_display_bold")
 ParchmentButton/styles/disabled = SubResource("PixelSliceStyleBox_parchment_disabled")
 ParchmentButton/styles/focus = SubResource("StyleBoxEmpty_parchment_focus")
 ParchmentButton/styles/hover = SubResource("PixelSliceStyleBox_parchment_hover")
@@ -179,13 +207,18 @@ ParchmentFrameButton/colors/font_focus_color = Color(0.22, 0.15, 0.09, 1)
 ParchmentFrameButton/colors/font_hover_color = Color(0.08, 0.05, 0.02, 1)
 ParchmentFrameButton/colors/font_hover_pressed_color = Color(0.08, 0.05, 0.02, 1)
 ParchmentFrameButton/colors/font_pressed_color = Color(0.08, 0.05, 0.02, 1)
-ParchmentFrameButton/fonts/font = ExtResource("5_display")
+ParchmentFrameButton/font_sizes/font_size = 28
+ParchmentFrameButton/fonts/font = ExtResource("12_display_bold")
 ParchmentFrameButton/styles/disabled = SubResource("PixelSliceStyleBox_frame_disabled")
 ParchmentFrameButton/styles/focus = SubResource("StyleBoxEmpty_parchment_focus")
 ParchmentFrameButton/styles/hover = SubResource("PixelSliceStyleBox_frame_hover")
 ParchmentFrameButton/styles/hover_pressed = SubResource("PixelSliceStyleBox_frame_pressed")
 ParchmentFrameButton/styles/normal = SubResource("PixelSliceStyleBox_frame_normal")
 ParchmentFrameButton/styles/pressed = SubResource("PixelSliceStyleBox_frame_pressed")
+ParchmentHeading/base_type = &"Label"
+ParchmentHeading/colors/font_color = Color(0.22, 0.15, 0.09, 1)
+ParchmentHeading/font_sizes/font_size = 28
+ParchmentHeading/fonts/font = ExtResource("12_display_bold")
 ParchmentLabel/base_type = &"Label"
 ParchmentLabel/colors/font_color = Color(0.22, 0.15, 0.09, 1)
 ParchmentLargePanel/base_type = &"PanelContainer"
@@ -194,7 +227,14 @@ ParchmentPanel/base_type = &"PanelContainer"
 ParchmentPanel/styles/panel = SubResource("PixelSliceStyleBox_parchment_panel")
 ParchmentTitle/base_type = &"Label"
 ParchmentTitle/colors/font_color = Color(0.22, 0.15, 0.09, 1)
-ParchmentTitle/fonts/font = ExtResource("5_display")
+ParchmentTitle/font_sizes/font_size = 56
+ParchmentTitle/fonts/font = ExtResource("12_display_bold")
 RichTextLabel/fonts/bold_font = ExtResource("3_ui_bold")
 RichTextLabel/fonts/bold_italics_font = ExtResource("4_ui_bold_italic")
 RichTextLabel/fonts/italics_font = ExtResource("2_ui_italic")
+SmallLabel/base_type = &"Label"
+SmallLabel/font_sizes/font_size = 32
+SmallLabel/fonts/font = ExtResource("13_small")
+TitleLabel/base_type = &"Label"
+TitleLabel/font_sizes/font_size = 56
+TitleLabel/fonts/font = ExtResource("12_display_bold")

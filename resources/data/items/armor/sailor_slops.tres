@@ -15,10 +15,10 @@ stat = 12
 value = 10.0
 metadata/_custom_type_script = "uid://bovyciaikopwb"
 
-[sub_resource type="Resource" id="Resource_wr5fj"]
+[sub_resource type="Resource" id="m_rain_soak"]
 script = ExtResource("3_b2p8w")
-stat = 14
-value = 5.0
+stat = 26
+value = 0.5
 metadata/_custom_type_script = "uid://bovyciaikopwb"
 
 [sub_resource type="Resource" id="outfit"]
@@ -42,14 +42,14 @@ metadata/_custom_type_script = "uid://l6gx1iwvvcgsx"
 [resource]
 script = ExtResource("7_sqkpk")
 maxArmor = 360.0
-modifiers = Array[ExtResource("2_ctagt")]([SubResource("m_noise"), SubResource("Resource_wr5fj")])
+modifiers = Array[ExtResource("2_ctagt")]([SubResource("m_noise"), SubResource("m_rain_soak")])
 outfit = SubResource("outfit")
 weight = 0.25
 maxDurability = 3000
 repair = Array[ExtResource("5_oxopc")]([SubResource("repair_cost_cloth")])
 repairHours = 6.0
 displayName = &"Sailor Slops"
-description = "Protects from the chill of the open ocean, dries quickly."
+description = "Protects from the chill of the open ocean."
 value = 60
 inventorySprite = ExtResource("1_wr5fj")
 typeTags = 8

@@ -1,20 +1,13 @@
 [gd_scene format=3 uid="uid://d115dmvboelcp"]
 
 [ext_resource type="Script" uid="uid://ch1bcra4yc4s3" path="res://scripts/gui/InventoryScreen.cs" id="1_7a5n3"]
-[ext_resource type="PackedScene" uid="uid://blg3pgh6i7iea" path="res://scenes/gui/item_slot_panel.tscn" id="2_4x1s7"]
-[ext_resource type="PackedScene" uid="uid://bi0li20a44lg5" path="res://scenes/gui/backpack_panel.tscn" id="2_dxbjq"]
 [ext_resource type="PackedScene" uid="uid://dhquaxn2wsyge" path="res://scenes/gui/player_stats_panel.tscn" id="3_aue6y"]
-[ext_resource type="Texture2D" uid="uid://6a8fdtc3s2sy" path="res://assets/textures/gui/inventory_bg_body.png" id="3_h3u10"]
-[ext_resource type="Texture2D" uid="uid://cin3dvnk43l27" path="res://assets/textures/gui/inventory_bg_shield.png" id="4_pgky2"]
 [ext_resource type="PackedScene" uid="uid://b4jsgyw5h7jda" path="res://scenes/gui/inventory_panel.tscn" id="4_vc0ui"]
 [ext_resource type="PackedScene" uid="uid://v4mo1ix03sv0" path="res://scenes/gui/button_hint.tscn" id="4_wawlv"]
-[ext_resource type="Texture2D" uid="uid://b8keti2u2iu5d" path="res://assets/textures/gui/inventory_bg_left_hand.png" id="5_lgndl"]
-[ext_resource type="Texture2D" uid="uid://gcw65djqyj64" path="res://assets/textures/gui/inventory_bg_right_hand.png" id="6_058gu"]
-[ext_resource type="PackedScene" uid="uid://cuf7l233ji6eh" path="res://scenes/gui/item_detail_panel.tscn" id="6_jm11f"]
+[ext_resource type="PackedScene" uid="uid://tts1sj10xs40" path="res://scenes/gui/item_info_panel.tscn" id="6_jm11f"]
 [ext_resource type="PackedScene" uid="uid://d24s8gbo4c7n5" path="res://scenes/gui/item_count_panel.tscn" id="7_count"]
-[ext_resource type="Texture2D" uid="uid://dxns5uacjkly1" path="res://assets/textures/gui/inventory_bg_ammo.png" id="7_pgky2"]
-[ext_resource type="PackedScene" uid="uid://obntj5em5frg" path="res://scenes/gui/player_vitals.tscn" id="vitals_scene"]
 [ext_resource type="Script" uid="uid://dxbje8s6mp5rh" path="res://scripts/gui/FloatBesideFocus.cs" id="float_beside_focus"]
+[ext_resource type="PackedScene" uid="uid://obntj5em5frg" path="res://scenes/gui/player_vitals.tscn" id="vitals_scene"]
 
 [node name="InventoryScreen" type="Control" unique_id=1391817300 node_paths=PackedStringArray("_statsPanel", "_vitals", "_inventoryPanel", "_shieldPanel", "_armorBodyPanel", "_weaponLeftPanel", "_weaponRightPanel", "_ammoPanel", "_beltPanel", "_highlightPanel", "_countPanel")]
 layout_mode = 3
@@ -27,12 +20,12 @@ script = ExtResource("1_7a5n3")
 _statsPanel = NodePath("MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/PlayerStats")
 _vitals = NodePath("MarginContainer/UpperLeft/PlayerVitals")
 _inventoryPanel = NodePath("MarginContainer/HBoxContainer/MarginContainer3/VBoxContainer/Inventory")
-_shieldPanel = NodePath("MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/Equipped/Shield")
-_armorBodyPanel = NodePath("MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/Equipped/Armor")
-_weaponLeftPanel = NodePath("MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/Equipped/WeaponLeft")
-_weaponRightPanel = NodePath("MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/Equipped/WeaponRight")
-_ammoPanel = NodePath("MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/Equipped/Ammo")
-_beltPanel = NodePath("MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/BeltPanel")
+_shieldPanel = NodePath("")
+_armorBodyPanel = NodePath("")
+_weaponLeftPanel = NodePath("")
+_weaponRightPanel = NodePath("")
+_ammoPanel = NodePath("")
+_beltPanel = NodePath("")
 _highlightPanel = NodePath("ItemInfoPanel")
 _countPanel = NodePath("MarginContainer/ItemCountPanel")
 
@@ -87,7 +80,6 @@ custom_minimum_size = Vector2(0, 600)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-theme_override_constants/separation = 100
 
 [node name="MarginContainer2" type="MarginContainer" parent="MarginContainer/HBoxContainer" unique_id=1380523122]
 custom_minimum_size = Vector2(500, 0)
@@ -102,38 +94,6 @@ layout_mode = 2
 layout_mode = 2
 _showPools = false
 
-[node name="Equipped" type="HBoxContainer" parent="MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer" unique_id=79645675]
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 0
-alignment = 1
-
-[node name="Armor" parent="MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/Equipped" unique_id=982744505 instance=ExtResource("2_4x1s7")]
-layout_mode = 2
-BackgroundTexture = ExtResource("3_h3u10")
-
-[node name="Shield" parent="MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/Equipped" unique_id=1100271617 instance=ExtResource("2_4x1s7")]
-layout_mode = 2
-BackgroundTexture = ExtResource("4_pgky2")
-
-[node name="WeaponLeft" parent="MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/Equipped" unique_id=78689336 instance=ExtResource("2_4x1s7")]
-layout_mode = 2
-BackgroundTexture = ExtResource("5_lgndl")
-
-[node name="WeaponRight" parent="MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/Equipped" unique_id=385130169 instance=ExtResource("2_4x1s7")]
-layout_mode = 2
-BackgroundTexture = ExtResource("6_058gu")
-
-[node name="Ammo" parent="MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/Equipped" unique_id=1341528966 instance=ExtResource("2_4x1s7")]
-layout_mode = 2
-BackgroundTexture = ExtResource("7_pgky2")
-
-[node name="BeltPanel" parent="MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer" unique_id=1583559512 instance=ExtResource("2_dxbjq")]
-layout_mode = 2
-size_flags_horizontal = 4
-_titleLocKey = &"panel_belt"
-_columns = 16
-
 [node name="MarginContainer3" type="MarginContainer" parent="MarginContainer/HBoxContainer" unique_id=1837419429]
 custom_minimum_size = Vector2(500, 0)
 layout_mode = 2
@@ -146,17 +106,17 @@ layout_mode = 2
 [node name="Inventory" parent="MarginContainer/HBoxContainer/MarginContainer3/VBoxContainer" unique_id=518559378 instance=ExtResource("4_vc0ui")]
 layout_mode = 2
 
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/HBoxContainer" unique_id=1763243069]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+
 [node name="ItemCountPanel" parent="MarginContainer" unique_id=256445145 instance=ExtResource("7_count")]
 layout_mode = 2
 
-[editable path="MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/BeltPanel"]
-
-[node name="ItemInfoPanel" parent="." unique_id=638608018 node_paths=PackedStringArray("_reagentSlots", "_salvageSlots") instance=ExtResource("6_jm11f")]
+[node name="ItemInfoPanel" parent="." unique_id=638608018 instance=ExtResource("6_jm11f")]
 layout_mode = 0
-_reagentSlots = []
-_salvageSlots = []
 
-[node name="FloatBesideFocus" type="Node" parent="ItemInfoPanel" node_paths=PackedStringArray("_target")]
+[node name="FloatBesideFocus" type="Node" parent="ItemInfoPanel" unique_id=1111239460 node_paths=PackedStringArray("_target")]
 script = ExtResource("float_beside_focus")
 _target = NodePath("..")
 _preferredSide = 2

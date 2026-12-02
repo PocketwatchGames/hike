@@ -3,24 +3,24 @@ intro_fairy_description	Glowing Figure
 intro_fairy_greeting_01	It moves! It has soggy eyes though. So soggy.
 intro_fairy_greeting_02	Your friends ran off. The rats ate one. His guts are up ahead.
 intro_fairy_climb_01	Can you fly? No? How about climb? Come over here and press [input:interact].
-intro_fairy_guts_01	Oooh! The rats eated your friend’s guts. I tasted too. But only a little bit. He has some things you might want though. Come over here and press [input:interact]!
+intro_fairy_guts_01	Oooh! The rats eated your friend's guts. I tasted too. But only a little bit. He has some things you might want though. Come over here and press [input:interact]!
 intro_fairy_melee_01	Look out for these fossils. Bonk them with [input:melee]
 intro_fairy_sneak_01	You could also do the sneaky sneaky! Hold [input:sneak] and sneak by him!
-intro_fairy_ranged_01	Did you pick up the pistol from your friend’s guts? You can aim it with [input:aim] and shoot it with [input:ranged].
+intro_fairy_ranged_01	Did you pick up the pistol from your friend's guts? You can aim it with [input:aim] and shoot it with [input:ranged].
 intro_fairy_this_way_01	Hmm I see footsteps this way.
 intro_fairy_this_way2_01	This way! This way!
 intro_fairy_smell_01	I think your friend went in that house.
-intro_fairy_gross_man_01	Hmm, your friend isn’t here. The man inside is hairy. You could talk to him but I wouldn’t taste his guts. Ick.
+intro_fairy_gross_man_01	Hmm, your friend isn't here. The man inside is hairy. You could talk to him but I wouldn't taste his guts. Ick.
 intro_fairy_look_01	Soggy! Come open this! Then look around with [input:camera]!
-intro_fairy_tasty_01	Ooh your friend let their guts out too! She’s tasty! You should try some!
-intro_fairy_bridge_01	Hello again! Where are you going? Do you wanna be friends? Let’s be friends. Best friends.
+intro_fairy_tasty_01	Ooh your friend let their guts out too! She's tasty! You should try some!
+intro_fairy_bridge_01	Hello again! Where are you going? Do you wanna be friends? Let's be friends. Best friends.
 festering_man_description	The Festering Man
 festering_man_greeting_01	Another! The sea spat you out too, huh?
 festering_man_greeting_return_01	Ah, the sodden one returns.
 festering_man_language_gestures	Your language is foreign to me. Do you speak the common tongue?
 festering_man_language_convo	Aye. My flesh was unwelcome even in her hungry gullet.
 festering_man_gestures_01	[narrate]He shakes his head and points to the library upstairs.[/narrate]
-festering_man_convo_01	I’m afraid my cookpot is also empty. But if you cook 3 cuts of goblin flesh you’ll feed us both! [narrate]He holds up 3 fingers[/narrate]
+festering_man_convo_01	I'm afraid my cookpot is also empty. But if you cook 3 cuts of goblin flesh you'll feed us both! [narrate]He holds up 3 fingers[/narrate]
 festering_man_mates_impatient	One of my mates came this way. Have you seen her?
 festering_man_mates_hiding	The last of my crew perished in the caves. But she had your map, and your shovel. What are you hiding?
 festering_man_impatient_01	Ah yes, she was impatient to leave my little island. Looking for the bridge key, hee hee!
@@ -30,17 +30,17 @@ festering_man_topics_clue	A clue about the bridge key?
 festering_man_topics_hammer	Trade?
 festering_man_topics_cookpot	What did you say about the cookpot?
 festering_man_where_01	Last I saw of her she was walking the beach to the west. She may have sought shelter from the rain in the caves along the shore.
-festering_man_clue_01	A little scribble on a scrap. She’ll need the shovel to dig it up.
+festering_man_clue_01	A little scribble on a scrap. She'll need the shovel to dig it up.
 festering_man_hammer_01	Yes yes! Do you have something to trade too?
-festering_man_cookpot_01	Cook 3 cuts of goblin flesh you’ll feed us both! [narrate]He holds up 3 fingers[/narrate]
+festering_man_cookpot_01	Cook 3 cuts of goblin flesh you'll feed us both! [narrate]He holds up 3 fingers[/narrate]
 festering_man_hiding_01	Hiding? Bah! The island is misery but the bridge is death. The purple mist waits across the channel.
 festering_man_hiding_02	I buried the key so fools like you would stay put. But if you must leave, just follow the map and dig it up.
 festering_man_hiding_topics_mist	Purple mist?
 festering_man_hiding_topics_end	Trade?
 festering_man_hiding_topics_hiding_cookpot	What did you say about the cookpot?
-festering_man_hiding_cookpot_01	Cook 3 cuts of goblin flesh you’ll feed us both! [narrate]He holds up 3 fingers[/narrate]
+festering_man_hiding_cookpot_01	Cook 3 cuts of goblin flesh you'll feed us both! [narrate]He holds up 3 fingers[/narrate]
 festering_man_mist_01	It comes and goes. You can hear it. Like cicadas. Worse at night.
 northerner_greetings_01	Who goes there?
-northerner_greeeting_response_dangers	I… I’m a traveller? My ship ran afoul of the shoal and my mates fell to the dangers of that island.
-northerner_dangers_01	The island? Iluna’s Rock? Well if they couldn’t handle a few nibbling rats then  they wouldn’t have made it far out here.
+northerner_greeeting_response_dangers	I... I'm a traveller? My ship ran afoul of the shoal and my mates fell to the dangers of that island.
+northerner_dangers_01	The island? Iluna's Rock? Well if they couldn't handle a few nibbling rats then  they wouldn't have made it far out here.
 northerner_dangers_02	What was your name again?

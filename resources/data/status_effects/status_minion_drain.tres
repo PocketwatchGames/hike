@@ -10,7 +10,8 @@ maxHealthDrainPerSecond = 10.0
 [resource]
 script = ExtResource("1_data")
 displayName = &"Summoned"
-category = 2
+description = "Fades away over time."
+category = 0
 maxStack = 1
 removesOnApply = null
 modifiers = null

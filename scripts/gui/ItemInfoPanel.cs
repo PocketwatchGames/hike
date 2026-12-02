@@ -5,7 +5,7 @@ using Godot;
 // name, icon, and description. Hidden outright when nothing is highlighted —
 // the screen showing it (InventoryScreen, StashScreen, ...) sets it on each focus change.
 [GlobalClass]
-public partial class ItemInfoPanel : PanelContainer
+public partial class ItemInfoPanel : Control
 {
 	[Export] private Label _nameLabel;
 	[Export] private Label _descriptionLabel;

@@ -1,9 +1,8 @@
 using Godot;
 
 // A modifier that scales anything arriving with one EHitTag — always
-// multiplicative. On a hit tag it scales that hit at its application site
-// (Fire 0.5 halves fire damage); on a status family it scales the buildup
-// feeding that family (Poisoned 0.5 halves poison buildup). See EHitTag.
+// multiplicative: hits of that tag, and buildup feeding a status of that family
+// (Fire 0.5 halves fire hits and burning buildup). See EHitTag.
 [Tool]
 [GlobalClass]
 public partial class TagModifier : Modifier

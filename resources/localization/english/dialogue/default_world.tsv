@@ -12,10 +12,10 @@ friendly_villager_topics_beard	I like your beard.
 friendly_villager_topics_trade	Do you want to trade?
 wanderer_name	Tobin
 wanderer_description	A wanderer resting by the fire
-wanderer_greeting_01	Well met, traveler. I’ve been resting my feet by this fire.
-wanderer_greeting_02	I know these roads — the peaks, the wood, the dunes, the mire. Been walking them alone too long, if I’m honest.
-wanderer_join_01	Ha — I thought you’d never ask. Aye, I’m with you. I’ll wait at your fire till you’re ready to move.
-wanderer_farewell_01	And to you. I’ll be here a while yet.
+wanderer_greeting_01	Well met, traveler. I've been resting my feet by this fire.
+wanderer_greeting_02	I know these roads - the peaks, the wood, the dunes, the mire. Been walking them alone too long, if I'm honest.
+wanderer_join_01	Ha - I thought you'd never ask. Aye, I'm with you. I'll wait at your fire till you're ready to move.
+wanderer_farewell_01	And to you. I'll be here a while yet.
 wanderer_topics_join	Walk them with me, then. Join my party.
 wanderer_topics_farewell	Safe travels.
 merchant_shop_greet_trade	What would you like to trade?
@@ -33,7 +33,7 @@ merchant_shop_empty_sack	Empty that sack first.
 merchant_shop_trade_nothing	Nothing to trade.
 merchant_shop_trade_refused	That trade isn't worth my while.
 merchant_shop_trade_done	Pleasure doing business.
-merchant_shop_trade_done_gift	Pleasure doing business — and please, take this as well.
+merchant_shop_trade_done_gift	Pleasure doing business - and please, take this as well.
 merchant_shop_gift_nothing_offered	You haven't offered anything.
 merchant_shop_gift_nothing_to_return	I have nothing of value to give you in return.
 merchant_shop_gift_none_accepted	I cannot accept any of these.

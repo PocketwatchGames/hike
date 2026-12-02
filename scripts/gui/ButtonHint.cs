@@ -91,6 +91,20 @@ public partial class ButtonHint : BoxContainer
 		}
 	}
 
+	// The gamepad twin, for a whole stick rather than one direction of it ("RS").
+	// Wins over both input actions.
+	string _glyphOverrideGamepad = string.Empty;
+	[Export]
+	public string GlyphOverrideGamepad
+	{
+		get => _glyphOverrideGamepad;
+		set
+		{
+			_glyphOverrideGamepad = value ?? string.Empty;
+			UpdateButtonText();
+		}
+	}
+
 	public override void _Ready()
 	{
 		ApplyActionName();
@@ -118,6 +132,7 @@ public partial class ButtonHint : BoxContainer
 		_inputActionGamepad = string.Empty;
 		_inputActionModifier = string.Empty;
 		_glyphOverrideKeyboard = string.Empty;
+		_glyphOverrideGamepad = string.Empty;
 		ActionName = hint;
 		UpdateButtonText();
 	}
@@ -128,6 +143,7 @@ public partial class ButtonHint : BoxContainer
 		_inputActionGamepad = inputActionGamepad ?? string.Empty;
 		_inputActionModifier = inputActionModifier ?? string.Empty;
 		_glyphOverrideKeyboard = string.Empty;
+		_glyphOverrideGamepad = string.Empty;
 		ActionName = hint;
 		UpdateButtonText();
 	}
@@ -203,6 +219,10 @@ public partial class ButtonHint : BoxContainer
 		if (device == InputDevice.EDevice.KeyboardMouse && !string.IsNullOrEmpty(_glyphOverrideKeyboard))
 		{
 			return _glyphOverrideKeyboard;
+		}
+		if (device == InputDevice.EDevice.Gamepad && !string.IsNullOrEmpty(_glyphOverrideGamepad))
+		{
+			return _glyphOverrideGamepad;
 		}
 		if (device == InputDevice.EDevice.Gamepad && !string.IsNullOrEmpty(_inputActionGamepad))
 		{

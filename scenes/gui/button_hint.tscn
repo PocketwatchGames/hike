@@ -65,6 +65,7 @@ theme_override_constants/margin_right = 5
 
 [node name="ButtonText" type="Label" parent="HBoxContainer/Button/MarginContainer" unique_id=1890989147]
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
 text = "A"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -80,5 +81,6 @@ theme_override_constants/margin_right = 5
 
 [node name="LabelText" type="Label" parent="HBoxContainer/Label/MarginContainer" unique_id=799326244]
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
 horizontal_alignment = 1
 vertical_alignment = 1

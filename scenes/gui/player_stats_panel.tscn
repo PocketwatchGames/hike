@@ -5,52 +5,91 @@
 [ext_resource type="PackedScene" uid="uid://be6nv1qgj2e24" path="res://scenes/gui/stat_panel.tscn" id="3_stat0"]
 [ext_resource type="Texture2D" uid="uid://whcsmapxod45" path="res://assets/textures/items/armor/Armor.png" id="4_1r6lq"]
 
-[node name="PlayerStats" type="PanelContainer" unique_id=1646474992 node_paths=PackedStringArray("_nameLabel", "_descriptionLabel", "_statContainer", "_statusEffectContainer", "_playerClassIcon")]
+[node name="PlayerStats" type="Control" unique_id=2063018917 node_paths=PackedStringArray("_nameLabel", "_descriptionLabel", "_characterStatContainer", "_gearPanel", "_gearTitle", "_gearStatContainer", "_traitContainer", "_statusEffectContainer", "_playerClassIcon")]
 custom_minimum_size = Vector2(500, 0)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 500.0
+offset_bottom = 118.0
 size_flags_horizontal = 4
 size_flags_vertical = 4
 script = ExtResource("1_sqdid")
-_nameLabel = NodePath("MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer/Name")
-_descriptionLabel = NodePath("MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer/Description")
-_statContainer = NodePath("MarginContainer/VBoxContainer/HFlowContainer")
+_nameLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer/Name")
+_descriptionLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer/Description")
+_gearPanel = NodePath("VBoxContainer/GearPanel")
+_characterStatContainer = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/CharacterStats")
+_gearTitle = NodePath("VBoxContainer/GearPanel/MarginContainer/VBoxContainer/GearTitle")
+_gearStatContainer = NodePath("VBoxContainer/GearPanel/MarginContainer/VBoxContainer/GearStats")
 _statScene = ExtResource("3_stat0")
 _statusEffectInfoScene = ExtResource("2_4k1ay")
-_statusEffectContainer = NodePath("MarginContainer/VBoxContainer/StatusEffects")
-_playerClassIcon = NodePath("MarginContainer/VBoxContainer/HBoxContainer/TextureRect")
+_traitContainer = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Traits")
+_statusEffectContainer = NodePath("VBoxContainer/StatusEffects")
+_playerClassIcon = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer/TextureRect")
 
-[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1586675629]
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=374261546]
+layout_mode = 0
+offset_right = 500.0
+offset_bottom = 118.0
+
+[node name="PanelContainer" type="PanelContainer" parent="VBoxContainer" unique_id=1692915768]
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/PanelContainer" unique_id=1586675629]
 layout_mode = 2
 theme_override_constants/margin_left = 15
 theme_override_constants/margin_top = 5
 theme_override_constants/margin_right = 15
 theme_override_constants/margin_bottom = 15
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1242458261]
+[node name="VBoxContainer" type="VBoxContainer" parent="VBoxContainer/PanelContainer/MarginContainer" unique_id=1242458261]
 layout_mode = 2
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1884915257]
+[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1884915257]
 layout_mode = 2
 
-[node name="TextureRect" type="TextureRect" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=846322636]
+[node name="TextureRect" type="TextureRect" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer" unique_id=846322636]
 layout_mode = 2
 texture = ExtResource("4_1r6lq")
 expand_mode = 3
 stretch_mode = 5
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=1977515231]
+[node name="VBoxContainer" type="VBoxContainer" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer" unique_id=1977515231]
 layout_mode = 2
 
-[node name="Name" type="Label" parent="MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer" unique_id=1977607553]
+[node name="Name" type="Label" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer" unique_id=1977607553]
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
+theme_type_variation = &"DisplayLabel"
 text = "Wyatt Anderson"
 
-[node name="Description" type="Label" parent="MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer" unique_id=121515439]
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-
-[node name="HFlowContainer" type="HFlowContainer" parent="MarginContainer/VBoxContainer" unique_id=121515440]
+[node name="Description" type="Label" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer" unique_id=121515439]
 layout_mode = 2
 
-[node name="StatusEffects" type="VBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1458540231]
+[node name="CharacterStats" type="HFlowContainer" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=121515440]
+layout_mode = 2
+
+[node name="Traits" type="VBoxContainer" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1281059932]
+layout_mode = 2
+
+[node name="GearPanel" type="PanelContainer" parent="VBoxContainer" unique_id=1950922605]
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/GearPanel" unique_id=605225639]
+layout_mode = 2
+theme_override_constants/margin_left = 15
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 15
+theme_override_constants/margin_bottom = 15
+
+[node name="VBoxContainer" type="VBoxContainer" parent="VBoxContainer/GearPanel/MarginContainer" unique_id=692012348]
+layout_mode = 2
+
+[node name="GearTitle" type="Label" parent="VBoxContainer/GearPanel/MarginContainer/VBoxContainer" unique_id=125483687]
+layout_mode = 2
+theme_type_variation = &"DisplayLabel"
+text = "Gear"
+
+[node name="GearStats" type="HFlowContainer" parent="VBoxContainer/GearPanel/MarginContainer/VBoxContainer" unique_id=328672867]
+layout_mode = 2
+
+[node name="StatusEffects" type="VBoxContainer" parent="VBoxContainer" unique_id=1458540231]
 layout_mode = 2

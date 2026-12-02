@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_data")
 displayName = &"Invigorated"
+description = "Restores stamina."
 instantaneous = true
 instantStaminaRestore = 3.0
 removesOnApply = []
