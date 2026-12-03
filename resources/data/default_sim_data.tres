@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="SimData" format=3 uid="uid://vwejw0habed3"]
 
 [ext_resource type="Script" uid="uid://chvgahtb671mg" path="res://scripts/data/world/SimData.cs" id="1_1meao"]
-[ext_resource type="Material" uid="uid://dftmm0prnt7kq2" path="res://resources/materials/ground_mark_multimesh.tres" id="1_atie7"]
+[ext_resource type="Material" path="res://resources/materials/ground_mark_multimesh.tres" id="1_atie7"]
 [ext_resource type="Material" uid="uid://vyod0jnbvh8p" path="res://resources/materials/ground_shadow_blob.tres" id="1_mobshadow"]
 [ext_resource type="Resource" path="res://resources/data/worlds/shared/languages/common.tres" id="3_lang_common"]
 [ext_resource type="Resource" uid="uid://1td133j0mecv" path="res://resources/data/worlds/shared/languages/muddish.tres" id="3_lang_muddish"]
@@ -103,9 +103,15 @@
 [ext_resource type="Resource" uid="uid://24yhn7pfp4rl" path="res://resources/data/ambience/outdoor.tres" id="96_amb_outdoor"]
 [ext_resource type="Resource" uid="uid://d0iqlcugs8idb" path="res://resources/data/ambience/underground_large.tres" id="96_amb_ugl"]
 [ext_resource type="Resource" uid="uid://dpmwcsftdxlv4" path="res://resources/data/ambience/underground_small.tres" id="96_amb_ugs"]
+[ext_resource type="Resource" uid="uid://byj6lxe80fviw" path="res://resources/data/characters/rat/rat.tres" id="97_bpnkd"]
 [ext_resource type="Resource" path="res://resources/data/waterfalls/waterfalls.tres" id="97_waterfalls"]
+[ext_resource type="Resource" uid="uid://bfrymobdata08" path="res://resources/data/characters/fairy/fairy.tres" id="98_55i3v"]
 [ext_resource type="Script" uid="uid://bn4svar0reg13" path="res://scripts/data/scripting/ScriptVariableRegistry.cs" id="98_scriptvar_script"]
+[ext_resource type="Resource" uid="uid://brga68cnbkmdg" path="res://resources/data/characters/lurker/lurker.tres" id="99_4y3si"]
 [ext_resource type="Resource" uid="uid://dqbghe5jer2j5" path="res://resources/data/worlds/shared/script_variables/npc_variables.tres" id="99_npcvars"]
+[ext_resource type="Resource" uid="uid://ttygw8dsckh3" path="res://resources/data/characters/drake/drake.tres" id="100_b0w5l"]
+[ext_resource type="Resource" uid="uid://c8xx8isjcaxdl" path="res://resources/data/characters/slime/slime_cube.tres" id="101_i2ov6"]
+[ext_resource type="Resource" uid="uid://dcttugk5y85t4" path="res://resources/data/characters/slime/slime_sphere.tres" id="102_8dl1l"]
 [ext_resource type="Resource" uid="uid://bl67mq0iuewk8" path="res://resources/data/actions/search_action.tres" id="117_wilqk"]
 [ext_resource type="Script" uid="uid://cwsupywxryaqp" path="res://scripts/data/meals/MealData.cs" id="meal_script"]
 [ext_resource type="Resource" path="res://resources/data/worlds/default_world/conversations/merchant_conversation.tres" id="merchant_defaults"]
@@ -119,7 +125,7 @@
 [ext_resource type="Resource" path="res://resources/data/runes/rune_05.tres" id="rune_05"]
 [ext_resource type="Resource" path="res://resources/data/runes/rune_06.tres" id="rune_06"]
 [ext_resource type="Resource" path="res://resources/data/runes/rune_07.tres" id="rune_07"]
-[ext_resource type="Script" uid="uid://esxkt6kn9aw5a" path="res://scripts/data/characters/RuneData.cs" id="rune_script"]
+[ext_resource type="Script" uid="uid://xjo84nfo22ei" path="res://scripts/data/characters/RuneData.cs" id="rune_script"]
 [ext_resource type="Resource" uid="uid://cb1ufkyi8sfou" path="res://resources/data/items/consumables/meals/meal_smoked_drake.tres" id="sm_drake"]
 [ext_resource type="Resource" uid="uid://cic5acg42trmh" path="res://resources/data/items/consumables/meals/meal_smoked_kun_kun.tres" id="sm_kun_kun"]
 [ext_resource type="Resource" uid="uid://wbqgvhlom8t" path="res://resources/data/items/consumables/meals/meal_smoked_sparrow.tres" id="sm_sparrow"]
@@ -141,7 +147,7 @@
 [ext_resource type="Resource" path="res://resources/data/test_scenarios/salvage.tres" id="ts_salvage"]
 [ext_resource type="Resource" uid="uid://btwn5x5u68gc0" path="res://resources/data/test_scenarios/shockwave.tres" id="ts_shockwave"]
 [ext_resource type="Resource" path="res://resources/data/test_scenarios/sling.tres" id="ts_sling"]
-[ext_resource type="Resource" uid="uid://ncd5n77ocx943" path="res://resources/data/test_scenarios/snow.tres" id="ts_snow"]
+[ext_resource type="Resource" uid="uid://bp5jv2gwndnus" path="res://resources/data/test_scenarios/snow.tres" id="ts_snow"]
 [ext_resource type="Resource" path="res://resources/data/test_scenarios/spear.tres" id="ts_spear"]
 [ext_resource type="Resource" path="res://resources/data/test_scenarios/tomahawk.tres" id="ts_tomahawk"]
 [ext_resource type="Resource" uid="uid://cd1dd7yqhjtlp" path="res://resources/data/test_scenarios/torch.tres" id="ts_torch"]
@@ -160,7 +166,7 @@ gravity = 50.0
 partyStashCapacity = 20
 recipes = Array[ExtResource("3_recipe_script")]([ExtResource("sm_kun_kun"), ExtResource("sm_sparrow"), ExtResource("sm_drake"), ExtResource("rc_health_potion"), ExtResource("rc_health_potion_superior"), ExtResource("71_spell_dog_treat"), ExtResource("73_spell_cure_poison"), ExtResource("74_spell_stamina"), ExtResource("75_spell_shockwave"), ExtResource("75_spell_invisibility"), ExtResource("76_spell_caltrops"), ExtResource("rc_beads")])
 meals = Array[ExtResource("meal_script")]([ExtResource("5_recipe_gkk"), ExtResource("6_recipe_gg"), ExtResource("6_recipe_gt"), ExtResource("80_gr_drake"), ExtResource("81_gr_spider"), ExtResource("82_gr_sparrow"), ExtResource("83_gr_lurker"), ExtResource("84_st_gob_h"), ExtResource("85_st_gob_e"), ExtResource("84_st_trl_h"), ExtResource("85_st_trl_e"), ExtResource("86_st_kk_s"), ExtResource("87_st_kk_k"), ExtResource("88_st_spr_k"), ExtResource("89_st_spr_e"), ExtResource("90_st_drk_s"), ExtResource("91_st_drk_f"), ExtResource("92_st_lur_s"), ExtResource("93_st_lur_f"), ExtResource("94_st_spd_s"), ExtResource("95_st_spd_h"), ExtResource("86_gr_rat"), ExtResource("87_st_rat_h"), ExtResource("88_st_rat_e")])
-mobs = Array[ExtResource("7_mob_script")]([ExtResource("8_mob_goblin"), ExtResource("8_mob_troll"), ExtResource("9_mob_kun_kun"), ExtResource("10_mob_villager"), ExtResource("24_mob_spider"), ExtResource("25_mob_sparrow"), ExtResource("26_mob_dog")])
+mobs = Array[ExtResource("7_mob_script")]([ExtResource("8_mob_goblin"), ExtResource("8_mob_troll"), ExtResource("9_mob_kun_kun"), ExtResource("10_mob_villager"), ExtResource("24_mob_spider"), ExtResource("25_mob_sparrow"), ExtResource("26_mob_dog"), ExtResource("97_bpnkd"), ExtResource("98_55i3v"), ExtResource("99_4y3si"), ExtResource("100_b0w5l"), ExtResource("101_i2ov6"), ExtResource("102_8dl1l")])
 scriptVariables = Array[ExtResource("98_scriptvar_script")]([ExtResource("23_scriptvars"), ExtResource("99_npcvars")])
 foundFirstMapVariable = &"found_first_map"
 eliteStatusEffect = ExtResource("15_elite_std")
