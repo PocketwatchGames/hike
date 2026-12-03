@@ -173,14 +173,14 @@ texture = ExtResource("6_lvlstar")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="MealAnchor" type="Control" parent="."]
+[node name="MealAnchor" type="Control" parent="." unique_id=1106980301]
 layout_mode = 3
 anchors_preset = 0
 offset_top = -54.0
 offset_bottom = -54.0
 mouse_filter = 2
 
-[node name="HudMealPanel" parent="MealAnchor" instance=ExtResource("7_meal")]
+[node name="HudMealPanel" parent="MealAnchor" unique_id=1178566058 instance=ExtResource("7_meal")]
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5

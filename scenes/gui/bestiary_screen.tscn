@@ -4,6 +4,30 @@
 [ext_resource type="PackedScene" uid="uid://dn1uamwxkqjal" path="res://scenes/gui/recipe_button.tscn" id="2_mob_btn"]
 [ext_resource type="PackedScene" uid="uid://qvberi15sbq3" path="res://scenes/gui/bestiary_species_panel.tscn" id="3_shh7v"]
 [ext_resource type="PackedScene" uid="uid://be6nv1qgj2e24" path="res://scenes/gui/stat_panel.tscn" id="4_stat0"]
+[ext_resource type="Script" uid="uid://d2saxx464n8vt" path="res://scripts/gui/PixelSliceStyleBox.cs" id="5_wv2bx"]
+[ext_resource type="Texture2D" uid="uid://j7r3abx3q5nk" path="res://assets/textures/gui/parchment_large_square.png" id="6_t35g0"]
+
+[sub_resource type="StyleBox" id="StyleBox_2iqpi"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = -1.0
+content_margin_top = -1.0
+content_margin_right = -1.0
+content_margin_bottom = -1.0
+script = ExtResource("5_wv2bx")
+texture = ExtResource("6_t35g0")
+metadata/_custom_type_script = "uid://d2saxx464n8vt"
+
+[sub_resource type="StyleBox" id="StyleBox_mln6e"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = -1.0
+content_margin_top = -1.0
+content_margin_right = -1.0
+content_margin_bottom = -1.0
+script = ExtResource("5_wv2bx")
+texture = ExtResource("6_t35g0")
+metadata/_custom_type_script = "uid://d2saxx464n8vt"
 
 [node name="BestiaryScreen" type="Control" unique_id=361542241 node_paths=PackedStringArray("_mobListContainer", "_mobPanel", "_mobNameLabel", "_mobPortrait", "_noMobsLabel", "_mobStatsContainer", "_mobSpeciesContainer")]
 layout_mode = 3
@@ -37,6 +61,7 @@ theme_override_constants/separation = 30
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_2iqpi")
 
 [node name="MarginContainer" type="MarginContainer" parent="HBoxContainer/PanelContainer" unique_id=1774797166]
 layout_mode = 2
@@ -61,6 +86,7 @@ theme_override_constants/separation = 30
 custom_minimum_size = Vector2(500, 0)
 layout_mode = 2
 size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_mln6e")
 
 [node name="MarginContainer" type="MarginContainer" parent="HBoxContainer/VBoxContainer/PanelContainer2" unique_id=2069493186]
 layout_mode = 2

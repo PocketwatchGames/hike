@@ -4,6 +4,30 @@
 [ext_resource type="PackedScene" uid="uid://cbnyp5wql6yh5" path="res://scenes/gui/status_effect_info_panel.tscn" id="2_4k1ay"]
 [ext_resource type="PackedScene" uid="uid://be6nv1qgj2e24" path="res://scenes/gui/stat_panel.tscn" id="3_stat0"]
 [ext_resource type="Texture2D" uid="uid://whcsmapxod45" path="res://assets/textures/items/armor/Armor.png" id="4_1r6lq"]
+[ext_resource type="Script" uid="uid://d2saxx464n8vt" path="res://scripts/gui/PixelSliceStyleBox.cs" id="4_nbdqd"]
+[ext_resource type="Texture2D" uid="uid://j7r3abx3q5nk" path="res://assets/textures/gui/parchment_large_square.png" id="5_wa3aa"]
+
+[sub_resource type="StyleBox" id="StyleBox_le32q"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = -1.0
+content_margin_top = -1.0
+content_margin_right = -1.0
+content_margin_bottom = -1.0
+script = ExtResource("4_nbdqd")
+texture = ExtResource("5_wa3aa")
+metadata/_custom_type_script = "uid://d2saxx464n8vt"
+
+[sub_resource type="StyleBox" id="StyleBox_mm8gp"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = -1.0
+content_margin_top = -1.0
+content_margin_right = -1.0
+content_margin_bottom = -1.0
+script = ExtResource("4_nbdqd")
+texture = ExtResource("5_wa3aa")
+metadata/_custom_type_script = "uid://d2saxx464n8vt"
 
 [node name="PlayerStats" type="Control" unique_id=2063018917 node_paths=PackedStringArray("_nameLabel", "_descriptionLabel", "_characterStatContainer", "_gearPanel", "_gearTitle", "_gearStatContainer", "_traitContainer", "_statusEffectContainer", "_playerClassIcon")]
 custom_minimum_size = Vector2(500, 0)
@@ -16,8 +40,8 @@ size_flags_vertical = 4
 script = ExtResource("1_sqdid")
 _nameLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer/Name")
 _descriptionLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer/VBoxContainer/Description")
-_gearPanel = NodePath("VBoxContainer/GearPanel")
 _characterStatContainer = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/CharacterStats")
+_gearPanel = NodePath("VBoxContainer/GearPanel")
 _gearTitle = NodePath("VBoxContainer/GearPanel/MarginContainer/VBoxContainer/GearTitle")
 _gearStatContainer = NodePath("VBoxContainer/GearPanel/MarginContainer/VBoxContainer/GearStats")
 _statScene = ExtResource("3_stat0")
@@ -33,6 +57,7 @@ offset_bottom = 118.0
 
 [node name="PanelContainer" type="PanelContainer" parent="VBoxContainer" unique_id=1692915768]
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_le32q")
 
 [node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/PanelContainer" unique_id=1586675629]
 layout_mode = 2
@@ -72,6 +97,7 @@ layout_mode = 2
 
 [node name="GearPanel" type="PanelContainer" parent="VBoxContainer" unique_id=1950922605]
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_mm8gp")
 
 [node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/GearPanel" unique_id=605225639]
 layout_mode = 2

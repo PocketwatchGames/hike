@@ -79,7 +79,8 @@ public partial class WorldMapScreen : Control
 	// drawn at this heading reads the same way up as the world map.
 	public const float NorthMapRotation = -Mathf.Pi / 4f;
 
-	const string CutawayAction = "CameraDown";
+	// Not CameraDown: that is D-pad down, which navigates the map list.
+	const string CutawayAction = "MenuSecondary";
 
 	MapMarkerOverlay _markers;
 

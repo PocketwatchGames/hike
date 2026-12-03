@@ -2,6 +2,19 @@
 
 [ext_resource type="Script" uid="uid://f8fjxu5wikl6" path="res://scripts/gui/ItemCountPanel.cs" id="1_t30qk"]
 [ext_resource type="PackedScene" uid="uid://v4mo1ix03sv0" path="res://scenes/gui/button_hint.tscn" id="2_prdi3"]
+[ext_resource type="Script" uid="uid://d2saxx464n8vt" path="res://scripts/gui/PixelSliceStyleBox.cs" id="2_qq7fv"]
+[ext_resource type="Texture2D" uid="uid://cixkhrgeeqb2d" path="res://assets/textures/gui/parchment_horizontal.png" id="3_0t63x"]
+
+[sub_resource type="StyleBox" id="StyleBox_tnto3"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = -1.0
+content_margin_top = -1.0
+content_margin_right = -1.0
+content_margin_bottom = -1.0
+script = ExtResource("2_qq7fv")
+texture = ExtResource("3_0t63x")
+metadata/_custom_type_script = "uid://d2saxx464n8vt"
 
 [node name="ItemCountPanel" type="MarginContainer" unique_id=256445145 node_paths=PackedStringArray("count", "label", "up", "down", "okHint", "cancelHint")]
 anchors_preset = 15
@@ -24,6 +37,7 @@ layout_mode = 2
 
 [node name="PanelContainer" type="PanelContainer" parent="VBoxContainer" unique_id=972060639]
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBox_tnto3")
 
 [node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/PanelContainer" unique_id=1459441614]
 layout_mode = 2

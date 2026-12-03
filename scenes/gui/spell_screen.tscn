@@ -2,7 +2,20 @@
 
 [ext_resource type="Script" uid="uid://tivrbfddnxxb" path="res://scripts/gui/SpellScreen.cs" id="1_rewyl"]
 [ext_resource type="PackedScene" uid="uid://tts1sj10xs40" path="res://scenes/gui/item_info_panel.tscn" id="2_65ibb"]
+[ext_resource type="Script" uid="uid://d2saxx464n8vt" path="res://scripts/gui/PixelSliceStyleBox.cs" id="3_8w51d"]
+[ext_resource type="Texture2D" uid="uid://j7r3abx3q5nk" path="res://assets/textures/gui/parchment_large_square.png" id="4_3i1d1"]
 [ext_resource type="PackedScene" uid="uid://dn1uamwxkqjal" path="res://scenes/gui/recipe_button.tscn" id="4_recipe_btn"]
+
+[sub_resource type="StyleBox" id="StyleBox_1wxlh"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = -1.0
+content_margin_top = -1.0
+content_margin_right = -1.0
+content_margin_bottom = -1.0
+script = ExtResource("3_8w51d")
+texture = ExtResource("4_3i1d1")
+metadata/_custom_type_script = "uid://d2saxx464n8vt"
 
 [node name="SpellScreen" type="Control" unique_id=1756643681 node_paths=PackedStringArray("_spellListContainer", "_itemInfoPanel", "_noSpellsLabel")]
 layout_mode = 3
@@ -30,6 +43,7 @@ theme_override_constants/separation = 30
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_1wxlh")
 
 [node name="MarginContainer" type="MarginContainer" parent="HBoxContainer/PanelContainer" unique_id=1774797165]
 layout_mode = 2

@@ -1,9 +1,22 @@
 [gd_scene format=3 uid="uid://cbnyp5wql6yh5"]
 
 [ext_resource type="Script" uid="uid://ciwyx38tkut18" path="res://scripts/gui/StatusEffectInfoPanel.cs" id="1_5j7ly"]
+[ext_resource type="Script" uid="uid://d2saxx464n8vt" path="res://scripts/gui/PixelSliceStyleBox.cs" id="1_gfc6u"]
+[ext_resource type="Texture2D" uid="uid://cixkhrgeeqb2d" path="res://assets/textures/gui/parchment_horizontal.png" id="2_4iyq2"]
 [ext_resource type="PackedScene" uid="uid://be6nv1qgj2e24" path="res://scenes/gui/stat_panel.tscn" id="2_cejcy"]
 [ext_resource type="PackedScene" uid="uid://bq51h8f7tlvkj" path="res://scenes/gui/status_effect_hud.tscn" id="2_je4xg"]
 [ext_resource type="Texture2D" uid="uid://c724fln4nwxjb" path="res://assets/textures/gui/mob_hud_level_star.png" id="3_star"]
+
+[sub_resource type="StyleBox" id="StyleBox_2480g"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = -1.0
+content_margin_top = -1.0
+content_margin_right = -1.0
+content_margin_bottom = -1.0
+script = ExtResource("1_gfc6u")
+texture = ExtResource("2_4iyq2")
+metadata/_custom_type_script = "uid://d2saxx464n8vt"
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_je4xg"]
 content_margin_left = 0.0
@@ -22,6 +35,7 @@ offset_right = 97.0
 offset_bottom = 46.0
 size_flags_horizontal = 3
 size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_2480g")
 script = ExtResource("1_5j7ly")
 _nameLabel = NodePath("MarginContainer/HFlowContainer/PanelContainer/MarginContainer/HBoxContainer/VBoxContainer/NameLabel")
 _statusEffectHud = NodePath("MarginContainer/HFlowContainer/PanelContainer/MarginContainer/HBoxContainer/StatusEffectHud")
