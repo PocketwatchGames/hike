@@ -98,13 +98,9 @@ public class WorldState
     // falls back to defaults.
     public ZoneState[] Zones = [];
 
-    // Named regions present in this world. Independent from Zones —
-    // populated separately by WorldGen / the disk loader; each
-    // ChunkState.RegionIndex picks one of these. GameClient.UpdateRegion
-    // and WorldMapScreen read this; Data == null means a border chunk
-    // (no named region here, see GameClient hysteresis rules). Empty
-    // array means "no regions authored" — region tracking is silently
-    // off in that world.
+    // Named regions present in this world; ChunkState.RegionIndex picks one per
+    // chunk, 1-based so 0 can mean none. Read through RegionOf / RegionAt. A null
+    // Data is a border entry, the same as none.
     public RegionState[] Regions = [];
 
     // Habitats present in this world; ChunkState.HabitatIndex picks one per
@@ -414,15 +410,14 @@ public class WorldState
     // "you got something" fx on it.
     //
     // Answers false when the name isn't in TreasureSpots — already dug up, or
-    // never buried in this world. randomizeRotation false draws the map at the
-    // world map's own heading, so the two read the same way up.
-    public bool RevealTreasureMap(string treasureName, bool randomizeRotation)
+    // never buried in this world. How the map is drawn comes off `map` too.
+    public bool RevealTreasureMap(TreasureMapTeachable map)
     {
-        if (string.IsNullOrEmpty(treasureName) || SimState == null)
+        if (map == null || string.IsNullOrEmpty(map.treasureName) || SimState == null)
         {
             return false;
         }
-        if (!TreasureSpots.TryGetValue(treasureName, out Vector3 location))
+        if (!TreasureSpots.TryGetValue(map.treasureName, out Vector3 location))
         {
             return false;
         }
@@ -430,10 +425,7 @@ public class WorldState
         {
             return false;
         }
-        float rotation = randomizeRotation
-            ? TreasureMapState.DeriveRotation(location)
-            : WorldMapScreen.NorthMapRotation;
-        SimState.AddTreasureMap(new TreasureMapState(location, rotation));
+        SimState.AddTreasureMap(new TreasureMapState(location, map));
         return true;
     }
 
@@ -1454,55 +1446,48 @@ public class WorldState
         return habitat ?? SimData?.defaultHabitat;
     }
 
-    // World-XZ centroid of every named region in the loaded world,
-    // computed as the unweighted average of the centers of the chunks
-    // whose RegionIndex maps to that region. Border chunks (Data == null
-    // on their region entry) are skipped. Lazy-computed on first access;
-    // the result is invariant after world load so subsequent reads are
-    // cache hits.
+    // The named region a chunk belongs to, or null on border terrain.
+    public RegionData RegionOf(ChunkState chunk)
+    {
+        int ri = (chunk?.RegionIndex ?? 0) - 1;
+        return ri >= 0 && ri < Regions.Length ? Regions[ri].Data : null;
+    }
+
+    public RegionData RegionAt(Vector3 pos) => RegionOf(GetChunk(Sim.WorldToChunkCoord(pos)));
+
+    // The chunk columns (chunk-coord XZ) belonging to each named region.
+    // Lazy-computed on first access; invariant after world load.
     //
     // Streaming caveat: this iterates every resident chunk, which the
     // future streaming path can't do.
-    private Dictionary<RegionData, Vector2> _regionCentroidsXZ;
-    public IReadOnlyDictionary<RegionData, Vector2> RegionCentroidsXZ
+    private Dictionary<RegionData, HashSet<Vector2I>> _regionColumns;
+    public IReadOnlyDictionary<RegionData, HashSet<Vector2I>> RegionColumns
     {
         get
         {
-            if (_regionCentroidsXZ == null)
-            {
-                _regionCentroidsXZ = ComputeRegionCentroidsXZ();
-            }
-            return _regionCentroidsXZ;
+            _regionColumns ??= ComputeRegionColumns();
+            return _regionColumns;
         }
     }
 
-    private Dictionary<RegionData, Vector2> ComputeRegionCentroidsXZ()
+    private Dictionary<RegionData, HashSet<Vector2I>> ComputeRegionColumns()
     {
-        var sums = new Dictionary<RegionData, (Vector2 sum, int count)>();
+        var columns = new Dictionary<RegionData, HashSet<Vector2I>>();
         foreach (var kv in _chunks)
         {
-            ChunkState chunk = kv.Value;
-            if (Regions == null || chunk.RegionIndex >= Regions.Length)
-            {
-                continue;
-            }
-            RegionData region = Regions[chunk.RegionIndex].Data;
+            RegionData region = RegionOf(kv.Value);
             if (region == null)
             {
                 continue;
             }
-            Vector2 chunkCenter = new Vector2(
-                kv.Key.X * ChunkState.SIZE + ChunkState.SIZE * 0.5f,
-                kv.Key.Z * ChunkState.SIZE + ChunkState.SIZE * 0.5f);
-            sums.TryGetValue(region, out var entry);
-            sums[region] = (entry.sum + chunkCenter, entry.count + 1);
+            if (!columns.TryGetValue(region, out HashSet<Vector2I> owned))
+            {
+                owned = new HashSet<Vector2I>();
+                columns[region] = owned;
+            }
+            owned.Add(new Vector2I(kv.Key.X, kv.Key.Z));
         }
-        var centroids = new Dictionary<RegionData, Vector2>(sums.Count);
-        foreach (var kv in sums)
-        {
-            centroids[kv.Key] = kv.Value.sum / kv.Value.count;
-        }
-        return centroids;
+        return columns;
     }
 
     public bool ContainsChunk(Vector3I coord)

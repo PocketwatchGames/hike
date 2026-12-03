@@ -38,7 +38,7 @@ public class WorldMapState
     public readonly VoxelEditOverlay Edits;
 
     public Image Elevation;        // Rf, per column (normalized height, truth)
-    public Image Region;           // R8, per chunk (region index)
+    public Image Region;           // R8, per chunk (region + 1, 0 = none)
     public Image Zone;             // R8, per chunk (zone index)
     public Image Habitat;          // R8, per chunk (habitat index + 1; 0 = none)
     public Image Wind;             // Rgba8, per chunk (R = angle, G = strength; G 0 = unpainted)
@@ -230,6 +230,13 @@ public class WorldMapState
         }
         string file = FileStem(Habitats[index]?.ResourcePath);
         return string.IsNullOrEmpty(file) ? $"Habitat {index}" : file;
+    }
+
+    // The region painted on a chunk texel, or -1 for none.
+    public int RegionIndexAt(Vector2I chunkTexel)
+    {
+        int idx = Mathf.RoundToInt(Region.GetPixel(chunkTexel.X, chunkTexel.Y).R * 255f) - 1;
+        return idx < Regions.Length ? idx : -1;
     }
 
     // The habitat painted on a chunk texel, or -1 for none.

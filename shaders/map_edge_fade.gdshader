@@ -16,9 +16,9 @@ uniform vec2 panel_size = vec2(1.0);
 uniform float fade_pixels : hint_range(1.0, 400.0) = 100.0;
 // Size of the largest lumps in the edge.
 uniform float noise_pixels : hint_range(2.0, 200.0) = 48.0;
-// Share of the fade each point takes to go from whole to gone. 1 is a plain
-// gradient with no roughness, near 0 a hard ragged cut.
-uniform float softness : hint_range(0.01, 1.0) = 0.35;
+// Half-width of each point's fade, as a share of fade_pixels (noisy_edge). 0.5 is
+// a plain gradient with no roughness, near 0 a hard ragged cut.
+uniform float softness : hint_range(0.005, 0.5, 0.005) = 0.175;
 // The mask is sampled on blocks this big, to match the parchment's pixel art.
 uniform float block_pixels : hint_range(1.0, 16.0) = 4.0;
 
@@ -36,8 +36,7 @@ void fragment() {
 	vec2 pos = (floor(local_pos / block_pixels) + 0.5) * block_pixels;
 	vec2 to_edge = min(pos, panel_size - pos);
 	float inward = clamp(min(to_edge.x, to_edge.y) / fade_pixels, 0.0, 1.0);
-	float rough = rough_noise(pos / noise_pixels) * (1.0 - softness);
-	float mask = smoothstep(0.0, softness, inward - rough);
+	float mask = noisy_edge(inward, edge_noise(pos / noise_pixels), softness);
 
 	COLOR = vec4(map.rgb, map.a * mask * COLOR.a);
 }

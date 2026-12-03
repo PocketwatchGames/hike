@@ -3,7 +3,7 @@ using Godot;
 // Worldgen-side wrapper around a named RegionData, mirroring how ZoneGenData
 // wraps ZoneData: it pairs the runtime output identity (`Region`, copied into
 // WorldState.Regions[i].Data) with worldgen-only inputs. WorldGenData.Regions[]
-// holds one per region; the index becomes the ChunkState.RegionIndex stamped on
+// holds one per region; the index + 1 becomes the ChunkState.RegionIndex stamped on
 // each chunk it owns.
 //
 // `Fixtures` is a list of one-off, region-scoped placements (a signpost, a

@@ -1,12 +1,12 @@
 using System.IO;
 using Godot;
 
-// One collected treasure map: a pre-rolled dig location (near where the map was
-// found) and a random map heading. It only points at the treasure — the actual
-// buried object exists independently in the world (a BuriedSpot placed when the
-// map is revealed). Held in SimState.TreasureMaps and serialized by SaveGame; the
-// map removes itself when its tracked object is unearthed (BuriedSpot.Dig →
-// SimState.RemoveTreasureMapAt). Runtime state, not authored data.
+// One collected treasure map: where it points and how it is drawn, copied off its
+// TreasureMapTeachable when charted. It only points at the treasure — the actual
+// buried object exists independently in the world. Held in SimState.TreasureMaps
+// and serialized by SaveGame; the map removes itself when its tracked object is
+// unearthed (BuriedSpot.Dig → SimState.RemoveTreasureMapAt). Runtime state, not
+// authored data.
 public class TreasureMapState
 {
     // Surface world position the X marks — the buried object's location. The
@@ -14,9 +14,16 @@ public class TreasureMapState
     // by this position.
     public Vector3 DigLocation;
 
-    // Map heading in radians, fed to the minimap shader's map_rotation. Rolled
-    // per map so each reads as its own oriented drawing rather than north-up.
+    // Map heading in radians, fed to the minimap shader's map_rotation.
     public float MapRotation;
+
+    // Metres from the dig spot to the top edge of the drawn map.
+    public float ViewRadiusMeters;
+
+    // The drawn disc round the dig spot, and the noise band either side of its
+    // edge (the shader's reveal_radius_meters / reveal_margin_meters).
+    public float RevealRadiusMeters;
+    public float RevealMarginMeters;
 
     // False until the player has displayed this map on the world-map screen. Drives
     // the selector's "unread" highlight and the pulsing change-map hint.
@@ -26,10 +33,13 @@ public class TreasureMapState
     {
     }
 
-    public TreasureMapState(Vector3 digLocation, float mapRotation)
+    public TreasureMapState(Vector3 digLocation, TreasureMapTeachable look)
     {
         DigLocation = digLocation;
-        MapRotation = mapRotation;
+        MapRotation = look.ResolveRotation(digLocation);
+        ViewRadiusMeters = look.viewRadiusMeters;
+        RevealRadiusMeters = look.revealRadiusMeters;
+        RevealMarginMeters = look.revealNoiseMarginMeters;
     }
 
     // Deterministic per-location heading so a map's orientation is fixed
@@ -47,13 +57,22 @@ public class TreasureMapState
         w.Write(DigLocation.Y);
         w.Write(DigLocation.Z);
         w.Write(MapRotation);
+        w.Write(ViewRadiusMeters);
+        w.Write(RevealRadiusMeters);
+        w.Write(RevealMarginMeters);
         w.Write(Viewed);
     }
 
     public static TreasureMapState Deserialize(BinaryReader r)
     {
-        Vector3 loc = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
-        float rot = r.ReadSingle();
-        return new TreasureMapState(loc, rot) { Viewed = r.ReadBoolean() };
+        return new TreasureMapState
+        {
+            DigLocation = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()),
+            MapRotation = r.ReadSingle(),
+            ViewRadiusMeters = r.ReadSingle(),
+            RevealRadiusMeters = r.ReadSingle(),
+            RevealMarginMeters = r.ReadSingle(),
+            Viewed = r.ReadBoolean(),
+        };
     }
 }

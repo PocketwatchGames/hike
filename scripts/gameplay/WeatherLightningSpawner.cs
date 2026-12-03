@@ -66,7 +66,17 @@ public partial class WeatherLightningSpawner : Node
         {
             return;
         }
-        TrySpawnStrike(data, intensity);
+        // Deep underground the storm doesn't exist: no strikes on the surface
+        // overhead. The cadence keeps running so the storm is mid-stride on
+        // the way back out.
+        if (s.StormExposure > 0f)
+        {
+            TrySpawnStrike(data, intensity);
+        }
+        else if (CVars.debugLightningLog.Value)
+        {
+            GD.Print("[lightning] skip: listener out of the storm's reach");
+        }
         _timeUntilNext = SampleInterval(data, intensity);
         if (CVars.debugLightningLog.Value)
         {

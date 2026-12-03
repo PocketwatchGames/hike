@@ -22,7 +22,7 @@ public enum EMinimapCategory
     Stone = 1,
     Water = 2,
     Road = 3,
-    // Written by the prop pass rather than by a block — see Minimap's foliage
+    // Written by the prop pass rather than by a block — see Minimap's blocked
     // channel. Kept in the same enum so the palette is one table.
     Prop = 4,
 }

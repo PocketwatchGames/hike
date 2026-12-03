@@ -298,7 +298,7 @@ public partial class WorldMapHud : CanvasLayer
 
     // Dimmest a swatch may be as TEXT on the list's dark panel. The map colours
     // are authored to read as washes against each other, not as glyphs against
-    // black — region 0 is near-black by design — so anything under this is
+    // black, so anything under this is
     // brightened toward white until it is, keeping its hue.
     private const float MIN_LABEL_LUMA = 0.45f;
 

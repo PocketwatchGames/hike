@@ -2,94 +2,50 @@ using System.Collections.Generic;
 using Godot;
 
 // World-map tab rendered inside AlmanacScreen. The Almanac wrapper owns
-// InputSuppressed / hud-visibility / ui_cancel handling; this screen renders
-// and drives its own pan / zoom while its tab is visible.
+// InputSuppressed / hud-visibility / ui_cancel handling.
 //
-// TWO ZOOM LEVELS, EACH WITH ITS OWN RENDER TARGET. Both SubViewports run the
-// same minimap shader the HUD uses, at fixed but different resolutions:
-//   Overview — `overviewViewMeters` of world across, capped at the world's
-//              own extent, linearly filtered and antialiased.
-//   Detail   — a window around the pan center at `detailPixelsPerMeter`, sized
-//              so it displays 1:1 when fully zoomed in.
-// Rendering at a FIXED resolution and magnifying with a nearest filter is the
-// point of the split: it is what gives the map an authored pixel size, and what
-// leaves several screen pixels per voxel for the per-voxel border lines the
-// detail view is meant to draw. Pointing the shader straight at the panel
-// instead re-renders at whatever size the panel happens to be, so there is no
-// pixel grid to hang a one-pixel line on — the same reason WorldMapCanvas
-// magnifies by an integer instead of fitting its image to the control.
+// A set of separate maps picked from a list: the whole world, one per discovered
+// region, and the collected treasure maps. Each has ONE fixed framing (no zoom, no
+// pan), and the screen always opens on the region the party is in.
 //
-// Zooming animates ONE framing (center + view radius) that BOTH layers are laid
-// out against, so each texture is drawn at the size of the world area it
-// actually covers. The two stay registered on each other through the whole
-// transition and only their alphas cross-fade.
+// The terrain is drawn into a SubViewport `chunkPixels` times smaller than the
+// panel and magnified with a nearest filter, so the shader works in whole chunky
+// pixels. Labels and marker icons are overlaid at panel scale, projecting with the
+// same UV math the shader uses.
 //
-// The circular alpha mask in the shader is disabled via the materials
-// (mask_radius = 0.7071, softness = 0). The map fills its panel whatever the
-// shape: every "view radius" here is the VERTICAL half-extent, and the width
-// follows from ViewAspect (the shader's view_aspect).
+// The map fills its panel whatever the shape: every "view radius" here is the
+// VERTICAL half-extent of the panel. The shader's circular alpha mask is disabled
+// via the material (mask_radius = 0.7071, softness = 0).
 //
-// Region-name labels and marker icons are overlaid at panel scale, never as
-// children of the map layers: those are scaled to the zoom and would magnify
-// the icons with them. They project with the same UV math the shader uses, so
-// they stay locked to the terrain as the view pans, zooms and resizes.
+// "Map space" is the world spun by -NorthMapRotation: the north-up frame the map
+// is drawn in, +Y screen-down.
 [GlobalClass]
 public partial class WorldMapScreen : Control
 {
-	// Hosts both map layers plus the label / marker overlays; everything below is
+	// Hosts the map plus the label / marker overlays; everything below is
 	// positioned in its local px. Its material (map_edge_fade) masks them all with
 	// the rough fade at its edges, through clip_children = Only.
 	[Export] public Control mapView;
-
-	[ExportGroup("Overview Layer")]
-	[Export] public SubViewport overviewViewport;
-	// Full-rect ColorRect inside overviewViewport carrying the minimap
-	// ShaderMaterial. The shader is UV-driven and samples no TEXTURE, so a
-	// ColorRect is all it needs.
-	[Export] public ColorRect overviewSurface;
-	[Export] public TextureRect overviewRect;
-	// World meters per texel of the overview render. Bigger = chunkier.
-	[Export(PropertyHint.Range, "0.25,32,0.25,or_greater")] public float overviewMetersPerPixel = 1.25f;
-	// World distance from top to bottom of the zoomed-OUT view, in METRES — an absolute scale,
-	// not a fraction of the world. A fraction made the overview mean something
-	// different in every world: the same setting is a 288 m read on the shipped
-	// map and a 5000 m one on a large map, so it could not be authored against.
-	//
-	// It also pins the render target, which a fraction could not: the target is
-	// `overviewViewMeters / overviewMetersPerPixel`, both absolute, so its size
-	// is the same in every world instead of growing with the world until it hit
-	// the maxViewportPixels clamp.
-	//
-	// CAPPED at the world's own extent, so the overview never zooms out past the
-	// map into void — which means that on a world smaller than this, raising it
-	// does nothing and the view simply fits the world.
-	[Export(PropertyHint.Range, "32,8192,16,or_greater")] public float overviewViewMeters = 512f;
-
-	[ExportGroup("Detail Layer")]
-	[Export] public SubViewport detailViewport;
-	[Export] public ColorRect detailSurface;
-	[Export] public TextureRect detailRect;
-	// Texels per world meter of the zoomed-in render. The detail viewport is
-	// sized to the panel, so this also sets how much world the zoomed-in view
-	// shows: panelPixels / detailPixelsPerMeter meters on each axis.
-	//
-	// A free float — nothing wants it integral or a power of two. The map is
-	// sampled through a 45° rotation, so a voxel never maps to an axis-aligned
-	// block of texels whatever this is; the layer displays 1:1, so there is no
-	// magnification step to keep integral; and the step lines are measured in
-	// output pixels rather than in cells. Raising it costs no memory either,
-	// since the target is the panel's size regardless.
-	[Export(PropertyHint.Range, "0.25,32,0.25,or_greater")] public float detailPixelsPerMeter = 15f;
-
-	[ExportGroup("Zoom / Pan")]
-	[Export(PropertyHint.Range, "0.05,2,0.01")] public float zoomTransitionSeconds = 0.25f;
+	[Export] public SubViewport mapViewport;
+	// Full-rect ColorRect inside mapViewport carrying the minimap ShaderMaterial.
+	[Export] public ColorRect mapSurface;
+	// Displays mapViewport's texture over mapView.
+	[Export] public TextureRect mapRect;
+	// Heading over the map: the name of the map on display.
+	[Export] public Label mapTitle;
+	// Panel pixels per map pixel. 1 = full resolution.
+	[Export(PropertyHint.Range, "1,8,1")] public int chunkPixels = 4;
+	// Kept clear between a region's (or the world's) extents and the panel edge, so
+	// the edge fade does not eat into it.
+	[Export(PropertyHint.Range, "0,200,1")] public float fitMarginPixels = 64f;
 	// Cross-fade between the surface and the cutaway view.
 	[Export(PropertyHint.Range, "0.05,2,0.01")] public float cutawayTransitionSeconds = 0.3f;
-	// Pan rate as a fraction of the visible height per second, so it feels the
-	// same however far the view is zoomed in.
-	[Export(PropertyHint.Range, "0.1,4,0.05")] public float panScreensPerSecond = 0.9f;
-	// Safety cap on either render target's longer edge.
-	[Export(PropertyHint.Range, "128,4096,1")] public int maxViewportPixels = 2048;
+	// How long the old map takes to dissolve, and the new one to come up after it.
+	[Export(PropertyHint.Range, "0.05,2,0.01")] public float mapFadeOutSeconds = 0.25f;
+	[Export(PropertyHint.Range, "0.05,2,0.01")] public float mapFadeInSeconds = 0.4f;
+	// On a region's map, the edge past the region's own chunks: as wide as this,
+	// cut by the map's reveal noise like every map edge. 0 = no edge.
+	[Export(PropertyHint.Range, "0,48,1,suffix:m")] public float regionFadeMeters = 25f;
 
 	[ExportGroup("Overlays")]
 	// Overlay control sized to mapView's rect; region labels are added as
@@ -100,24 +56,20 @@ public partial class WorldMapScreen : Control
 	[Export] public Texture2D unknownMarkerIcon;
 	[Export(PropertyHint.Range, "8,96,1")] public int markerIconSize = 28;
 
-	[ExportGroup("Treasure Maps")]
-	// Shows the current map's name; pressing it drops down mapList. A hand-rolled
-	// dropdown rather than an OptionButton because PopupMenu cannot colour one
-	// item's text, and unread maps are marked by colour.
-	[Export] public Button mapSelectorButton;
-	// Row 0 is the world map, row N treasure map N (SimState.TreasureMaps).
-	// Hidden until mapSelectorButton opens it.
-	[Export] public ItemList mapList;
+	[ExportGroup("Map Selector")]
+	// Holds one button per map, under a header per section. Pressing a button shows
+	// its map; moving focus only moves the highlight.
+	[Export] public Container mapList;
+	// Around mapList; grows with it until the screen runs out of height.
+	[Export] public ScrollContainer mapListScroll;
+	// The panel the list is drawn on.
+	[Export] public Control mapListPanel;
+	[Export] public PackedScene mapButtonScene;
+	[Export] public PackedScene mapHeaderScene;
 	// Text colour of a treasure map the player has not displayed yet.
-	[Export] public Color unviewedMapColor = new Color(1f, 0.85f, 0.2f);
-	// Zoom used for a treasure map — a small view radius so the marked area reads
-	// close-up, versus the radius the world map computes for itself.
-	[Export(PropertyHint.Range, "16,200,1")] public float treasureMapViewRadiusMeters = 48f;
-	// Icon drawn at the dig spot (map center) on a treasure map. Null = a drawn red X.
+	[Export] public Color unviewedMapColor = new Color(0.13f, 0.36f, 0.5f);
+	// Drawn at the dig spot (map center) on a treasure map, at its native size.
 	[Export] public Texture2D treasureXIcon;
-	// Glyph beside the selector (the focused button opens on ui_accept). Pulses
-	// while any collected map is still unviewed.
-	[Export] public ButtonHint selectMapButtonHint;
 
 	// World-sampling spin (radians) that puts game-north (−X,−Z) at the top of
 	// the map. +X is screen-right and +Z screen-down in the shader's unrotated
@@ -127,16 +79,9 @@ public partial class WorldMapScreen : Control
 	// drawn at this heading reads the same way up as the world map.
 	public const float NorthMapRotation = -Mathf.Pi / 4f;
 
-	// Smallest render target we will ask for, so a degenerate panel size cannot
-	// produce a zero-area viewport.
-	const int MinViewportPixels = 16;
-
 	const string CutawayAction = "CameraDown";
 
-	// Banked (party-only) markers for the zoomed-in view; the zoomed-out view
-	// shows the lit campfire alone so the whole-world read stays uncluttered.
-	MapMarkerOverlay _overviewMarkers;
-	MapMarkerOverlay _detailMarkers;
+	MapMarkerOverlay _markers;
 
 	// Full-rect overlay drawing the dig-spot X, shown only in treasure-map mode.
 	TreasureXMarker _xMarker;
@@ -145,13 +90,13 @@ public partial class WorldMapScreen : Control
 
 	// In the almanac's bottom hint row, shared with the inventory tab: only written
 	// while this screen is on display.
+	ButtonHint _hintSelect;
 	ButtonHint _hintCutaway;
-	ButtonHint _hintZoom;
 
-	public void BindViewHints(ButtonHint cutaway, ButtonHint zoom)
+	public void BindViewHints(ButtonHint select, ButtonHint cutaway)
 	{
+		_hintSelect = select;
 		_hintCutaway = cutaway;
-		_hintZoom = zoom;
 		UpdateViewHints();
 	}
 
@@ -160,55 +105,57 @@ public partial class WorldMapScreen : Control
 		_gameClient = gameClient;
 	}
 
-	// Open on this treasure map instead of the one last shown. Null leaves the
-	// selection alone.
+	// Open on this treasure map instead of the current region's. Null = the region.
 	public void SetPendingFocus(TreasureMapState map)
 	{
 		_pendingMap = map;
 	}
 
-	readonly MinimapMaterialBinding _overviewBind = new();
-	readonly MinimapMaterialBinding _detailBind = new();
+	// One selectable map. Both null = the whole world; at most one is set.
+	readonly record struct MapChoice(RegionData Region, TreasureMapState Treasure);
+
+	readonly record struct RegionExtents(Rect2 MapBounds, Vector2 CentroidXZ);
+
+	readonly MinimapMaterialBinding _binding = new();
+
+	Dictionary<RegionData, RegionExtents> _regionExtents;
+	// Per region, one R8 texel per chunk column of the world: 255 = in the region.
+	readonly Dictionary<RegionData, ImageTexture> _regionMasks = new();
 
 	// Lazy-created on first visible frame, once WorldState is available.
 	readonly Dictionary<RegionData, Label> _labels = new();
 
-	// The map on display; null = the world map. Held by reference so a map dug
-	// up from earlier in the list doesn't shift the selection onto its neighbour.
-	TreasureMapState _selectedMap;
+	// Held by reference, not row, so the list changing under it can't shift the
+	// selection onto a neighbour.
+	MapChoice _selected;
+	// The map on display. Trails _selected while the old one dissolves.
+	MapChoice _shown;
+	// How much of _shown is revealed, 0..1.
+	float _mapReveal = 1f;
 	// Handed in by AlmanacScreen.Open, applied when the screen next shows.
 	TreasureMapState _pendingMap;
-	// Rebuild the list when the collected-map count changes or a map is first viewed.
+	// The region the screen opened on, listed first of the regions.
+	RegionData _openedRegion;
+	// What mapList offers, top to bottom, and the button for each. Rebuilt when a map
+	// is collected, a region is discovered or the screen opens.
+	readonly List<MapChoice> _choices = new();
+	readonly List<Button> _buttons = new();
+	// Lowest and highest land on the map on display, what its colours span.
+	Vector2 _elevationRange;
 	int _listMapCount = -1;
+	int _listRegionCount = -1;
 	bool _listDirty = true;
+	bool _selectionDirty = true;
 
-	// false = overview, true = detail. `_zoomBlend` chases it 0 → 1.
-	bool _zoomedIn = true;
-	float _zoomBlend = 1f;
 	// The map's OWN cutaway: it starts on whatever the game is showing and never
 	// changes the camera's. `_cutawayBlend` chases it 0 (surface) → 1.
 	bool _cutaway;
 	float _cutawayBlend;
-	// Where the player has panned to, as an offset from the world center, in MAP
-	// space (the north-rotated frame the textures are drawn in), meters. Kept in
-	// map space because that is the frame pan input arrives in — screen up is −Y
-	// here, with no rotation to apply. Stored at the DETAIL level's freedom; each
-	// level re-clamps it to its own radius when it draws.
-	Vector2 _panOffsetMap;
-	// Cleared on open so the first frame with a live world centers on the player.
-	bool _panPrimed;
 
 	public override void _Ready()
 	{
 		Visible = false;
-		// This modal is Tab/controller-navigated with no mouse-driven focus, so the
-		// selector is unreachable unless we hand it focus when the tab is shown.
 		VisibilityChanged += OnVisibilityChanged;
-		selectMapButtonHint?.SetHint("ui_accept", string.Empty);
-		if (mapSelectorButton != null)
-		{
-			mapSelectorButton.Pressed += OpenMapList;
-		}
 		if (mapView != null)
 		{
 			mapView.Resized += PushEdgeFadeSize;
@@ -216,19 +163,12 @@ public partial class WorldMapScreen : Control
 		}
 		if (mapList != null)
 		{
-			mapList.Visible = false;
-			mapList.ItemActivated += OnMapListActivated;
-			mapList.ItemClicked += OnMapListClicked;
-			mapList.GuiInput += OnMapListGuiInput;
-			mapList.FocusExited += CloseMapList;
+			mapList.MinimumSizeChanged += FitListHeight;
+			Resized += FitListHeight;
 		}
-		if (overviewRect != null && overviewViewport != null)
+		if (mapRect != null && mapViewport != null)
 		{
-			overviewRect.Texture = overviewViewport.GetTexture();
-		}
-		if (detailRect != null && detailViewport != null)
-		{
-			detailRect.Texture = detailViewport.GetTexture();
+			mapRect.Texture = mapViewport.GetTexture();
 		}
 	}
 
@@ -236,43 +176,28 @@ public partial class WorldMapScreen : Control
 	{
 		if (!Visible)
 		{
-			SetViewportActive(overviewViewport, false);
-			SetViewportActive(detailViewport, false);
-			CloseMapList();
+			SetViewportActive(false);
 			return;
 		}
-		if (_pendingMap != null)
-		{
-			_selectedMap = _pendingMap;
-			_pendingMap = null;
-			_listDirty = true;
-		}
-		if (mapSelectorButton != null)
-		{
-			// Deferred: the control cannot take focus in the same frame its
-			// visibility flips on.
-			mapSelectorButton.CallDeferred(Control.MethodName.GrabFocus);
-		}
-		ResetView();
+		_openedRegion = _gameClient?.GetMapRegion();
+		_selected = _pendingMap != null
+			? new MapChoice(null, _pendingMap)
+			: new MapChoice(_openedRegion, null);
+		_pendingMap = null;
+		_shown = _selected;
+		_mapReveal = 1f;
+		_listDirty = true;
+		_gameClient?.Sim?.Minimap?.RebuildBlockers();
+		SetViewportActive(true);
 		_cutaway = _gameClient?.Sim?.Minimap?.Mode == Minimap.EMinimapMode.Indoor;
 		_cutawayBlend = _cutaway ? 1f : 0f;
 		UpdateViewHints();
 	}
 
-	// Zoomed in on the party: how the world map always opens.
-	void ResetView()
+	// A treasure map is always the surface.
+	bool CanToggleCutaway()
 	{
-		_zoomedIn = true;
-		_zoomBlend = 1f;
-		_panPrimed = false;
-	}
-
-	// Only the world map zooms and has a cutaway (a treasure map is always the
-	// surface), and the open map list takes the stick and d-pad for itself.
-	bool AcceptsViewInput()
-	{
-		bool listOpen = mapList != null && mapList.Visible;
-		return !listOpen && GetSelectedTreasureMap(_gameClient?.Sim?.WorldState?.SimState) == null;
+		return _shown.Treasure == null;
 	}
 
 	void UpdateViewHints()
@@ -281,18 +206,15 @@ public partial class WorldMapScreen : Control
 		{
 			return;
 		}
-		bool show = AcceptsViewInput();
+		if (_hintSelect != null)
+		{
+			_hintSelect.Visible = true;
+			_hintSelect.SetHint("ui_accept", Loc.Get(Loc.Keys.map_hint_select));
+		}
 		if (_hintCutaway != null)
 		{
-			_hintCutaway.Visible = show;
+			_hintCutaway.Visible = CanToggleCutaway();
 			_hintCutaway.SetHint(CutawayAction, Loc.Get(Loc.Keys.map_hint_cutaway));
-		}
-		if (_hintZoom != null)
-		{
-			_hintZoom.Visible = show;
-			_hintZoom.SetHint("LookUp", Loc.Get(Loc.Keys.map_hint_zoom));
-			_hintZoom.GlyphOverrideKeyboard = InputGlyph.MouseWheel;
-			_hintZoom.GlyphOverrideGamepad = InputGlyph.RightStick;
 		}
 	}
 
@@ -305,30 +227,12 @@ public partial class WorldMapScreen : Control
 		// Swallowed even where it does nothing, so it never reaches the camera.
 		if (e.IsActionPressed(CutawayAction))
 		{
-			if (AcceptsViewInput())
+			if (CanToggleCutaway())
 			{
 				_cutaway = !_cutaway;
 			}
 			GetViewport().SetInputAsHandled();
-			return;
 		}
-		if (e is not InputEventMouseButton mb || !mb.Pressed)
-		{
-			return;
-		}
-		if (mb.ButtonIndex == MouseButton.WheelUp)
-		{
-			_zoomedIn = true;
-		}
-		else if (mb.ButtonIndex == MouseButton.WheelDown)
-		{
-			_zoomedIn = false;
-		}
-		else
-		{
-			return;
-		}
-		GetViewport().SetInputAsHandled();
 	}
 
 	public override void _Process(double delta)
@@ -342,11 +246,7 @@ public partial class WorldMapScreen : Control
 		{
 			return;
 		}
-		if (overviewSurface?.Material is not ShaderMaterial overviewMat)
-		{
-			return;
-		}
-		if (detailSurface?.Material is not ShaderMaterial detailMat)
+		if (mapSurface?.Material is not ShaderMaterial material)
 		{
 			return;
 		}
@@ -356,25 +256,18 @@ public partial class WorldMapScreen : Control
 			return;
 		}
 
-		SimState simState = _gameClient?.Sim?.WorldState?.SimState;
-		TreasureMapState treasureMap = GetSelectedTreasureMap(simState);
-		if (treasureMap != null && !treasureMap.Viewed)
-		{
-			treasureMap.Viewed = true;
-			_listDirty = true;
-		}
-		SyncSelector(simState);
+		WorldState ws = _gameClient.Sim.WorldState;
+		SyncSelector(ws, minimap);
 		EnsureOverlays();
-		EnsureViewportSizes(minimap);
+		LayoutMap();
 
-		if (treasureMap != null)
+		TickMapFade(ws, minimap, (float)delta);
+		if (_shown.Treasure != null)
 		{
-			RenderTreasureMap(detailMat, minimap, treasureMap);
+			RenderTreasureMap(material, minimap, _shown.Treasure);
 			return;
 		}
-		// The open list owns the stick / arrows for its own navigation.
-		bool acceptInput = mapList == null || !mapList.Visible;
-		RenderWorldMap(overviewMat, detailMat, minimap, (float)delta, acceptInput);
+		RenderChart(material, minimap, ws, (float)delta);
 	}
 
 	// ---- framing -----------------------------------------------------------
@@ -384,302 +277,245 @@ public partial class WorldMapScreen : Control
 		(mapView.Material as ShaderMaterial)?.SetShaderParameter("panel_size", mapView.Size);
 	}
 
-	// Width / height of the map view, and so of both render targets.
-	float ComputeViewAspect()
+	// Whole map pixels only, so the rect can overhang the panel by part of one; it is
+	// centered to keep the view center on the panel's.
+	void LayoutMap()
 	{
-		Vector2 size = mapView.Size;
-		return size.X / size.Y;
+		Vector2 panel = mapView.Size;
+		Vector2I size = new Vector2I(
+			Mathf.Max(1, Mathf.CeilToInt(panel.X / chunkPixels)),
+			Mathf.Max(1, Mathf.CeilToInt(panel.Y / chunkPixels)));
+		if (mapViewport.Size != size)
+		{
+			mapViewport.Size = size;
+		}
+		mapRect.Size = size * chunkPixels;
+		mapRect.Position = ((panel - mapRect.Size) * 0.5f).Round();
 	}
 
-	// World XZ at the middle of the authored world.
-	static Vector2 WorldCenterXZ(Minimap minimap)
+	// A hidden SubViewport with no camera would otherwise keep rendering.
+	void SetViewportActive(bool active)
 	{
-		Vector2 extent = minimap.ExtentMeters;
-		Vector2I origin = minimap.WorldOriginXZ;
-		return new Vector2(origin.X + extent.X * 0.5f, origin.Y + extent.Y * 0.5f);
+		if (mapViewport != null)
+		{
+			mapViewport.RenderTargetUpdateMode = active
+				? SubViewport.UpdateMode.Always
+				: SubViewport.UpdateMode.Disabled;
+		}
 	}
 
-	// Half-extent that fits the WHOLE world. The map is spun so game-north points
-	// up (NorthMapRotation), turning the authored world into a diamond — so the half-extent is the rotated world's bounding box,
-	// ((extentX+extentZ)/2 · cos45). Rect corners past the diamond are
-	// transparent (void_color).
-	static float WorldViewRadius(Minimap minimap)
-	{
-		Vector2 extent = minimap.ExtentMeters;
-		return Mathf.Max(1f, (extent.X + extent.Y) * 0.5f * Mathf.Sqrt2 * 0.5f);
-	}
-
-	// Half-extent the OVERVIEW level shows: the authored metre extent, but never
-	// more than the world has. Where the cap bites, the overview fits the world
-	// exactly and has nothing left to pan.
-	float OverviewViewRadius(Minimap minimap)
-	{
-		return Mathf.Max(1f, Mathf.Min(overviewViewMeters * 0.5f, WorldViewRadius(minimap)));
-	}
-
-	// Half-extent the detail render covers: its texel height at the authored
-	// texels-per-meter.
-	float DetailViewRadius()
-	{
-		int px = detailViewport?.Size.Y ?? MinViewportPixels;
-		return Mathf.Max(1f, px * 0.5f / Mathf.Max(0.05f, detailPixelsPerMeter));
-	}
-
-	// Map space is the world spun by −map_rotation: the frame the shader samples
-	// in and the frame the textures are drawn in, with +Y screen-down.
 	static Vector2 MapToWorldOffset(Vector2 mapOffset) => mapOffset.Rotated(NorthMapRotation);
 	static Vector2 WorldToMapOffset(Vector2 worldOffset) => worldOffset.Rotated(-NorthMapRotation);
 
-	// The zoomed-in center may go anywhere on the world: past the edge there is
-	// only parchment, and stopping the VIEW at the edge instead would keep places
-	// near it from ever being centered.
-	static Vector2 ClampToWorld(Vector2 panOffsetMap, Minimap minimap)
+	// Map-space bounding box of a world-XZ rectangle.
+	static Rect2 ComputeMapBounds(Rect2 worldRect)
 	{
-		Vector2 half = minimap.ExtentMeters * 0.5f;
-		return WorldToMapOffset(MapToWorldOffset(panOffsetMap).Clamp(-half, half));
+		Rect2 bounds = new Rect2(WorldToMapOffset(worldRect.Position), Vector2.Zero);
+		bounds = bounds.Expand(WorldToMapOffset(worldRect.End));
+		bounds = bounds.Expand(WorldToMapOffset(new Vector2(worldRect.End.X, worldRect.Position.Y)));
+		return bounds.Expand(WorldToMapOffset(new Vector2(worldRect.Position.X, worldRect.End.Y)));
 	}
 
-	// The zoomed-out view stops at the bounding box of the rotated world. An axis
-	// it already covers has no room to pan and stays centered.
-	Vector2 ClampOverview(Vector2 panOffsetMap, Minimap minimap, float overviewRadius)
+	// Center and view radius that just fit `mapBounds` inside the panel's margin.
+	(Vector2 centerWorldXZ, float viewRadius) FitView(Rect2 mapBounds)
 	{
-		float world = WorldViewRadius(minimap);
-		Vector2 room = new Vector2(
-			Mathf.Max(0f, world - overviewRadius * ComputeViewAspect()),
-			Mathf.Max(0f, world - overviewRadius));
-		return panOffsetMap.Clamp(-room, room);
+		Vector2 panel = mapView.Size;
+		Vector2 usable = (panel - Vector2.One * (fitMarginPixels * 2f)).Max(Vector2.One);
+		float metersPerPixel = Mathf.Max(mapBounds.Size.X / usable.X, mapBounds.Size.Y / usable.Y);
+		return (MapToWorldOffset(mapBounds.GetCenter()), Mathf.Max(1f, metersPerPixel * panel.Y * 0.5f));
 	}
 
-	// A render target `height` texels tall in the panel's shape, scaled down whole
-	// if its longer edge would pass the cap.
-	Vector2I ViewportSize(float height)
+	// The chunk columns a region owns never change after load, so this runs once.
+	Dictionary<RegionData, RegionExtents> GetRegionExtents(WorldState ws)
 	{
-		float aspect = ComputeViewAspect();
-		float cap = Mathf.Max(MinViewportPixels, maxViewportPixels);
-		height *= Mathf.Min(1f, cap / (height * Mathf.Max(1f, aspect)));
-		return new Vector2I(
-			Mathf.Max(MinViewportPixels, Mathf.RoundToInt(height * aspect)),
-			Mathf.Max(MinViewportPixels, Mathf.RoundToInt(height)));
-	}
-
-	static void SetViewportSize(SubViewport viewport, Vector2I size)
-	{
-		if (viewport != null && viewport.Size != size)
+		if (_regionExtents != null)
 		{
-			viewport.Size = size;
+			return _regionExtents;
+		}
+		_regionExtents = new Dictionary<RegionData, RegionExtents>();
+		Vector2 columnSize = Vector2.One * ChunkState.SIZE;
+		foreach (KeyValuePair<RegionData, HashSet<Vector2I>> kv in ws.RegionColumns)
+		{
+			Rect2? bounds = null;
+			Vector2 centerSum = Vector2.Zero;
+			foreach (Vector2I column in kv.Value)
+			{
+				Rect2 worldRect = new Rect2((Vector2)column * ChunkState.SIZE, columnSize);
+				Rect2 columnBounds = ComputeMapBounds(worldRect);
+				bounds = bounds?.Merge(columnBounds) ?? columnBounds;
+				centerSum += worldRect.GetCenter();
+			}
+			_regionExtents[kv.Key] = new RegionExtents(bounds.Value, centerSum / kv.Value.Count);
+		}
+		return _regionExtents;
+	}
+
+	// ---- maps --------------------------------------------------------------
+
+	// Dissolve the old map all the way out, swap, then bring the new one up. They are
+	// framed differently, so the two are never on screen together.
+	void TickMapFade(WorldState ws, Minimap minimap, float delta)
+	{
+		if (_shown == _selected)
+		{
+			_mapReveal = Mathf.MoveToward(_mapReveal, 1f, delta / Mathf.Max(0.01f, mapFadeInSeconds));
+			return;
+		}
+		_mapReveal = Mathf.MoveToward(_mapReveal, 0f, delta / Mathf.Max(0.01f, mapFadeOutSeconds));
+		if (_mapReveal <= 0f)
+		{
+			_shown = _selected;
+			ApplyShown(ws, minimap);
 		}
 	}
 
-	// The overview covers the whole world at the authored meters-per-texel; the
-	// detail render matches the panel so it displays 1:1 when fully zoomed in.
-	void EnsureViewportSizes(Minimap minimap)
+	// A region's map, or the whole world's: north-up, showing what the party has
+	// charted. The whole world shows ground, region names and the lone campfire; a
+	// region's map shows what blocks the way and every marker instead.
+	void RenderChart(ShaderMaterial material, Minimap minimap, WorldState ws, float delta)
 	{
-		SetViewportSize(overviewViewport,
-			ViewportSize(Mathf.Ceil(OverviewViewRadius(minimap) * 2f / Mathf.Max(0.05f, overviewMetersPerPixel))));
-		SetViewportSize(detailViewport, ViewportSize(mapView.Size.Y));
-	}
-
-	// ---- world map ---------------------------------------------------------
-
-	// Whole-authored-world view, north-up, with region labels and banked markers.
-	void RenderWorldMap(ShaderMaterial overviewMat, ShaderMaterial detailMat, Minimap minimap, float delta,
-		bool acceptInput)
-	{
-		Vector2 worldCenter = WorldCenterXZ(minimap);
-		float overviewRadius = OverviewViewRadius(minimap);
-		float detailRadius = DetailViewRadius();
-
-		// Wait for a real player rather than priming on a null: an unspawned
-		// party would park the detail view on the world origin and never retry.
-		Player player = _gameClient?.Player;
-		if (!_panPrimed && player != null)
-		{
-			Vector3 anchor = player.GlobalPosition;
-			_panOffsetMap = WorldToMapOffset(new Vector2(anchor.X - worldCenter.X, anchor.Z - worldCenter.Y));
-			_panPrimed = true;
-		}
-
-		// Zoom is a discrete two-level toggle; only the blend between them animates.
-		if (acceptInput && Input.IsActionJustPressed("LookUp"))
-		{
-			_zoomedIn = true;
-		}
-		else if (acceptInput && Input.IsActionJustPressed("LookDown"))
-		{
-			_zoomedIn = false;
-		}
-		_zoomBlend = Mathf.MoveToward(_zoomBlend, _zoomedIn ? 1f : 0f, delta / Mathf.Max(0.01f, zoomTransitionSeconds));
-		float t = Mathf.SmoothStep(0f, 1f, _zoomBlend);
-
-		// A view radius is a multiplier, so the zoom interpolates geometrically —
-		// a linear lerp crawls at the wide end and lurches at the near one.
-		float viewRadius = Mathf.Exp(Mathf.Lerp(Mathf.Log(overviewRadius), Mathf.Log(detailRadius), t));
-
-		Vector2 pan = acceptInput ? Input.GetVector("MoveLeft", "MoveRight", "MoveUp", "MoveDown") : Vector2.Zero;
-		if (pan != Vector2.Zero)
-		{
-			_panOffsetMap += pan * (panScreensPerSecond * viewRadius * 2f * delta);
-		}
-		// Each level has its OWN clamp, and the DISPLAYED center interpolates between
-		// the two, so the zoomed-out level can sit on the world center while the
-		// detail level keeps the pan. The STORED pan takes the looser, detail one:
-		// clamping it to the overview would lose where the player had been looking.
-		_panOffsetMap = ClampToWorld(_panOffsetMap, minimap);
-		Vector2 overviewCenterMap = ClampOverview(_panOffsetMap, minimap, overviewRadius);
-		Vector2 detailCenterMap = _panOffsetMap;
-		Vector2 viewCenterMap = overviewCenterMap.Lerp(detailCenterMap, t);
-		Vector2 viewCenterWorld = worldCenter + MapToWorldOffset(viewCenterMap);
+		bool wholeWorld = _shown.Region == null;
+		Rect2 mapBounds = wholeWorld
+			? ComputeMapBounds(new Rect2(minimap.WorldOriginXZ, minimap.ExtentMeters))
+			: GetRegionExtents(ws)[_shown.Region].MapBounds;
+		(Vector2 center, float viewRadius) = FitView(mapBounds);
 
 		// State A is always the surface and B the cutaway.
 		_cutawayBlend = Mathf.MoveToward(_cutawayBlend, _cutaway ? 1f : 0f,
 			delta / Mathf.Max(0.01f, cutawayTransitionSeconds));
 		Minimap.StateSnapshot surface = minimap.CaptureState(Minimap.EMinimapMode.Outdoor);
 		Minimap.StateSnapshot cutaway = minimap.CaptureState(Minimap.EMinimapMode.Indoor);
-		float stateTransition = Mathf.SmoothStep(0f, 1f, _cutawayBlend);
+		float cutBlend = Mathf.SmoothStep(0f, 1f, _cutawayBlend);
 
-		_overviewBind.Push(overviewMat, minimap, minimap.WorldMapExplorationTexture, minimap.ActiveReferenceElevationY,
+		_binding.Push(material, minimap, minimap.WorldMapExplorationTexture, minimap.ActiveReferenceElevationY,
 			surface, cutaway);
-		PushFraming(overviewMat, worldCenter + MapToWorldOffset(overviewCenterMap), overviewRadius,
-			NorthMapRotation, stateTransition, 0f);
-		_detailBind.Push(detailMat, minimap, minimap.WorldMapExplorationTexture, minimap.ActiveReferenceElevationY,
-			surface, cutaway);
-		PushFraming(detailMat, worldCenter + MapToWorldOffset(detailCenterMap), detailRadius,
-			NorthMapRotation, stateTransition, 0f);
+		PushFraming(material, center, viewRadius, NorthMapRotation, cutBlend);
+		PushRevealDisc(material, center, 0f, 0f);
+		if (wholeWorld)
+		{
+			PushRegionFade(material, null, 0f);
+		}
+		else
+		{
+			PushRegionFade(material, GetRegionMask(ws, minimap, _shown.Region), regionFadeMeters);
+		}
+		material.SetShaderParameter("elevation_span", _elevationRange);
+		material.SetShaderParameter("draw_blockers", !wholeWorld);
 
-		// The overview stays at full alpha underneath and the detail dissolves over
-		// it, so charted ground reads as a straight cross-fade with no panel showing
-		// through at half blend.
-		LayoutLayer(overviewRect, overviewCenterMap, overviewRadius, viewCenterMap, viewRadius, 1f, t < 0.999f);
-		LayoutLayer(detailRect, detailCenterMap, detailRadius, viewCenterMap, viewRadius, t, t > 0.001f);
-		SetViewportActive(overviewViewport, t < 0.999f);
-		SetViewportActive(detailViewport, t > 0.001f);
-
-		// Region names belong to the whole-world read only.
-		UpdateRegionLabels(viewCenterWorld, viewRadius);
 		if (regionLabels != null)
 		{
-			regionLabels.Modulate = new Color(1f, 1f, 1f, 1f - t);
-			regionLabels.Visible = t < 0.999f;
+			regionLabels.Visible = wholeWorld;
+			if (wholeWorld)
+			{
+				UpdateRegionLabels(ws, center, viewRadius);
+			}
 		}
-		FrameMarkers(_overviewMarkers, viewCenterWorld, viewRadius, 1f - t);
-		FrameMarkers(_detailMarkers, viewCenterWorld, viewRadius, t);
-		if (_xMarker != null)
-		{
-			_xMarker.Visible = false;
-		}
+		_markers.Visible = true;
+		_markers.ActiveCampfireOnly = wholeWorld;
+		_markers.SetFraming(center, viewRadius, NorthMapRotation);
+		_markers.SetCut(minimap, surface, cutaway, cutBlend);
+		_xMarker.Visible = false;
 	}
 
-	// A single treasure map: terrain only (no labels/markers), zoomed in, spun to
-	// the map's own random heading, centered on the dig spot, with fog forced off
-	// (min_reveal = 1) so the marked land shows even if never explored. Only state
-	// B is used — no crossfade — so state_transition is pinned to 1. Drawn on the
-	// detail layer at panel scale; the world map's own view is parked so switching
-	// back to it opens on the party again.
-	void RenderTreasureMap(ShaderMaterial detailMat, Minimap minimap, TreasureMapState map)
+	// A single treasure map: terrain only (no labels/markers), framed, spun and cut
+	// to its reveal disc as the map says, centered on the dig spot. The disc shows
+	// whether or not the party has explored it.
+	void RenderTreasureMap(ShaderMaterial material, Minimap minimap, TreasureMapState map)
 	{
-		ResetView();
-
 		// Always the uncut surface, even when the player reads the map under a roof or
 		// underground: the dig spot is on the surface. Shaded relative to the dig
 		// site's own elevation, biased into the textures' height space.
 		Minimap.StateSnapshot surface = minimap.CaptureState(Minimap.EMinimapMode.Outdoor);
-		_detailBind.Push(detailMat, minimap, minimap.ExplorationTexture, map.DigLocation.Y - minimap.HeightBias,
+		_binding.Push(material, minimap, minimap.ExplorationTexture, map.DigLocation.Y - minimap.HeightBias,
 			surface, surface);
 		Vector2 center = new Vector2(map.DigLocation.X, map.DigLocation.Z);
-		PushFraming(detailMat, center, treasureMapViewRadiusMeters, map.MapRotation, 1f, 1f);
-		LayoutLayer(overviewRect, Vector2.Zero, 1f, Vector2.Zero, 1f, 0f, false);
-		LayoutLayer(detailRect, Vector2.Zero, treasureMapViewRadiusMeters,
-			Vector2.Zero, treasureMapViewRadiusMeters, 1f, true);
-		SetViewportActive(overviewViewport, false);
-		SetViewportActive(detailViewport, true);
+		PushFraming(material, center, map.ViewRadiusMeters, map.MapRotation, 1f);
+		PushRevealDisc(material, center, map.RevealRadiusMeters, map.RevealMarginMeters);
+		PushRegionFade(material, null, 0f);
+		material.SetShaderParameter("elevation_span", Vector2.Zero);
+		material.SetShaderParameter("draw_blockers", true);
 
-		HideOverlays();
-		if (_xMarker != null)
+		if (regionLabels != null)
 		{
-			// Dig spot is the view center; place the X there in mapView space,
-			// matching the marker-icon projection.
-			_xMarker.Position = mapView.Size * 0.5f;
-			_xMarker.Visible = true;
+			regionLabels.Visible = false;
 		}
+		_markers.Visible = false;
+		// The dig spot is the view center.
+		_xMarker.Position = mapView.Size * 0.5f;
+		_xMarker.Visible = true;
 	}
 
-	// ---- layers ------------------------------------------------------------
-
-	// Scale and place one render target so the world area it covers (its own
-	// center + radius, in map space) lands exactly where the current view framing
-	// says it should. This is what keeps the two layers registered on each other
-	// mid-zoom.
-	void LayoutLayer(TextureRect rect, Vector2 texCenterMap, float texRadius,
-		Vector2 viewCenterMap, float viewRadius, float alpha, bool visible)
-	{
-		if (rect == null)
-		{
-			return;
-		}
-		rect.Visible = visible;
-		if (!visible)
-		{
-			return;
-		}
-		Vector2 panel = mapView.Size;
-		float pxPerMeter = panel.Y / Mathf.Max(0.001f, viewRadius * 2f);
-		Vector2 size = new Vector2(ComputeViewAspect(), 1f) * (texRadius * 2f * pxPerMeter);
-		Vector2 center = panel * 0.5f + (texCenterMap - viewCenterMap) * pxPerMeter;
-		rect.Size = size;
-		rect.Position = center - size * 0.5f;
-		// A transparent SubViewport's texture is premultiplied (the rects' material
-		// blends it so), which makes a fade scale rgb as well as alpha.
-		rect.Modulate = new Color(alpha, alpha, alpha, alpha);
-	}
-
-	// A layer contributing nothing this frame stops rendering entirely — these
-	// are full-screen shader passes and the map is a modal.
-	static void SetViewportActive(SubViewport viewport, bool active)
-	{
-		if (viewport == null)
-		{
-			return;
-		}
-		SubViewport.UpdateMode want = active ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
-		if (viewport.RenderTargetUpdateMode != want)
-		{
-			viewport.RenderTargetUpdateMode = want;
-		}
-	}
-
+	// `viewRadius` is the panel's; the render target covers slightly more.
 	void PushFraming(ShaderMaterial mat, Vector2 centerWorldXZ, float viewRadius, float rotation,
-		float stateTransition, float minReveal)
+		float stateTransition)
 	{
 		mat.SetShaderParameter("player_world_xz", centerWorldXZ);
-		mat.SetShaderParameter("view_radius_meters", viewRadius);
-		mat.SetShaderParameter("view_aspect", ComputeViewAspect());
+		mat.SetShaderParameter("view_radius_meters", viewRadius * mapRect.Size.Y / mapView.Size.Y);
+		mat.SetShaderParameter("view_aspect", mapRect.Size.X / mapRect.Size.Y);
 		mat.SetShaderParameter("map_rotation", rotation);
 		mat.SetShaderParameter("state_transition", stateTransition);
-		mat.SetShaderParameter("min_reveal", minReveal);
+		mat.SetShaderParameter("map_reveal", _mapReveal);
+		// What is drawn over the map fades with it.
+		Color fade = new Color(1f, 1f, 1f, _mapReveal);
+		_markers.Modulate = fade;
+		_xMarker.Modulate = fade;
+		if (regionLabels != null)
+		{
+			regionLabels.Modulate = fade;
+		}
 	}
 
-	// ---- overlays ----------------------------------------------------------
+	// A radius of 0 draws the party's chart; above 0, only the disc.
+	static void PushRevealDisc(ShaderMaterial mat, Vector2 centerWorldXZ, float radius, float margin)
+	{
+		mat.SetShaderParameter("reveal_center_xz", centerWorldXZ);
+		mat.SetShaderParameter("reveal_radius_meters", radius);
+		mat.SetShaderParameter("reveal_margin_meters", margin);
+	}
 
-	// Lazily create the panel-scale overlays as children of mapView, above both
-	// map layers. The X is added last so it sits on top of the markers.
+	// A fade of 0 draws every chunk in full.
+	static void PushRegionFade(ShaderMaterial mat, Texture2D mask, float fadeMeters)
+	{
+		mat.SetShaderParameter("region_mask", mask);
+		mat.SetShaderParameter("region_chunk_meters", (float)ChunkState.SIZE);
+		mat.SetShaderParameter("region_fade_meters", mask != null ? fadeMeters : 0f);
+	}
+
+	// Indexed from the minimap's world origin, like every other map texture. A
+	// region's chunk columns never change after load, so each is built once.
+	ImageTexture GetRegionMask(WorldState ws, Minimap minimap, RegionData region)
+	{
+		if (_regionMasks.TryGetValue(region, out ImageTexture mask))
+		{
+			return mask;
+		}
+		Vector2I originChunk = minimap.WorldOriginXZ / ChunkState.SIZE;
+		Vector2I size = new Vector2I(
+			Mathf.Max(1, Mathf.CeilToInt(minimap.ExtentMeters.X / ChunkState.SIZE)),
+			Mathf.Max(1, Mathf.CeilToInt(minimap.ExtentMeters.Y / ChunkState.SIZE)));
+		byte[] texels = new byte[size.X * size.Y];
+		foreach (Vector2I column in ws.RegionColumns[region])
+		{
+			Vector2I c = column - originChunk;
+			if (c.X >= 0 && c.Y >= 0 && c.X < size.X && c.Y < size.Y)
+			{
+				texels[c.Y * size.X + c.X] = 255;
+			}
+		}
+		mask = ImageTexture.CreateFromImage(Image.CreateFromData(size.X, size.Y, false, Image.Format.R8, texels));
+		_regionMasks[region] = mask;
+		return mask;
+	}
+
+	// Lazily create the overlays as children of mapView, above the map. The X is
+	// added last so it sits on top of the markers.
 	void EnsureOverlays()
 	{
-		if (mapView == null)
+		if (_markers == null)
 		{
-			return;
-		}
-		if (_overviewMarkers == null)
-		{
-			_overviewMarkers = MapMarkerOverlay.Create(_gameClient, unknownMarkerIcon, markerIconSize,
-				fadeWithChartReveal: true, circleMaskFraction: 0f);
-			_overviewMarkers.ActiveCampfireOnly = true;
-			mapView.AddChild(_overviewMarkers);
-		}
-		if (_detailMarkers == null)
-		{
-			_detailMarkers = MapMarkerOverlay.Create(_gameClient, unknownMarkerIcon, markerIconSize,
-				fadeWithChartReveal: true, circleMaskFraction: 0f);
-			mapView.AddChild(_detailMarkers);
+			_markers = MapMarkerOverlay.Create(_gameClient, unknownMarkerIcon, markerIconSize,
+				fadeWithChartReveal: true, ellipseMask: false);
+			mapView.AddChild(_markers);
 		}
 		if (_xMarker == null)
 		{
@@ -688,165 +524,175 @@ public partial class WorldMapScreen : Control
 		}
 	}
 
-	static void FrameMarkers(MapMarkerOverlay overlay, Vector2 centerWorldXZ, float viewRadius, float alpha)
-	{
-		if (overlay == null)
-		{
-			return;
-		}
-		overlay.Visible = alpha > 0.001f;
-		if (!overlay.Visible)
-		{
-			return;
-		}
-		overlay.Modulate = new Color(1f, 1f, 1f, alpha);
-		overlay.SetFraming(centerWorldXZ, viewRadius, NorthMapRotation);
-	}
+	// ---- map list ----------------------------------------------------------
 
-	// Hide the world-map-only overlays (region labels + markers) for treasure mode.
-	void HideOverlays()
+	void SyncSelector(WorldState ws, Minimap minimap)
 	{
-		if (regionLabels != null)
+		SimState simState = ws.SimState;
+		int mapCount = simState.TreasureMaps.Count;
+		int regionCount = simState.DiscoveredRegionCount;
+		if (_listDirty || mapCount != _listMapCount || regionCount != _listRegionCount)
 		{
-			regionLabels.Visible = false;
+			_listMapCount = mapCount;
+			_listRegionCount = regionCount;
+			_listDirty = false;
+			RebuildList(ws);
+			ApplyShown(ws, minimap);
 		}
-		if (_overviewMarkers != null)
+		if (_selectionDirty)
 		{
-			_overviewMarkers.Visible = false;
-		}
-		if (_detailMarkers != null)
-		{
-			_detailMarkers.Visible = false;
+			_selectionDirty = false;
+			HighlightSelection();
 		}
 	}
 
-	// ---- treasure-map selector --------------------------------------------
-
-	// Rebuild the list from the collected maps when their count changes (a map
-	// found or dug up) or one is first viewed, and keep the button's caption and
-	// the hint's pulse in step with it.
-	void SyncSelector(SimState simState)
+	// World map, then the region the party is in, the other discovered regions, and
+	// the treasure maps.
+	void RebuildList(WorldState ws)
 	{
-		int count = simState?.TreasureMaps.Count ?? 0;
-		if (count != _listMapCount)
+		foreach (Node child in mapList.GetChildren())
 		{
-			_listMapCount = count;
-			_listDirty = true;
+			mapList.RemoveChild(child);
+			child.QueueFree();
 		}
-		if (!_listDirty)
-		{
-			return;
-		}
-		_listDirty = false;
+		_choices.Clear();
+		_buttons.Clear();
 
-		bool anyUnviewed = false;
-		if (mapList != null)
+		SimState simState = ws.SimState;
+		AddChoice(default, simState);
+
+		var regions = new List<RegionData>();
+		Dictionary<RegionData, RegionExtents> extents = GetRegionExtents(ws);
+		foreach (RegionState region in ws.Regions)
 		{
-			mapList.Clear();
-			mapList.AddItem(Loc.Get(Loc.Keys.map_option_world));
-		}
-		for (int i = 0; i < count; i++)
-		{
-			TreasureMapState map = simState.TreasureMaps[i];
-			anyUnviewed |= !map.Viewed;
-			if (mapList == null)
+			// A world's region table can name a region none of its chunks use.
+			if (region.Data != null && extents.ContainsKey(region.Data)
+				&& simState.IsRegionDiscovered(region.Data) && !regions.Contains(region.Data))
 			{
-				continue;
-			}
-			int row = mapList.AddItem(Loc.Format(Loc.Keys.map_option_treasure, (i + 1).ToString()));
-			if (!map.Viewed)
-			{
-				mapList.SetItemCustomFgColor(row, unviewedMapColor);
+				regions.Add(region.Data);
 			}
 		}
-		if (mapSelectorButton != null)
+		if (regions.Remove(_openedRegion))
 		{
-			int selected = SelectedRow(simState);
-			mapSelectorButton.Text = selected == 0
-				? Loc.Get(Loc.Keys.map_option_world)
-				: Loc.Format(Loc.Keys.map_option_treasure, selected.ToString());
+			regions.Insert(0, _openedRegion);
 		}
-		selectMapButtonHint?.SetGlowing(anyUnviewed);
+		if (regions.Count > 0)
+		{
+			AddHeader(Loc.Keys.map_header_regions);
+		}
+		foreach (RegionData region in regions)
+		{
+			AddChoice(new MapChoice(region, null), simState);
+		}
+
+		if (simState.TreasureMaps.Count > 0)
+		{
+			AddHeader(Loc.Keys.map_header_treasure);
+		}
+		foreach (TreasureMapState map in simState.TreasureMaps)
+		{
+			AddChoice(new MapChoice(null, map), simState);
+		}
+
+		// The selected map may have been dug up.
+		if (!_choices.Contains(_selected))
+		{
+			_selected = default;
+		}
+		if (!_choices.Contains(_shown))
+		{
+			_shown = _selected;
+		}
+		// Up and down stop at the ends instead of wandering off the list.
+		Button last = _buttons[^1];
+		_buttons[0].FocusNeighborTop = _buttons[0].GetPathTo(_buttons[0]);
+		last.FocusNeighborBottom = last.GetPathTo(last);
+		_buttons[_choices.IndexOf(_selected)].GrabFocus();
 	}
 
-	// List row of the map on display: 0 = world map, N = treasure map N. A map
-	// dug up while selected reads as the world map.
-	int SelectedRow(SimState simState)
+	void AddHeader(Loc.Keys key)
 	{
-		if (_selectedMap == null || simState == null)
-		{
-			return 0;
-		}
-		return simState.TreasureMaps.IndexOf(_selectedMap) + 1;
+		Label header = mapHeaderScene.Instantiate<Label>();
+		header.Text = Loc.Get(key);
+		mapList.AddChild(header);
 	}
 
-	TreasureMapState GetSelectedTreasureMap(SimState simState)
+	void AddChoice(MapChoice choice, SimState simState)
 	{
-		return SelectedRow(simState) > 0 ? _selectedMap : null;
+		Button button = mapButtonScene.Instantiate<Button>();
+		button.Text = FormatMapName(choice, simState);
+		button.Pressed += () => Select(choice);
+		mapList.AddChild(button);
+		_choices.Add(choice);
+		_buttons.Add(button);
 	}
 
-	void OpenMapList()
+	void Select(MapChoice choice)
 	{
-		if (mapList == null)
+		_selected = choice;
+		// Even when it was already selected: pressing a toggle flipped it.
+		_selectionDirty = true;
+	}
+
+	void HighlightSelection()
+	{
+		for (int i = 0; i < _choices.Count; i++)
 		{
-			return;
+			if (_choices[i].Treasure is { Viewed: false })
+			{
+				_buttons[i].AddThemeColorOverride("font_color", unviewedMapColor);
+			}
+			else
+			{
+				_buttons[i].RemoveThemeColorOverride("font_color");
+			}
+			_buttons[i].SetPressedNoSignal(_choices[i] == _selected);
 		}
-		mapList.Visible = true;
-		int row = SelectedRow(_gameClient?.Sim?.WorldState?.SimState);
-		if (row < mapList.ItemCount)
+	}
+
+	// What follows from the map on display changing.
+	void ApplyShown(WorldState ws, Minimap minimap)
+	{
+		if (_shown.Treasure != null)
 		{
-			mapList.Select(row);
-			mapList.EnsureCurrentIsVisible();
+			_shown.Treasure.Viewed = true;
 		}
-		mapList.GrabFocus();
+		else
+		{
+			_elevationRange = minimap.ComputeLandHeightRange(
+				_shown.Region != null ? ws.RegionColumns[_shown.Region] : null);
+		}
+		if (mapTitle != null)
+		{
+			mapTitle.Text = FormatMapName(_shown, ws.SimState);
+		}
+		_selectionDirty = true;
 		UpdateViewHints();
 	}
 
-	void CloseMapList()
+	static string FormatMapName(MapChoice choice, SimState simState)
 	{
-		if (mapList == null || !mapList.Visible)
+		if (choice.Region != null)
 		{
-			return;
+			return choice.Region.displayName.ToString();
 		}
-		mapList.Visible = false;
-		UpdateViewHints();
-		if (Visible && mapSelectorButton != null)
+		if (choice.Treasure != null)
 		{
-			mapSelectorButton.CallDeferred(Control.MethodName.GrabFocus);
+			return Loc.Format(Loc.Keys.map_option_treasure,
+				(simState.TreasureMaps.IndexOf(choice.Treasure) + 1).ToString());
 		}
+		return Loc.Get(Loc.Keys.map_option_world);
 	}
 
-	void ChooseRow(long row)
+	// A ScrollContainer asks for no height of its own: give it the list's, up to what
+	// the screen has left around the panel.
+	void FitListHeight()
 	{
-		SimState simState = _gameClient?.Sim?.WorldState?.SimState;
-		int idx = (int)row - 1;
-		_selectedMap = simState != null && idx >= 0 && idx < simState.TreasureMaps.Count
-			? simState.TreasureMaps[idx]
-			: null;
-		_listDirty = true;
-		CloseMapList();
-	}
-
-	void OnMapListActivated(long row)
-	{
-		ChooseRow(row);
-	}
-
-	void OnMapListClicked(long row, Vector2 atPosition, long mouseButtonIndex)
-	{
-		if (mouseButtonIndex == (long)MouseButton.Left)
+		float frame = mapListPanel.GetCombinedMinimumSize().Y - mapListScroll.GetCombinedMinimumSize().Y;
+		float height = Mathf.Clamp(mapList.GetCombinedMinimumSize().Y, 0f, Mathf.Max(0f, Size.Y - frame));
+		if (!Mathf.IsEqualApprox(mapListScroll.CustomMinimumSize.Y, height))
 		{
-			ChooseRow(row);
-		}
-	}
-
-	// Cancel closes the list, not the whole almanac behind it.
-	void OnMapListGuiInput(InputEvent e)
-	{
-		if (e.IsActionPressed("ui_cancel"))
-		{
-			CloseMapList();
-			mapList.AcceptEvent();
+			mapListScroll.CustomMinimumSize = new Vector2(mapListScroll.CustomMinimumSize.X, height);
 		}
 	}
 
@@ -856,37 +702,13 @@ public partial class WorldMapScreen : Control
 	// rendered content exactly: a centroid at centerWorldXZ sits mid-panel and
 	// ±viewRadius lands on its top / bottom edge. Each label is centered on its
 	// centroid.
-	void UpdateRegionLabels(Vector2 centerWorldXZ, float viewRadius)
+	void UpdateRegionLabels(WorldState ws, Vector2 centerWorldXZ, float viewRadius)
 	{
-		if (regionLabels == null)
-		{
-			return;
-		}
-		WorldState ws = _gameClient?.Sim?.WorldState;
-		if (ws == null)
-		{
-			return;
-		}
-		IReadOnlyDictionary<RegionData, Vector2> centroids = ws.RegionCentroidsXZ;
-		if (centroids == null || centroids.Count == 0)
-		{
-			return;
-		}
-
 		Vector2 panelSize = regionLabels.Size;
 		float diameter = viewRadius * 2f;
-		if (diameter <= 0f)
-		{
-			return;
-		}
-
-		foreach (var kv in centroids)
+		foreach (KeyValuePair<RegionData, RegionExtents> kv in GetRegionExtents(ws))
 		{
 			RegionData region = kv.Key;
-			if (region == null)
-			{
-				continue;
-			}
 			if (!_labels.TryGetValue(region, out Label label))
 			{
 				label = CreateRegionLabel(region);
@@ -901,7 +723,7 @@ public partial class WorldMapScreen : Control
 				continue;
 			}
 
-			Vector2 centroid = kv.Value;
+			Vector2 centroid = kv.Value.CentroidXZ;
 			// Mirror the shader: screen offset → world offset is a +NorthMapRotation
 			// spin, so world offset → screen inverts it.
 			Vector2 px = panelSize * 0.5f + WorldToMapOffset(centroid - centerWorldXZ) * (panelSize.Y / diameter);

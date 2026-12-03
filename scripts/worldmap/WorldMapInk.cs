@@ -129,13 +129,11 @@ public class WorldMapInk
 
     // ---- Shared palette / colours (used by the views) -------------------
 
-    public static Color RegionColor(int idx)
+    // Takes a palette SLOT (the raster stores slot + 1). The + 1 keeps slot 0 off
+    // plain red, the hue of everything that needs attention.
+    public static Color RegionColor(int slot)
     {
-        if (idx <= 0)
-        {
-            return new Color(0.22f, 0.22f, 0.24f);
-        }
-        return Color.FromHsv((idx * 0.61803398875f) % 1f, 0.55f, 0.85f);
+        return Color.FromHsv(((slot + 1) * 0.61803398875f) % 1f, 0.55f, 0.85f);
     }
 
     public static Color ZoneColor(int idx)

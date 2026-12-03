@@ -10,7 +10,11 @@
 script = ExtResource("1_tdyq8")
 treasureName = "key_tutorial_bridge"
 mapName = "The Festering Man's Hiding Spot"
-randomizeRotation = false
+rotationMode = 2
+rotationDegrees = -21.0
+viewRadiusMeters = 24.0
+revealRadiusMeters = 18.0
+revealNoiseMarginMeters = 4.0
 
 [resource]
 script = ExtResource("4_2ttrx")

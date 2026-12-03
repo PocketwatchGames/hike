@@ -49,15 +49,15 @@ public partial class ItemActionProfile : Resource
 	// fully fills does NOT activate — it aborts (fires the selected tier's
 	// chargeCancelEffect / the profile's abortEvents). The only way to commit
 	// is a full hold, which auto-fires via autoActivateAtMax. Use for channeled
-	// actions where a half-hearted tap should accomplish nothing — digging with
-	// the shovel, future channeled abilities. Contrast the bow, where an early
+	// actions where a half-hearted tap should accomplish nothing — the Ruby
+	// Rosaries, future channeled abilities. Contrast the bow, where an early
 	// release is a deliberate weak shot. Requires autoActivateAtMax = true so a
 	// filled charge still has a way to fire.
 	[Export] public bool requireFullCharge = false;
 
 	// "Press to commit": the press alone carries the charge through to
 	// autoActivateAtMax and releasing the input is ignored, so a tap starts the
-	// whole action (drinking a potion). The way out is an abort — InteractCancel,
+	// whole action (a potion, the shovel). The way out is an abort — InteractCancel,
 	// damage (interruptOnDamage). Requires autoActivateAtMax = true.
 	[Export] public bool commitOnPress = false;
 

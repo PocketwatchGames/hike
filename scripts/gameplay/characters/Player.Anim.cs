@@ -481,7 +481,7 @@ public partial class Player : CharacterBody3D
 		PackedScene itemModel = null;
 		if (_runner != null && _runner.IsBusy
 			&& _runner.Current.context.verb == EActionVerb.Use
-			&& _runner.Current.context.sourceSlot == EInventorySlot.None)
+			&& (_runner.Current.context.sourceSlot ?? EInventorySlot.None) == EInventorySlot.None)
 		{
 			itemModel = _runner.Current.context.primaryItem?.data?.heldModel;
 		}

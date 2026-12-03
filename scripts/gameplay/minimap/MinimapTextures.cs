@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 
 // Owns the GPU-side resources for the overworld minimap and the CPU-side
@@ -6,7 +7,7 @@ using Godot;
 // Layout:
 //   _surfaceData  — RGBA8, full world XZ extent at OutdoorMetersPerPixel
 //                    R = height low byte, G = height high byte,
-//                    B = resolved tile id, A = foliage id.
+//                    B = MinimapData.PackTile byte, A = blocked by a prop.
 //                    Caller-side monotonic merge: only overwrite a pixel
 //                    when the new height >= existing (vertically stacked
 //                    chunk loads must converge to the highest surface).
@@ -21,6 +22,8 @@ using Godot;
 public class MinimapTextures
 {
     public const int BytesPerSurfacePixel = 4; // RGBA8
+    // Voxels over the ground the reveal reads fog at: what a body stands in.
+    private const int FogSampleHeight = 1;
 
     private readonly byte[] _surfaceData;
     private readonly byte[] _exploration;
@@ -84,17 +87,15 @@ public class MinimapTextures
     }
 
     // Apply one chunk's surface contribution. cells.Length must be at least
-    // OutdoorPixelsPerChunkSq. Foliage palette is consulted for priority
-    // resolution; null = priority always wins (treat new stamp as priority 1).
+    // OutdoorPixelsPerChunkSq. The blocked flag is not a chunk's to write
+    // (Minimap.RebuildBlockers), so it is left alone.
     //
     // Monotonic merge:
     //   - Higher new height: overwrite (new column wins).
     //   - Equal height: overwrite (later chunk loads refresh existing data).
     //   - Lower height: skip (existing column was contributed by a chunk
     //     above this one — it wins).
-    //
-    // Foliage merge is independent of height: priority comparison only.
-    public void ApplyChunkSurface(Vector3I chunkCoord, MinimapData.SurfaceCell[] cells, MinimapFoliageColors foliagePalette)
+    public void ApplyChunkSurface(Vector3I chunkCoord, MinimapData.SurfaceCell[] cells)
     {
         int chunkPxOriginX = (chunkCoord.X - _chunkOriginXZ.X) * MinimapData.OutdoorPixelsPerChunk;
         int chunkPxOriginZ = (chunkCoord.Z - _chunkOriginXZ.Y) * MinimapData.OutdoorPixelsPerChunk;
@@ -123,37 +124,12 @@ public class MinimapTextures
                 ushort existingHeight = (ushort)(_surfaceData[byteIdx] | (_surfaceData[byteIdx + 1] << 8));
                 if (cell.Height < existingHeight)
                 {
-                    // Lower contribution loses; foliage check still needed below.
-                    int existingFoliage = _surfaceData[byteIdx + 3];
-                    int newPriority = ResolvePriority(cell.FoliageId, foliagePalette);
-                    int existingPriority = ResolvePriority((byte)existingFoliage, foliagePalette);
-                    if (cell.FoliageId != 0 && newPriority >= existingPriority)
-                    {
-                        _surfaceData[byteIdx + 3] = cell.FoliageId;
-                        changed = true;
-                    }
                     continue;
                 }
 
                 _surfaceData[byteIdx + 0] = (byte)(cell.Height & 0xFF);
                 _surfaceData[byteIdx + 1] = (byte)((cell.Height >> 8) & 0xFF);
                 _surfaceData[byteIdx + 2] = cell.TileId;
-
-                int existingFoliageHi = _surfaceData[byteIdx + 3];
-                int newPrio = ResolvePriority(cell.FoliageId, foliagePalette);
-                int existingPrio = ResolvePriority((byte)existingFoliageHi, foliagePalette);
-                if (cell.FoliageId != 0 && newPrio >= existingPrio)
-                {
-                    _surfaceData[byteIdx + 3] = cell.FoliageId;
-                }
-                else if (cell.Height > existingHeight && cell.FoliageId == 0)
-                {
-                    // Strictly higher new surface clears stale foliage that
-                    // belonged to the lower terrain. Equal-height refreshes
-                    // keep existing foliage (avoids wiping a tree on a chunk
-                    // re-apply with no new scatter).
-                    _surfaceData[byteIdx + 3] = 0;
-                }
                 changed = true;
             }
         }
@@ -163,72 +139,79 @@ public class MinimapTextures
         }
     }
 
-    // Stamp a foliage entry at a world XZ position (typically a prop's
-    // origin) as a small disk so the result reads as a rounded blob with
-    // crisp edges (the shader uses nearest-neighbor on foliage_id, so the
-    // shape comes from the stamped texels themselves). Radius is in
-    // source pixels: 0 = single pixel, 1 = 5-pixel plus, 2 = 13-pixel disk.
-    // Stamp the single pixel holding one 1m world column (voxel XZ coords).
-    // Priority-merged like every other foliage write.
-    public void StampFoliageColumn(Vector2I worldColumnXZ, byte foliageId, MinimapFoliageColors palette)
+    // Mark the pixel of one 1m world column (voxel XZ coords) as blocked by a prop.
+    public void StampBlocked(Vector2I worldColumnXZ)
     {
-        if (foliageId == 0)
-        {
-            return;
-        }
         int px = (worldColumnXZ.X - _worldOriginXZ.X) / MinimapData.OutdoorMetersPerPixel;
         int pz = (worldColumnXZ.Y - _worldOriginXZ.Y) / MinimapData.OutdoorMetersPerPixel;
         if (px < 0 || pz < 0 || px >= _widthPixels || pz >= _heightPixels)
         {
             return;
         }
-        int byteIdx = (pz * _widthPixels + px) * BytesPerSurfacePixel;
-        if (ResolvePriority(foliageId, palette) < ResolvePriority(_surfaceData[byteIdx + 3], palette))
-        {
-            return;
-        }
-        _surfaceData[byteIdx + 3] = foliageId;
+        _surfaceData[(pz * _widthPixels + px) * BytesPerSurfacePixel + 3] = byte.MaxValue;
         _surfaceDirty = true;
     }
 
-    public void StampFoliagePoint(Vector3 worldPos, byte foliageId, MinimapFoliageColors palette, int radiusPixels = 0)
+    public void ClearBlocked()
     {
-        if (foliageId == 0)
+        for (int i = 3; i < _surfaceData.Length; i += BytesPerSurfacePixel)
         {
-            return;
+            _surfaceData[i] = 0;
         }
-        int cx = (Mathf.FloorToInt(worldPos.X) - _worldOriginXZ.X) / MinimapData.OutdoorMetersPerPixel;
-        int cz = (Mathf.FloorToInt(worldPos.Z) - _worldOriginXZ.Y) / MinimapData.OutdoorMetersPerPixel;
-        int newPrio = ResolvePriority(foliageId, palette);
-        int rSq = radiusPixels * radiusPixels + radiusPixels;
-        bool changed = false;
-        for (int dz = -radiusPixels; dz <= radiusPixels; dz++)
+        _surfaceDirty = true;
+    }
+
+    // Absolute Y a body on this column stands at (a metre into water, as the
+    // shader's stand_height has it). False off the world or with no surface.
+    public bool TryGetStandHeight(Vector2I worldColumnXZ, out int standY)
+    {
+        int px = (worldColumnXZ.X - _worldOriginXZ.X) / MinimapData.OutdoorMetersPerPixel;
+        int pz = (worldColumnXZ.Y - _worldOriginXZ.Y) / MinimapData.OutdoorMetersPerPixel;
+        standY = 0;
+        if (px < 0 || pz < 0 || px >= _widthPixels || pz >= _heightPixels)
         {
-            for (int dx = -radiusPixels; dx <= radiusPixels; dx++)
+            return false;
+        }
+        int height = HeightAtPixel(px, pz);
+        standY = height + _heightBias - (IsWaterPixel(px, pz) ? 1 : 0);
+        return height != MinimapData.NoSurfaceHeight;
+    }
+
+    private bool IsWaterPixel(int px, int pz)
+    {
+        return MinimapData.CategoryOf(_surfaceData[(pz * _widthPixels + px) * BytesPerSurfacePixel + 2])
+            == EMinimapCategory.Water;
+    }
+
+    // Lowest and highest LAND, biased like the texture, over these chunk columns, or
+    // the whole world for null. Zero where there is no land at all.
+    public Vector2 ComputeLandHeightRange(HashSet<Vector2I> chunkColumns)
+    {
+        int min = int.MaxValue;
+        int max = 0;
+        for (int pz = 0; pz < _heightPixels; pz++)
+        {
+            for (int px = 0; px < _widthPixels; px++)
             {
-                if (dx * dx + dz * dz > rSq)
+                var chunk = new Vector2I(
+                    _chunkOriginXZ.X + px / MinimapData.OutdoorPixelsPerChunk,
+                    _chunkOriginXZ.Y + pz / MinimapData.OutdoorPixelsPerChunk);
+                if (chunkColumns != null && !chunkColumns.Contains(chunk))
+                {
+                    // On to the next chunk column; the loop adds the last one.
+                    px += MinimapData.OutdoorPixelsPerChunk - 1;
+                    continue;
+                }
+                int height = HeightAtPixel(px, pz);
+                if (height == MinimapData.NoSurfaceHeight || IsWaterPixel(px, pz))
                 {
                     continue;
                 }
-                int px = cx + dx;
-                int pz = cz + dz;
-                if (px < 0 || pz < 0 || px >= _widthPixels || pz >= _heightPixels)
-                {
-                    continue;
-                }
-                int byteIdx = (pz * _widthPixels + px) * BytesPerSurfacePixel;
-                int existingPrio = ResolvePriority(_surfaceData[byteIdx + 3], palette);
-                if (newPrio >= existingPrio)
-                {
-                    _surfaceData[byteIdx + 3] = foliageId;
-                    changed = true;
-                }
+                min = Mathf.Min(min, height);
+                max = Mathf.Max(max, height);
             }
         }
-        if (changed)
-        {
-            _surfaceDirty = true;
-        }
+        return max == 0 ? Vector2.Zero : new Vector2(min, max);
     }
 
     // Reveal a circular disk in the exploration mask centered at world XZ.
@@ -299,9 +282,30 @@ public class MinimapTextures
         }
     }
 
+    // The soft disk's reveal at `distance`, the same curve every reveal uses: full to
+    // the inner radius, falling to 0 at the outer.
+    public static float RevealFalloff(float distance, float innerRadius, float outerRadius)
+    {
+        if (distance <= innerRadius)
+        {
+            return 1f;
+        }
+        float outerSq = outerRadius * outerRadius;
+        return Mathf.Clamp((outerSq - distance * distance) / (outerSq - innerRadius * innerRadius), 0f, 1f);
+    }
+
+    // Fog does not dim what lies behind it: it uses up range. `fogDepth` is the share
+    // of a full block a sightline has crossed, and it counts as that share of the
+    // radius walked on top of the real distance, so the disk's soft edge comes in
+    // through fog and the reveal still only ever falls going outward.
+    public static float FoggedDistance(float distance, float fogDepth, float outerRadius)
+    {
+        return distance + fogDepth * outerRadius;
+    }
+
     // Line-of-sight reveal: same soft disk as RevealCircle, but each cell's
     // value is additionally scaled by terrain occlusion (a mountain hides the
-    // valley behind it) and volumetric fog accumulated along the sightline. Used
+    // valley behind it), and fog along the sightline brings the disk's edge in. Used
     // for ground-level outdoor reveal; bird's-eye uses RevealCircleFogged and the
     // los-disabled path uses RevealCircle. `eyeFootPos` is the player's feet;
     // the sightline origin is lifted by los.EyeHeightMeters.
@@ -322,7 +326,6 @@ public class MinimapTextures
         int z0 = Mathf.Max(cz - r, 0);
         int z1 = Mathf.Min(cz + r, _heightPixels - 1);
         float innerR = pxRadius * Mathf.Clamp(innerFraction, 0f, 1f);
-        float innerSq = innerR * innerR;
         float outerSq = pxRadius * pxRadius;
         for (int z = z0; z <= z1; z++)
         {
@@ -335,13 +338,12 @@ public class MinimapTextures
                 {
                     continue;
                 }
-                float falloff = distSq <= innerSq
-                    ? 1f
-                    : (outerSq - distSq) / (outerSq - innerSq);
                 int wx = _worldOriginXZ.X + x * MinimapData.OutdoorMetersPerPixel;
                 int wz = _worldOriginXZ.Y + z * MinimapData.OutdoorMetersPerPixel;
-                float terrainVis = ComputeGroundVisibility(eyeXZ, eyeY, wx, wz, los, ws, out float fogVis);
-                byte target = (byte)Mathf.Clamp((int)(falloff * terrainVis * fogVis * 255f), 0, 255);
+                float terrainVis = ComputeGroundVisibility(eyeXZ, eyeY, wx, wz, los, ws, out float fogDepth);
+                float dist = FoggedDistance(Mathf.Sqrt(distSq), fogDepth, pxRadius);
+                float falloff = RevealFalloff(dist, innerR, pxRadius);
+                byte target = (byte)Mathf.Clamp((int)(falloff * terrainVis * 255f), 0, 255);
                 int idx = z * _widthPixels + x;
                 WriteReveal(chart, idx, target);
             }
@@ -349,9 +351,10 @@ public class MinimapTextures
     }
 
     // Bird's-eye reveal: a plain filled disk (no terrain occlusion — scouting
-    // from above looks straight down over the terrain) attenuated only by
-    // LOCAL volumetric fog at each cell, scaled by distance. A distant column
-    // buried in a painted fog volume stays uncharted; a near one reads through.
+    // from above looks straight down over the terrain). Fog is read only at each
+    // cell, scaled by distance, and brings the disk's edge in like the ground reveal:
+    // a distant column buried in a painted fog volume stays uncharted; a near one
+    // reads through.
     public void RevealCircleFogged(Vector3 worldPosXZ, float radiusMeters, float innerFraction, WorldState ws, float fogFullBlockMeters, byte[] chart)
     {
         if (chart == null)
@@ -367,8 +370,6 @@ public class MinimapTextures
         int x1 = Mathf.Min(cx + r, _widthPixels - 1);
         int z0 = Mathf.Max(cz - r, 0);
         int z1 = Mathf.Min(cz + r, _heightPixels - 1);
-        float innerR = pxRadius * Mathf.Clamp(innerFraction, 0f, 1f);
-        float innerSq = innerR * innerR;
         float outerSq = pxRadius * pxRadius;
         for (int z = z0; z <= z1; z++)
         {
@@ -381,40 +382,37 @@ public class MinimapTextures
                 {
                     continue;
                 }
-                float falloff = distSq <= innerSq
-                    ? 1f
-                    : (outerSq - distSq) / (outerSq - innerSq);
-                float fogVis = 1f;
+                float distMeters = Mathf.Sqrt(distSq) * MinimapData.OutdoorMetersPerPixel;
+                float fogDepth = 0f;
                 if (fogOn)
                 {
                     int wx = _worldOriginXZ.X + x * MinimapData.OutdoorMetersPerPixel;
                     int wz = _worldOriginXZ.Y + z * MinimapData.OutdoorMetersPerPixel;
                     int th = GetHeightAtWorld(wx, wz);
-                    int fy = th == 0 ? Mathf.FloorToInt(worldPosXZ.Y) : th - 1;
-                    int fog = ws.GetFogWorld(wx, fy, wz);
-                    if (fog > 0)
-                    {
-                        float distMeters = Mathf.Sqrt(distSq) * MinimapData.OutdoorMetersPerPixel;
-                        fogVis = Mathf.Clamp(1f - (fog / 255f) * distMeters / fogFullBlockMeters, 0f, 1f);
-                    }
+                    int fy = th == 0 ? Mathf.FloorToInt(worldPosXZ.Y) : th + FogSampleHeight;
+                    fogDepth = ws.GetFogWorld(wx, fy, wz) / 255f * distMeters / fogFullBlockMeters;
                 }
-                byte target = (byte)Mathf.Clamp((int)(falloff * fogVis * 255f), 0, 255);
+                float falloff = RevealFalloff(FoggedDistance(distMeters, fogDepth, radiusMeters),
+                    radiusMeters * Mathf.Clamp(innerFraction, 0f, 1f), radiusMeters);
+                byte target = (byte)Mathf.Clamp((int)(falloff * 255f), 0, 255);
                 int idx = z * _widthPixels + x;
                 WriteReveal(chart, idx, target);
             }
         }
     }
 
-    // Marches the 2 m heightmap from the eye toward the target column, tracking
-    // the maximum elevation angle of intervening terrain (the running horizon).
-    // The target is visible when its own ground — lifted by ForgivenessMeters —
-    // rises to that horizon, fading out over the forgiveness band below it. When
-    // `ws` is non-null and fog is enabled, also accumulates fog optical depth
-    // along the sightline into `fogVis`. Height 0 (unstamped column) is treated
-    // as no occluder / no target terrain so map edges and water still reveal.
-    private float ComputeGroundVisibility(Vector2 eyeXZ, float eyeY, int wx, int wz, in MinimapLos los, WorldState ws, out float fogVis)
+    // Marches the heightmap from the eye toward the target column, tracking the
+    // maximum elevation angle of intervening terrain (the running horizon). The
+    // target is visible when its own ground — lifted by ForgivenessMeters — rises to
+    // that horizon, fading out over the forgiveness band below it. Also adds up the
+    // fog crossed on the way, as a share of a full block (`fogDepth`), read at
+    // FogSampleHeight over the ground rather than along the tilted sightline: that
+    // way a far target never crosses less fog than a nearer one in line with it.
+    // Height 0 (unstamped column) is no occluder and no target terrain, so map edges
+    // and water still reveal.
+    private float ComputeGroundVisibility(Vector2 eyeXZ, float eyeY, int wx, int wz, in MinimapLos los, WorldState ws, out float fogDepth)
     {
-        fogVis = 1f;
+        fogDepth = 0f;
         float dxw = wx - eyeXZ.X;
         float dzw = wz - eyeXZ.Y;
         float dist = Mathf.Sqrt(dxw * dxw + dzw * dzw);
@@ -430,7 +428,6 @@ public class MinimapTextures
         float nx = dxw * invDist;
         float nz = dzw * invDist;
         float maxHorizon = float.NegativeInfinity;
-        float fogDepth = 0f;
         bool fogOn = ws != null && los.FogFullBlockMeters > 0f;
 
         for (float t = step; t < dist; t += step)
@@ -446,14 +443,9 @@ public class MinimapTextures
                     maxHorizon = ang;
                 }
             }
-            if (fogOn)
+            if (fogOn && sh != 0)
             {
-                float lineY = eyeY + (targetGroundY - eyeY) * (t * invDist);
-                int fog = ws.GetFogWorld(sx, Mathf.FloorToInt(lineY), sz);
-                if (fog > 0)
-                {
-                    fogDepth += (fog / 255f) * step / los.FogFullBlockMeters;
-                }
+                fogDepth += ws.GetFogWorld(sx, sh + FogSampleHeight, sz) / 255f * step / los.FogFullBlockMeters;
             }
         }
 
@@ -466,10 +458,6 @@ public class MinimapTextures
         {
             float horizonY = eyeY + maxHorizon * dist;
             terrainVis = Mathf.Clamp((targetGroundY + los.ForgivenessMeters - horizonY) / los.ForgivenessMeters, 0f, 1f);
-        }
-        if (fogOn)
-        {
-            fogVis = Mathf.Clamp(1f - fogDepth, 0f, 1f);
         }
         return terrainVis;
     }
@@ -663,19 +651,5 @@ public class MinimapTextures
             _sweepTexture.Update(_sweepImage);
             _sweepDirty = false;
         }
-    }
-
-    private static int ResolvePriority(byte foliageId, MinimapFoliageColors palette)
-    {
-        if (foliageId == 0)
-        {
-            return 0;
-        }
-        if (palette == null)
-        {
-            return 1;
-        }
-        MinimapFoliageEntry entry = palette.Get(foliageId);
-        return entry?.priority ?? 1;
     }
 }

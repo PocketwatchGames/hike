@@ -1543,6 +1543,17 @@ public partial class SimData : Resource
     // inside cave mouths and flatten the measure.
     [Export(PropertyHint.Range, "0.1,1,0.01")] public float interiornessSeedSkyFraction = 0.9f;
 
+    [ExportSubgroup("Storm Reach")]
+    // How far a storm's flashes, thunder and strikes reach underground, read
+    // off the sky light at the listener (the sun flood, which loses
+    // sunFalloffPerVoxel per voxel of air travelled from open sky — at 2,
+    // 0.4 is ~18 voxels in and 0.05 ~28). Below the silent level the storm
+    // is gone; above the full level it is untouched. Only where the listener
+    // is also enclosed (Interiorness), because canopy and fog darken the same
+    // field and a dense forest floor must still hear the storm.
+    [Export(PropertyHint.Range, "0,1,0.01")] public float stormSilentSkyLight = 0.05f;
+    [Export(PropertyHint.Range, "0,1,0.01")] public float stormFullSkyLight = 0.4f;
+
     // Palette position of an entry, for the classification bake. Returns 0
     // (outdoor) for null or a resource that isn't in the list.
     // Index resolved against the palette above, clamped and null-checked.

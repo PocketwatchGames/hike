@@ -23,7 +23,7 @@ public partial class AlmanacScreen : Control
 	[Export] ButtonHint _tabLeftButtonHint;
 	[Export] ButtonHint _tabRightButtonHint;
 	// Contextual action hints along the bottom, driven by the tab on display: the
-	// inventory uses all four, the world map two for its view. The other tabs show none.
+	// inventory uses all four, the world map two. The other tabs show none.
 	[Export] ButtonHint _buttonHintA;
 	[Export] ButtonHint _buttonHintX;
 	[Export] ButtonHint _buttonHintUse;
@@ -45,7 +45,7 @@ public partial class AlmanacScreen : Control
 		UpdateTab(_spellScreen, _spellTab, false);
 
 		_inventoryScreen?.BindActionHints(_buttonHintA, _buttonHintX, _buttonHintUse, _buttonHintDrop);
-		_worldMapScreen?.BindViewHints(_buttonHintX, _buttonHintUse);
+		_worldMapScreen?.BindViewHints(_buttonHintA, _buttonHintX);
 		_tabLeftButtonHint?.SetHint("TabLeft", string.Empty);
 		_tabRightButtonHint?.SetHint("TabRight", string.Empty);
 

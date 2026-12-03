@@ -29,10 +29,11 @@ _statPanelScene = ExtResource("2_cejcy")
 _statContainer = NodePath("MarginContainer/HFlowContainer")
 _levelStarsContainer = NodePath("MarginContainer/HFlowContainer/PanelContainer/MarginContainer/HBoxContainer/VBoxContainer/LevelStars")
 _levelStars = [NodePath("MarginContainer/HFlowContainer/PanelContainer/MarginContainer/HBoxContainer/VBoxContainer/LevelStars/Star1"), NodePath("MarginContainer/HFlowContainer/PanelContainer/MarginContainer/HBoxContainer/VBoxContainer/LevelStars/Star2"), NodePath("MarginContainer/HFlowContainer/PanelContainer/MarginContainer/HBoxContainer/VBoxContainer/LevelStars/Star3"), NodePath("MarginContainer/HFlowContainer/PanelContainer/MarginContainer/HBoxContainer/VBoxContainer/LevelStars/Star4"), NodePath("MarginContainer/HFlowContainer/PanelContainer/MarginContainer/HBoxContainer/VBoxContainer/LevelStars/Star5")]
-_descriptionLabel = NodePath("MarginContainer/HFlowContainer/PanelContainer/MarginContainer/HBoxContainer/VBoxContainer/DescriptionLabel")
+_descriptionLabel = NodePath("MarginContainer/HFlowContainer/DescriptionLabel")
 metadata/_custom_type_script = "uid://ciwyx38tkut18"
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=2134354237]
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 theme_override_constants/margin_left = 3
 theme_override_constants/margin_top = 3
@@ -110,9 +111,8 @@ texture = ExtResource("3_star")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="DescriptionLabel" type="Label" parent="MarginContainer/HFlowContainer/PanelContainer/MarginContainer/HBoxContainer/VBoxContainer" unique_id=437531246]
-visible = false
-custom_minimum_size = Vector2(400, 0)
+[node name="DescriptionLabel" type="Label" parent="MarginContainer/HFlowContainer" unique_id=437531246]
+custom_minimum_size = Vector2(283, 0)
 layout_mode = 2
-size_flags_horizontal = 0
+size_flags_horizontal = 3
 autowrap_mode = 3

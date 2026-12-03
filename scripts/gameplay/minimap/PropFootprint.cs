@@ -10,14 +10,9 @@ using System.Collections.Generic;
 // is "does the world-vertical line through that centre hit the shape", run in
 // each shape's local space, so a shape tilted off vertical is still exact.
 //
-// Two ways in, because the two callers ask at different times:
-//   Collect  — a prop that is ALREADY PLACED. Gathers and rasterizes in one
-//              go against a shared buffer, so a chunk load allocates nothing.
-//              Main-thread only, for that reason.
-//   Measure  — a prop SCENE, once, into a reusable PropShape that can then be
-//              rasterized at any pose. This is what lets the world-map fill
-//              jitter a prop off its column centre without re-instantiating the
-//              scene per offset, which is otherwise the whole cost.
+// A shape is measured ONCE per scene, in the scene's own space, and rasterized at
+// any pose afterwards: Measure reads a whole instantiated scene (the world-map
+// fill), FromCollider one collider out of PropColliderCache (the map's blockers).
 public static class PropFootprint
 {
     internal enum EKind
@@ -32,16 +27,15 @@ public static class PropFootprint
     internal struct Collider
     {
         public EKind Kind;
-        // World -> shape local. The column test runs in local space.
+        // Gather space -> shape local. The column test runs in local space.
         public Transform3D Inverse;
         public Vector3 Center;     // Box only (a fallback shape's own bounds are off-centre).
         public Vector3 Half;       // Box half extents.
         public float Radius;       // Sphere / Cylinder / Capsule.
         public float HalfHeight;   // Cylinder half height; Capsule cap-centre offset.
         public Vector3[] Faces;    // Mesh: triangle soup, 3 verts per triangle.
-        public Aabb WorldBounds;   // Quick reject before the exact test.
-        // The same box in the space the collider was GATHERED in, so a shape
-        // measured once can have its world bounds re-derived under any pose.
+        // In the space the collider was gathered in, so world bounds can be
+        // derived under any pose.
         public Aabb GatherBounds;
     }
 
@@ -49,7 +43,11 @@ public static class PropFootprint
     // line/shape tests treat a direction component below this as zero.
     private const float PARALLEL_EPSILON = 1e-6f;
 
-    private static readonly List<Collider> _colliders = new();
+    // How far off an axis a line may lean and still count as along it.
+    private const float AXIS_ALIGNED_TOLERANCE = 1e-4f;
+
+    // Fine enough that a thin shape's middle cannot step over a column.
+    private const float ThinStepMeters = 0.5f;
 
     // One prop scene's static collision, measured once in the scene's OWN space
     // and rasterizable at any pose afterwards. The world-map fill holds one per
@@ -78,6 +76,50 @@ public static class PropFootprint
 
         public bool Blocks => _shapes.Length > 0;
 
+        public Aabb BoundsAt(Transform3D pose)
+        {
+            Aabb bounds = pose * _shapes[0].GatherBounds;
+            for (int i = 1; i < _shapes.Length; i++)
+            {
+                bounds = bounds.Merge(pose * _shapes[i].GatherBounds);
+            }
+            return bounds;
+        }
+
+        // Adds the columns along the middle of a shape narrower than a column, which
+        // Rasterize can miss in part or altogether: a trunk between column centres,
+        // a fence that only crosses some of them.
+        public void RasterizeThin(Transform3D pose, List<Vector2I> columns)
+        {
+            Aabb local = _shapes[0].GatherBounds;
+            for (int i = 1; i < _shapes.Length; i++)
+            {
+                local = local.Merge(_shapes[i].GatherBounds);
+            }
+            Vector3 center = local.GetCenter();
+            bool alongX = local.Size.X >= local.Size.Z;
+            Vector3 half = alongX ? new Vector3(local.Size.X * 0.5f, 0f, 0f) : new Vector3(0f, 0f, local.Size.Z * 0.5f);
+            Vector3 from = pose * (center - half);
+            Vector3 to = pose * (center + half);
+            float thickness = (pose.Basis * (alongX
+                ? new Vector3(0f, 0f, local.Size.Z)
+                : new Vector3(local.Size.X, 0f, 0f))).Length();
+            if (thickness >= 1f)
+            {
+                return;
+            }
+            int steps = Mathf.Max(1, Mathf.CeilToInt(from.DistanceTo(to) / ThinStepMeters));
+            for (int i = 0; i < steps; i++)
+            {
+                Vector3 at = from.Lerp(to, (i + 0.5f) / steps);
+                var column = new Vector2I(Mathf.FloorToInt(at.X), Mathf.FloorToInt(at.Z));
+                if (!columns.Contains(column))
+                {
+                    columns.Add(column);
+                }
+            }
+        }
+
         internal Shape(Collider[] shapes, float visualRadius, float collisionRadius,
             float visualHeight)
         {
@@ -98,11 +140,7 @@ public static class PropFootprint
             {
                 return;
             }
-            Aabb bounds = pose * _shapes[0].GatherBounds;
-            for (int i = 1; i < _shapes.Length; i++)
-            {
-                bounds = bounds.Merge(pose * _shapes[i].GatherBounds);
-            }
+            Aabb bounds = BoundsAt(pose);
             Transform3D inverse = pose.AffineInverse();
             int minX = Mathf.FloorToInt(bounds.Position.X);
             int maxX = Mathf.FloorToInt(bounds.Position.X + bounds.Size.X);
@@ -140,6 +178,17 @@ public static class PropFootprint
     // A shape for a scene that could not be loaded, so a caller's cache can
     // hold the answer rather than re-trying the load at every query.
     public static Shape EmptyShape() => new(System.Array.Empty<Collider>(), 0f, 0f, 0f);
+
+    // One collider's footprint, or null for a shape with no extent.
+    public static Shape FromCollider(in PropCollider collider)
+    {
+        if (!TryBuild(collider.Shape, collider.Local, out Collider built))
+        {
+            return null;
+        }
+        float reach = HorizontalReach(built.GatherBounds);
+        return new Shape(new[] { built }, reach, reach, built.GatherBounds.End.Y);
+    }
 
     // Measure a prop scene, which must be instantiated but need not be in the
     // tree. The result is in the SCENE's own space — its root seated at the
@@ -225,70 +274,6 @@ public static class PropFootprint
         return Mathf.Sqrt(x * x + z * z);
     }
 
-    // Fills `columns` with every 1m world column (voxel XZ coords) covered by
-    // `entity`'s static collision, and returns whether it has any at all — the
-    // two differ for a prop too thin to reach a column centre (a 0.3m tree
-    // trunk usually covers none), which the caller still wants on the map.
-    public static bool Collect(Node3D entity, List<Vector2I> columns)
-        => Collect(entity, entity.GlobalTransform, columns);
-
-    // The same, for an entity that is NOT in the tree and therefore has no
-    // global transform to read — a scene instantiated purely to measure what it
-    // would cover if it were placed at `worldXform` (the world-map painter's
-    // prop fill). The transform is threaded down the hierarchy rather than
-    // re-read per node, which is what makes the two callers one implementation:
-    // in the tree the product IS the global transform.
-    public static bool Collect(Node3D entity, Transform3D worldXform, List<Vector2I> columns)
-    {
-        columns.Clear();
-        _colliders.Clear();
-        Gather(entity, worldXform, false, _colliders);
-        if (_colliders.Count == 0)
-        {
-            return false;
-        }
-
-        Aabb bounds = _colliders[0].WorldBounds;
-        for (int i = 1; i < _colliders.Count; i++)
-        {
-            bounds = bounds.Merge(_colliders[i].WorldBounds);
-        }
-
-        int minX = Mathf.FloorToInt(bounds.Position.X);
-        int maxX = Mathf.FloorToInt(bounds.Position.X + bounds.Size.X);
-        int minZ = Mathf.FloorToInt(bounds.Position.Z);
-        int maxZ = Mathf.FloorToInt(bounds.Position.Z + bounds.Size.Z);
-        for (int z = minZ; z <= maxZ; z++)
-        {
-            for (int x = minX; x <= maxX; x++)
-            {
-                if (CoversColumn(x + 0.5f, z + 0.5f))
-                {
-                    columns.Add(new Vector2I(x, z));
-                }
-            }
-        }
-        return true;
-    }
-
-    private static bool CoversColumn(float wx, float wz)
-    {
-        for (int i = 0; i < _colliders.Count; i++)
-        {
-            Collider c = _colliders[i];
-            if (wx < c.WorldBounds.Position.X || wx > c.WorldBounds.Position.X + c.WorldBounds.Size.X
-                || wz < c.WorldBounds.Position.Z || wz > c.WorldBounds.Position.Z + c.WorldBounds.Size.Z)
-            {
-                continue;
-            }
-            if (HitsCollider(c, new Vector3(wx, 0f, wz), Vector3.Up))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
     // Does the line through `origin` along `direction` — both in the space the
     // collider was gathered in — pass through the shape?
     private static bool HitsCollider(in Collider c, Vector3 origin, Vector3 direction)
@@ -310,8 +295,7 @@ public static class PropFootprint
     // Static collision only: an Area3D is a trigger volume and blocks nothing,
     // so a berry bush's pickup radius must not read as an obstacle.
     //
-    // `xform` is the accumulated transform of everything above `node`, INCLUDING
-    // node's own — never Node3D.GlobalTransform, which is only maintained for a
+    // `xform` is the accumulated transform of everything ABOVE `node` — never Node3D.GlobalTransform, which is only maintained for a
     // node inside the tree and silently reads as the local one outside it. That
     // measured every prop at its own origin rather than where it stands.
     private static void Gather(Node node, Transform3D xform, bool insideStaticBody, List<Collider> outColliders)
@@ -402,8 +386,7 @@ public static class PropFootprint
                 collider.Center = local.GetCenter();
                 break;
         }
-        collider.WorldBounds = xform * local;
-        collider.GatherBounds = collider.WorldBounds;
+        collider.GatherBounds = xform * local;
         return true;
     }
 
@@ -484,6 +467,40 @@ public static class PropFootprint
         return Mathf.Max(y1, y2) >= -halfHeight && Mathf.Min(y1, y2) <= halfHeight;
     }
 
+    private static bool PointHitsMesh(Vector3 p, Vector3[] faces, int axis)
+    {
+        Vector2 q = Flatten(p, axis);
+        for (int i = 0; i + 2 < faces.Length; i += 3)
+        {
+            Vector2 a = Flatten(faces[i], axis) - q;
+            Vector2 b = Flatten(faces[i + 1], axis) - q;
+            Vector2 c = Flatten(faces[i + 2], axis) - q;
+            if ((a.X < 0f && b.X < 0f && c.X < 0f) || (a.X > 0f && b.X > 0f && c.X > 0f)
+                || (a.Y < 0f && b.Y < 0f && c.Y < 0f) || (a.Y > 0f && b.Y > 0f && c.Y > 0f))
+            {
+                continue;
+            }
+            float ab = a.Cross(b);
+            float bc = b.Cross(c);
+            float ca = c.Cross(a);
+            // A triangle seen edge-on covers nothing.
+            if (Mathf.Abs(ab + bc + ca) < PARALLEL_EPSILON)
+            {
+                continue;
+            }
+            if ((ab >= 0f && bc >= 0f && ca >= 0f) || (ab <= 0f && bc <= 0f && ca <= 0f))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Vector2 Flatten(Vector3 v, int axis)
+    {
+        return axis == 1 ? new Vector2(v.X, v.Z) : axis == 0 ? new Vector2(v.Y, v.Z) : new Vector2(v.X, v.Y);
+    }
+
     // Möller-Trumbore with no bound on t — any triangle the line passes through
     // means the column is inside the mesh's silhouette.
     private static bool LineHitsMesh(Vector3 p, Vector3 d, Vector3[] faces)
@@ -491,6 +508,17 @@ public static class PropFootprint
         if (faces == null)
         {
             return false;
+        }
+        // An upright prop's line runs along one axis of the shape, which makes this a
+        // point-in-triangle test in the other two. Nearly every query is one.
+        int axis = Mathf.Abs(d.Y) >= Mathf.Abs(d.X) && Mathf.Abs(d.Y) >= Mathf.Abs(d.Z) ? 1
+            : Mathf.Abs(d.X) >= Mathf.Abs(d.Z) ? 0 : 2;
+        int u2 = axis == 0 ? 1 : 0;
+        int v2 = axis == 2 ? 1 : 2;
+        float slack = Mathf.Abs(d[axis]) * AXIS_ALIGNED_TOLERANCE;
+        if (Mathf.Abs(d[u2]) <= slack && Mathf.Abs(d[v2]) <= slack)
+        {
+            return PointHitsMesh(p, faces, axis);
         }
         for (int i = 0; i + 2 < faces.Length; i += 3)
         {

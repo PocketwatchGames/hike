@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://cocx244lo3b2"]
+
+[node name="MapListButton" type="Button"]
+theme_type_variation = &"MapListButton"
+toggle_mode = true
+text = "The Greenwood"
+alignment = 0

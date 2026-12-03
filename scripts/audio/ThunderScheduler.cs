@@ -190,6 +190,11 @@ public partial class ThunderScheduler : Node
     private void PlayClap(AudioStream stream, float volumeDb, float pitchScale)
     {
         if (stream == null) { return; }
+        // Read at play time, not when the strike was scheduled: the clap lags
+        // the flash by seconds, and the listener may have gone underground.
+        float exposure = AmbienceController.Current?.State.StormExposure ?? 1f;
+        if (exposure <= 0f) { return; }
+        volumeDb += Mathf.LinearToDb(exposure);
         AudioStreamPlayer p = _players[_nextPlayer];
         _nextPlayer = (_nextPlayer + 1) % _players.Length;
         p.Stream = stream;

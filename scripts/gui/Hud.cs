@@ -68,7 +68,29 @@ public partial class Hud : Control
 	// while a conversation is open. The dialogue panel must sit outside it.
 	[Export] Control _gameplayWidgets;
 	[Export] HudRegionBanner _regionBanner;
+	// The minimap's whole panel: the parchment fills it, the map sits inset inside
+	// it. Its width is set each frame from its height and the camera's tilt.
+	[Export] Control _minimapFrame;
+	// Scrolling, torn-edged parchment behind the map (minimap_parchment.gdshader).
+	[Export] TextureRect _minimapParchment;
+	// Shows _minimapViewport through minimap_view.gdshader.
 	[Export] TextureRect _minimapTexture;
+	[Export] SubViewport _minimapViewport;
+	// Full-rect ColorRect inside _minimapViewport carrying the minimap material.
+	[Export] ColorRect _minimapSurface;
+	// The "N", placed on an ellipse inside the map toward game-north, top pointing out.
+	[Export] Control _minimapNorth;
+	// Share of the map's half-size, from its centre, at which the "N" sits.
+	[Export(PropertyHint.Range, "0,1,0.01")] float _minimapNorthRadius = 0.8f;
+	// How far the map is squashed up the screen the way the camera's tilt squashes
+	// the ground: 0 = straight down, 1 = as the camera sees it. The panel widens to
+	// match, so a circle of ground fills it either way.
+	[Export(PropertyHint.Range, "0,1,0.05")] float _minimapForeshortening = 1f;
+	// Screen pixels per minimap pixel.
+	[Export(PropertyHint.Range, "1,8,1")] int _minimapChunkPixels = 4;
+	// The zoom holds still until its target has moved this far, metres. Any change of
+	// scale redraws every chunky pixel, and the target drifts all day with the light.
+	[Export(PropertyHint.Range, "0,16,0.5")] float _minimapZoomStepMeters = 4f;
 	// Shared "?" icon drawn for Sensed (unidentified) map markers. Optional —
 	// null falls back to a drawn "?" glyph. Identified markers use their own icon.
 	[Export] Texture2D _unknownMarkerIcon;
@@ -79,7 +101,10 @@ public partial class Hud : Control
 	[Export] ButtonHint _buttonHintMap;
 	[Export] TextureRect _weatherDay;
 	[Export] TextureRect _weatherNight;
+	// Covers _minimapFrame; the icons orbit its edge.
 	[Export] Control _weatherContainer;
+	// How far outside the parchment's edge the icons' centres travel, pixels.
+	[Export] float _weatherOrbitOutsetPixels = 12f;
 	// Height above the player's feet to sample sunlight for the cave-fade.
 	// The feet voxel straddles the solid ground, so a sub-voxel bob while
 	// moving flips it between lit air and dark ground and flickers the icon;
@@ -178,16 +203,27 @@ public partial class Hud : Control
 	readonly HashSet<StatusEffectData> _statusEffectsThisTick = new();
 	readonly Queue<StatusEffectData> _statusEffectQueue = new();
 	StatusEffectIcon _activeStatusEffectIcon;
-	float _mapRotation;
 	// Marker icon overlay, lazily created as a child of _minimapTexture so it
-	// shares the map's rect + camera-yaw rotation.
+	// shares the map's rect.
 	MapMarkerOverlay _markerOverlay;
 	// Lerped minimap view radius (meters) — the adaptive zoom. Follows the
 	// player's current charting distance (Minimap.ComputeVisibleRevealRadiusMeters:
 	// time-of-day light + night vision + vision stats). Damps toward the target so
 	// day/night, gear, and mode changes glide instead of snapping.
 	float _minimapViewRadius;
+	float _minimapTargetRadius;
 	const float MinimapViewRadiusLerpRate = 10f;
+	// Close enough to the target to stop gliding, metres.
+	const float MinimapViewRadiusSnap = 0.05f;
+	// Below this sine of the camera's pitch the foreshortening stops growing; a
+	// near-level camera would otherwise stretch the map without bound.
+	const float MinimapMinPitchSine = 0.25f;
+	// The player's travel in world XZ, in screen pixels across at the zoom of the
+	// moment, accumulated so turning or zooming never slides what is drawn on the
+	// ground (the parchment, the tears' lumps).
+	Vector2 _groundScroll;
+	Vector2 _groundLastCenter;
+	bool _groundHasLastCenter;
 	// Last-pushed texture references per state slot, so we only call
 	// SetShaderParameter when a binding actually changes (mode toggle, slice
 	// crossing, or new chunk loaded into the active layer). Per-state scalar
@@ -250,6 +286,10 @@ public partial class Hud : Control
 	public override void _Ready()
 	{
 		Current = this;
+		if (_minimapTexture != null && _minimapViewport != null)
+		{
+			_minimapTexture.Texture = _minimapViewport.GetTexture();
+		}
 		gameClient.onPlayerSpawned += OnPlayerSpawned;
 		gameClient.onAnnouncement += OnAnnouncement;
 		if (_dialoguePanel != null)
@@ -1088,12 +1128,6 @@ public partial class Hud : Control
 			_hotbarUseHintsFlat[_hotbarSelectedWidget]?.SetProgress(GetChargeProgress(_inventory?.SelectedHotbarItem, now));
 		}
 
-		if (gameClient.camera.RotationDegrees.Y != _mapRotation)
-		{
-			_mapRotation = gameClient.camera.RotationDegrees.Y;
-			_minimapTexture.RotationDegrees = _mapRotation;
-		}
-
 		UpdateMinimap();
 		UpdateWeatherWidget(delta);
 
@@ -1135,8 +1169,13 @@ public partial class Hud : Control
 		float halfWidth = Mathf.Max(simData.varianceCrossfadeHalfWidth01, 1e-4f);
 		float sunset = (float)WorldState.SunsetTimeOfDay01;
 
-		// Celestial dial: sweep the icons with the actual sun, one full turn a day.
-		_weatherContainer.RotationDegrees = 135f - 360f * tod;
+		// Celestial dial: the icons go round the parchment's ellipse with the sun,
+		// one turn a day — the day icon at the right at sunrise and the top at noon,
+		// the night icon opposite.
+		float sunAngle = -Mathf.Tau * tod;
+		Vector2 orbit = _weatherContainer.Size * 0.5f + Vector2.One * _weatherOrbitOutsetPixels;
+		PlaceOnOrbit(_weatherDay, _weatherContainer.Size * 0.5f, orbit, sunAngle);
+		PlaceOnOrbit(_weatherNight, _weatherContainer.Size * 0.5f, orbit, sunAngle + Mathf.Pi);
 		// Crossfade progress through each window: 0 before it, 1 after. The dawn
 		// window is measured from the nearest sunrise, so it runs continuously
 		// across the wrap.
@@ -1202,6 +1241,14 @@ public partial class Hud : Control
 		if (nightTex != _boundWeatherNightTexture) { _weatherNight.Texture = nightTex; _boundWeatherNightTexture = nightTex; }
 	}
 
+	// Centres a control on an ellipse of semi-axes `orbit` around `center`, at
+	// `angle` (radians, clockwise on screen from the right).
+	static void PlaceOnOrbit(Control control, Vector2 center, Vector2 orbit, float angle)
+	{
+		Vector2 onOrbit = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * orbit;
+		control.Position = center + onOrbit - control.Size * 0.5f;
+	}
+
 	// Classify forecast weather the same way Player.TickBodyTemperature
 	// triggers cold/hot status, so the icon flips at the same moment the
 	// status effect would. Wind chill shifts BOTH thresholds upward
@@ -1264,11 +1311,12 @@ public partial class Hud : Control
 	void UpdateMinimap()
 	{
 		Minimap minimap = gameClient.Sim?.Minimap;
-		if (minimap == null || _minimapTexture == null)
+		if (minimap == null || _minimapTexture == null || _minimapViewport == null)
 		{
 			return;
 		}
-		if (_minimapTexture.Material is not ShaderMaterial mat)
+		if (_minimapSurface?.Material is not ShaderMaterial mat
+			|| _minimapTexture.Material is not ShaderMaterial view)
 		{
 			return;
 		}
@@ -1281,23 +1329,134 @@ public partial class Hud : Control
 			minimap.StateA, minimap.StateB);
 
 		Vector3 pos = _player?.GlobalPosition ?? Vector3.Zero;
+		Vector2 center = new Vector2(pos.X, pos.Z);
 		float viewRadius = UpdateMinimapViewRadius(minimap);
-		mat.SetShaderParameter("player_world_xz", new Vector2(pos.X, pos.Z));
-		mat.SetShaderParameter("view_radius_meters", viewRadius);
+		// Turns the world under the map so the camera's forward is up.
+		float yaw = gameClient.camera.Rotation.Y;
+		float stretch = MinimapStretch();
+		FitMinimapFrame(stretch);
+		Vector2 panel = _minimapTexture.Size;
+		if (panel.X < 1f || panel.Y < 1f)
+		{
+			return;
+		}
+
+		// The target is centered on a grid of its own pixels fixed to the world, so
+		// walking never changes which column a pixel samples; the view shader slides
+		// the result by what is left over. The spare pixels are what it slides into.
+		// Even sizes put the target's centre on a pixel corner, which is where
+		// minimap_frame.gdshaderinc's map_pixel_center expects the pixel edges.
+		Vector2I pixels = new(
+			EvenCeil(panel.X / _minimapChunkPixels + 2f),
+			EvenCeil(panel.Y / _minimapChunkPixels + 2f));
+		if (_minimapViewport.Size != pixels)
+		{
+			_minimapViewport.Size = pixels;
+		}
+		// Map pixels are square on screen but cover `stretch` times more ground up the
+		// screen than across it, and the panel's height spans the view's diameter.
+		float metersAcross = viewRadius * 2f / (panel.Y * stretch) * _minimapChunkPixels;
+		Vector2 metersPerPixel = new(metersAcross, metersAcross * stretch);
+		Vector2 centerOnMap = center.Rotated(yaw) / metersPerPixel;
+		Vector2 gridCenter = centerOnMap.Round();
+		Vector2 slide = ((centerOnMap - gridCenter) * _minimapChunkPixels).Round();
+
+		mat.SetShaderParameter("player_world_xz", (gridCenter * metersPerPixel).Rotated(-yaw));
+		mat.SetShaderParameter("view_radius_meters", pixels.Y * metersAcross * 0.5f);
+		mat.SetShaderParameter("view_aspect", pixels.X / (float)pixels.Y);
+		mat.SetShaderParameter("view_stretch", stretch);
+		mat.SetShaderParameter("map_rotation", -yaw);
 		mat.SetShaderParameter("state_transition", minimap.StateTransition);
 
-		// Marker overlay tracks the same framing the shader renders with. Parented
-		// under the rotated TextureRect so it inherits the camera-yaw rotation.
+		if (_groundHasLastCenter)
+		{
+			_groundScroll += (center - _groundLastCenter) / metersAcross * _minimapChunkPixels;
+		}
+		_groundLastCenter = center;
+		_groundHasLastCenter = true;
+		PushMinimapFrame(view, panel, slide, yaw, stretch);
+		if (_minimapParchment?.Material is ShaderMaterial parchment)
+		{
+			PushMinimapFrame(parchment, _minimapParchment.Size, slide, yaw, stretch);
+		}
+		PlaceMinimapNorth(yaw, stretch, panel);
+
+		// Marker overlay tracks the framing the map is seen with.
 		if (_markerOverlay == null)
 		{
 			// Minimap shows party ∪ active markers (the controlled player's field
-			// discoveries appear immediately), matching its fog-of-war.
-			// circleMaskFraction 0.5 matches the map shader's mask_radius so icons
-			// clip to the round minimap; the world map (square) passes 0.
-			_markerOverlay = MapMarkerOverlay.Create(gameClient, _unknownMarkerIcon, _markerIconSize, fadeWithChartReveal: false, circleMaskFraction: 0.5f);
+			// discoveries appear immediately), matching its fog-of-war. Icons fade
+			// before the map's torn ellipse so none poke past it.
+			_markerOverlay = MapMarkerOverlay.Create(gameClient, _unknownMarkerIcon, _markerIconSize, fadeWithChartReveal: false, ellipseMask: true);
 			_minimapTexture.AddChild(_markerOverlay);
 		}
-		_markerOverlay.SetFraming(new Vector2(pos.X, pos.Z), viewRadius);
+		_markerOverlay.SetFraming(center, viewRadius, -yaw, stretch);
+		_markerOverlay.SetCut(minimap, minimap.StateA, minimap.StateB, minimap.StateTransition);
+	}
+
+	// Pushes minimap_frame.gdshaderinc's uniforms to one of the minimap's controls.
+	void PushMinimapFrame(ShaderMaterial material, Vector2 panel, Vector2 slide, float yaw, float stretch)
+	{
+		material.SetShaderParameter("chunk_pixels", (float)_minimapChunkPixels);
+		material.SetShaderParameter("panel_size", panel);
+		material.SetShaderParameter("slide_pixels", slide);
+		material.SetShaderParameter("ground_scroll_pixels", _groundScroll);
+		material.SetShaderParameter("map_rotation", -yaw);
+		material.SetShaderParameter("view_stretch", stretch);
+	}
+
+	static int EvenCeil(float value)
+	{
+		return Mathf.CeilToInt(value * 0.5f) * 2;
+	}
+
+	// How many times more ground a minimap pixel covers up the screen than across:
+	// the camera's resting tilt squashes the ground by the sine of its pitch.
+	float MinimapStretch()
+	{
+		float pitchSine = Mathf.Abs(Mathf.Sin(Mathf.DegToRad(gameClient.camera.pitchDegrees)));
+		float seen = 1f / Mathf.Max(pitchSine, MinimapMinPitchSine);
+		return Mathf.Lerp(1f, seen, _minimapForeshortening);
+	}
+
+	// Widens the frame so the map inside it is `stretch` times as wide as it is
+	// tall: the same ground across as up the screen. The margin around the map is
+	// the scene's.
+	void FitMinimapFrame(float stretch)
+	{
+		if (_minimapFrame == null)
+		{
+			return;
+		}
+		// From the authored height and insets, not the live sizes, which are zero
+		// until the first layout.
+		Vector2 margin = new(
+			_minimapTexture.OffsetLeft - _minimapTexture.OffsetRight,
+			_minimapTexture.OffsetTop - _minimapTexture.OffsetBottom);
+		float mapHeight = _minimapFrame.CustomMinimumSize.Y - margin.Y;
+		float width = Mathf.Round(mapHeight * stretch + margin.X);
+		if (!Mathf.IsEqualApprox(_minimapFrame.CustomMinimumSize.X, width))
+		{
+			_minimapFrame.CustomMinimumSize = new Vector2(width, _minimapFrame.CustomMinimumSize.Y);
+		}
+	}
+
+	// Puts the "N" on an ellipse inside the map, toward game-north as the map draws
+	// it, with its top pointing out.
+	void PlaceMinimapNorth(float yaw, float stretch, Vector2 panel)
+	{
+		if (_minimapNorth == null)
+		{
+			return;
+		}
+		Vector2 north = Vector2.Up.Rotated(yaw + WorldMapScreen.NorthMapRotation);
+		north.Y /= stretch;
+		Vector2 orbit = panel * 0.5f * _minimapNorthRadius;
+		Vector2 onOrbit = north / Mathf.Max((north / orbit).Length(), 1e-6f);
+		Vector2 size = _minimapNorth.Size;
+		_minimapNorth.PivotOffset = size * 0.5f;
+		_minimapNorth.Position = _minimapTexture.Position + panel * 0.5f + onOrbit - size * 0.5f;
+		_minimapNorth.Rotation = Mathf.Atan2(north.X, -north.Y);
 	}
 
 	// Computes the visible half-extent (meters) for the minimap shader — the
@@ -1317,14 +1476,18 @@ public partial class Hud : Control
 		{
 			target /= minimap.indoorZoom;
 		}
-		if (_minimapViewRadius <= 0f)
+		if (_minimapTargetRadius <= 0f || Mathf.Abs(target - _minimapTargetRadius) >= _minimapZoomStepMeters)
 		{
-			_minimapViewRadius = target;
+			_minimapTargetRadius = target;
+		}
+		if (_minimapViewRadius <= 0f || Mathf.Abs(_minimapTargetRadius - _minimapViewRadius) < MinimapViewRadiusSnap)
+		{
+			_minimapViewRadius = _minimapTargetRadius;
 		}
 		else
 		{
 			float t = 1f - Mathf.Exp(-MinimapViewRadiusLerpRate * (float)GetProcessDeltaTime());
-			_minimapViewRadius = Mathf.Lerp(_minimapViewRadius, target, t);
+			_minimapViewRadius = Mathf.Lerp(_minimapViewRadius, _minimapTargetRadius, t);
 		}
 		return _minimapViewRadius;
 	}

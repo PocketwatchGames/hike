@@ -57,7 +57,8 @@ Layers:
   fills a voxel with water only where it comes out empty. Per voxel, so a column
   can hold several bodies (a pool in a cave under a hill, a lake over a dry cave),
   each with its own level and type. See [docs/water.md](docs/water.md).
-- **Region** / **Zone** — `R8`, per **chunk** (index → `ChunkState.RegionIndex` / `ZoneIndex`).
+- **Region** — `R8`, per **chunk** (region slot + 1 → `ChunkState.RegionIndex`; 0 = no region, border terrain).
+- **Zone** — `R8`, per **chunk** (index → `ChunkState.ZoneIndex`).
 - **Habitat** — `R8`, per **chunk** (slot + 1; 0 = none →
   `ChunkState.HabitatIndex`, same encoding). What LIVES in a place — fairy
   chance and breakable/creature loot — painted apart from the zone so one look
@@ -113,7 +114,7 @@ generator's authoring asset for values with nothing to do with generating:
 | `startContent` (`WorldStartData`) | quests, party, initial knowledge — what a RUN begins with |
 | `finish` (`WorldFinishData`) | the moss / climb / fog tuning `WorldFinish.Finish` consumes, plus `mobLevelCap` and `maxGradeStep` |
 | `kitPalette`, `simData` | already standalone resources; `genData` was only the bag holding them |
-| `regions` (`RegionData[]`) | the mirror of `zones`. **Order is the wire format** — the painted region raster stores indices into it |
+| `regions` (`RegionData[]`) | the mirror of `zones`. **Order is the wire format** — the painted region raster stores index + 1 into it |
 
 The generator holds its own references to the same four types. That is the point:
 neither side reaches through the other. Leaving the document pointing at a

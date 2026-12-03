@@ -65,16 +65,17 @@ public static class ClimbProbe
         {
             return false;
         }
-        int id = ws.GetBlockWorld(wx, wy, wz);
-        if (!Blocks.IsSolid(id))
-        {
-            return false;
-        }
-        if (!VoxelFaces.Has(ws.GetOverlayFacesWorld(wx, wy, wz), face))
-        {
-            return false;
-        }
-        return ResolveClimbable(ws, wx, wy, wz, id);
+        return (ClimbableFaces(ws.GetBlockWorld(wx, wy, wz), ws.GetOverlayIdWorld(wx, wy, wz),
+            ws.GetOverlayFacesWorld(wx, wy, wz)) & face) != 0;
+    }
+
+    // Every face of a voxel that can be gripped, exposed or not, from its stored
+    // channels alone.
+    public static EVoxelFace ClimbableFaces(int blockId, int overlayId, int overlayFaces)
+    {
+        return Blocks.IsSolid(blockId) && ResolveClimbable(blockId, overlayId)
+            ? VoxelFaces.Resolve(overlayFaces)
+            : EVoxelFace.None;
     }
 
     // Either carrier grants it. This deliberately does NOT follow
@@ -83,7 +84,7 @@ public static class ClimbProbe
     // additive. Overriding instead of OR-ing means worldgen's moss — stamped on
     // exactly the air-exposed wall voxels you would climb — silently cancels the
     // ivy underneath it.
-    private static bool ResolveClimbable(WorldState ws, int wx, int wy, int wz, int blockId)
+    private static bool ResolveClimbable(int blockId, int overlayId)
     {
         if (Blocks.IsClimbable(blockId))
         {
@@ -94,7 +95,6 @@ public static class ClimbProbe
         {
             return false;
         }
-        int overlayId = ws.GetOverlayIdWorld(wx, wy, wz);
         if (overlayId == 0)
         {
             return false;

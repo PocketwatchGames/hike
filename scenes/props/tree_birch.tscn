@@ -6,7 +6,6 @@
 [ext_resource type="Shader" uid="uid://fke8klr1sk21" path="res://shaders/tree_cards_lit.gdshader" id="3_kbegd"]
 [ext_resource type="QuadMesh" path="res://assets/models/trees/card_quad.tres" id="4_quad"]
 [ext_resource type="Texture2D" uid="uid://52ym0qcmlyhp" path="res://assets/models/trees/leaf_large.png" id="5_leaf"]
-[ext_resource type="Script" uid="uid://dsaesfmav28u8" path="res://scripts/gameplay/minimap/MinimapFoliageStamp.cs" id="6_mmstamp"]
 [ext_resource type="Script" uid="uid://drode7oaf6pqw" path="res://scripts/gameplay/entities/Perch.cs" id="7_perch"]
 [ext_resource type="Script" uid="uid://cg557k3hk1iey" path="res://scripts/gameplay/WindEmitterSource.cs" id="8_wind"]
 [ext_resource type="PackedScene" uid="uid://bwlfred7g8iai" path="res://scenes/fx/wind_leaf_red.tscn" id="9_windleaf"]
@@ -149,10 +148,6 @@ castsSunShadow = true
 fadesWhenOccludingPlayer = true
 cardCount = 20
 rollJitter = 0.0
-
-[node name="MinimapStamp" type="Node3D" parent="." unique_id=227949120]
-script = ExtResource("6_mmstamp")
-MinimapFoliageId = 3
 
 [node name="Perch" type="Node3D" parent="." unique_id=1325315275]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9, 0)

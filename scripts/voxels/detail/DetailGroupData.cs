@@ -51,9 +51,4 @@ public partial class DetailGroupData : Resource
     // it off the waterline column the water mesh skins over. The sprites must
     // stand taller than this or they scatter invisibly under the surface.
     [Export(PropertyHint.Range, "0,8,1")] public int maxWaterDepthVoxels = 0;
-
-    // Index into MinimapFoliageColors palette. 0 = no minimap stamp (the
-    // surface terrain color shows through). Non-zero stamps the group's
-    // authored color over the terrain pixel covering the painted voxel.
-    [Export] public byte minimapFoliageId = 0;
 }

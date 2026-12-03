@@ -12,7 +12,6 @@
 [ext_resource type="Script" uid="uid://qffm2f5q1svb" path="res://scripts/gameplay/entities/InteractiveMeshHighlight.cs" id="7_meshhl"]
 [ext_resource type="Script" uid="uid://djnuloo7jgw0k" path="res://scripts/data/actions/ActionRequirement.cs" id="8_002ek"]
 [ext_resource type="PackedScene" uid="uid://bx1tbinwwsw0y" path="res://assets/models/signpost/rpgpp_av_notice_board_01.fbx" id="8_boardfbx"]
-[ext_resource type="Script" uid="uid://dsaesfmav28u8" path="res://scripts/gameplay/minimap/MinimapFoliageStamp.cs" id="9_minimap"]
 
 [sub_resource type="Resource" id="Resource_shopsign_event"]
 script = ExtResource("4_event")
@@ -54,10 +53,6 @@ shape = SubResource("BoxShape3D_shopsign_interact")
 [node name="InteractiveMeshHighlight" type="Node3D" parent="." unique_id=1327057536 node_paths=PackedStringArray("_collectFrom")]
 script = ExtResource("7_meshhl")
 _collectFrom = NodePath("../SignModel")
-
-[node name="MinimapStamp" type="Node3D" parent="." unique_id=1386370098]
-script = ExtResource("9_minimap")
-MinimapFoliageId = 5
 
 [node name="HUDNode" type="Node3D" parent="." unique_id=1033328207]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)

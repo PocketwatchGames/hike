@@ -1,50 +1,71 @@
 [gd_scene format=3 uid="uid://c8wmscn8tx5y2"]
 
 [ext_resource type="Script" uid="uid://cawmscr5pq407" path="res://scripts/gui/WorldMapScreen.cs" id="1_wmap"]
-[ext_resource type="Material" uid="uid://d3wmmatlrun1c" path="res://resources/materials/worldmap.tres" id="2_wmmat"]
+[ext_resource type="Script" uid="uid://d2saxx464n8vt" path="res://scripts/gui/PixelSliceStyleBox.cs" id="4_ud3sj"]
 [ext_resource type="Shader" uid="uid://d2apullp4k1sc" path="res://shaders/minimap.gdshader" id="4_wmshader"]
-[ext_resource type="PackedScene" uid="uid://v4mo1ix03sv0" path="res://scenes/gui/button_hint.tscn" id="5_mr766"]
-[ext_resource type="Texture2D" uid="uid://c5ogqm7cj0u3a" path="res://assets/textures/map_markers/question.png" id="mm_question"]
+[ext_resource type="Texture2D" uid="uid://j7r3abx3q5nk" path="res://assets/textures/gui/parchment_large_square.png" id="5_4i3vy"]
+[ext_resource type="PackedScene" uid="uid://cocx244lo3b2" path="res://scenes/gui/map_list_button.tscn" id="8_map_button"]
+[ext_resource type="PackedScene" uid="uid://bssdjcsyg4s00" path="res://scenes/gui/map_list_header.tscn" id="9_map_header"]
 [ext_resource type="Shader" uid="uid://cqu88pse741do" path="res://shaders/map_edge_fade.gdshader" id="7_edge_fade"]
+[ext_resource type="Texture2D" uid="uid://c5ogqm7cj0u3a" path="res://assets/textures/map_markers/question.png" id="mm_question"]
+[ext_resource type="Texture2D" uid="uid://3vjh8ajksn7v" path="res://assets/textures/gui/treasure_map_x.png" id="treasure_x"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_wmdetail"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_map"]
 shader = ExtResource("4_wmshader")
+shader_parameter/world_origin_xz = Vector2(0, 0)
+shader_parameter/reference_elevation = 0.0
+shader_parameter/cut_height_a = 1000000.0
+shader_parameter/cut_height_b = 1000000.0
 shader_parameter/state_transition = 1.0
 shader_parameter/player_world_xz = Vector2(0, 0)
 shader_parameter/view_radius_meters = 32.0
+shader_parameter/view_aspect = 1.0
 shader_parameter/map_rotation = 0.0
+shader_parameter/elevation_span = Vector2(0, 0)
 shader_parameter/elevation_shade_range = 12.0
 shader_parameter/elevation_shade_gamma = 0.5
-shader_parameter/elevation_shade_above = 1.35
-shader_parameter/elevation_shade_below = 0.6
-shader_parameter/step_ink_1m = Color(0, 0, 0, 0.25)
-shader_parameter/step_ink_2m = Color(0, 0, 0, 0.75)
-shader_parameter/step_ink_3m = Color(1, 1, 1, 0.75)
-shader_parameter/step_line_pixels = 2.0
-shader_parameter/step_edge_max_fraction = 0.34
-shader_parameter/step_fade_start_mpp = 0.6
-shader_parameter/step_fade_end_mpp = 1.2
+shader_parameter/elevation_shade_above = 1.75
+shader_parameter/elevation_shade_below = 0.8
+shader_parameter/wall_ink = Color(0, 0, 0, 1)
+shader_parameter/climb_ink = Color(0.85, 0.18, 0.1, 1)
+shader_parameter/wall_line_pixels = 1.0
+shader_parameter/wall_line_max_fraction = 1.0
+shader_parameter/wall_face_scale = 0.35
+shader_parameter/wall_face_max_meters = 3.0
+shader_parameter/wall_fade_start_mpp = 2.5
+shader_parameter/wall_fade_end_mpp = 4.0
+shader_parameter/draw_blockers = true
 shader_parameter/fog_color = Color(0, 0, 0, 0)
 shader_parameter/void_color = Color(0, 0, 0, 0)
-shader_parameter/reveal_noise_strength = 1.0
-shader_parameter/reveal_noise_meters = 4.0
-shader_parameter/reveal_noise_reach = 3.0
 shader_parameter/mask_radius = 0.7071
 shader_parameter/mask_softness = 0.0
-shader_parameter/min_reveal = 0.0
+shader_parameter/reveal_noise_strength = 1.0
+shader_parameter/reveal_noise_meters = 4.0
+shader_parameter/reveal_noise_softness = 0.08
 
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_premult"]
-blend_mode = 4
+[sub_resource type="StyleBox" id="StyleBox_gp1k7"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = -1.0
+content_margin_top = -1.0
+content_margin_right = -1.0
+content_margin_bottom = -1.0
+script = ExtResource("4_ud3sj")
+texture = ExtResource("5_4i3vy")
+metadata/_custom_type_script = "uid://d2saxx464n8vt"
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_edge_fade"]
 shader = ExtResource("7_edge_fade")
 shader_parameter/panel_size = Vector2(1, 1)
 shader_parameter/fade_pixels = 100.0
 shader_parameter/noise_pixels = 48.0
-shader_parameter/softness = 0.35
+shader_parameter/softness = 0.175
 shader_parameter/block_pixels = 4.0
 
-[node name="WorldMapScreen" type="Control" unique_id=590275791 node_paths=PackedStringArray("mapView", "overviewViewport", "overviewSurface", "overviewRect", "detailViewport", "detailSurface", "detailRect", "regionLabels", "mapSelectorButton", "mapList", "selectMapButtonHint")]
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_premult"]
+blend_mode = 4
+
+[node name="WorldMapScreen" type="Control" unique_id=590275791 node_paths=PackedStringArray("mapView", "mapViewport", "mapSurface", "mapRect", "mapTitle", "regionLabels", "mapList", "mapListScroll", "mapListPanel")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -52,31 +73,30 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_wmap")
-mapView = NodePath("Panel/MarginContainer/VBoxContainer/MapView")
-overviewViewport = NodePath("OverviewViewport")
-overviewSurface = NodePath("OverviewViewport/Surface")
-overviewRect = NodePath("Panel/MarginContainer/VBoxContainer/MapView/OverviewRect")
-overviewMetersPerPixel = 1.0
-overviewViewMeters = 1008.0
-detailViewport = NodePath("DetailViewport")
-detailSurface = NodePath("DetailViewport/Surface")
-detailRect = NodePath("Panel/MarginContainer/VBoxContainer/MapView/DetailRect")
-detailPixelsPerMeter = 6.0
-regionLabels = NodePath("Panel/MarginContainer/VBoxContainer/MapView/RegionLabels")
+mapView = NodePath("HBoxContainer/Panel/MarginContainer/VBoxContainer/MapView")
+mapViewport = NodePath("MapViewport")
+mapSurface = NodePath("MapViewport/Surface")
+mapRect = NodePath("HBoxContainer/Panel/MarginContainer/VBoxContainer/MapView/MapRect")
+mapTitle = NodePath("HBoxContainer/Panel/MarginContainer/VBoxContainer/Title")
+regionLabels = NodePath("HBoxContainer/Panel/MarginContainer/VBoxContainer/MapView/RegionLabels")
 unknownMarkerIcon = ExtResource("mm_question")
-mapSelectorButton = NodePath("Panel/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer/MapButton")
-mapList = NodePath("Panel/MarginContainer/MarginContainer/VBoxContainer/MapList")
-selectMapButtonHint = NodePath("Panel/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer/ButtonHint")
+treasureXIcon = ExtResource("treasure_x")
+mapList = NodePath("HBoxContainer/PanelContainer/MarginContainer/ScrollContainer/MapList")
+mapListScroll = NodePath("HBoxContainer/PanelContainer/MarginContainer/ScrollContainer")
+mapListPanel = NodePath("HBoxContainer/PanelContainer")
+mapButtonScene = ExtResource("8_map_button")
+mapHeaderScene = ExtResource("9_map_header")
 
-[node name="OverviewViewport" type="SubViewport" parent="." unique_id=2081889066]
+[node name="MapViewport" type="SubViewport" parent="." unique_id=1801190873]
 disable_3d = true
+own_world_3d = true
 transparent_bg = true
 handle_input_locally = false
-size = Vector2i(256, 256)
+size = Vector2i(384, 192)
 render_target_update_mode = 0
 
-[node name="Surface" type="ColorRect" parent="OverviewViewport" unique_id=911072316]
-material = ExtResource("2_wmmat")
+[node name="Surface" type="ColorRect" parent="MapViewport" unique_id=2115079990]
+material = SubResource("ShaderMaterial_map")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -84,33 +104,44 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="DetailViewport" type="SubViewport" parent="." unique_id=1801190873]
-disable_3d = true
-transparent_bg = true
-handle_input_locally = false
-size = Vector2i(768, 768)
-render_target_update_mode = 0
-
-[node name="Surface" type="ColorRect" parent="DetailViewport" unique_id=2115079990]
-material = SubResource("ShaderMaterial_wmdetail")
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Panel" type="PanelContainer" parent="." unique_id=1072787642]
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=363653880]
 layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.1
-anchor_top = 0.1
-anchor_right = 0.9
-anchor_bottom = 0.9
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 50
+
+[node name="PanelContainer" type="PanelContainer" parent="HBoxContainer" unique_id=621528151]
+custom_minimum_size = Vector2(400, 100)
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBox_gp1k7")
+
+[node name="MarginContainer" type="MarginContainer" parent="HBoxContainer/PanelContainer" unique_id=1485046383]
+layout_mode = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 32
+
+[node name="ScrollContainer" type="ScrollContainer" parent="HBoxContainer/PanelContainer/MarginContainer" unique_id=879623727]
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="MapList" type="VBoxContainer" parent="HBoxContainer/PanelContainer/MarginContainer/ScrollContainer" unique_id=1606751424]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Panel" type="PanelContainer" parent="HBoxContainer" unique_id=1072787642]
+layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
 theme_type_variation = &"ParchmentLargePanel"
 
-[node name="MarginContainer" type="MarginContainer" parent="Panel" unique_id=1836099372]
+[node name="MarginContainer" type="MarginContainer" parent="HBoxContainer/Panel" unique_id=1836099372]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 16
@@ -118,19 +149,19 @@ theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
 
-[node name="VBoxContainer" type="VBoxContainer" parent="Panel/MarginContainer" unique_id=2057263976]
+[node name="VBoxContainer" type="VBoxContainer" parent="HBoxContainer/Panel/MarginContainer" unique_id=2057263976]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Panel/MarginContainer/VBoxContainer" unique_id=964114756]
+[node name="Title" type="Label" parent="HBoxContainer/Panel/MarginContainer/VBoxContainer" unique_id=964114756]
 layout_mode = 2
 theme_type_variation = &"ParchmentHeading"
 text = "World Map"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="MapView" type="ColorRect" parent="Panel/MarginContainer/VBoxContainer" unique_id=584817393]
+[node name="MapView" type="ColorRect" parent="HBoxContainer/Panel/MarginContainer/VBoxContainer" unique_id=584817393]
 clip_children = 1
 material = SubResource("ShaderMaterial_edge_fade")
 layout_mode = 2
@@ -138,16 +169,7 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="OverviewRect" type="TextureRect" parent="Panel/MarginContainer/VBoxContainer/MapView" unique_id=785031513]
-texture_filter = 2
-material = SubResource("CanvasItemMaterial_premult")
-layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
-mouse_filter = 2
-expand_mode = 1
-
-[node name="DetailRect" type="TextureRect" parent="Panel/MarginContainer/VBoxContainer/MapView" unique_id=2003575730]
+[node name="MapRect" type="TextureRect" parent="HBoxContainer/Panel/MarginContainer/VBoxContainer/MapView" unique_id=2003575730]
 texture_filter = 1
 material = SubResource("CanvasItemMaterial_premult")
 layout_mode = 0
@@ -156,7 +178,7 @@ offset_bottom = 40.0
 mouse_filter = 2
 expand_mode = 1
 
-[node name="RegionLabels" type="Control" parent="Panel/MarginContainer/VBoxContainer/MapView" unique_id=1061466252]
+[node name="RegionLabels" type="Control" parent="HBoxContainer/Panel/MarginContainer/VBoxContainer/MapView" unique_id=1061466252]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -164,27 +186,3 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-
-[node name="MarginContainer" type="MarginContainer" parent="Panel/MarginContainer" unique_id=1849510749]
-layout_mode = 2
-size_flags_horizontal = 0
-size_flags_vertical = 0
-
-[node name="VBoxContainer" type="VBoxContainer" parent="Panel/MarginContainer/MarginContainer" unique_id=937524636]
-layout_mode = 2
-
-[node name="HBoxContainer" type="HBoxContainer" parent="Panel/MarginContainer/MarginContainer/VBoxContainer" unique_id=1515914366]
-layout_mode = 2
-
-[node name="MapButton" type="Button" parent="Panel/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer" unique_id=1902027556]
-layout_mode = 2
-theme_type_variation = &"ParchmentFrameButton"
-
-[node name="ButtonHint" parent="Panel/MarginContainer/MarginContainer/VBoxContainer/HBoxContainer" unique_id=959365210 instance=ExtResource("5_mr766")]
-layout_mode = 2
-
-[node name="MapList" type="ItemList" parent="Panel/MarginContainer/MarginContainer/VBoxContainer"]
-visible = false
-custom_minimum_size = Vector2(200, 0)
-layout_mode = 2
-auto_height = true

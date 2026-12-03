@@ -308,7 +308,7 @@ public partial class WorldMapData : Resource
 
     // Image layer names, as stored. See WorldMapState for what each holds.
     public const string ElevationLayer = "elevation";        // Rf, per column (voxels rel. sea, signed)
-    public const string RegionLayer = "region";              // R8, per chunk
+    public const string RegionLayer = "region";              // R8, per chunk (region + 1, 0 = none)
     public const string ZoneLayer = "zone";                  // R8, per chunk
     public const string HabitatLayer = "habitat";            // R8, per chunk (habitat + 1, 0 = none)
     // R = compass angle (0..255 a full turn), G = strength (0 = UNPAINTED,

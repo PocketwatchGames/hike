@@ -8,7 +8,6 @@
 [ext_resource type="Script" uid="uid://bwg0gb8jp8ppd" path="res://scripts/gameplay/entities/MeshAutoCollider.cs" id="6_autocoll"]
 [ext_resource type="Script" uid="uid://qffm2f5q1svb" path="res://scripts/gameplay/entities/InteractiveMeshHighlight.cs" id="7_meshhl"]
 [ext_resource type="PackedScene" uid="uid://xyf46qektbj5" path="res://assets/models/signpost/signpost_single.fbx" id="8_signfbx"]
-[ext_resource type="Script" uid="uid://dsaesfmav28u8" path="res://scripts/gameplay/minimap/MinimapFoliageStamp.cs" id="9_minimap"]
 
 [sub_resource type="Resource" id="Resource_single_event"]
 script = ExtResource("4_event")
@@ -49,10 +48,6 @@ shape = SubResource("BoxShape3D_single_interact")
 [node name="InteractiveMeshHighlight" type="Node3D" parent="." node_paths=PackedStringArray("_collectFrom")]
 script = ExtResource("7_meshhl")
 _collectFrom = NodePath("../SignModel")
-
-[node name="MinimapStamp" type="Node3D" parent="."]
-script = ExtResource("9_minimap")
-MinimapFoliageId = 5
 
 [node name="HUDNode" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)

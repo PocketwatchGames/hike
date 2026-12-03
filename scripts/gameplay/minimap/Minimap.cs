@@ -7,11 +7,8 @@ using Godot;
 // render.
 //
 // One handler per signal:
-//   ChunkManager.onChunkLoaded     → stamp surface (heightmap + detail-scatter
-//                                    foliage) for that chunk.
-//   World.onChunkEntitiesLoaded    → stamp prop foliage for that chunk
-//                                    (entities aren't ready when the chunk
-//                                    mesh first loads — props arrive later).
+//   ChunkManager.onChunkLoaded     → stamp that chunk's surface heightmap.
+//   World.onChunkEntitiesLoaded    → stamp the props that block in that chunk.
 [GlobalClass]
 public partial class Minimap : Node3D
 {
@@ -31,14 +28,10 @@ public partial class Minimap : Node3D
     [Export] public Color waterColor = new Color(0.250f, 0.353f, 0.480f);
     [Export] public Color roadColor = new Color(0.722f, 0.616f, 0.439f);
     [Export] public Color propColor = new Color(0.24f, 0.20f, 0.16f);
-    // Color palette for foliage stamps on the minimap.
-    [Export] public MinimapFoliageColors foliageColors;
-
-    // Foliage id stamped for a prop that has static collision but authored no id
-    // of its own — "you can walk into this" is the map-worthy fact, and tagging
-    // every prop by hand is what left the map showing ten of them. 0 disables
-    // the fallback and restores the authored-only behaviour.
-    [Export(PropertyHint.Range, "0,255,1")] public byte collidablePropFoliageId = 0;
+    // A prop must stand this far above the ground to block it, metres, and start no
+    // higher than the headroom.
+    [Export(PropertyHint.Range, "0,2,0.05")] public float blockerMinHeight = 0.4f;
+    [Export(PropertyHint.Range, "0.5,4,0.1")] public float blockerHeadroom = 1.8f;
     // Adaptive zoom: the minimap view radius (how much world the widget shows)
     // follows the player's current reveal distance (ComputeVisibleRevealRadiusMeters
     // — max reveal dimmed by time-of-day sun brightness + night vision, and scaled
@@ -81,13 +74,15 @@ public partial class Minimap : Node3D
     // them. Indoor wall occlusion ignores this and uses the real camera eye.
     [Export(PropertyHint.Range, "0,20,0.5")] public float losEyeHeightMeters = 5f;
     // Vertical soft-shadow band in meters: how far below a ridge's horizon a
-    // column fades from charted to hidden. Wider = softer terrain-shadow edges.
-    [Export(PropertyHint.Range, "0.5,20,0.5")] public float losForgivenessMeters = 3f;
+    // column fades from charted to hidden. Wider = softer terrain-shadow edges, and the
+    // map's reveal noise turns every partial value into scattered patches.
+    [Export(PropertyHint.Range, "0.5,20,0.5")] public float losForgivenessMeters = 1f;
     // Base sample spacing along a sightline. Effective step grows with distance
     // so a ray never exceeds MinimapData.LosMaxStepsPerRay samples.
     [Export(PropertyHint.Range, "0.5,8,0.5")] public float losMarchStepMeters = 2f;
-    // Meters of thickest (255) volumetric fog along a sightline that fully hides
-    // the far end on the map. Painted fog volumes (swamp pools, etc.) between the
+    // Meters of thickest (255) volumetric fog along a sightline that use up the whole
+    // reveal radius: fog brings the reveal's soft edge in rather than dimming what
+    // lies behind it. Painted fog volumes (swamp pools, etc.) between the
     // player and a distant area shorten how far the map charts through them; most
     // visible while scouting from the bird's-eye overlook. 0 = fog ignored.
     [Export(PropertyHint.Range, "0,64,1")] public float losFogFullBlockMeters = 16f;
@@ -107,7 +102,11 @@ public partial class Minimap : Node3D
     private Sim _world;
     private MinimapTextures _textures;
     private MinimapCutaway _cutaway;
-    private MinimapFoliageColors _foliageColors;
+    private readonly Dictionary<PackedScene, PropFootprint.Shape[]> _blockerShapes = new();
+    // What each entity's colliders cover, worked out once: what is stamped never moves.
+    private readonly Dictionary<EntitySimState, BlockerFootprint[]> _blockerFootprints = new();
+
+    private readonly record struct BlockerFootprint(Vector2I[] Columns, float Bottom, float Top);
     private Texture2D _tileLutTexture;
     // Reused buffers for chunk data generation — sized once at Initialize so
     // the per-chunk-load path allocates nothing.
@@ -411,7 +410,6 @@ public partial class Minimap : Node3D
     public void Initialize(Sim sim)
     {
         _world = sim;
-        _foliageColors = foliageColors;
 
         _textures = new MinimapTextures(sim.WorldState);
         _cutaway = new MinimapCutaway(sim.WorldState, _textures);
@@ -431,6 +429,7 @@ public partial class Minimap : Node3D
         {
             OnChunkLoaded(kv.Key);
         }
+        RebuildBlockers();
     }
 
     public override void _ExitTree()
@@ -587,7 +586,7 @@ public partial class Minimap : Node3D
         System.Array.Fill(chart.EnsureOutdoor(_textures.ExplorationBufferSize), byte.MaxValue);
         _cutaway.ChartEverything(chart);
         WorldState ws = _world.WorldState;
-        foreach (RegionData region in ws.RegionCentroidsXZ.Keys)
+        foreach (RegionData region in ws.RegionColumns.Keys)
         {
             _world.DiscoverRegion(region);
         }
@@ -612,7 +611,7 @@ public partial class Minimap : Node3D
         {
             return "debug_minimap_probe: no active world.";
         }
-        // Matches WorldMapScreen.RenderWorldMap's framing.
+        // WorldMapScreen's whole-world framing, less its panel margin.
         Vector2 extent = ExtentMeters;
         float viewRadius = (extent.X + extent.Y) * 0.5f * Mathf.Sqrt2 * 0.5f;
         float metersPerScreenPixel = viewRadius * 2f / Mathf.Max(screenWidthPixels, 1f);
@@ -826,112 +825,122 @@ public partial class Minimap : Node3D
         {
             return;
         }
-        DetailGroupData[] detailPalette = ChunkMesh.ActiveDetailGroups;
-        MinimapData.GenerateSurfaceRow(chunk, detailPalette, _surfaceCells, HeightBias);
-        _textures.ApplyChunkSurface(coord, _surfaceCells, _foliageColors);
-
-        // Try prop stamping in case entities are already loaded (e.g. catch-up
-        // pass during Initialize where chunks pre-existed). Normal flow is
-        // OnChunkEntitiesLoaded firing slightly later for entity-radius chunks.
-        StampPropsForChunk(coord);
+        MinimapData.GenerateSurfaceRow(chunk, _surfaceCells, HeightBias);
+        _textures.ApplyChunkSurface(coord, _surfaceCells);
     }
 
-    private void OnChunkEntitiesLoaded(Vector3I coord)
-    {
-        StampPropsForChunk(coord);
-    }
+    // Picks up anything added to the world since the last full pass.
+    private void OnChunkEntitiesLoaded(Vector3I coord) => StampBlockers(coord);
 
-    private void StampPropsForChunk(Vector3I coord)
+    // Every prop in the world that stops a body, read off the entity DATA: most of a
+    // region's props have no node while its map is open. Also drops what has been
+    // broken or moved since, so the world map runs it as it opens.
+    public void RebuildBlockers()
     {
-        if (_foliageColors == null)
+        if (_world == null)
         {
             return;
         }
-        if (!_world.ActiveEntities.TryGetValue(coord, out var entities))
+        _textures.ClearBlocked();
+        foreach (Vector3I coord in _world.WorldState._entities.Keys)
+        {
+            StampBlockers(coord);
+        }
+    }
+
+    private void StampBlockers(Vector3I coord)
+    {
+        if (!_world.WorldState._entities.TryGetValue(coord, out List<EntitySimState> entities))
         {
             return;
         }
-        foreach (Node3D entity in entities)
+        foreach (EntitySimState state in entities)
         {
-            // Mobs are in ActiveEntities too (the despawn path filters on it),
-            // and they MOVE — a foliage stamp is burned into the surface texture
-            // and never rewritten, so stamping one would leave a permanent smear
-            // of wherever a wolf happened to be standing when its chunk loaded.
-            if (entity is Mob)
+            if (IsLastingBlocker(state))
             {
-                continue;
-            }
-            // An authored id names what the prop IS, so it wins over the generic
-            // collidable id; where a subtree authors several, the highest
-            // priority speaks for the whole prop.
-            byte authored = StampPropsRecursive(entity);
-            byte footprintId = authored != 0 ? authored : collidablePropFoliageId;
-            if (footprintId == 0)
-            {
-                continue;
-            }
-            // A prop marks every column its collision covers, not just the one
-            // its origin lands in — the map's job is "you cannot walk here", and
-            // a boulder blocks several metres of it.
-            bool collidable = PropFootprint.Collect(entity, _footprintColumns);
-            for (int i = 0; i < _footprintColumns.Count; i++)
-            {
-                _textures.StampFoliageColumn(_footprintColumns[i], footprintId, _foliageColors);
-            }
-            if (authored == 0 && collidable && _footprintColumns.Count == 0)
-            {
-                // Nothing in this prop authored an id, but the player can walk
-                // into it, so it belongs on the map. Without this the map showed
-                // only what had been hand-tagged — eight trees, the signpost and
-                // the climbable tree, out of every prop in the world. Reached
-                // when the collision is too thin to cover any column centre.
-                _textures.StampFoliagePoint(entity.GlobalPosition, collidablePropFoliageId, _foliageColors);
+                StampBlocker(state);
             }
         }
     }
 
-    // The highest-priority authored foliage id in the subtree, 0 if none — the
-    // caller uses it to decide whether the footprint stamp is authored or the
-    // generic collidable one.
-    private byte StampPropsRecursive(Node node)
+    // What moves, or opens to let you by, is not part of the land.
+    private static bool IsLastingBlocker(EntitySimState state)
     {
-        byte best = 0;
-        // SpriteBase (LitSprite / FlatLitSprite — chests, doors, berry trees)
-        // exposes MinimapFoliageId and was documented as being stamped, but no
-        // branch here ever read it, so every one of them was dropped in silence.
-        byte id = node switch
+        if (state is IBreakableSimState { Break.Broken: true })
         {
-            MultimeshPropSprite sprite => sprite.MinimapFoliageId,
-            MinimapFoliageStamp stamp => stamp.MinimapFoliageId,
-            SpriteBase spriteBase => spriteBase.MinimapFoliageId,
-            _ => (byte)0,
-        };
-        if (id != 0 && node is Node3D marker)
-        {
-            _textures.StampFoliagePoint(marker.GlobalPosition, id, _foliageColors);
-            best = id;
+            return false;
         }
-        foreach (Node child in node.GetChildren())
-        {
-            best = HigherPriority(best, StampPropsRecursive(child));
-        }
-        return best;
+        return state is not (MobSimState or LootSimState or BoatSimState or DoorSimState or TrapdoorSimState);
     }
 
-    private byte HigherPriority(byte a, byte b)
+    // Each collider marks the columns it covers, where it is in the way of a body
+    // standing on the mapped surface: not one buried under it (a cave's props), not
+    // one overhead, not one low enough to step over.
+    private void StampBlocker(EntitySimState state)
     {
-        if (a == 0)
+        foreach (BlockerFootprint footprint in GetBlockerFootprints(state))
         {
-            return b;
+            foreach (Vector2I column in footprint.Columns)
+            {
+                if (_textures.TryGetStandHeight(column, out int standY)
+                    && footprint.Top > standY + blockerMinHeight
+                    && footprint.Bottom < standY + blockerHeadroom)
+                {
+                    _textures.StampBlocked(column);
+                }
+            }
         }
-        if (b == 0)
-        {
-            return a;
-        }
-        int prioA = _foliageColors?.Get(a)?.priority ?? 1;
-        int prioB = _foliageColors?.Get(b)?.priority ?? 1;
-        return prioB > prioA ? b : a;
     }
+
+    private BlockerFootprint[] GetBlockerFootprints(EntitySimState state)
+    {
+        if (_blockerFootprints.TryGetValue(state, out BlockerFootprint[] cached))
+        {
+            return cached;
+        }
+        var pose = new Transform3D(
+            new Basis(Vector3.Up, state.RotationY).Scaled(Vector3.One * state.Scale), state.WorldPosition);
+        PropFootprint.Shape[] shapes = GetBlockerShapes(state.Scene);
+        var footprints = new BlockerFootprint[shapes.Length];
+        for (int i = 0; i < shapes.Length; i++)
+        {
+            shapes[i].Rasterize(pose, _footprintColumns);
+            shapes[i].RasterizeThin(pose, _footprintColumns);
+            Aabb bounds = shapes[i].BoundsAt(pose);
+            footprints[i] = new BlockerFootprint(_footprintColumns.ToArray(), bounds.Position.Y, bounds.End.Y);
+        }
+        _blockerFootprints[state] = footprints;
+        return footprints;
+    }
+
+    private PropFootprint.Shape[] GetBlockerShapes(PackedScene scene)
+    {
+        if (scene == null)
+        {
+            return System.Array.Empty<PropFootprint.Shape>();
+        }
+        if (_blockerShapes.TryGetValue(scene, out PropFootprint.Shape[] cached))
+        {
+            return cached;
+        }
+        var shapes = new List<PropFootprint.Shape>();
+        foreach (PropCollider collider in PropColliderCache.GetColliders(scene))
+        {
+            PropFootprint.Shape shape = collider.Steppable ? null : PropFootprint.FromCollider(collider);
+            if (shape != null)
+            {
+                shapes.Add(shape);
+            }
+        }
+        PropFootprint.Shape[] result = shapes.ToArray();
+        _blockerShapes[scene] = result;
+        return result;
+    }
+
+    // Lowest and highest land, in the textures' biased space, over a region's chunk
+    // columns (null = the whole world).
+    public Vector2 ComputeLandHeightRange(HashSet<Vector2I> chunkColumns)
+        => _textures?.ComputeLandHeightRange(chunkColumns) ?? Vector2.Zero;
 
     // 64×1 LUT — 1px tall is enough; the shader samples with NEAREST on the
     // X axis to pick by tile id. Built once at Initialize; the catalog is

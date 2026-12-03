@@ -335,7 +335,8 @@ public static class WorldFile
     //      document a world was baked from and a hash of its files, after BakeId.
     // v97: an item carries its buildup meters after its status effects, and no
     //      longer the instances those meters armed.
-    public const uint VERSION = 97;
+    // v98: a chunk's RegionIndex is 1-based, 0 = no region.
+    public const uint VERSION = 98;
 
     public struct IndexEntry
     {

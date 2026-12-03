@@ -23,28 +23,34 @@ public partial class MapMarkerOverlay : Control
     // True for the world map: icons follow the chart-reveal sweep's ground alpha.
     // The minimap never sweeps.
     public bool FadeWithChartReveal;
-    // Round-minimap mask: icons fade out and cull as they reach this fraction of
-    // the panel's half-extent from center (matching the map shader's mask_radius),
-    // so none poke past the circle. 0 disables it (the world map).
-    public float CircleMaskFraction;
-    // World map's zoomed-out level: draw the world's single LIT campfire and
-    // nothing else, so the whole-world read stays legible. Every other static
-    // marker and every live marker is skipped; the zoomed-in overlay draws the
-    // full set.
+    // HUD minimap: icons fade out as they near the edge of the ellipse inscribed in
+    // the panel (the map's own torn edge), so none poke past it. Off for the world map.
+    public bool EllipseMask;
+    // The whole-world map: draw the world's single LIT campfire and nothing else,
+    // so it stays legible. Every other static marker and every live marker is
+    // skipped; a region's map draws the full set.
     public bool ActiveCampfireOnly;
 
     private GameClient _gameClient;
     // Framing pushed by the host each frame before the redraw.
     private Vector2 _centerWorldXZ;
     private float _viewRadiusMeters;
-    // Matches the map shader's map_rotation — the world sampling spin that puts
-    // game-north up. Applied to each icon's world offset so icons track the
-    // rotated terrain. 0 for the HUD minimap (it rotates its whole TextureRect
-    // instead); −π/4 for the world map.
+    // Matches the map shader's map_rotation: the world sampling spin that puts
+    // game-north (world map) or the camera's forward (HUD minimap) up. Applied to
+    // each icon's world offset so icons track the rotated terrain and stay upright.
     private float _mapRotation;
+    // Ground per panel pixel up the panel over ground per pixel across it.
+    private float _viewStretch = 1f;
     private bool _framed;
+    // World Y above which each of the map's two states is cut away, and how far the
+    // map has crossfaded from A to B.
+    private float _cutYA;
+    private float _cutYB;
+    private float _cutBlend;
+    // A marker stands exactly on its ground, which may be the cut's own top surface.
+    private const float CutTolerance = 0.5f;
 
-    public static MapMarkerOverlay Create(GameClient gameClient, Texture2D unknownIcon, float iconSize, bool fadeWithChartReveal, float circleMaskFraction)
+    public static MapMarkerOverlay Create(GameClient gameClient, Texture2D unknownIcon, float iconSize, bool fadeWithChartReveal, bool ellipseMask)
     {
         var overlay = new MapMarkerOverlay
         {
@@ -52,7 +58,7 @@ public partial class MapMarkerOverlay : Control
             UnknownIcon = unknownIcon,
             IconSize = iconSize,
             FadeWithChartReveal = fadeWithChartReveal,
-            CircleMaskFraction = circleMaskFraction,
+            EllipseMask = ellipseMask,
             MouseFilter = MouseFilterEnum.Ignore,
             ClipContents = true,
         };
@@ -62,16 +68,32 @@ public partial class MapMarkerOverlay : Control
 
     // Host pushes the current framing each frame, then the overlay redraws.
     // center = world XZ at panel center; viewRadiusMeters = half the world extent
-    // the panel's HEIGHT covers (a wide panel shows more side to side); mapRotation matches the shader's map_rotation (world map spins its
-    // sampling to put game-north up; the minimap passes 0 and rotates its whole
-    // TextureRect to camera yaw instead) — see _Draw.
-    public void SetFraming(Vector2 centerWorldXZ, float viewRadiusMeters, float mapRotation = 0f)
+    // the panel's HEIGHT covers (a wide panel shows more side to side); mapRotation
+    // matches the shader's map_rotation; viewStretch its view_stretch.
+    public void SetFraming(Vector2 centerWorldXZ, float viewRadiusMeters, float mapRotation = 0f, float viewStretch = 1f)
     {
+        _viewStretch = viewStretch;
         _centerWorldXZ = centerWorldXZ;
         _viewRadiusMeters = viewRadiusMeters;
         _mapRotation = mapRotation;
         _framed = true;
         QueueRedraw();
+    }
+
+    // Hide what stands above the map's cut, fading with the map. The same two states
+    // and blend the map's material is given. Call it each frame, beside SetFraming.
+    public void SetCut(Minimap minimap, in Minimap.StateSnapshot a, in Minimap.StateSnapshot b, float blend)
+    {
+        _cutYA = a.CutHeight + minimap.HeightBias;
+        _cutYB = b.CutHeight + minimap.HeightBias;
+        _cutBlend = blend;
+    }
+
+    private float CutFade(Vector3 worldPosition)
+    {
+        float shownA = worldPosition.Y <= _cutYA + CutTolerance ? 1f : 0f;
+        float shownB = worldPosition.Y <= _cutYB + CutTolerance ? 1f : 0f;
+        return Mathf.Lerp(shownA, shownB, _cutBlend);
     }
 
     public override void _Draw()
@@ -103,10 +125,6 @@ public partial class MapMarkerOverlay : Control
             litCampfireKey = MapMarkerRecord.KeyFor(lit.WorldPosition);
         }
         Vector2 center = panel * 0.5f;
-        // Icons stay upright even when the parent surface is rotated: the parent's
-        // transform carries our whole canvas, so counter-rotate each icon by
-        // -parentRotation. World-map parent is un-rotated → 0.
-        float counterRot = -((GetParent() as Control)?.Rotation ?? 0f);
         Minimap minimap = FadeWithChartReveal ? _gameClient?.Sim?.Minimap : null;
         foreach (MapMarkerRecord record in sim.EnumerateMarkers())
         {
@@ -124,31 +142,30 @@ public partial class MapMarkerOverlay : Control
                 continue;
             }
             float revealAlpha = minimap?.ChartRevealAlphaAt(record.WorldPosition) ?? 1f;
-            float edgeFade = CircleEdgeFade(px, center, panel);
+            float edgeFade = EllipseEdgeFade(px, panel) * CutFade(record.WorldPosition);
             if (edgeFade <= 0f)
             {
                 continue;
             }
             revealAlpha *= edgeFade;
-            DrawSetTransform(px, counterRot, Vector2.One);
+            DrawSetTransform(px, 0f, Vector2.One);
             DrawMarker(record, sim, revealAlpha);
         }
         if (!ActiveCampfireOnly)
         {
-            DrawLiveMarkers(center, panel, counterRot);
+            DrawLiveMarkers(center, panel);
         }
         DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
     // World position → panel px. Rotates by -mapRotation to invert the shader's
     // world sampling spin (screen offset → world offset) so the icon lands on the
-    // same terrain the shader draws under it. For the minimap (mapRotation 0) the
-    // parent TextureRect's own rotation carries the icon to camera yaw exactly as
-    // it does the map beneath.
+    // same terrain the shader draws under it.
     private Vector2 Project(Vector3 worldPosition, Vector2 center, Vector2 panel)
     {
         Vector2 worldOffset = new Vector2(worldPosition.X - _centerWorldXZ.X, worldPosition.Z - _centerWorldXZ.Y);
-        return center + worldOffset.Rotated(-_mapRotation) * (panel.Y / (_viewRadiusMeters * 2f));
+        Vector2 onMap = worldOffset.Rotated(-_mapRotation) * (panel.Y / (_viewRadiusMeters * 2f));
+        return center + new Vector2(onMap.X * _viewStretch, onMap.Y);
     }
 
     // Whether any of an icon centered at px falls on the panel.
@@ -157,27 +174,34 @@ public partial class MapMarkerOverlay : Control
         return new Rect2(Vector2.Zero, panel).Grow(IconSize).HasPoint(px);
     }
 
-    // Round-minimap edge fade for an icon centered at px (pixel space): 1 in the
-    // interior, ramping to 0 as the icon's outer edge (IconSize/2) reaches the
-    // circle mask so it never pokes past. Returns 1 when there's no circle mask
-    // (the world map). Centered + symmetric, so correct under yaw rotation.
-    private float CircleEdgeFade(Vector2 px, Vector2 center, Vector2 panel)
+    // Ellipse edge fade for an icon centered at px (panel pixels): 1 in the
+    // interior, ramping to 0 as the icon's outer edge reaches the ellipse inscribed
+    // in the panel. 1 without EllipseMask (the world map). The inward distance is
+    // the same estimate as the shaders' ellipse_inward_pixels.
+    private float EllipseEdgeFade(Vector2 px, Vector2 panel)
     {
-        if (CircleMaskFraction <= 0f)
+        if (!EllipseMask)
         {
             return 1f;
         }
-        float circleR = Mathf.Min(panel.X, panel.Y) * CircleMaskFraction;
-        float maxDist = circleR - IconSize * 0.5f;
-        float band = IconSize * 0.5f;
-        return Mathf.Clamp((maxDist - px.DistanceTo(center)) / Mathf.Max(band, 1f), 0f, 1f);
+        Vector2 semi = (panel * 0.5f).Max(Vector2.One);
+        Vector2 p = px - semi;
+        float gradient = (p / (semi * semi)).Length();
+        float inward = Mathf.Min(semi.X, semi.Y);
+        if (gradient > 1e-6f)
+        {
+            float k = (p / semi).Length();
+            inward = (1f - k) * k / gradient;
+        }
+        float half = IconSize * 0.5f;
+        return Mathf.Clamp((inward - half) / Mathf.Max(half, 1f), 0f, 1f);
     }
 
     // Live markers (talkable NPCs, death sacks): drawn at each one's CURRENT
     // position every redraw, always visible — no fog-reveal gate, so they show on
     // both the minimap and world map the instant they exist. Sourced from the live
     // Sim rather than the party's chart the static markers above come from.
-    private void DrawLiveMarkers(Vector2 center, Vector2 panel, float counterRot)
+    private void DrawLiveMarkers(Vector2 center, Vector2 panel)
     {
         Sim sim = _gameClient?.Sim;
         if (sim == null)
@@ -192,7 +216,7 @@ public partial class MapMarkerOverlay : Control
             {
                 continue;
             }
-            DrawLiveIcon(marker.Icon, marker.Modulate, marker.WorldPosition, center, panel, counterRot);
+            DrawLiveIcon(marker.Icon, marker.Modulate, marker.WorldPosition, center, panel);
         }
         // A sack is rarely resident while the map is open, so its grave is drawn
         // from the sim's index rather than a node-registered LiveMapMarker.
@@ -203,12 +227,12 @@ public partial class MapMarkerOverlay : Control
             System.Collections.Generic.IReadOnlyList<DeathSackSimState> sacks = sim.DeathSacks;
             for (int i = 0; i < sacks.Count; i++)
             {
-                DrawLiveIcon(graveIcon, graveTint, sacks[i].WorldPosition, center, panel, counterRot);
+                DrawLiveIcon(graveIcon, graveTint, sacks[i].WorldPosition, center, panel);
             }
         }
     }
 
-    private void DrawLiveIcon(Texture2D tex, Color modulate, Vector3 wp, Vector2 center, Vector2 panel, float counterRot)
+    private void DrawLiveIcon(Texture2D tex, Color modulate, Vector3 wp, Vector2 center, Vector2 panel)
     {
         if (tex == null)
         {
@@ -219,14 +243,14 @@ public partial class MapMarkerOverlay : Control
         {
             return;
         }
-        float edgeFade = CircleEdgeFade(px, center, panel);
+        float edgeFade = EllipseEdgeFade(px, panel) * CutFade(wp);
         if (edgeFade <= 0f)
         {
             return;
         }
         modulate.A *= edgeFade;
         float half = IconSize * 0.5f;
-        DrawSetTransform(px, counterRot, Vector2.One);
+        DrawSetTransform(px, 0f, Vector2.One);
         DrawTextureRect(tex, new Rect2(-half, -half, IconSize, IconSize), false, modulate);
     }
 

@@ -44,13 +44,6 @@ public partial class SpriteBase : Sprite3D, IVisualBounds
         }
     }
 
-    // Index into MinimapFoliageColors palette. 0 = no minimap stamp; non-zero
-    // stamps the matching darken-multiplier at this sprite's XZ during the
-    // minimap's prop pass. Same semantic as MultimeshPropSprite.MinimapFoliageId,
-    // exposed here so LitSprite / FlatLitSprite / interactives can also
-    // appear on the map.
-    [Export] public byte MinimapFoliageId { get; set; } = 0;
-
     // Discovery fade (0 = fully dithered away, 1 = fully opaque). Pushed to
     // every per-instance render data the subclass owns (visible + any
     // proxies) so the cast shadow / reflection stipple in lockstep with the

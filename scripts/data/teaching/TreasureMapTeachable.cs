@@ -22,9 +22,70 @@ public partial class TreasureMapTeachable : TeachableConcept
     // Data resource to derive a name from.
     [Export] public string mapName = "";
 
-    // Off: the map is drawn at the world map's heading instead of its own
-    // per-location spin — for a map that should be easy to read against the world map.
-    [Export] public bool randomizeRotation = true;
+    public enum ERotation
+    {
+        // A heading fixed by the treasure's position, so every map drawn of one
+        // spot turns the same way.
+        Derived,
+        // The world map's heading — easy to read against it.
+        North,
+        // rotationDegrees off the world map's heading.
+        Explicit,
+    }
+
+    private ERotation _rotationMode = ERotation.Derived;
+    [Export] public ERotation rotationMode
+    {
+        get => _rotationMode;
+        set
+        {
+            if (_rotationMode == value)
+            {
+                return;
+            }
+            _rotationMode = value;
+            // Shows or hides rotationDegrees; deferred so the inspector isn't
+            // rebuilt from inside its own callback.
+            CallDeferred(MethodName.NotifyPropertyListChanged);
+        }
+    }
+
+    // Clockwise from north-up. Only read when rotationMode is Explicit.
+    [Export(PropertyHint.Range, "-180,180,1,degrees")] public float rotationDegrees = 0f;
+
+    // Zoom: metres from the dig spot to the top edge of the map.
+    [Export(PropertyHint.Range, "16,200,1,suffix:m")] public float viewRadiusMeters = 48f;
+
+    // How far round the dig spot the map depicts. Everything past it reads as
+    // uncharted, whatever the party has explored: the map is a drawing, not the chart.
+    [Export(PropertyHint.Range, "4,200,1,suffix:m")] public float revealRadiusMeters = 36f;
+
+    // The drawing's edge runs this many metres either side of revealRadiusMeters,
+    // cut raggedly by the map's reveal noise like every map edge. 0 = a clean circle.
+    [Export(PropertyHint.Range, "0,64,0.5,suffix:m")] public float revealNoiseMarginMeters = 8f;
+
+    public override void _ValidateProperty(Godot.Collections.Dictionary property)
+    {
+        if (property["name"].AsStringName() == PropertyName.rotationDegrees && _rotationMode != ERotation.Explicit)
+        {
+            property["usage"] = (int)(property["usage"].As<PropertyUsageFlags>() & ~PropertyUsageFlags.Editor);
+        }
+    }
+
+    // The map's heading for a treasure at `location`, as fed to the minimap
+    // shader's map_rotation.
+    public float ResolveRotation(Vector3 location)
+    {
+        switch (rotationMode)
+        {
+            case ERotation.North:
+                return WorldMapScreen.NorthMapRotation;
+            case ERotation.Explicit:
+                return WorldMapScreen.NorthMapRotation + Mathf.DegToRad(rotationDegrees);
+            default:
+                return TreasureMapState.DeriveRotation(location);
+        }
+    }
 
     public override string GetDisplayName()
     {
@@ -55,7 +116,7 @@ public partial class TreasureMapTeachable : TeachableConcept
 
     public override bool Teach(Player player)
     {
-        return player?.Sim?.WorldState?.RevealTreasureMap(treasureName, randomizeRotation) ?? false;
+        return player?.Sim?.WorldState?.RevealTreasureMap(this) ?? false;
     }
 
     public override bool IsKnown(Player player)

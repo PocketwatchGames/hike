@@ -226,7 +226,7 @@ shovel is a Digging tool.
   — APPEND-ONLY, stored as an int.
 - **Digging is the shovel's hotbar use, never a prompt.** `ToolData` is
   `GearData` in the `Tool` category with an `ItemActionProfile`: auto-belted on
-  pickup like a usable (`Inventory.AutoBelt`), held and charged from the hotbar, its timeline's
+  pickup like a usable (`Inventory.AutoBelt`), started by one press from the hotbar (`commitOnPress`; InteractCancel aborts) and never from a menu, its timeline's
   `EItemEventType.Dig` event runs `Sim.TryDig` at the feet — the nearest
   unexcavated `BuriedSpot`, else the nearest burrowed mob. A find wears the
   shovel by its Digging row; an empty hole wears nothing and plays the event's

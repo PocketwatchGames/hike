@@ -17,7 +17,7 @@ public partial class PlayerVitalsHud : VBoxContainer
 	[Export] Label _blockArmorValueLabel;
 	[Export] Label _oilValueLabel;
 	[Export] Label _staminaValueLabel;
-	[Export] ProgressBar _healthBar;
+	[Export] TextureProgressBar _healthBar;
 	[Export] TextureRect _parryIcon;
 	// Layered UNDERNEATH _healthBar (placed earlier in the scene tree) with
 	// a transparent background and value = (Health + DrainedHealth) / MaxHealth,
@@ -28,19 +28,19 @@ public partial class PlayerVitalsHud : VBoxContainer
 	// `Health + DrainedHealth <= MaxHealth` — Heal forgives any drain it
 	// climbs into, and TickBloodDrain shrinks drain while growing health in
 	// lockstep — so the visible tail shrinks cleanly as drain heals back.
-	[Export] ProgressBar _drainedHealthBar;
+	[Export] TextureProgressBar _drainedHealthBar;
 	// Health past MaxHealth (Player.BonusHealth), a full bar whose length is the
 	// bonus at the health scale. Hidden while there is none.
-	[Export] ProgressBar _bonusHealthBar;
-	[Export] ProgressBar _armorBar;
+	[Export] TextureProgressBar _bonusHealthBar;
+	[Export] TextureProgressBar _armorBar;
 	// The melee weapon's block-guard pool, drawn as its own row above the
 	// health/armor row. Tinted dark grey while dormant, dark blue while
 	// sneaking (the only state in which block armor actually absorbs), and
 	// bright blue while the parry window is open.
-	[Export] ProgressBar _blockArmorBar;
+	[Export] TextureProgressBar _blockArmorBar;
 	// The member's lantern oil, out of their MaxLanternOil (their own plus oil
 	// flasks, so the bar lengthens as flasks are carried).
-	[Export] ProgressBar _oilBar;
+	[Export] TextureProgressBar _oilBar;
 	[Export] Control _staminaContainer;
 	[Export] PackedScene _staminaBarScene;
 	// The member's needs meters, each a glyph (over) on a disc fill (progress)
@@ -65,7 +65,7 @@ public partial class PlayerVitalsHud : VBoxContainer
 	// light, so these modulate colors carry both the grey/white and the alpha.
 	[Export] Color _parryAvailableColor = new Color(0.6f, 0.6f, 0.6f, 0.5f);
 	[Export] Color _parryActiveColor = new Color(1f, 1f, 1f, 0.85f);
-	// Tints for the block-guard bar. The fill stylebox is white so these
+	// Tints for the block-guard bar. The fill texture is white so these
 	// multiply straight through: grey while the guard is dormant, saturated
 	// blue while the player is sneaking and the pool is live.
 	[Export] Color _blockArmorIdleColor = new Color(0.45f, 0.45f, 0.45f, 1f);
@@ -87,7 +87,7 @@ public partial class PlayerVitalsHud : VBoxContainer
 	// One pip per unit of max stamina (1 unit = 1 dash), instanced from
 	// _staminaBarScene into _staminaContainer. Filled left to right, so the
 	// recharging unit reads as a partial fill on the first non-full pip.
-	readonly List<ProgressBar> _staminaBars = new();
+	readonly List<TextureProgressBar> _staminaBars = new();
 	// Full-unit pip size, read from the scene so the authored width stays the
 	// source of truth; a fractional last pip is scaled down from it.
 	Vector2 _staminaPipSize;
@@ -165,7 +165,7 @@ public partial class PlayerVitalsHud : VBoxContainer
 		UpdateStaminaPips();
 	}
 
-	static void UpdateBonusBar(ProgressBar bar, float bonus, float pixelsPerPoint)
+	static void UpdateBonusBar(TextureProgressBar bar, float bonus, float pixelsPerPoint)
 	{
 		if (bar == null)
 		{
@@ -240,7 +240,7 @@ public partial class PlayerVitalsHud : VBoxContainer
 	// both layouts in play: the container-driven health/drained pair (min size
 	// feeds the MarginContainer) and the free-floating armor bars (a Control's
 	// size is clamped up to its minimum; their authored offsets are 0).
-	static void SetBarWidth(ProgressBar bar, float width)
+	static void SetBarWidth(TextureProgressBar bar, float width)
 	{
 		if (bar == null)
 		{
@@ -269,7 +269,7 @@ public partial class PlayerVitalsHud : VBoxContainer
 		int units = Mathf.CeilToInt(maxStamina - STAMINA_PIP_EPSILON);
 		while (_staminaBars.Count < units)
 		{
-			ProgressBar bar = _staminaBarScene.Instantiate<ProgressBar>();
+			TextureProgressBar bar = _staminaBarScene.Instantiate<TextureProgressBar>();
 			if (_staminaBars.Count == 0)
 			{
 				_staminaPipSize = bar.CustomMinimumSize;
@@ -279,7 +279,7 @@ public partial class PlayerVitalsHud : VBoxContainer
 		}
 		while (_staminaBars.Count > units)
 		{
-			ProgressBar bar = _staminaBars[^1];
+			TextureProgressBar bar = _staminaBars[^1];
 			_staminaBars.RemoveAt(_staminaBars.Count - 1);
 			bar.QueueFree();
 		}
@@ -288,7 +288,7 @@ public partial class PlayerVitalsHud : VBoxContainer
 		SetValueText(_staminaValueLabel, FormatValue(maxStamina));
 		for (int i = 0; i < _staminaBars.Count; i++)
 		{
-			ProgressBar bar = _staminaBars[i];
+			TextureProgressBar bar = _staminaBars[i];
 			float capacity = Mathf.Clamp(maxStamina - i, 0f, 1f);
 			Vector2 size = new Vector2(_staminaPipSize.X * capacity, _staminaPipSize.Y);
 			if (bar.CustomMinimumSize != size)

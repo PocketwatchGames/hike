@@ -9,7 +9,6 @@
 [ext_resource type="QuadMesh" path="res://assets/models/trees/card_quad.tres" id="6_bowag"]
 [ext_resource type="Script" uid="uid://ws08cueclt1v" path="res://scripts/gameplay/trees/FoliageMultiMesh.cs" id="7_ytrnm"]
 [ext_resource type="Script" uid="uid://dalig6n7oy2sv" path="res://scripts/gameplay/trees/FoliageCluster.cs" id="8_245cq"]
-[ext_resource type="Script" uid="uid://dsaesfmav28u8" path="res://scripts/gameplay/minimap/MinimapFoliageStamp.cs" id="9_7i3nf"]
 [ext_resource type="Script" uid="uid://drode7oaf6pqw" path="res://scripts/gameplay/entities/Perch.cs" id="10_dv6wn"]
 [ext_resource type="Script" uid="uid://b2fkvr3ckw3ze" path="res://scripts/gameplay/entities/PorousBody.cs" id="porous_body"]
 
@@ -131,10 +130,6 @@ cardSizeMax = 3.0
 placement = 2
 rollJitter = 0.0
 droopAmount = 0.75
-
-[node name="MinimapStamp" type="Node3D" parent="." unique_id=227949120]
-script = ExtResource("9_7i3nf")
-MinimapFoliageId = 3
 
 [node name="Perch" type="Node3D" parent="." unique_id=1325315275]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.17423165, 4.462657, 0)

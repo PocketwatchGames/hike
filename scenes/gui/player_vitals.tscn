@@ -3,72 +3,11 @@
 [ext_resource type="Script" uid="uid://big2n1hvvekg4" path="res://scripts/gui/PlayerVitalsHud.cs" id="1_vitals"]
 [ext_resource type="PackedScene" uid="uid://cfdavtb761i5m" path="res://scenes/gui/stamina_bar.tscn" id="6_552pg"]
 [ext_resource type="Texture2D" uid="uid://i4ohpttlppmb" path="res://assets/textures/gui/hud_text_parried.png" id="7_okx5l"]
+[ext_resource type="Texture2D" uid="uid://hyrlpxmujaqu" path="res://assets/textures/gui/vitals/bar_rounded.png" id="bar_rounded"]
 [ext_resource type="Texture2D" uid="uid://7qpyogokbssb" path="res://assets/textures/gui/needs/need_disc.png" id="need_disc"]
 [ext_resource type="Texture2D" uid="uid://bd2uf20ywkjj6" path="res://assets/textures/gui/needs/fatigue_glyph.png" id="need_fatigue"]
 [ext_resource type="Texture2D" uid="uid://5o6mtl36eq3o" path="res://assets/textures/gui/needs/hunger_glyph.png" id="need_hunger"]
 [ext_resource type="Texture2D" uid="uid://dp4kn0uhg6kv0" path="res://assets/textures/gui/needs/thirst_glyph.png" id="need_thirst"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_drain_bg"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_drain"]
-content_margin_left = 2.0
-content_margin_top = 2.0
-content_margin_right = 2.0
-content_margin_bottom = 2.0
-bg_color = Color(0.35, 0, 0, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-corner_detail = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_aoesn"]
-content_margin_left = 2.0
-content_margin_top = 2.0
-content_margin_right = 2.0
-content_margin_bottom = 2.0
-bg_color = Color(1, 0, 0, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-corner_detail = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2pnwd"]
-content_margin_left = 2.0
-content_margin_top = 2.0
-content_margin_right = 2.0
-content_margin_bottom = 2.0
-bg_color = Color(0, 0.6509804, 1, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-corner_detail = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_blockarmor"]
-content_margin_left = 2.0
-content_margin_top = 2.0
-content_margin_right = 2.0
-content_margin_bottom = 2.0
-bg_color = Color(1, 1, 1, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-corner_detail = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_okx5l"]
-content_margin_left = 2.0
-content_margin_top = 2.0
-content_margin_right = 2.0
-content_margin_bottom = 2.0
-bg_color = Color(0.33333302, 0, 1, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-corner_detail = 6
 
 [node name="PlayerVitals" type="VBoxContainer" unique_id=1122704813 node_paths=PackedStringArray("_healthValueLabel", "_armorValueLabel", "_blockArmorValueLabel", "_oilValueLabel", "_staminaValueLabel", "_healthBar", "_parryIcon", "_drainedHealthBar", "_bonusHealthBar", "_armorBar", "_blockArmorBar", "_oilBar", "_staminaContainer", "_hungerMeter", "_thirstMeter", "_fatigueMeter")]
 size_flags_horizontal = 0
@@ -101,26 +40,37 @@ size_flags_horizontal = 0
 layout_mode = 2
 size_flags_horizontal = 0
 
-[node name="DrainedHealthBar" type="ProgressBar" parent="HBoxContainer/MarginContainer" unique_id=1068856624]
+[node name="DrainedHealthBar" type="TextureProgressBar" parent="HBoxContainer/MarginContainer" unique_id=1068856624]
 custom_minimum_size = Vector2(250, 25)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
-theme_override_styles/background = SubResource("StyleBoxEmpty_drain_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_drain")
 max_value = 1.0
 step = 0.001
-show_percentage = false
+nine_patch_stretch = true
+stretch_margin_left = 6
+stretch_margin_top = 6
+stretch_margin_right = 6
+stretch_margin_bottom = 6
+texture_progress = ExtResource("bar_rounded")
+tint_progress = Color(0.35, 0, 0, 1)
 
-[node name="HealthBar" type="ProgressBar" parent="HBoxContainer/MarginContainer" unique_id=1068856623]
+[node name="HealthBar" type="TextureProgressBar" parent="HBoxContainer/MarginContainer" unique_id=1068856623]
 custom_minimum_size = Vector2(250, 25)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_styles/fill = SubResource("StyleBoxFlat_aoesn")
 max_value = 1.0
 step = 0.001
 value = 0.5
-show_percentage = false
+nine_patch_stretch = true
+stretch_margin_left = 6
+stretch_margin_top = 6
+stretch_margin_right = 6
+stretch_margin_bottom = 6
+texture_under = ExtResource("bar_rounded")
+texture_progress = ExtResource("bar_rounded")
+tint_under = Color(0.1, 0.1, 0.1, 0.6)
+tint_progress = Color(1, 0, 0, 1)
 
 [node name="Value" type="Label" parent="HBoxContainer/MarginContainer/HealthBar" unique_id=1068856700]
 visible = false
@@ -136,25 +86,39 @@ text = "0/0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="BonusHealth" type="ProgressBar" parent="HBoxContainer" unique_id=1315976122]
+[node name="BonusHealth" type="TextureProgressBar" parent="HBoxContainer" unique_id=1315976122]
 visible = false
 custom_minimum_size = Vector2(0, 25)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_styles/fill = SubResource("StyleBoxFlat_aoesn")
 max_value = 1.0
 step = 0.001
 value = 0.5
-show_percentage = false
+nine_patch_stretch = true
+stretch_margin_left = 6
+stretch_margin_top = 6
+stretch_margin_right = 6
+stretch_margin_bottom = 6
+texture_under = ExtResource("bar_rounded")
+texture_progress = ExtResource("bar_rounded")
+tint_under = Color(0.1, 0.1, 0.1, 0.6)
+tint_progress = Color(1, 0, 0, 1)
 
-[node name="ArmorBar" type="ProgressBar" parent="HBoxContainer" unique_id=181068372]
+[node name="ArmorBar" type="TextureProgressBar" parent="HBoxContainer" unique_id=181068372]
 custom_minimum_size = Vector2(50, 25)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_styles/fill = SubResource("StyleBoxFlat_2pnwd")
 max_value = 1.0
 value = 0.3
-show_percentage = false
+nine_patch_stretch = true
+stretch_margin_left = 6
+stretch_margin_top = 6
+stretch_margin_right = 6
+stretch_margin_bottom = 6
+texture_under = ExtResource("bar_rounded")
+texture_progress = ExtResource("bar_rounded")
+tint_under = Color(0.1, 0.1, 0.1, 0.6)
+tint_progress = Color(0, 0.6509804, 1, 1)
 
 [node name="Value" type="Label" parent="HBoxContainer/ArmorBar" unique_id=181068400]
 visible = false
@@ -170,17 +134,21 @@ text = "0/0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="BlockArmorBar" type="ProgressBar" parent="HBoxContainer" unique_id=181068374]
+[node name="BlockArmorBar" type="TextureProgressBar" parent="HBoxContainer" unique_id=181068374]
 custom_minimum_size = Vector2(50, 15)
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 1
 mouse_filter = 2
-theme_override_styles/background = SubResource("StyleBoxEmpty_drain_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_blockarmor")
 max_value = 1.0
 step = 0.001
-show_percentage = false
+nine_patch_stretch = true
+stretch_margin_left = 6
+stretch_margin_top = 6
+stretch_margin_right = 6
+stretch_margin_bottom = 6
+texture_progress = ExtResource("bar_rounded")
+tint_progress = Color(1, 1, 1, 1)
 
 [node name="Value" type="Label" parent="HBoxContainer/BlockArmorBar" unique_id=181068410]
 visible = false
@@ -209,15 +177,22 @@ size_flags_horizontal = 0
 [node name="HBoxContainer" type="HBoxContainer" parent="OilMarginContainer" unique_id=824327331]
 layout_mode = 2
 
-[node name="OilBar" type="ProgressBar" parent="OilMarginContainer/HBoxContainer" unique_id=1869558396]
+[node name="OilBar" type="TextureProgressBar" parent="OilMarginContainer/HBoxContainer" unique_id=1869558396]
 custom_minimum_size = Vector2(250, 15)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_styles/fill = SubResource("StyleBoxFlat_okx5l")
 max_value = 1.0
 step = 0.001
 value = 0.5
-show_percentage = false
+nine_patch_stretch = true
+stretch_margin_left = 6
+stretch_margin_top = 6
+stretch_margin_right = 6
+stretch_margin_bottom = 6
+texture_under = ExtResource("bar_rounded")
+texture_progress = ExtResource("bar_rounded")
+tint_under = Color(0.1, 0.1, 0.1, 0.6)
+tint_progress = Color(0.33333302, 0, 1, 1)
 
 [node name="Value" type="Label" parent="OilMarginContainer/HBoxContainer/OilBar" unique_id=1869558400]
 visible = false

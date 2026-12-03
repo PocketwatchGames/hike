@@ -332,6 +332,8 @@ public class SimState
 
     // ---- Regions -----------------------------------------------------------
 
+    public int DiscoveredRegionCount => Chart?.DiscoveredRegions.Count ?? 0;
+
     public bool IsRegionDiscovered(RegionData region)
     {
         if (region == null)

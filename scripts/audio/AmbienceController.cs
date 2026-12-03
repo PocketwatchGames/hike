@@ -377,6 +377,8 @@ public partial class AmbienceController : Node3D
 
         _state.Interior = ambience;
 
+        _state.StormExposure = ComputeStormExposure(ws, listenerPos);
+
         _state.Openness = ambience.Openness;
         _state.Caveness = Mathf.Clamp(ambience.TotalWeight - ambience.Openness, 0f, 1f);
 
@@ -395,6 +397,19 @@ public partial class AmbienceController : Node3D
         Vector3I cc = Sim.WorldToChunkCoord(listenerPos);
         ChunkState chunk = ws.GetChunk(cc);
         _state.BiomeId = chunk != null ? chunk.ZoneIndex : -1;
+    }
+
+    private static float ComputeStormExposure(WorldState ws, Vector3 listenerPos)
+    {
+        SimData sd = ws.SimData;
+        if (sd == null)
+        {
+            return 1f;
+        }
+        float silent = sd.stormSilentSkyLight;
+        float full = Mathf.Max(silent + 1e-3f, sd.stormFullSkyLight);
+        float skyReach = Mathf.Clamp((ws.GetStandingSkyLight01(listenerPos) - silent) / (full - silent), 0f, 1f);
+        return Mathf.Max(skyReach, 1f - ws.SampleInteriorness(listenerPos));
     }
 
     // Listener-height offset for the enclosure rays. Shooting from

@@ -88,7 +88,10 @@ public partial class LightningFlasher : Node
             if (val > maxI) { maxI = val; }
         }
         if (maxI > 1f) { maxI = 1f; }
-        Intensity = maxI;
+        // The flash brightens the SKY's light, so it fades with how much sky
+        // reaches the listener — applied live, so walking into a cave mid-flash
+        // dims it too, whatever triggered it.
+        Intensity = maxI * (AmbienceController.Current?.State.StormExposure ?? 1f);
     }
 
     // Exponential decay starting at t=0, zero for negative t. The

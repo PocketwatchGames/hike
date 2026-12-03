@@ -125,7 +125,8 @@ public static class TerrainMath
     // 4-quadrant split, so default_world_gen.tres can line its Regions[] up
     // with its Zones[] in the same order until the editor produces arbitrary
     // region polygons. Deliberately independent of zone placement — the two are
-    // orthogonal subdivisions, not parallel.
+    // orthogonal subdivisions, not parallel. 1-based, 0 when there are no regions
+    // (ChunkState.RegionIndex).
     public static byte PickRegionIndex(Vector3I chunkCoord, int regionCount)
     {
         if (regionCount <= 0) { return 0; }
@@ -135,7 +136,7 @@ public static class TerrainMath
         else if (chunkCoord.X >= 0 && chunkCoord.Z < 0) { quadrant = 2; }   // SE
         else { quadrant = 3; }                                              // SW
         if (quadrant >= regionCount) { quadrant = regionCount - 1; }
-        return (byte)quadrant;
+        return (byte)(quadrant + 1);
     }
 
     // The ground level a footprint should seat on: the most common plateau level

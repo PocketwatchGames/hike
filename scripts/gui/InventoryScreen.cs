@@ -531,12 +531,12 @@ public partial class InventoryScreen : Control
 		return null;
 	}
 
-	// A timeline the menu can start: not gear, press-to-commit (a menu never sends
+	// A timeline the menu can start: not gear or a tool (digging is hotbar-only), press-to-commit (a menu never sends
 	// the release a held action needs), and on the controlled member — an idle
 	// one's runner doesn't tick (camp's stash can show one).
 	static bool UsableFromMenu(Player player, ItemState item)
 	{
-		return player.IsActive && !item.data.IsEquippable && item.data is not CarriedLightData
+		return player.IsActive && !item.data.IsEquippable && item.data is not (CarriedLightData or ToolData)
 			&& item.data is IUsableItem { ActionProfile.commitOnPress: true };
 	}
 

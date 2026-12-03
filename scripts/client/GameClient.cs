@@ -512,11 +512,10 @@ public partial class GameClient : Node3D
 	public bool Revealed { get; private set; }
 
 	// The named region the player is currently within, or null on unnamed /
-	// border terrain. Border chunks (RegionIndex points at a Regions[] entry
-	// whose Data is null) keep this sticky; clearing back to null on extended
+	// border terrain. Border chunks (WorldState.RegionAt is null) keep this sticky; clearing back to null on extended
 	// border travel is silent so the next named region's entry pulses the
 	// banner cleanly. Region entry is surfaced through the Announce bus in
-	// UpdateRegion. Set + read only here.
+	// UpdateRegion; the world map reads it through GetMapRegion.
 	RegionData CurrentRegion;
 
 	// Generic announcement bus. Anything that wants to surface a one-shot
@@ -2074,7 +2073,7 @@ public partial class GameClient : Node3D
 	//     the player has stayed in the candidate's chunks for
 	//     regionDwellSeconds or moved regionEnterDistanceChunks
 	//     past where the dwell started.
-	//   - Underfoot chunk is a border (Regions[i].Data == null):
+	//   - Underfoot chunk is a border (no region):
 	//     CurrentRegion stays put until the player has traveled
 	//     regionBorderTravelChunks from where they entered, then
 	//     CurrentRegion clears silently.
@@ -2084,7 +2083,7 @@ public partial class GameClient : Node3D
 		if (ws == null) { return; }
 
 		Vector3 playerPos = _player.GlobalPosition;
-		RegionData candidate = SampleRegion(playerPos, ws);
+		RegionData candidate = ws.RegionAt(playerPos);
 
 		if (candidate == null)
 		{
@@ -2190,12 +2189,15 @@ public partial class GameClient : Node3D
 		GD.Print(col.ToString());
 	}
 
-	static RegionData SampleRegion(Vector3 playerPos, WorldState ws)
+	// The region whose map the world map opens on: the one underfoot if the party
+	// knows it, else the sticky current region (border terrain, or a region still
+	// in its entry dwell). Null = neither.
+	public RegionData GetMapRegion()
 	{
-		ChunkState chunk = ws.GetChunk(Sim.WorldToChunkCoord(playerPos));
-		if (chunk == null) { return null; }
-		if (ws.Regions == null || chunk.RegionIndex >= ws.Regions.Length) { return null; }
-		return ws.Regions[chunk.RegionIndex].Data;
+		WorldState ws = _world?.WorldState;
+		if (ws == null || _player == null) { return CurrentRegion; }
+		RegionData underfoot = ws.RegionAt(_player.GlobalPosition);
+		return ws.SimState.IsRegionDiscovered(underfoot) ? underfoot : CurrentRegion;
 	}
 
 	static float ChunkDistanceXZ(Vector3 a, Vector3 b)

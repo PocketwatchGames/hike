@@ -15,6 +15,16 @@
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_bare_panel"]
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_parchment_focus"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_map_focus"]
+bg_color = Color(0.22, 0.15, 0.09, 0.2)
+expand_margin_left = 8.0
+expand_margin_right = 8.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_map_header"]
+content_margin_top = 16.0
+
 [sub_resource type="StyleBox" id="PixelSliceStyleBox_parchment_disabled"]
 resource_local_to_scene = false
 resource_name = ""
@@ -25,8 +35,6 @@ content_margin_bottom = 14.0
 script = ExtResource("9_pixelslice")
 texture = ExtResource("8_parchment")
 modulate = Color(1, 1, 1, 0.5)
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_parchment_focus"]
 
 [sub_resource type="StyleBox" id="PixelSliceStyleBox_parchment_hover"]
 resource_local_to_scene = false
@@ -185,6 +193,25 @@ InscriptionTitle/fonts/bold_font = ExtResource("12_display_bold")
 InscriptionTitle/fonts/bold_italics_font = ExtResource("12_display_bold")
 InscriptionTitle/fonts/italics_font = ExtResource("12_display_bold")
 InscriptionTitle/fonts/normal_font = ExtResource("12_display_bold")
+MapListButton/base_type = &"Button"
+MapListButton/colors/font_color = Color(0.22, 0.15, 0.09, 1)
+MapListButton/colors/font_focus_color = Color(0.22, 0.15, 0.09, 1)
+MapListButton/colors/font_hover_color = Color(0.42, 0.14, 0.08, 1)
+MapListButton/colors/font_hover_pressed_color = Color(0.6, 0.16, 0.08, 1)
+MapListButton/colors/font_pressed_color = Color(0.6, 0.16, 0.08, 1)
+MapListButton/font_sizes/font_size = 28
+MapListButton/fonts/font = ExtResource("12_display_bold")
+MapListButton/styles/disabled = SubResource("StyleBoxEmpty_parchment_focus")
+MapListButton/styles/focus = SubResource("StyleBoxFlat_map_focus")
+MapListButton/styles/hover = SubResource("StyleBoxEmpty_parchment_focus")
+MapListButton/styles/hover_pressed = SubResource("StyleBoxEmpty_parchment_focus")
+MapListButton/styles/normal = SubResource("StyleBoxEmpty_parchment_focus")
+MapListButton/styles/pressed = SubResource("StyleBoxEmpty_parchment_focus")
+MapListHeader/base_type = &"Label"
+MapListHeader/colors/font_color = Color(0.42, 0.28, 0.14, 1)
+MapListHeader/font_sizes/font_size = 32
+MapListHeader/fonts/font = ExtResource("3_ui_bold")
+MapListHeader/styles/normal = SubResource("StyleBoxEmpty_map_header")
 ParchmentButton/base_type = &"Button"
 ParchmentButton/colors/font_color = Color(0.22, 0.15, 0.09, 1)
 ParchmentButton/colors/font_disabled_color = Color(0.22, 0.15, 0.09, 0.5)

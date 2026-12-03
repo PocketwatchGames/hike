@@ -9,8 +9,8 @@ using Godot;
 //
 // Caller is responsible for monotonic merging across chunks (the same column
 // may be updated by multiple vertically-stacked chunk loads — only the highest
-// surface should win) and for stamping prop-sourced foliage on top of the
-// detail-scatter foliage this pass produces.
+// surface should win). Props that block are stamped separately, off entity data
+// (Minimap.RebuildBlockers).
 public static class MinimapData
 {
     // 1 meter per outdoor minimap pixel → 16x16 pixels per chunk. Must divide
@@ -62,31 +62,20 @@ public static class MinimapData
     {
         // World Y of the top face (= Y_topSolid + 1). 0 = no surface.
         public ushort Height;
-        // Resolved tile layer id (0..BlockCatalog.MAX_ATLAS_LAYERS-1).
-        // Indexed into the BlockSurfaceCatalog-driven tile LUT at render time
-        // (see Minimap.BuildTileLutTexture).
+        // EMinimapCategory in the low four bits, climbable sides in the high four
+        // (PackTile).
         public byte TileId;
-        // Detail-scatter foliage stamp. 0 = none. Caller resolves priority
-        // against existing pixel state via MinimapFoliageColors.
-        public byte FoliageId;
     }
 
     // Generate the overworld surface contribution from `chunk`. Each output
     // cell covers a OutdoorMetersPerPixel x OutdoorMetersPerPixel block of
     // voxels in plan; the cell takes the max-height column in the block (so
-    // pillars / cliff edges read crisp) and the tile + foliage of that
-    // winning column.
-    //
-    // `detailPalette` is the active world's detail palette (the deduplicated
-    // set of DefaultDetail groups across all terrains, uploaded via
-    // ChunkMesh.SetDetailGroups); null is allowed — foliage stays 0 in
-    // that case.
+    // pillars / cliff edges read crisp) and the tile of that winning column.
     //
     // Pure-air and pure-water chunks contribute nothing (output zeroed) since
     // they don't define an air/ground or air/water boundary themselves.
     public static void GenerateSurfaceRow(
         ChunkState chunk,
-        DetailGroupData[] detailPalette,
         SurfaceCell[] output,
         int heightBias)
     {
@@ -123,17 +112,16 @@ public static class MinimapData
             // above will out-rank it via the caller's monotonic merge.
             int topWorldY = chunkBaseY + ChunkState.SIZE - 1;
             int height = topWorldY + 1 - heightBias;
-            int pureTerrainId = chunk.GetTerrainId(0, ChunkState.SIZE - 1, 0);
-            byte tileId = (byte)ResolveSurfaceTileId(pureType);
-            var cell = new SurfaceCell
-            {
-                Height = (ushort)height,
-                TileId = tileId,
-                FoliageId = 0,
-            };
+            const int topY = ChunkState.SIZE - 1;
             for (int i = 0; i < OutdoorPixelsPerChunkSq; i++)
             {
-                output[i] = cell;
+                int x = i % OutdoorPixelsPerChunk * OutdoorMetersPerPixel;
+                int z = i / OutdoorPixelsPerChunk * OutdoorMetersPerPixel;
+                output[i] = new SurfaceCell
+                {
+                    Height = (ushort)height,
+                    TileId = PackTile(pureType, chunk.GetOverlayId(x, topY, z), chunk.GetOverlayFaces(x, topY, z)),
+                };
             }
             return;
         }
@@ -145,7 +133,6 @@ public static class MinimapData
             {
                 ushort bestHeight = 0;
                 byte bestTile = 0;
-                byte bestFoliage = 0;
 
                 for (int dz = 0; dz < OutdoorMetersPerPixel; dz++)
                 {
@@ -166,10 +153,8 @@ public static class MinimapData
                             ushort height = (ushort)(worldY + 1 - heightBias);
                             if (height > bestHeight)
                             {
-                                int TerrainId = chunk.GetTerrainId(x, y, z);
                                 bestHeight = height;
-                                bestTile = (byte)ResolveSurfaceTileId(v);
-                                bestFoliage = ResolveFoliageId(chunk, detailPalette, x, y, z);
+                                bestTile = PackTile(v, chunk.GetOverlayId(x, y, z), chunk.GetOverlayFaces(x, y, z));
                             }
                             break;
                         }
@@ -180,7 +165,6 @@ public static class MinimapData
                 {
                     Height = bestHeight,
                     TileId = bestTile,
-                    FoliageId = bestFoliage,
                 };
             }
         }
@@ -208,18 +192,21 @@ public static class MinimapData
         return block != null ? (int)block.minimapCategory : (int)EMinimapCategory.Terrain;
     }
 
-    // DetailGroup is 1-based — 0 means "no scatter painted on this voxel".
-    // Returns 0 if the voxel has no scatter, the palette is missing, or the
-    // resolved DetailGroupData has MinimapFoliageId = 0 (group opted out of
-    // appearing on the minimap).
-    private static byte ResolveFoliageId(ChunkState chunk, DetailGroupData[] palette, int x, int y, int z)
+    // The tile byte: the voxel's category, and which of its four sides can be
+    // climbed. The TOP voxel speaks for the whole wall under it, the rule
+    // ClimbProbe.TryFindDescent applies at a lip. Bit order +X, -X, +Z, -Z,
+    // mirrored by minimap.gdshader.
+    public static byte PackTile(int blockId, int overlayId, int overlayFaces)
     {
-        // Detail scatter (grass tufts, pebbles) is not one of the five
-        // categories and is not collidable, so it no longer marks the map — it
-        // was a third green tone over ordinary ground. The foliage channel now
-        // carries ONLY the collidable-prop stamps the prop pass writes.
-        return 0;
+        EVoxelFace faces = ClimbProbe.ClimbableFaces(blockId, overlayId, overlayFaces);
+        int sides = ((faces & EVoxelFace.PosX) != 0 ? 1 : 0)
+            | ((faces & EVoxelFace.NegX) != 0 ? 2 : 0)
+            | ((faces & EVoxelFace.PosZ) != 0 ? 4 : 0)
+            | ((faces & EVoxelFace.NegZ) != 0 ? 8 : 0);
+        return (byte)(ResolveSurfaceTileId(blockId) | (sides << 4));
     }
+
+    public static EMinimapCategory CategoryOf(byte tile) => (EMinimapCategory)(tile & 15);
 }
 
 // Immutable tuning bundle for map-reveal line-of-sight, built once per reveal

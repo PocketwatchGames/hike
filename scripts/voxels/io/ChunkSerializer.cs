@@ -39,7 +39,7 @@ using Godot;
 //                    water currents, so all three axes are stored)
 //   windVelocityZ  : 64 bytes (Z component)
 //   zoneIndex    : 1 byte (index into WorldState.Zones[])
-//   regionIndex  : 1 byte (index into WorldState.Regions[])
+//   regionIndex  : 1 byte (1-based index into WorldState.Regions[]; 0 = none)
 //   habitatIndex : 1 byte (1-based index into WorldState.Habitats[]; 0 = none)
 //   entities : type-tagged list (see EntitySerializer)
 //

@@ -33,8 +33,10 @@ quest_learn_song_of_gods	Learn the Song of the Gods
 quest_find_festering_man	Find the Festering Man
 map_option_world	World Map
 map_option_treasure	Treasure Map %0
-map_hint_zoom	Zoom
+map_header_regions	Regions
+map_header_treasure	Treasure Maps
 map_hint_cutaway	Cutaway
+map_hint_select	View Map
 controls_title	Controls
 controls_action	Action
 controls_keyboard	Keyboard / Mouse

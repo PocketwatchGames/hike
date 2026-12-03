@@ -72,6 +72,11 @@ public struct AmbienceState
     // the destination peak.
     public float DestinationLightningIntensity;
 
+    // How much of a storm reaches the listener, in [0, 1]: 1 outdoors, falling
+    // to 0 deep underground. Scales lightning flashes and thunder, and at 0 no
+    // weather strikes fall. See SimData's Storm Reach group.
+    public float StormExposure;
+
     // Current visual rain intensity in [0, 1]. Mirror of
     // SkyController.Current.Palette.RainIntensity — the SLEWED display
     // value used by the rain particle effect, not the raw simulated

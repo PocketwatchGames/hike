@@ -109,7 +109,7 @@ public class WorldMapBake
                 {
                     var coord = new Vector3I(cx, cy, cz);
                     var chunk = new ChunkState(coord);
-                    chunk.RegionIndex = SampleChunkIndex(Map.Region, cx, cz, Map.RegionCount);
+                    chunk.RegionIndex = SampleRegionIndex(cx, cz);
                     chunk.ZoneIndex = SampleChunkIndex(Map.Zone, cx, cz, Map.ZoneCount);
                     chunk.HabitatIndex = SampleHabitatIndex(cx, cz);
                     ws._chunks[coord] = chunk;
@@ -997,6 +997,16 @@ public class WorldMapBake
             return 0;
         }
         return WorldMapState.ClampIndex((byte)Mathf.RoundToInt(img.GetPixel(lcx, lcz).R * 255f), count);
+    }
+
+    private byte SampleRegionIndex(int cx, int cz)
+    {
+        var texel = new Vector2I(cx - Map.Data.MinChunk.X, cz - Map.Data.MinChunk.Z);
+        if (texel.X < 0 || texel.X >= Map.Region.GetWidth() || texel.Y < 0 || texel.Y >= Map.Region.GetHeight())
+        {
+            return 0;
+        }
+        return (byte)(Map.RegionIndexAt(texel) + 1);
     }
 
     // Before the wind layer existed the painter skipped this pass altogether, so

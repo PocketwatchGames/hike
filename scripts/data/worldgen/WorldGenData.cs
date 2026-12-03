@@ -52,7 +52,7 @@ public partial class WorldGenData : Resource
         }
     }
 
-    // Named-region palette. Index in this array becomes the
+    // Named-region palette. Index in this array + 1 becomes the
     // ChunkState.RegionIndex stamped on each generated chunk; the entry's
     // `.Region` becomes WorldState.Regions[i].Data. Regions are an independent
     // top-level subdivision from zones (a single named region can span

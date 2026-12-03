@@ -103,7 +103,6 @@ public class MinimapCutaway
         int r = Mathf.CeilToInt(radiusMeters);
         float outerSq = radiusMeters * radiusMeters;
         float inner = radiusMeters * Mathf.Clamp(innerFraction, 0f, 1f);
-        float innerSq = inner * inner;
         bool reachesBelow = IsOpenBetween(px, pz, eyeY, CutVoxelY(level - 1));
         bool reachesAbove = IsOpenBetween(px, pz, eyeY, CutVoxelY(level + 1));
 
@@ -118,13 +117,15 @@ public class MinimapCutaway
                 {
                     continue;
                 }
-                float falloff = distSq <= innerSq ? 1f : (outerSq - distSq) / (outerSq - innerSq);
                 int wx = px + dx;
                 int wz = pz + dz;
-                if (los.Enabled)
+                float fogDepth = 0f;
+                if (los.Enabled && !ComputeVisibility(footPos.X, footPos.Z, eyeY, wx, wz, los, out fogDepth))
                 {
-                    falloff *= ComputeVisibility(footPos.X, footPos.Z, eyeY, wx, wz, los);
+                    continue;
                 }
+                float falloff = MinimapTextures.RevealFalloff(
+                    MinimapTextures.FoggedDistance(Mathf.Sqrt(distSq), fogDepth, radiusMeters), inner, radiusMeters);
                 byte target = (byte)Mathf.Clamp((int)(falloff * 255f), 0, 255);
                 if (target == 0)
                 {
@@ -239,7 +240,8 @@ public class MinimapCutaway
             if (y >= _minY)
             {
                 height = (ushort)(y + 1 - _heightBias);
-                tile = (byte)MinimapData.ResolveSurfaceTileId(_world.GetBlockWorld(wx, y, wz));
+                tile = MinimapData.PackTile(_world.GetBlockWorld(wx, y, wz),
+                    _world.GetOverlayIdWorld(wx, y, wz), _world.GetOverlayFacesWorld(wx, y, wz));
             }
         }
         int offset = index * BytesPerCell;
@@ -250,23 +252,24 @@ public class MinimapCutaway
         layer.CellsDirty = true;
     }
 
-    // 2D raymarch toward the cell at eye height: a solid voxel blocks, fog
-    // accumulates as in the outdoor viewshed. Stops short of the target so a wall
+    // 2D raymarch toward the cell at eye height: a solid voxel blocks, and the fog
+    // crossed adds up as in the outdoor viewshed. Stops short of the target so a wall
     // doesn't hide its own face.
-    private float ComputeVisibility(float eyeX, float eyeZ, int eyeY, int wx, int wz, in MinimapLos los)
+    private bool ComputeVisibility(float eyeX, float eyeZ, int eyeY, int wx, int wz, in MinimapLos los,
+        out float fogDepth)
     {
+        fogDepth = 0f;
         float dx = wx + 0.5f - eyeX;
         float dz = wz + 0.5f - eyeZ;
         float dist = Mathf.Sqrt(dx * dx + dz * dz);
         if (dist < 1.5f)
         {
-            return 1f;
+            return true;
         }
         float step = Mathf.Max(los.StepMeters, dist / MinimapData.LosMaxStepsPerRay);
         float nx = dx / dist;
         float nz = dz / dist;
         bool fogOn = los.FogFullBlockMeters > 0f;
-        float fogDepth = 0f;
         for (float t = step; t < dist - 0.5f; t += step)
         {
             int sx = Mathf.FloorToInt(eyeX + nx * t);
@@ -278,14 +281,14 @@ public class MinimapCutaway
             }
             if (!IsPassable(sx, eyeY, sz))
             {
-                return 0f;
+                return false;
             }
             if (fogOn)
             {
                 fogDepth += _world.GetFogWorld(sx, eyeY, sz) / 255f * step / los.FogFullBlockMeters;
             }
         }
-        return fogOn ? Mathf.Clamp(1f - fogDepth, 0f, 1f) : 1f;
+        return true;
     }
 
     // Reseed every layer from the chart.

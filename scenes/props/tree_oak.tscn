@@ -6,7 +6,6 @@
 [ext_resource type="Script" uid="uid://dalig6n7oy2sv" path="res://scripts/gameplay/trees/FoliageCluster.cs" id="3_cluster"]
 [ext_resource type="QuadMesh" path="res://assets/models/trees/card_quad.tres" id="4_quad"]
 [ext_resource type="Texture2D" uid="uid://byfk88mc8he74" path="res://assets/models/trees/leaf_cluster_small.png" id="5_leaf"]
-[ext_resource type="Script" uid="uid://dsaesfmav28u8" path="res://scripts/gameplay/minimap/MinimapFoliageStamp.cs" id="6_mmstamp"]
 [ext_resource type="Texture2D" uid="uid://7kdkcdrqxtja" path="res://assets/models/trees/acorn.png" id="7_0kfd4"]
 [ext_resource type="Script" uid="uid://drode7oaf6pqw" path="res://scripts/gameplay/entities/Perch.cs" id="7_perch"]
 [ext_resource type="Script" uid="uid://cg557k3hk1iey" path="res://scripts/gameplay/WindEmitterSource.cs" id="8_wind"]
@@ -158,10 +157,6 @@ cardCount = 20
 cardSizeMax = 2.0
 rollJitter = 0.25
 droopAmount = 0.26
-
-[node name="MinimapStamp" type="Node3D" parent="." unique_id=1279351614]
-script = ExtResource("6_mmstamp")
-MinimapFoliageId = 3
 
 [node name="Perch" type="Node3D" parent="." unique_id=936104173]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)

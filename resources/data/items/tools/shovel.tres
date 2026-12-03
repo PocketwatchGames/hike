@@ -49,7 +49,7 @@ script = ExtResource("2_profile")
 chargedActions = Array[ExtResource("3_action")]([SubResource("Action_dig")])
 chargeEvents = Array[ExtResource("4_event")]([SubResource("Event_dig_anim")])
 rejectEffect = ExtResource("13_reject")
-requireFullCharge = true
+commitOnPress = true
 
 [sub_resource type="Resource" id="repair_cost_iron"]
 script = ExtResource("material_count")
@@ -67,7 +67,7 @@ actionProfile = SubResource("Profile_dig")
 maxDurability = 40
 repair = Array[ExtResource("material_count")]([SubResource("repair_cost_iron")])
 displayName = &"Shovel"
-description = "Hold to dig at your feet."
+description = "Use to dig at your feet."
 value = 15
 inventorySprite = ExtResource("7_icon")
 typeTags = 256

@@ -1,7 +1,7 @@
 using Godot;
 
-// Paints the per-chunk region index. The option row selects the region to paint; erase
-// clears to 0 (no region / border). The view shows region colours, darkened in
+// Paints the per-chunk region. The option row selects the region to paint; erase
+// clears to none (border terrain). The raster stores slot + 1. The view shows region colours, darkened in
 // ocean.
 public class RegionTool : IWorldMapTool
 {
@@ -9,7 +9,7 @@ public class RegionTool : IWorldMapTool
     public IWorldMapView View { get; }
     public float Radius { get; set; } = 24f;
 
-    public int RegionIndex = 1;
+    public int RegionIndex = 0;
 
     public RegionTool()
     {
@@ -62,8 +62,11 @@ public class RegionTool : IWorldMapTool
 
     public void Paint(WorldMapState ctx, WorldMapView view, WorldMapBrush brush, Vector2I texel, bool erase)
     {
-        int max = Mathf.Max(0, ctx.RegionCount - 1);
-        byte value = (byte)(erase ? 0 : Mathf.Clamp(RegionIndex, 0, max));
+        if (!erase && ctx.RegionCount == 0)
+        {
+            return;
+        }
+        byte value = (byte)(erase ? 0 : Mathf.Min(RegionIndex, ctx.RegionCount - 1) + 1);
 
         brush.Stamp(texel, Radius, ctx.Data.ImageWidth, ctx.Data.ImageHeight, (px, pz, weight) =>
         {
@@ -75,16 +78,15 @@ public class RegionTool : IWorldMapTool
     // Floods whole chunks of the region under the press; RMB fills with 0.
     public WorldMapFill Fill(WorldMapState ctx, WorldMapView view, bool erase)
     {
-        int max = Mathf.Max(0, ctx.RegionCount - 1);
-        var value = new Color((erase ? 0 : Mathf.Clamp(RegionIndex, 0, max)) / 255f, 0f, 0f, 1f);
+        if (!erase && ctx.RegionCount == 0)
+        {
+            return null;
+        }
+        var value = new Color((erase ? 0 : Mathf.Min(RegionIndex, ctx.RegionCount - 1) + 1) / 255f, 0f, 0f, 1f);
         return new WorldMapFill
         {
             CellSize = ChunkState.SIZE,
-            KeyAt = (px, pz) =>
-            {
-                Vector2I ct = ctx.Data.ColumnTexelToChunkTexel(px, pz);
-                return Mathf.RoundToInt(ctx.Region.GetPixel(ct.X, ct.Y).R * 255f);
-            },
+            KeyAt = (px, pz) => ctx.RegionIndexAt(ctx.Data.ColumnTexelToChunkTexel(px, pz)),
             Write = (px, pz) =>
             {
                 Vector2I ct = ctx.Data.ColumnTexelToChunkTexel(px, pz);
@@ -100,7 +102,7 @@ public class RegionTool : IWorldMapTool
     }
 }
 
-// Region colour per chunk; 50% darker where the column is open ocean.
+// Region colour per chunk, unpainted chunks grey; 50% darker where the column is open ocean.
 public class RegionView : IWorldMapView
 {
     public ESpawnPreview PreviewLayer => ESpawnPreview.None;
@@ -117,9 +119,8 @@ public class RegionView : IWorldMapView
 
     public Color ColorAt(WorldMapInk ink, int px, int pz)
     {
-        Vector2I ct = ink.Map.Data.ColumnTexelToChunkTexel(px, pz);
-        int idx = Mathf.RoundToInt(ink.Map.Region.GetPixel(ct.X, ct.Y).R * 255f);
-        Color c = WorldMapInk.RegionColor(idx);
+        int idx = ink.Map.RegionIndexAt(ink.Map.Data.ColumnTexelToChunkTexel(px, pz));
+        Color c = idx < 0 ? WorldMapInk.UnpaintedChunkColor : WorldMapInk.RegionColor(idx);
         if (ink.Map.Underwater(px, pz))
         {
             c = new Color(c.R * 0.5f, c.G * 0.5f, c.B * 0.5f);

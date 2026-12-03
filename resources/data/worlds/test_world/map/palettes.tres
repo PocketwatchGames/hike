@@ -11,7 +11,7 @@ slots = PackedStringArray("res://resources/data/world_authoring/zones/mountain.t
 [sub_resource type="Resource" id="Resource_gbhvp"]
 script = ExtResource("2_led")
 palette = "regions"
-slots = PackedStringArray("res://resources/data/worlds/shared/regions/mountain.tres", "res://resources/data/worlds/shared/regions/desert.tres", "res://resources/data/worlds/shared/regions/swamp.tres", "res://resources/data/worlds/shared/regions/forest.tres")
+slots = PackedStringArray("res://resources/data/worlds/shared/regions/desert.tres", "res://resources/data/worlds/shared/regions/swamp.tres", "res://resources/data/worlds/shared/regions/forest.tres", "res://resources/data/worlds/shared/regions/mountain.tres")
 
 [sub_resource type="Resource" id="Resource_eahu8"]
 script = ExtResource("2_led")

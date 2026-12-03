@@ -37,12 +37,9 @@ public class ChunkState
     // indices on chunks. Set by WorldGen (or a future editor) at world creation.
     public byte ZoneIndex;
 
-    // Index into WorldState.Regions[]. Picks the named region this
-    // chunk belongs to — orthogonal to ZoneIndex (a single named region
-    // can span multiple zones / biomes, and a single zone can host
-    // multiple regions). GameClient.UpdateRegion samples this to drive
-    // the banner pulse and discovered-regions log. Set by WorldGen (or
-    // a future editor) at world creation.
+    // WorldState.Regions[RegionIndex - 1]; 0 = no region (border terrain).
+    // Orthogonal to ZoneIndex: a named region can span several zones and a zone
+    // several regions. Read through WorldState.RegionOf.
     public byte RegionIndex;
 
     // WorldState.Habitats[HabitatIndex - 1]; 0 = no habitat. Orthogonal to

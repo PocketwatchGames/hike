@@ -16,7 +16,6 @@
 [ext_resource type="QuadMesh" path="res://assets/models/trees/card_quad.tres" id="11_card"]
 [ext_resource type="Script" uid="uid://ws08cueclt1v" path="res://scripts/gameplay/trees/FoliageMultiMesh.cs" id="12_foliage"]
 [ext_resource type="Script" uid="uid://dalig6n7oy2sv" path="res://scripts/gameplay/trees/FoliageCluster.cs" id="13_cluster"]
-[ext_resource type="Script" uid="uid://dsaesfmav28u8" path="res://scripts/gameplay/minimap/MinimapFoliageStamp.cs" id="14_minimap"]
 [ext_resource type="Script" uid="uid://qffm2f5q1svb" path="res://scripts/gameplay/entities/InteractiveMeshHighlight.cs" id="16_meshhl"]
 [ext_resource type="Material" uid="uid://bscpx8s0pp5yo" path="res://resources/materials/plank_yellow.tres" id="17_yellow"]
 [ext_resource type="Material" uid="uid://dj3ur6ltwb1tk" path="res://resources/materials/plank_pine.tres" id="18_pine"]
@@ -343,10 +342,6 @@ shape = SubResource("CylinderShape3D_interact")
 [node name="InteractiveMeshHighlight" type="Node3D" parent="." unique_id=1652312284 node_paths=PackedStringArray("_collectFrom")]
 script = ExtResource("16_meshhl")
 _collectFrom = NodePath("../Trunk/Ladder")
-
-[node name="MinimapStamp" type="Node3D" parent="." unique_id=1335494405]
-script = ExtResource("14_minimap")
-MinimapFoliageId = 4
 
 [node name="HUDNode" type="Node3D" parent="." unique_id=836939466]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)

@@ -5,14 +5,16 @@
 [ext_resource type="PackedScene" uid="uid://dy8owtvikxnqf" path="res://scenes/gui/weapon_hud.tscn" id="2_qxonp"]
 [ext_resource type="PackedScene" uid="uid://bq51h8f7tlvkj" path="res://scenes/gui/status_effect_hud.tscn" id="2_ueg55"]
 [ext_resource type="PackedScene" uid="uid://v4mo1ix03sv0" path="res://scenes/gui/button_hint.tscn" id="3_ueg55"]
-[ext_resource type="PackedScene" uid="uid://blmj70p54o01u" path="res://scenes/hud/conversation_panel.tscn" id="4_dialogue"]
 [ext_resource type="PackedScene" uid="uid://7idkrdw7ckjc" path="res://scenes/hud/book_page.tscn" id="4_bookpage"]
-[ext_resource type="PackedScene" uid="uid://3ndok4j7jomd2" path="res://scenes/hud/name_prompt.tscn" id="4_nameprompt"]
-[ext_resource type="Script" uid="uid://dxm5ynymyakmv" path="res://scripts/gui/SpeechBubbles.cs" id="4_speechbubbles"]
 [ext_resource type="PackedScene" uid="uid://37ckvhv0e306" path="res://scenes/hud/speech_bubble.tscn" id="4_bubble"]
+[ext_resource type="PackedScene" uid="uid://blmj70p54o01u" path="res://scenes/hud/conversation_panel.tscn" id="4_dialogue"]
+[ext_resource type="PackedScene" uid="uid://blilgp4glah2p" path="res://scenes/hud/name_prompt.tscn" id="4_nameprompt"]
+[ext_resource type="Script" uid="uid://dxm5ynymyakmv" path="res://scripts/gui/SpeechBubbles.cs" id="4_speechbubbles"]
 [ext_resource type="Texture2D" uid="uid://dwghfs3v6cy86" path="res://assets/textures/effects/white.png" id="5_gbuxp"]
 [ext_resource type="Material" uid="uid://dmnmapmatlr1a" path="res://resources/materials/minimap.tres" id="6_minimap_mat"]
-[ext_resource type="Texture2D" uid="uid://bb3gxsajwf7l6" path="res://assets/textures/gui/minimap_border.png" id="7_ggjrh"]
+[ext_resource type="Shader" uid="uid://buiitq3js5v" path="res://shaders/minimap_parchment.gdshader" id="6_minimap_parchment"]
+[ext_resource type="Shader" uid="uid://br1txmjaoq0ll" path="res://shaders/minimap_view.gdshader" id="6_minimap_view"]
+[ext_resource type="Texture2D" uid="uid://j7r3abx3q5nk" path="res://assets/textures/gui/parchment_large_square.png" id="7_parchment"]
 [ext_resource type="Texture2D" uid="uid://dbdfb2i05edbk" path="res://assets/textures/weather/day_cold_clear.png" id="8_6101d"]
 [ext_resource type="Texture2D" uid="uid://dqyckjku6gox3" path="res://assets/textures/weather/night_cold_cloudy.png" id="9_is1ux"]
 [ext_resource type="PackedScene" uid="uid://blg3pgh6i7iea" path="res://scenes/gui/item_slot_panel.tscn" id="11_1hqqq"]
@@ -22,7 +24,33 @@
 [ext_resource type="Texture2D" uid="uid://c5ogqm7cj0u3a" path="res://assets/textures/map_markers/question.png" id="mm_question"]
 [ext_resource type="PackedScene" uid="uid://obntj5em5frg" path="res://scenes/gui/player_vitals.tscn" id="vitals_scene"]
 
-[node name="HUD" type="Control" unique_id=1776361746 node_paths=PackedStringArray("_weaponLeftSlot", "_weaponRightSlot", "_weaponLeftHint", "_weaponRightHint", "_shieldSlot", "_shieldHint", "_armorSlot", "_dashHint", "_hotbarSlots", "_hotbarCycleLeftHint", "_hotbarCycleRightHint", "_hotbarUseHints", "_statusEffectContainer", "_boonContainer", "_vitals", "_statusEffectNotificationAnchor", "_questContainer", "_dialoguePanel", "_bookPage", "_namePrompt", "_speechBubbles", "_gameplayWidgets", "_regionBanner", "_minimapTexture", "_buttonHintTurnLeft", "_buttonHintTurnRight", "_buttonHintIndoors", "_buttonHintMap", "_weatherDay", "_weatherNight", "_weatherContainer", "_lightningFlashOverlay")]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_minimap_parchment"]
+shader = ExtResource("6_minimap_parchment")
+shader_parameter/chunk_pixels = 2.0
+shader_parameter/panel_size = Vector2(266, 266)
+shader_parameter/slide_pixels = Vector2(0, 0)
+shader_parameter/ground_scroll_pixels = Vector2(0, 0)
+shader_parameter/map_rotation = 0.0
+shader_parameter/view_stretch = 1.0
+shader_parameter/texel_pixels = 2.0
+shader_parameter/border_texels = 8
+shader_parameter/fade_pixels = 50.0000023275
+shader_parameter/noise_pixels = 16.000000665
+shader_parameter/softness = 0.5
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_minimap_view"]
+shader = ExtResource("6_minimap_view")
+shader_parameter/chunk_pixels = 4.0
+shader_parameter/panel_size = Vector2(238, 238)
+shader_parameter/slide_pixels = Vector2(0, 0)
+shader_parameter/ground_scroll_pixels = Vector2(0, 0)
+shader_parameter/map_rotation = 0.0
+shader_parameter/view_stretch = 1.0
+shader_parameter/fade_pixels = 28.0
+shader_parameter/noise_pixels = 24.0
+shader_parameter/softness = 0.12
+
+[node name="HUD" type="Control" unique_id=1776361746 node_paths=PackedStringArray("_weaponLeftSlot", "_weaponRightSlot", "_weaponLeftHint", "_weaponRightHint", "_shieldSlot", "_shieldHint", "_armorSlot", "_dashHint", "_hotbarSlots", "_hotbarCycleLeftHint", "_hotbarCycleRightHint", "_hotbarUseHints", "_statusEffectContainer", "_boonContainer", "_vitals", "_statusEffectNotificationAnchor", "_questContainer", "_dialoguePanel", "_bookPage", "_namePrompt", "_speechBubbles", "_gameplayWidgets", "_regionBanner", "_minimapFrame", "_minimapParchment", "_minimapTexture", "_minimapViewport", "_minimapSurface", "_minimapNorth", "_buttonHintTurnLeft", "_buttonHintTurnRight", "_buttonHintIndoors", "_buttonHintMap", "_weatherDay", "_weatherNight", "_weatherContainer", "_lightningFlashOverlay")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -32,6 +60,8 @@ grow_vertical = 2
 script = ExtResource("1_ahhtf")
 _statusEffectHudScene = ExtResource("2_ueg55")
 _statusEffectIconScene = ExtResource("2_icon")
+_questItemScene = ExtResource("13_o8nis")
+_unknownMarkerIcon = ExtResource("mm_question")
 _weaponLeftSlot = NodePath("ScreenMarginContainer/BottomMiddle/VBoxContainer/MarginContainer2/HBoxContainer/HBoxContainer/VBoxContainer4/WeaponLeft")
 _weaponRightSlot = NodePath("ScreenMarginContainer/BottomMiddle/VBoxContainer/MarginContainer2/HBoxContainer/HBoxContainer/VBoxContainer3/WeaponRight")
 _weaponLeftHint = NodePath("ScreenMarginContainer/BottomMiddle/VBoxContainer/MarginContainer2/HBoxContainer/HBoxContainer/VBoxContainer4/ButtonHint")
@@ -49,15 +79,18 @@ _boonContainer = NodePath("ScreenMarginContainer/UpperLeft/VBoxContainer/Boons")
 _vitals = NodePath("ScreenMarginContainer/UpperLeft/VBoxContainer/PlayerVitals")
 _statusEffectNotificationAnchor = NodePath("StatusEffectNotificationAnchor")
 _questContainer = NodePath("ScreenMarginContainer/UpperLeft/QuestContainer")
-_questItemScene = ExtResource("13_o8nis")
 _dialoguePanel = NodePath("DialoguePanel")
 _bookPage = NodePath("BookPage")
 _namePrompt = NodePath("NamePrompt")
 _speechBubbles = NodePath("SpeechBubbles")
 _gameplayWidgets = NodePath("ScreenMarginContainer")
 _regionBanner = NodePath("MarginContainer/RegionBanner")
+_minimapFrame = NodePath("ScreenMarginContainer/BottomRight/VBoxContainer/Minimap")
+_minimapParchment = NodePath("ScreenMarginContainer/BottomRight/VBoxContainer/Minimap/Parchment")
 _minimapTexture = NodePath("ScreenMarginContainer/BottomRight/VBoxContainer/Minimap/MinimapTexture")
-_unknownMarkerIcon = ExtResource("mm_question")
+_minimapViewport = NodePath("ScreenMarginContainer/BottomRight/VBoxContainer/Minimap/MinimapViewport")
+_minimapSurface = NodePath("ScreenMarginContainer/BottomRight/VBoxContainer/Minimap/MinimapViewport/Surface")
+_minimapNorth = NodePath("ScreenMarginContainer/BottomRight/VBoxContainer/Minimap/North")
 _buttonHintTurnLeft = NodePath("ScreenMarginContainer/BottomRight/VBoxContainer/HBoxContainer/ButtonHintRotateLeft")
 _buttonHintTurnRight = NodePath("ScreenMarginContainer/BottomRight/VBoxContainer/HBoxContainer/ButtonHintRotateRight")
 _buttonHintIndoors = NodePath("ScreenMarginContainer/BottomRight/VBoxContainer/HBoxContainer/ButtonHintToggleIndoors")
@@ -358,97 +391,87 @@ theme_override_constants/margin_right = 50
 layout_mode = 2
 
 [node name="Minimap" type="Control" parent="ScreenMarginContainer/BottomRight/VBoxContainer" unique_id=266946744]
-custom_minimum_size = Vector2(250, 250)
+custom_minimum_size = Vector2(266, 266)
 layout_mode = 2
 size_flags_horizontal = 8
 size_flags_vertical = 0
 
-[node name="MinimapTexture" type="TextureRect" parent="ScreenMarginContainer/BottomRight/VBoxContainer/Minimap" unique_id=1281083844]
-material = ExtResource("6_minimap_mat")
+[node name="Parchment" type="TextureRect" parent="ScreenMarginContainer/BottomRight/VBoxContainer/Minimap" unique_id=310066966]
+texture_filter = 1
+material = SubResource("ShaderMaterial_minimap_parchment")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = 0.7853982
-pivot_offset = Vector2(125, 125)
-texture = ExtResource("5_gbuxp")
+mouse_filter = 2
+texture = ExtResource("7_parchment")
+expand_mode = 1
 
-[node name="Label" type="Label" parent="ScreenMarginContainer/BottomRight/VBoxContainer/Minimap/MinimapTexture" unique_id=1946964906]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.21
-anchor_top = 0.21
-anchor_right = 0.21
-anchor_bottom = 0.21
-offset_left = -20.0
-offset_top = -17.0
-offset_right = 20.0
-offset_bottom = 17.0
+[node name="MinimapViewport" type="SubViewport" parent="ScreenMarginContainer/BottomRight/VBoxContainer/Minimap" unique_id=884004258]
+disable_3d = true
+own_world_3d = true
+handle_input_locally = false
+size = Vector2i(62, 62)
+
+[node name="Surface" type="ColorRect" parent="ScreenMarginContainer/BottomRight/VBoxContainer/Minimap/MinimapViewport" unique_id=214325860]
+material = ExtResource("6_minimap_mat")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = -0.7853982
-pivot_offset = Vector2(20, 17)
+mouse_filter = 2
+
+[node name="MinimapTexture" type="TextureRect" parent="ScreenMarginContainer/BottomRight/VBoxContainer/Minimap" unique_id=1281083844]
+texture_filter = 1
+material = SubResource("ShaderMaterial_minimap_view")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = -14.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_gbuxp")
+expand_mode = 1
+
+[node name="North" type="Label" parent="ScreenMarginContainer/BottomRight/VBoxContainer/Minimap" unique_id=1946964906]
+layout_mode = 1
+offset_right = 40.0
+offset_bottom = 34.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.49803922)
 theme_override_constants/outline_size = 5
 text = "N"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Border" type="TextureRect" parent="ScreenMarginContainer/BottomRight/VBoxContainer/Minimap" unique_id=310066966]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -135.0
-offset_top = -135.0
-offset_right = 165.0
-offset_bottom = 165.0
-grow_horizontal = 2
-grow_vertical = 2
-scale = Vector2(0.9, 0.9)
-texture = ExtResource("7_ggjrh")
-
 [node name="Weather" type="Control" parent="ScreenMarginContainer/BottomRight/VBoxContainer/Minimap" unique_id=817794158]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -135.0
-offset_top = -135.0
-offset_right = 135.0
-offset_bottom = 135.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-rotation = -0.8237954
-pivot_offset_ratio = Vector2(0.5, 0.5)
+mouse_filter = 2
 
 [node name="WeatherDay" type="TextureRect" parent="ScreenMarginContainer/BottomRight/VBoxContainer/Minimap/Weather" unique_id=126216619]
-layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
-rotation = -0.7853982
-pivot_offset = Vector2(32, 32)
+layout_mode = 1
+offset_right = 64.0
+offset_bottom = 64.0
+mouse_filter = 2
 texture = ExtResource("8_6101d")
 
 [node name="WeatherNight" type="TextureRect" parent="ScreenMarginContainer/BottomRight/VBoxContainer/Minimap/Weather" unique_id=1545862109]
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -64.0
-offset_top = -64.0
-grow_horizontal = 0
-grow_vertical = 0
-rotation = 2.3561945
-pivot_offset = Vector2(32, 32)
+offset_right = 64.0
+offset_bottom = 64.0
+mouse_filter = 2
 texture = ExtResource("9_is1ux")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="ScreenMarginContainer/BottomRight/VBoxContainer" unique_id=886045403]
@@ -491,7 +514,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 1, 1, 0)
 
-[node name="SpeechBubbles" type="Control" parent="."]
+[node name="SpeechBubbles" type="Control" parent="." unique_id=857089876]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -507,10 +530,10 @@ visible = false
 layout_mode = 1
 bubbles = NodePath("../SpeechBubbles")
 
-[node name="BookPage" parent="." instance=ExtResource("4_bookpage")]
+[node name="BookPage" parent="." unique_id=499777932 instance=ExtResource("4_bookpage")]
 layout_mode = 1
 
-[node name="NamePrompt" parent="." instance=ExtResource("4_nameprompt")]
+[node name="NamePrompt" parent="." unique_id=88375079 instance=ExtResource("4_nameprompt")]
 layout_mode = 1
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=329998641]

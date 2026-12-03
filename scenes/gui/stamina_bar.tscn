@@ -1,21 +1,19 @@
 [gd_scene format=3 uid="uid://cfdavtb761i5m"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stam0"]
-content_margin_left = 2.0
-content_margin_top = 2.0
-content_margin_right = 2.0
-content_margin_bottom = 2.0
-bg_color = Color(0.2, 0.85, 0.3, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-corner_detail = 6
+[ext_resource type="Texture2D" uid="uid://hyrlpxmujaqu" path="res://assets/textures/gui/vitals/bar_rounded.png" id="bar_rounded"]
 
-[node name="StaminaBar" type="ProgressBar" unique_id=1330991845]
+[node name="StaminaBar" type="TextureProgressBar" unique_id=1330991845]
 custom_minimum_size = Vector2(100, 24)
 size_flags_horizontal = 0
-theme_override_styles/fill = SubResource("StyleBoxFlat_stam0")
 max_value = 1.0
+step = 0.001
 value = 1.0
-show_percentage = false
+nine_patch_stretch = true
+stretch_margin_left = 6
+stretch_margin_top = 6
+stretch_margin_right = 6
+stretch_margin_bottom = 6
+texture_under = ExtResource("bar_rounded")
+texture_progress = ExtResource("bar_rounded")
+tint_under = Color(0.1, 0.1, 0.1, 0.6)
+tint_progress = Color(0.2, 0.85, 0.3, 1)

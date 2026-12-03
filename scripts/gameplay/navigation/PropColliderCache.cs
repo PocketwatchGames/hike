@@ -7,6 +7,8 @@ public struct PropCollider
 {
     public Shape3D Shape;
     public Transform3D Local;
+    // Belongs to a PorousBody that walkers step up onto, so it stops nobody.
+    public bool Steppable;
 }
 
 // Lazy per-scene cache of solid-collider footprints, mirroring
@@ -70,7 +72,7 @@ public static class PropColliderCache
             {
                 rootCollider.EnsureRuntimeColliders();
             }
-            Walk(root, Transform3D.Identity, false, list);
+            Walk(root, Transform3D.Identity, false, false, list);
         }
         finally
         {
@@ -83,7 +85,7 @@ public static class PropColliderCache
     // CollisionObject3D, matching PathBlockerRasterizer's rule: only shapes
     // belonging to a body on Environment or Porous block anything. A hurtbox or
     // an interact area hangs off the same prop and must not count.
-    private static void Walk(Node node, Transform3D parentXform, bool inSolidBody,
+    private static void Walk(Node node, Transform3D parentXform, bool inSolidBody, bool steppable,
         List<PropCollider> output)
     {
         Transform3D xform = parentXform;
@@ -94,15 +96,16 @@ public static class PropColliderCache
         if (node is CollisionObject3D body)
         {
             inSolidBody = (body.CollisionLayer & (uint)ECollisionLayer.Solid) != 0;
+            steppable = body is PorousBody { steppable: true };
         }
         if (inSolidBody && node is CollisionShape3D cs && cs.Shape != null && !cs.Disabled)
         {
-            output.Add(new PropCollider { Shape = cs.Shape, Local = xform });
+            output.Add(new PropCollider { Shape = cs.Shape, Local = xform, Steppable = steppable });
         }
         int childCount = node.GetChildCount();
         for (int i = 0; i < childCount; i++)
         {
-            Walk(node.GetChild(i), xform, inSolidBody, output);
+            Walk(node.GetChild(i), xform, inSolidBody, steppable, output);
         }
     }
 }

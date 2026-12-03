@@ -9,7 +9,6 @@
 [ext_resource type="Texture2D" uid="uid://byfk88mc8he74" path="res://assets/models/trees/leaf_cluster_small.png" id="7_q5nmq"]
 [ext_resource type="Script" uid="uid://ws08cueclt1v" path="res://scripts/gameplay/trees/FoliageMultiMesh.cs" id="8_g7edm"]
 [ext_resource type="Script" uid="uid://dalig6n7oy2sv" path="res://scripts/gameplay/trees/FoliageCluster.cs" id="11_226lt"]
-[ext_resource type="Script" uid="uid://dsaesfmav28u8" path="res://scripts/gameplay/minimap/MinimapFoliageStamp.cs" id="12_0u0rf"]
 [ext_resource type="Script" uid="uid://drode7oaf6pqw" path="res://scripts/gameplay/entities/Perch.cs" id="13_vagkl"]
 [ext_resource type="Script" uid="uid://cg557k3hk1iey" path="res://scripts/gameplay/WindEmitterSource.cs" id="14_l78e4"]
 [ext_resource type="PackedScene" uid="uid://bwlfred7g8iai" path="res://scenes/fx/wind_leaf_red.tscn" id="15_b66o7"]
@@ -154,10 +153,6 @@ cardSizeMax = 2.0
 placement = 2
 rollJitter = 0.0
 droopAmount = 0.7
-
-[node name="MinimapStamp" type="Node3D" parent="." unique_id=1279351614]
-script = ExtResource("12_0u0rf")
-MinimapFoliageId = 3
 
 [node name="Perch" type="Node3D" parent="." unique_id=936104173]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
