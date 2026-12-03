@@ -16,4 +16,4 @@ stretch_margin_bottom = 6
 texture_under = ExtResource("bar_rounded")
 texture_progress = ExtResource("bar_rounded")
 tint_under = Color(0.1, 0.1, 0.1, 0.6)
-tint_progress = Color(0.2, 0.85, 0.3, 1)
+tint_progress = Color(0.384, 0.64, 0.42239997, 1)

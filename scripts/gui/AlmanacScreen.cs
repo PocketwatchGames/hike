@@ -2,8 +2,8 @@ using Godot;
 using System;
 
 // Modal wrapper that owns the Inventory / World Map / Bestiary / Spell
-// tabs. While open it gates gameplay input (GameClient.InputSuppressed),
-// hides the in-game HUD, and releases the mouse. TabLeft / TabRight cycle
+// tabs. While open it gates gameplay input (GameClient.InputSuppressed) and
+// releases the mouse; GameClient hides the HUD while it is visible. TabLeft / TabRight cycle
 // the active tab in enum order (with wrap-around); ui_cancel closes the
 // whole thing and invokes the onClose callback passed in by the caller.
 [GlobalClass]
@@ -71,7 +71,6 @@ public partial class AlmanacScreen : Control
 		if (_gameClient != null)
 		{
 			_gameClient.InputSuppressed = true;
-			if (_gameClient.hud != null) { _gameClient.hud.Visible = false; }
 		}
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 		Visible = true;
@@ -95,7 +94,6 @@ public partial class AlmanacScreen : Control
 		if (_gameClient != null)
 		{
 			_gameClient.InputSuppressed = false;
-			if (_gameClient.hud != null) { _gameClient.hud.Visible = true; }
 		}
 		Input.MouseMode = Input.MouseModeEnum.Captured;
 		Action cb = _onClose;

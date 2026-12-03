@@ -715,46 +715,24 @@ public partial class GameClient : Node3D
 		// authored .tscn left them, and clear InputSuppressed so the player
 		// can drive the world on the first frame. Saves a step-on-rake when a
 		// new modal lands without `visible = false` on its instance line.
-		if (almanacScreen != null)
+		_modalScreens = new Control[]
 		{
-			almanacScreen.Visible = false;
-		}
-		if (campScreen != null)
+			almanacScreen, merchantScreen, campScreen, upgradeScreen, forgeScreen,
+			sleepScreen, cookingScreen, craftingScreen, stashScreen,
+		};
+		foreach (Control screen in _modalScreens)
 		{
-			campScreen.Visible = false;
-		}
-		if (merchantScreen != null)
-		{
-			merchantScreen.Visible = false;
+			if (screen != null)
+			{
+				screen.Visible = false;
+				screen.VisibilityChanged += RefreshModalPresentation;
+			}
 		}
 		if (deathScreen != null)
 		{
 			deathScreen.Visible = false;
 		}
-		if (upgradeScreen != null)
-		{
-			upgradeScreen.Visible = false;
-		}
-		if (forgeScreen != null)
-		{
-			forgeScreen.Visible = false;
-		}
-		if (sleepScreen != null)
-		{
-			sleepScreen.Visible = false;
-		}
-		if (cookingScreen != null)
-		{
-			cookingScreen.Visible = false;
-		}
-		if (craftingScreen != null)
-		{
-			craftingScreen.Visible = false;
-		}
-		if (stashScreen != null)
-		{
-			stashScreen.Visible = false;
-		}
+		RefreshModalPresentation();
 
 		_inputSuppressed = false;
 		_inputSuppressClearPending = false;
@@ -2214,17 +2192,40 @@ public partial class GameClient : Node3D
 	// mob/discoverable labels, and interact prompts. Hiding only `hud` leaves the
 	// world-anchored labels drawing, so any mode wanting a clean "no HUD" frame
 	// (bird's-eye now, cutscenes / photo mode later) should route through here
-	// rather than toggling `hud` directly.
+	// rather than toggling `hud` directly. An open modal hides it regardless.
 	public void SetHudHidden(bool hidden)
 	{
+		_hudHiddenRequested = hidden;
+		RefreshModalPresentation();
+	}
+
+	// Screens that cover gameplay. While one is up (or the game is paused) the HUD
+	// is hidden; the pause menu and the almanac also darken the world behind them.
+	// A new modal screen goes in this list — never toggle `hud` from a screen.
+	Control[] _modalScreens = System.Array.Empty<Control>();
+	bool _hudHiddenRequested;
+
+	void RefreshModalPresentation()
+	{
+		bool modalOpen = paused;
+		foreach (Control screen in _modalScreens)
+		{
+			if (screen != null && screen.Visible)
+			{
+				modalOpen = true;
+				break;
+			}
+		}
+		bool hudVisible = !modalOpen && !_hudHiddenRequested;
 		if (hud != null)
 		{
-			hud.Visible = !hidden;
+			hud.Visible = hudVisible;
 		}
 		if (worldHUD is CanvasItem worldHudLayer)
 		{
-			worldHudLayer.Visible = !hidden;
+			worldHudLayer.Visible = hudVisible;
 		}
+		screenEffects?.SetMenuBackdrop(paused || (almanacScreen != null && almanacScreen.Visible));
 	}
 
 	// Show/hide the in-world UI for the bird's-eye overview shot. Hides the full
@@ -2865,7 +2866,6 @@ public partial class GameClient : Node3D
 			almanacScreen.Visible = false;
 		}
 		InputSuppressed = true;
-		if (hud != null) { hud.Visible = false; }
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 		upgradeScreen.Visible = true;
 
@@ -2986,13 +2986,11 @@ public partial class GameClient : Node3D
 		{
 			almanacScreen.Visible = true;
 			InputSuppressed = true;
-			if (hud != null) { hud.Visible = false; }
 			Input.MouseMode = Input.MouseModeEnum.Visible;
 		}
 		else
 		{
 			InputSuppressed = false;
-			if (hud != null) { hud.Visible = true; }
 			Input.MouseMode = Input.MouseModeEnum.Captured;
 		}
 	}
@@ -3012,7 +3010,6 @@ public partial class GameClient : Node3D
 			return;
 		}
 		InputSuppressed = true;
-		if (hud != null) { hud.Visible = false; }
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 		forgeScreen.Visible = true;
 
@@ -3037,7 +3034,6 @@ public partial class GameClient : Node3D
 			forgeScreen.Visible = false;
 		}
 		InputSuppressed = false;
-		if (hud != null) { hud.Visible = true; }
 		Input.MouseMode = Input.MouseModeEnum.Captured;
 	}
 
@@ -3052,7 +3048,6 @@ public partial class GameClient : Node3D
 			return;
 		}
 		InputSuppressed = true;
-		if (hud != null) { hud.Visible = false; }
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 		_player.ClearInteractive();
 		_sleepingAt = new RestSpot(bedPosition, AtCampfire: false);
@@ -3068,7 +3063,6 @@ public partial class GameClient : Node3D
 	void OnStationSleepChosen(double hours, double healFractionPerHour)
 	{
 		sleepScreen?.Close();
-		if (hud != null) { hud.Visible = true; }
 		Input.MouseMode = Input.MouseModeEnum.Captured;
 		StartSleep(hours, healFractionPerHour, onWake: null);
 	}
@@ -3104,7 +3098,6 @@ public partial class GameClient : Node3D
 			return false;
 		}
 		InputSuppressed = true;
-		if (hud != null) { hud.Visible = false; }
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 		_player.ClearInteractive();
 		return true;
@@ -3120,7 +3113,6 @@ public partial class GameClient : Node3D
 			return;
 		}
 		InputSuppressed = true;
-		if (hud != null) { hud.Visible = false; }
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 		_player.ClearInteractive();
 		stashScreen.Open(_player, stash, onClose: ReleaseStationScreen);
@@ -3129,7 +3121,6 @@ public partial class GameClient : Node3D
 	void ReleaseStationScreen()
 	{
 		InputSuppressed = false;
-		if (hud != null) { hud.Visible = true; }
 		Input.MouseMode = Input.MouseModeEnum.Captured;
 	}
 
@@ -3171,6 +3162,7 @@ public partial class GameClient : Node3D
 			_rumble.StopAll();
 		}
 		onPauseToggled?.Invoke(paused);
+		RefreshModalPresentation();
 	}
 
 	// CombatTracker victory bridge: combat ended by killing the last perceived

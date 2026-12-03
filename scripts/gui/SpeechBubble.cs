@@ -222,67 +222,92 @@ public partial class SpeechBubble : Control
 			y = anchor.Y + tailLength;
 		}
 		y = Mathf.Clamp(y, screenMargin + tabRise, Mathf.Max(screenMargin + tabRise, screen.Y - screenMargin - bodySize.Y));
-		Vector2 bodyPos = new Vector2(Mathf.Round(x), Mathf.Round(y));
+		Vector2 bodyPos = SnapToArtPixel(new Vector2(x, y));
 		body.Position = bodyPos;
 
 		if (nameTab != null && nameTab.Visible)
 		{
-			nameTab.Position = bodyPos + nameTabOffset;
+			nameTab.Position = SnapToArtPixel(bodyPos + nameTabOffset);
 		}
 		if (continueHint != null && continueHint.Visible)
 		{
 			Vector2 hintSize = continueHint.Size;
-			continueHint.Position = new Vector2(
+			continueHint.Position = SnapToArtPixel(new Vector2(
 				bodyPos.X + bodySize.X - continueHintInset - hintSize.X,
-				bodyPos.Y + bodySize.Y - hintSize.Y * 0.5f);
+				bodyPos.Y + bodySize.Y - hintSize.Y * 0.5f));
 		}
 		_tailTip = anchor;
 		tail?.QueueRedraw();
 	}
 
-	// A triangle from the body's near edge to the anchor. The base slides
-	// along that edge to stay under the speaker, kept clear of the rounded
-	// corners and (on the bottom edge) the continue hint.
+	PixelStyleBoxFlat BodyStyle => body?.GetThemeStylebox("panel") as PixelStyleBoxFlat;
+
+	// Rounds to the body style's art-pixel grid, so the bubble's stepped edges
+	// land on whole screen pixels the way its text does.
+	Vector2 SnapToArtPixel(Vector2 p)
+	{
+		int size = BodyStyle?.pixelSize ?? 1;
+		return new Vector2(Mathf.Round(p.X / size) * size, Mathf.Round(p.Y / size) * size);
+	}
+
+	// A triangle from the body's near edge to the anchor, rasterized on the body
+	// style's art-pixel grid one row at a time. The base slides along that edge to
+	// stay under the speaker, kept clear of the rounded corners and (on the bottom
+	// edge) the continue hint.
 	void DrawTail()
 	{
-		if (body == null || !body.Visible)
+		PixelStyleBoxFlat style = BodyStyle;
+		if (body == null || !body.Visible || style == null)
 		{
 			return;
 		}
-		StyleBoxFlat style = body.GetThemeStylebox("panel") as StyleBoxFlat;
-		Color fill = style?.BgColor ?? Colors.Black;
-		Color border = style?.BorderColor ?? Colors.White;
-		float borderWidth = style != null ? style.BorderWidthBottom : 0f;
-		float corner = style != null ? Mathf.Max(style.CornerRadiusBottomLeft, style.CornerRadiusBottomRight) : 0f;
-
+		int px = style.pixelSize;
 		Vector2 bodyPos = body.Position;
-		Vector2 bodySize = body.Size;
-		float half = tailBaseWidth * 0.5f;
-		float minX = bodyPos.X + corner + half;
-		float maxX = bodyPos.X + bodySize.X - corner - half;
+		Vector2I art = style.ArtSize(body.Size);
+		int border = style.borderWidth;
+
+		// Everything below is in art pixels relative to the body's top-left.
+		Vector2 tip = (_tailTip - bodyPos) / px;
+		float half = tailBaseWidth * 0.5f / px;
+		float minX = style.cornerRadius + half;
+		float maxX = art.X - style.cornerRadius - half;
 		if (!_flipped && continueHint != null)
 		{
-			maxX -= continueHintInset + continueHint.Size.X;
+			maxX -= (continueHintInset + continueHint.Size.X) / px;
 		}
-		float baseX = maxX >= minX ? Mathf.Clamp(_tailTip.X, minX, maxX) : bodyPos.X + bodySize.X * 0.5f;
-		// The base sits inside the border so the fill erases it across the gap.
-		float edgeY = _flipped ? bodyPos.Y + borderWidth : bodyPos.Y + bodySize.Y - borderWidth;
+		float baseX = maxX >= minX ? Mathf.Clamp(tip.X, minX, maxX) : art.X * 0.5f;
+		// Rows run outward from the edge: down from the bottom, or up from the top.
+		int dir = _flipped ? -1 : 1;
+		int firstRow = _flipped ? -1 : art.Y;
+		int rows = Mathf.Max(1, Mathf.RoundToInt(_flipped ? -tip.Y : tip.Y - art.Y));
 
-		Vector2 left = new Vector2(baseX - half, edgeY);
-		Vector2 right = new Vector2(baseX + half, edgeY);
-		// The border's anti-aliasing feathers into the body past its width; left
-		// uncovered it shows as a faint line across the tail's mouth.
-		float feather = style != null && style.AntiAliasing ? Mathf.Ceil(style.AntiAliasingSize) : 0f;
-		if (feather > 0f)
+		// Erase the body's border across the tail's mouth.
+		int mouthLeft = Mathf.RoundToInt(baseX - half) + border;
+		int mouthRight = Mathf.RoundToInt(baseX + half) - border;
+		for (int b = 1; b <= border; b++)
 		{
-			float featherY = _flipped ? edgeY : edgeY - feather;
-			tail.DrawRect(new Rect2(left.X, featherY, tailBaseWidth, feather), fill);
+			DrawArtSpan(bodyPos, px, firstRow - dir * b, mouthLeft, mouthRight, style.bgColor);
 		}
-		tail.DrawColoredPolygon(new[] { left, right, _tailTip }, fill);
-		if (borderWidth > 0f)
+		for (int k = 0; k < rows; k++)
 		{
-			tail.DrawLine(left, _tailTip, border, borderWidth, true);
-			tail.DrawLine(right, _tailTip, border, borderWidth, true);
+			float t = (k + 0.5f) / rows;
+			float center = Mathf.Lerp(baseX, tip.X, t);
+			float halfWidth = half * (1f - t);
+			int left = Mathf.RoundToInt(center - halfWidth);
+			int right = Mathf.Max(left + 1, Mathf.RoundToInt(center + halfWidth));
+			int row = firstRow + dir * k;
+			DrawArtSpan(bodyPos, px, row, left, right, border > 0 ? style.borderColor : style.bgColor);
+			DrawArtSpan(bodyPos, px, row, left + border, right - border, style.bgColor);
 		}
+	}
+
+	// Art columns [left, right) of art row `row`.
+	void DrawArtSpan(Vector2 bodyPos, int px, int row, int left, int right, Color color)
+	{
+		if (right <= left)
+		{
+			return;
+		}
+		tail.DrawRect(new Rect2(bodyPos.X + left * px, bodyPos.Y + row * px, (right - left) * px, px), color);
 	}
 }

@@ -23,6 +23,12 @@ public partial class ScreenEffectsController : Node
 	[Export(PropertyHint.Range, "0,1.5,0.01")] public float vignetteSoftness = 0.45f;
 	[Export(PropertyHint.Range, "0,1,0.01")] public float vignetteStrength = 0.5f;
 
+	[ExportGroup("Menu Backdrop")]
+	// How far the world behind a dimming modal (pause, almanac) is greyed and darkened.
+	[Export(PropertyHint.Range, "0,1,0.01")] public float menuBackdropDesaturation = 0.7f;
+	[Export(PropertyHint.Range, "0,1,0.01")] public float menuBackdropDim = 0.55f;
+	[Export(PropertyHint.Range, "0,2,0.01")] public float menuBackdropFadeSeconds = 0.2f;
+
 	[ExportGroup("Damage Feedback")]
 	// Red-flash intensity = (damage / maxHealth) * scale, clamped to 1.
 	// A scale of 2 means a 50% chunk drives the flash to its max; tune up
@@ -129,9 +135,22 @@ public partial class ScreenEffectsController : Node
 	// low-health overlay, so it fades out a few seconds after the last hit.
 	float _lowHealthEffectTimer;
 
+	// 0..1, eased toward _menuBackdropOn by _Process.
+	float _menuBackdrop;
+	bool _menuBackdropOn;
+
 	public override void _EnterTree()
 	{
 		Current = this;
+	}
+
+	public override void _Ready()
+	{
+		// The backdrop fades in and out over a paused tree, so _Process must run
+		// while paused; it is switched on only while a fade is in progress.
+		ProcessMode = ProcessModeEnum.Always;
+		SetProcess(false);
+		PushMenuBackdrop();
 	}
 
 	public override void _ExitTree()
@@ -140,6 +159,44 @@ public partial class ScreenEffectsController : Node
 		{
 			Current = null;
 		}
+		// The material is a shared resource that outlives the game scene.
+		_menuBackdrop = 0f;
+		PushMenuBackdrop();
+	}
+
+	// Darken and desaturate the world behind a modal menu, easing over
+	// menuBackdropFadeSeconds on wall-clock time.
+	public void SetMenuBackdrop(bool on)
+	{
+		if (on == _menuBackdropOn)
+		{
+			return;
+		}
+		_menuBackdropOn = on;
+		SetProcess(true);
+	}
+
+	public override void _Process(double delta)
+	{
+		float target = _menuBackdropOn ? 1f : 0f;
+		float step = menuBackdropFadeSeconds > 0f ? (float)delta / menuBackdropFadeSeconds : 1f;
+		_menuBackdrop = Mathf.MoveToward(_menuBackdrop, target, step);
+		PushMenuBackdrop();
+		if (_menuBackdrop == target)
+		{
+			SetProcess(false);
+		}
+	}
+
+	void PushMenuBackdrop()
+	{
+		if (postProcessMaterial == null)
+		{
+			return;
+		}
+		postProcessMaterial.SetShaderParameter("menu_backdrop", Mathf.SmoothStep(0f, 1f, _menuBackdrop));
+		postProcessMaterial.SetShaderParameter("menu_desaturation", menuBackdropDesaturation);
+		postProcessMaterial.SetShaderParameter("menu_dim", menuBackdropDim);
 	}
 
 	// Play `flash` at its authored peak times `intensityScale` (a distance

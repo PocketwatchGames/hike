@@ -78,6 +78,13 @@ uniform float low_health_dim : hint_range(0.0, 1.0) = 0.0;
 uniform float low_health_pulse : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 low_health_pulse_color : source_color = vec3(0.5, 0.0, 0.0);
 
+// Modal-menu backdrop: ScreenEffectsController eases `menu_backdrop` 0..1 while
+// a dimming modal (pause, almanac) is up. Applied last so the frozen world
+// behind the menu greys and darkens as a whole, flashes and vignette included.
+uniform float menu_backdrop : hint_range(0.0, 1.0) = 0.0;
+uniform float menu_desaturation : hint_range(0.0, 1.0) = 0.7;
+uniform float menu_dim : hint_range(0.0, 1.0) = 0.55;
+
 void fragment()
 {
 	vec3 scene;
@@ -200,6 +207,13 @@ void fragment()
 			float rim = smoothstep(sh.y, sh.y + sh.z, dist);
 			scene = mix(scene, c.rgb, c.a * mix(1.0, rim, sh.x));
 		}
+	}
+
+	if (menu_backdrop > 0.0)
+	{
+		float luma = dot(scene, vec3(0.299, 0.587, 0.114));
+		scene = mix(scene, vec3(luma), menu_desaturation * menu_backdrop);
+		scene *= 1.0 - menu_dim * menu_backdrop;
 	}
 
 	COLOR = vec4(scene, 1.0);

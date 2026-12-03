@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" uid="uid://z8tngf7t0hhxz" path="res://scripts/gui/CreditsScreen.cs" id="1_credits"]
-[ext_resource type="Resource" path="res://resources/data/gui/credits.tres" id="2_credits"]
+[ext_resource type="Resource" uid="uid://c7bbrb387akfd" path="res://resources/data/gui/credits.tres" id="2_credits"]
 
 [node name="CreditsScreen" type="Control" node_paths=PackedStringArray("_titleLabel", "_body", "_backButton")]
 visible = false

@@ -1234,11 +1234,11 @@ repeat = 1
 enterSetsVariable = &""
 exitSetsVariable = &""
 sizeX = 6
-sizeZ = 8
+sizeZ = 20
 
 [sub_resource type="Resource" id="Resource_kivux"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(64, 141)
+anchorXZ = Vector2i(64, 131)
 name = "bridge_trigger"
 custom = SubResource("Resource_d74nj")
 

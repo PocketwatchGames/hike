@@ -2,8 +2,7 @@ using Godot;
 using System.Collections.Generic;
 
 // Modal camp hub, opened from a lit campfire (Campfire → EActionVerb.Camp). It
-// owns the input gate (GameClient.InputSuppressed), hides the in-game HUD,
-// releases the mouse, and while open conceals the player from mobs and plays the
+// owns the input gate (GameClient.InputSuppressed), releases the mouse, and while open conceals the player from mobs and plays the
 // SitIdle pose (Player.EnterCamp / ExitCamp).
 //
 // Layout: a swappable body that is the CampRoot button hub or one of the Sleep /
@@ -79,7 +78,6 @@ public partial class CampScreen : Control
 		if (_gameClient != null)
 		{
 			_gameClient.InputSuppressed = true;
-			if (_gameClient.hud != null) { _gameClient.hud.Visible = false; }
 			// A DoT can kill the player while camping (camping gates on danger, not
 			// on damaging status) — tear down camp state if it does.
 			_gameClient.onPlayerDied += OnPlayerDied;
@@ -124,7 +122,6 @@ public partial class CampScreen : Control
 		{
 			_gameClient.onPlayerDied -= OnPlayerDied;
 			_gameClient.InputSuppressed = false;
-			if (_gameClient.hud != null) { _gameClient.hud.Visible = true; }
 		}
 		// Apply the Select-Character choice: control transfers to the roster's active
 		// member (no-op if unchanged). Runs after camp teardown so it repoints the
@@ -281,8 +278,8 @@ public partial class CampScreen : Control
 		_gameClient.almanacScreen.Open(AlmanacScreen.EAlmanacTab.WorldMap, _gameClient, onClose: ReturnFromAlmanac);
 	}
 
-	// Almanac closed (via its own ui_cancel/Map) — it released the input gate and
-	// re-showed the HUD on the way out, so re-establish the camp gate, re-show the
+	// Almanac closed (via its own ui_cancel/Map) — it released the input gate on
+	// the way out, so re-establish the camp gate, re-show the
 	// camp UI, and re-bind the active view to restore focus.
 	void ReturnFromAlmanac()
 	{
@@ -293,7 +290,6 @@ public partial class CampScreen : Control
 		if (_gameClient != null)
 		{
 			_gameClient.InputSuppressed = true;
-			if (_gameClient.hud != null) { _gameClient.hud.Visible = false; }
 		}
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 		Visible = true;

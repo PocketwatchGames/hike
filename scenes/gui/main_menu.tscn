@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://d1bww0pr5ary6" path="res://scripts/gui/GuiMainMenu.cs" id="1_l6cm7"]
 [ext_resource type="Resource" uid="uid://carn5t06puf34" path="res://resources/data/world_gen/default_world_gen.tres" id="3_worldgen"]
 [ext_resource type="Resource" uid="uid://bhodwg1042kim" path="res://resources/data/world_gen/world_gen_swamp.tres" id="5_swampgen"]
-[ext_resource type="PackedScene" uid="uid://w8ucvtu1v5688" path="res://scenes/gui/controls_screen.tscn" id="6_controls"]
+[ext_resource type="PackedScene" uid="uid://dwsyxkar25thf" path="res://scenes/gui/controls_screen.tscn" id="6_controls"]
 [ext_resource type="PackedScene" uid="uid://d0l5s8iba3nv8" path="res://scenes/gui/profile_screen.tscn" id="7_profiles"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/editor/new_world_map.tres" id="8_newmap"]
 [ext_resource type="PackedScene" path="res://scenes/gui/credits_screen.tscn" id="9_credits"]
@@ -43,7 +43,7 @@ theme_override_constants/margin_top = 100
 [node name="Title" type="Label" parent="MarginContainer" unique_id=637082008]
 layout_mode = 2
 theme_type_variation = &"HeadlineLabel"
-text = "HIKE"
+text = "PRIMORDIAL"
 horizontal_alignment = 1
 
 [node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=1181478491]
@@ -116,7 +116,7 @@ layout_mode = 2
 theme_type_variation = &"ParchmentLabel"
 text = "v0.00.001"
 
-[node name="CreditsContainer" type="MarginContainer" parent="."]
+[node name="CreditsContainer" type="MarginContainer" parent="." unique_id=1451328842]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
@@ -126,7 +126,7 @@ grow_vertical = 0
 theme_override_constants/margin_left = 20
 theme_override_constants/margin_bottom = 20
 
-[node name="CreditsButton" type="Button" parent="CreditsContainer"]
+[node name="CreditsButton" type="Button" parent="CreditsContainer" unique_id=26955068]
 layout_mode = 2
 theme_type_variation = &"ParchmentButton"
 text = "Credits"
@@ -171,7 +171,7 @@ text = "Continue"
 [node name="ControlsScreen" parent="." unique_id=1444851353 instance=ExtResource("6_controls")]
 layout_mode = 1
 
-[node name="CreditsScreen" parent="." instance=ExtResource("9_credits")]
+[node name="CreditsScreen" parent="." unique_id=517096599 instance=ExtResource("9_credits")]
 layout_mode = 1
 
 [node name="ProfileScreen" parent="." unique_id=779755966 instance=ExtResource("7_profiles")]

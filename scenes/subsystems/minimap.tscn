@@ -4,5 +4,7 @@
 
 [node name="Minimap" type="Node3D" unique_id=1709230705]
 script = ExtResource("1_mnmap")
-revealMultiplier = 2.0
+minViewRadiusMeters = 25.0
+indoorZoom = 1.25
+revealMultiplier = 0.5
 revealInnerFraction = 0.65

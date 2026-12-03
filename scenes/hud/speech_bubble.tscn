@@ -4,50 +4,41 @@
 [ext_resource type="PackedScene" uid="uid://v4mo1ix03sv0" path="res://scenes/gui/button_hint.tscn" id="5_btnhint"]
 [ext_resource type="Script" uid="uid://6q30x9rawallt" path="res://scripts/gui/TypingText.cs" id="6_typing"]
 [ext_resource type="AudioStream" uid="uid://b5qptponk8lfi" path="res://assets/audio/source/ui/sfx_ui_dialogue_tick_01.wav" id="7_tick"]
+[ext_resource type="Script" uid="uid://ztq72l1zn4zsq" path="res://scripts/gui/PixelStyleBoxFlat.cs" id="8_pixelbox"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bubble"]
+[sub_resource type="StyleBox" id="PixelStyleBoxFlat_bubble"]
 content_margin_left = 24.0
 content_margin_top = 20.0
 content_margin_right = 24.0
 content_margin_bottom = 22.0
-bg_color = Color(0.05, 0.05, 0.08, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.85, 0.78, 0.55, 1)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
-anti_aliasing_size = 1.5
+script = ExtResource("8_pixelbox")
+pixelSize = 2
+bgColor = Color(0.05, 0.05, 0.08, 1)
+borderColor = Color(0.85, 0.78, 0.55, 1)
+borderWidth = 1
+cornerRadius = 9
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nametab"]
+[sub_resource type="StyleBox" id="PixelStyleBoxFlat_nametab"]
 content_margin_left = 14.0
 content_margin_top = 2.0
 content_margin_right = 14.0
 content_margin_bottom = 2.0
-bg_color = Color(0.85, 0.78, 0.55, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+script = ExtResource("8_pixelbox")
+pixelSize = 2
+bgColor = Color(0.85, 0.78, 0.55, 1)
+cornerRadius = 4
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hint"]
+[sub_resource type="StyleBox" id="PixelStyleBoxFlat_hint"]
 content_margin_left = 10.0
 content_margin_top = 2.0
 content_margin_right = 10.0
 content_margin_bottom = 2.0
-bg_color = Color(0.05, 0.05, 0.08, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.85, 0.78, 0.55, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+script = ExtResource("8_pixelbox")
+pixelSize = 2
+bgColor = Color(0.05, 0.05, 0.08, 1)
+borderColor = Color(0.85, 0.78, 0.55, 1)
+borderWidth = 1
+cornerRadius = 3
 
 [node name="SpeechBubble" type="Control" node_paths=PackedStringArray("body", "nameTab", "nameLabel", "continueHint", "tail")]
 layout_mode = 3
@@ -68,7 +59,7 @@ inscriptionTextVariation = &"InscriptionText"
 [node name="Body" type="PanelContainer" parent="." node_paths=PackedStringArray("sizerLabel", "textLabel", "typeTick")]
 layout_mode = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_bubble")
+theme_override_styles/panel = SubResource("PixelStyleBoxFlat_bubble")
 script = ExtResource("6_typing")
 sizerLabel = NodePath("SizerLabel")
 textLabel = NodePath("TextLabel")
@@ -108,7 +99,7 @@ mouse_filter = 2
 visible = false
 layout_mode = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_nametab")
+theme_override_styles/panel = SubResource("PixelStyleBoxFlat_nametab")
 
 [node name="NameLabel" type="Label" parent="NameTab"]
 layout_mode = 2
@@ -121,7 +112,7 @@ vertical_alignment = 1
 visible = false
 layout_mode = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_hint")
+theme_override_styles/panel = SubResource("PixelStyleBoxFlat_hint")
 
 [node name="ButtonHint" parent="ContinueHint" instance=ExtResource("5_btnhint")]
 layout_mode = 2

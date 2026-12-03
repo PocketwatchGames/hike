@@ -8,7 +8,7 @@
 [ext_resource type="PackedScene" uid="uid://7idkrdw7ckjc" path="res://scenes/hud/book_page.tscn" id="4_bookpage"]
 [ext_resource type="PackedScene" uid="uid://37ckvhv0e306" path="res://scenes/hud/speech_bubble.tscn" id="4_bubble"]
 [ext_resource type="PackedScene" uid="uid://blmj70p54o01u" path="res://scenes/hud/conversation_panel.tscn" id="4_dialogue"]
-[ext_resource type="PackedScene" uid="uid://blilgp4glah2p" path="res://scenes/hud/name_prompt.tscn" id="4_nameprompt"]
+[ext_resource type="PackedScene" uid="uid://3ndok4j7jomd2" path="res://scenes/hud/name_prompt.tscn" id="4_nameprompt"]
 [ext_resource type="Script" uid="uid://dxm5ynymyakmv" path="res://scripts/gui/SpeechBubbles.cs" id="4_speechbubbles"]
 [ext_resource type="Texture2D" uid="uid://dwghfs3v6cy86" path="res://assets/textures/effects/white.png" id="5_gbuxp"]
 [ext_resource type="Material" uid="uid://dmnmapmatlr1a" path="res://resources/materials/minimap.tres" id="6_minimap_mat"]

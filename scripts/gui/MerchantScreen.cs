@@ -244,10 +244,6 @@ public partial class MerchantScreen : Control
 		if (_gameClient != null)
 		{
 			_gameClient.InputSuppressed = true;
-			if (_gameClient.hud != null)
-			{
-				_gameClient.hud.Visible = false;
-			}
 		}
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 		_player?.ClearInteractive();
@@ -293,10 +289,6 @@ public partial class MerchantScreen : Control
 		if (_gameClient != null)
 		{
 			_gameClient.InputSuppressed = false;
-			if (_gameClient.hud != null)
-			{
-				_gameClient.hud.Visible = true;
-			}
 		}
 		Input.MouseMode = Input.MouseModeEnum.Captured;
 		_focused = Slot.None;

@@ -45,7 +45,7 @@
 [ext_resource type="PackedScene" uid="uid://wrdegol14u0e" path="res://scenes/hud/hud_text_heal_heavy.tscn" id="hud_text_heal_heavy"]
 [ext_resource type="PackedScene" uid="uid://daw07fd8ckjrx" path="res://scenes/hud/hud_text_heal_light.tscn" id="hud_text_heal_light"]
 [ext_resource type="PackedScene" uid="uid://bajbqjuap3wxc" path="res://scenes/hud/hud_text_info.tscn" id="hud_text_info"]
-[ext_resource type="PackedScene" uid="uid://cmnmapscene7x1a" path="res://scenes/subsystems/minimap.tscn" id="minimap_scene"]
+[ext_resource type="PackedScene" uid="uid://3ufqfjj386am" path="res://scenes/subsystems/minimap.tscn" id="minimap_scene"]
 [ext_resource type="PackedScene" uid="uid://daek4pk8ecen3" path="res://scenes/fx/motes.tscn" id="mote_scene"]
 [ext_resource type="Material" uid="uid://pr8w6684ve7dm" path="res://resources/materials/highlight_outline_flat.tres" id="outline_flat_mat"]
 [ext_resource type="Material" uid="uid://piugapxcfo8bk" path="res://resources/materials/highlight_outline.tres" id="outline_mat"]

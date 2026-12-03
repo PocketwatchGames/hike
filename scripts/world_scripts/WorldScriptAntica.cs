@@ -30,8 +30,8 @@ using Godot;
 //     (leaving either vanishes her again)
 //   bridge_trigger    -> appears over the `bridge_fairy` waypoint and says
 //                        `bridge` on arrival, whether or not the player is
-//                        still in the box (it is crossed, not stood in); she
-//                        stays there after the player leaves.
+//                        still in the box (it is crossed, not stood in).
+//     (leaving it vanishes her again)
 //   search dead_friend-> she vanishes for good, the boxes still live go off,
 //                        and antica_dead_friend_found is set (what the
 //                        festering man's conversation branches on).
@@ -163,6 +163,7 @@ public partial class WorldScriptAntica : WorldScriptData
             case TalkTrigger:
             case LookTrigger:
             case SpadeTrigger:
+            case BridgeTrigger:
                 api.VanishAfter(IntroFairy, leaveGraceSeconds);
                 break;
         }
