@@ -6,7 +6,7 @@
 [ext_resource type="Resource" path="res://resources/data/worlds/shared/languages/common.tres" id="3_lang_common"]
 [ext_resource type="Resource" uid="uid://1td133j0mecv" path="res://resources/data/worlds/shared/languages/muddish.tres" id="3_lang_muddish"]
 [ext_resource type="Script" uid="uid://bpcbgagqxrvhu" path="res://scripts/data/LanguageData.cs" id="3_lang_script"]
-[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/vyeshal.tres" id="3_lang_vyeshal"]
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="3_lang_vyeshal"]
 [ext_resource type="Script" uid="uid://ct3276hu7bc1v" path="res://scripts/data/items/ItemData.cs" id="3_recipe_script"]
 [ext_resource type="Resource" uid="uid://drcp4n7p2q8wt" path="res://resources/data/meals/grilled_kun_kun.tres" id="5_recipe_gkk"]
 [ext_resource type="Resource" uid="uid://drg5p3n4q2wxt" path="res://resources/data/meals/grilled_goblin.tres" id="6_recipe_gg"]

@@ -21,7 +21,7 @@
 [ext_resource type="Resource" path="res://resources/data/worlds/shared/npcs/appearances/wanderer_talia.tres" id="17_c6uuj"]
 [ext_resource type="Resource" path="res://resources/data/worlds/swamp_world/conversations/swamp_villager01_conversation.tres" id="18_aarnj"]
 [ext_resource type="Resource" path="res://resources/data/items/weapons/pistol_simple.tres" id="19_61vef"]
-[ext_resource type="Resource" path="res://resources/data/worlds/shared/languages/vyeshal.tres" id="19_esoxi"]
+[ext_resource type="Resource" path="res://resources/data/worlds/shared/languages/scritch.tres" id="19_esoxi"]
 [ext_resource type="Resource" path="res://resources/data/characters/human/standard_npc.tres" id="20_cim0t"]
 [ext_resource type="Script" path="res://scripts/data/items/StatusEffectDescriptor.cs" id="21_8gal1"]
 [ext_resource type="Resource" path="res://resources/data/worlds/shared/spawn_entries/npcs/npc.tres" id="21_k4cij"]
@@ -35,7 +35,7 @@
 [ext_resource type="Script" path="res://scripts/data/spawn/CookpotSpawnEntry.cs" id="31_aarnj"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/cookpot.tres" id="32_cim0t"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/bed.tres" id="32_esoxi"]
-[ext_resource type="Resource" path="res://resources/data/items/scrolls/scroll_vyeshal_4.tres" id="33_itcdu"]
+[ext_resource type="Resource" path="res://resources/data/items/scrolls/scroll_scritch_4.tres" id="33_itcdu"]
 [ext_resource type="Resource" path="res://resources/data/worlds/antica/items/lock_tutorial_bridge.tres" id="35_bto32"]
 [ext_resource type="Resource" path="res://resources/data/worlds/antica/items/key_tutorial_bridge.tres" id="36_1l3hx"]
 [ext_resource type="PackedScene" path="res://scenes/interactives/door_double.tscn" id="36_pf02c"]
@@ -80,7 +80,7 @@
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/mobs/rat/rat_island_elite.tres" id="82_a3q8t"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/lights/candelabra_floor.tres" id="83_0wuby"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/mobs/rat/rat_island.tres" id="83_61vef"]
-[ext_resource type="Resource" path="res://resources/data/worlds/antica/inscriptions/vyeshal1.tres" id="84_0wuby"]
+[ext_resource type="Resource" path="res://resources/data/worlds/antica/inscriptions/scritch1.tres" id="84_0wuby"]
 [ext_resource type="PackedScene" path="res://scenes/props/music_source.tscn" id="84_y6bqp"]
 [ext_resource type="PackedScene" path="res://scenes/interactives/knowledge_book.tscn" id="85_eaidk"]
 [ext_resource type="Script" path="res://scripts/data/spawn/MusicSourceSpawnEntry.cs" id="85_itcdu"]
@@ -89,9 +89,9 @@
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/ambient/music_source.tres" id="87_t51h4"]
 [ext_resource type="Script" path="res://scripts/data/teaching/TeachableConcept.cs" id="87_y6bqp"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/forage/shell.tres" id="89_0wuby"]
-[ext_resource type="Resource" path="res://resources/data/worlds/antica/inscriptions/vyeshal2.tres" id="89_n3cwx"]
+[ext_resource type="Resource" path="res://resources/data/worlds/antica/inscriptions/scritch2.tres" id="89_n3cwx"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/flowers/glow_lily_violet.tres" id="90_eaidk"]
-[ext_resource type="Resource" path="res://resources/data/worlds/antica/inscriptions/vyeshal3.tres" id="90_t51h4"]
+[ext_resource type="Resource" path="res://resources/data/worlds/antica/inscriptions/scritch3.tres" id="90_t51h4"]
 [ext_resource type="Script" path="res://scripts/data/spawn/LootSpawnEntry.cs" id="91_bnkyu"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/loot.tres" id="92_y6bqp"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/rocks/crystal_cluster_medium.tres" id="93_eaidk"]
@@ -121,7 +121,7 @@ custom = SubResource("Resource_7s08i")
 
 [sub_resource type="Resource" id="Resource_biew4"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(119, 208)
+anchorXZ = Vector2i(113, 205)
 source = ExtResource("9_tf1ad")
 
 [sub_resource type="Resource" id="Resource_ki3pu"]
@@ -899,8 +899,8 @@ source = ExtResource("94_itcdu")
 
 [sub_resource type="Resource" id="Resource_11tej"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(119, 208)
-facing = 2
+anchorXZ = Vector2i(113, 205)
+facing = 5
 name = "sneak_waypoint"
 source = ExtResource("83_61vef")
 

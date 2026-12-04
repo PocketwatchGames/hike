@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="LanguageData" format=3 uid="uid://ck46or2f3b77r"]
 
-[ext_resource type="Script" uid="uid://bpcbgagqxrvhu" path="res://scripts/data/LanguageData.cs" id="1_uqcsc"]
+[ext_resource type="Script" uid="uid://bpcbgagqxrvhu" path="res://scripts/data/LanguageData.cs" id="1_2xktw"]
 
 [sub_resource type="Curve" id="Curve_6wldx"]
 _data = [Vector2(0, 0), 0.0, 2.8245795, 0, 0, Vector2(0.74871796, 1), 0.05583023, 0.0, 0, 0]
@@ -19,9 +19,9 @@ _data = [Vector2(0, 0), 2.0, 2.2804766, 1, 0, Vector2(1, 1), 0.3045313, 0.2, 0, 
 point_count = 2
 
 [resource]
-script = ExtResource("1_uqcsc")
-id = &"vyeshal"
-displayName = &"Vyeshal"
+script = ExtResource("1_2xktw")
+id = &"scritch"
+displayName = &"Scritch"
 glyphBase = 57344
 vocabularyCurve = SubResource("Curve_vocabulary")
 grammarCurve = SubResource("Curve_grammar")

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="InscriptionData" format=3 uid="uid://2xp5uowjmq8o"]
+
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="1_xmfm4"]
+[ext_resource type="Script" uid="uid://csme1i3g5loqx" path="res://scripts/data/InscriptionData.cs" id="2_2jb7p"]
+
+[resource]
+script = ExtResource("2_2jb7p")
+textKey = &"inscription_scritch_difficult_to_read"
+titleKey = null
+language = ExtResource("1_xmfm4")
+percent = 20.0

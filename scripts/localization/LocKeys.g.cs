@@ -32,7 +32,7 @@ public static partial class Loc
 		item_broken,
 		quest_kunkun_hunt,
 		quest_return_to_camp,
-		quest_learn_vyeshal,
+		quest_learn_scritch,
 		quest_learn_song_of_gods,
 		quest_find_festering_man,
 		map_option_world,

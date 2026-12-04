@@ -7,7 +7,6 @@
 [ext_resource type="Resource" uid="uid://dq7xsx3nubrq1" path="res://resources/data/status_effects/items/status_gear_brittle.tres" id="5_ms10n"]
 [ext_resource type="Texture2D" uid="uid://bdqu1ax55jx6o" path="res://assets/textures/portraits/festering_man.png" id="7_4xwuf"]
 [ext_resource type="Script" uid="uid://uqgkmpiv30t5" path="res://scripts/data/effects/StatusEffectData.cs" id="18_0l78o"]
-[ext_resource type="Resource" uid="uid://b45t676la3e45" path="res://resources/data/status_effects/traits/trait_runs_hot.tres" id="32_runshot"]
 [ext_resource type="Script" uid="uid://rgsn3i1pdqkv" path="res://scripts/data/items/ItemCount.cs" id="item_count"]
 [ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="item_desc"]
 
@@ -34,14 +33,10 @@ metadata/_custom_type_script = "uid://rgsn3i1pdqkv"
 
 [resource]
 script = ExtResource("1_playerstate")
-characterName = "Mischa"
+characterName = ""
+characterClass = ""
 icon = ExtResource("7_4xwuf")
-health = 1.4
-stamina = 3.5
-fortitude = 0.9
-strength = 1.1
-stealth = 0.8
+stamina = 3.0
 modifiers = null
-traits = Array[ExtResource("18_0l78o")]([ExtResource("32_runshot")])
 equippedInventory = [SubResource("Resource_21ala")]
 metadata/_custom_type_script = "uid://b1rjovy8825fh"

@@ -13,10 +13,10 @@ intro_fairy		Glowing Figure	undismissable		greeting				wake_up		It moves! It has
 					look				vocalize		Soggy! Come open this! Then look around with [input:camera]!
 					tasty				vocalize		Ooh your friend let their guts out too! She’s tasty! You should try some!
 					bridge				vocalize		Hello again! Where are you going? Do you wanna be friends? Let’s be friends. Best friends.
-festering_man		The Festering Man			greeting	language	vyeshal	npcvar:return=false		disable:this_way3_talk	Another! The sea spat you out too, huh?
-					greeting_return	mates	vyeshal	npcvar:return=true			Ah, the sodden one returns.
-				x	language	gestures	common	understands:vyeshal<75%			Your language is foreign to me. Do you speak the common tongue?
-				x	language	convo	vyeshal	understands:vyeshal>=75%			Aye. My flesh was unwelcome even in her hungry gullet.
+festering_man		The Festering Man			greeting	language	scritch	npcvar:return=false		disable:this_way3_talk	Another! The sea spat you out too, huh?
+					greeting_return	mates	scritch	npcvar:return=true			Ah, the sodden one returns.
+				x	language	gestures	common	understands:scritch<75%			Your language is foreign to me. Do you speak the common tongue?
+				x	language	convo	scritch	understands:scritch>=75%			Aye. My flesh was unwelcome even in her hungry gullet.
 					gestures						[narrate]He shakes his head and points to the library upstairs.[/narrate]
 					convo	mates				npcvar:return=true	I’m afraid my cookpot is also empty. But if you cook 3 cuts of goblin flesh you’ll feed us both! [narrate]He holds up 3 fingers[/narrate]
 				x	mates	impatient		var:antica_dead_friend_found!=true			One of my mates came this way. Have you seen her?

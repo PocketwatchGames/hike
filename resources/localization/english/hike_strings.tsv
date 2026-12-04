@@ -28,7 +28,7 @@ combat_out_of_ammo	Out of Ammo
 item_broken	%0 broken!
 quest_kunkun_hunt	Kunkun Hunt
 quest_return_to_camp	Return to Camp
-quest_learn_vyeshal	Learn Vyeshal
+quest_learn_scritch	Learn Scritch
 quest_learn_song_of_gods	Learn the Song of the Gods
 quest_find_festering_man	Find the Festering Man
 map_option_world	World Map
@@ -57,7 +57,7 @@ controls_map	Map
 credits_title	Credits
 credits_back	Back
 credits_music	Music
-credits_work_by	"%0" by %1
+credits_work_by	"""%0"" by %1"
 credits_licensed_under	Licensed under %0
 credits_source	Source: %0
 profile_new_game	New Game

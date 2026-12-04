@@ -6,7 +6,7 @@
 [ext_resource type="Script" uid="uid://rgsn3i1pdqkv" path="res://scripts/data/items/ItemCount.cs" id="4_esqj7"]
 [ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="6_esqj7"]
 [ext_resource type="Script" uid="uid://bxtvjnrohraru" path="res://scripts/data/items/ItemTagPreference.cs" id="6_q71t1"]
-[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/vyeshal.tres" id="7_lang"]
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="7_lang"]
 [ext_resource type="Resource" uid="uid://puiica1tfi3y" path="res://resources/data/worlds/default_world/conversations/friendly_villager_conversation.tres" id="8_conv"]
 [ext_resource type="Script" uid="uid://3h0g6cv5drq7" path="res://scripts/data/characters/LoyaltyGift.cs" id="8_d861e"]
 [ext_resource type="Resource" uid="uid://lj7votx3j4qt" path="res://resources/data/worlds/shared/npcs/appearances/villager_elder_m.tres" id="A_villager_elder_m"]

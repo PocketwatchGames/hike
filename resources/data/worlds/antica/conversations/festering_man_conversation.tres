@@ -8,7 +8,7 @@
 [ext_resource type="Script" uid="uid://bh2srai2t6pst" path="res://scripts/data/conversation/ConversationResponseGroup.cs" id="Script_ConversationResponseGroup"]
 [ext_resource type="Script" uid="uid://bt3svar0cond7" path="res://scripts/data/scripting/conditions/ScriptVarCondition.cs" id="Script_ScriptVarCondition"]
 [ext_resource type="Script" uid="uid://zc3m3ksu05icl" path="res://scripts/data/conversation/actions/SetEntityDisabledAction.cs" id="Script_SetEntityDisabledAction"]
-[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/vyeshal.tres" id="Lang_vyeshal"]
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="Lang_scritch"]
 [ext_resource type="Script" uid="uid://cs8svar0acta4" path="res://scripts/data/scripting/actions/SetScriptVarAction.cs" id="Script_SetScriptVarAction"]
 [ext_resource type="Resource" path="res://resources/data/dialogue_scripts/actions/open_shop.tres" id="Act_open_shop"]
 [ext_resource type="Resource" path="res://resources/data/worlds/shared/languages/common.tres" id="Lang_common"]
@@ -38,13 +38,13 @@ operand = 1
 
 [sub_resource type="Resource" id="Inline_5"]
 script = ExtResource("Script_UnderstandsLanguageCondition")
-language = ExtResource("Lang_vyeshal")
+language = ExtResource("Lang_scritch")
 threshold = 0.75
 below = true
 
 [sub_resource type="Resource" id="Inline_6"]
 script = ExtResource("Script_UnderstandsLanguageCondition")
-language = ExtResource("Lang_vyeshal")
+language = ExtResource("Lang_scritch")
 threshold = 0.75
 
 [sub_resource type="Resource" id="Inline_7"]
@@ -81,7 +81,7 @@ completeActions = Array[Object]([SubResource("Inline_3")])
 [sub_resource type="Resource" id="Branch_greeting"]
 script = ExtResource("Script_ConversationBranch")
 name = &"greeting"
-language = ExtResource("Lang_vyeshal")
+language = ExtResource("Lang_scritch")
 lines = [SubResource("Line_greeting_1")]
 exitGroup = &"language"
 isPrimaryGroupEntry = true
@@ -93,7 +93,7 @@ locKey = &"festering_man_greeting_return_01"
 [sub_resource type="Resource" id="Branch_greeting_return"]
 script = ExtResource("Script_ConversationBranch")
 name = &"greeting_return"
-language = ExtResource("Lang_vyeshal")
+language = ExtResource("Lang_scritch")
 lines = [SubResource("Line_greeting_return_1")]
 exitGroup = &"mates"
 isPrimaryGroupEntry = true
@@ -218,7 +218,7 @@ destination = &"gestures"
 [sub_resource type="Resource" id="Resp_language_2"]
 script = ExtResource("Script_ConversationResponse")
 textLocKey = &"festering_man_language_convo"
-language = ExtResource("Lang_vyeshal")
+language = ExtResource("Lang_scritch")
 condition = SubResource("Inline_6")
 destination = &"convo"
 

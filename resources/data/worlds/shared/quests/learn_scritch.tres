@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="LearnLanguageQuestData" format=3 uid="uid://4dcwnc2ly6l2"]
+
+[ext_resource type="Script" uid="uid://c3oxc117q8dwe" path="res://scripts/data/quests/LearnLanguageQuestData.cs" id="1_learn"]
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="2_lang"]
+
+[resource]
+script = ExtResource("1_learn")
+language = ExtResource("2_lang")
+textKey = &"quest_learn_scritch"
+progressDisplay = 1
+completedVariable = null
