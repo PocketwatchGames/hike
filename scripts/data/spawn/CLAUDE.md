@@ -79,7 +79,7 @@ container is worse than a missing one: it invites tuning that does nothing.
   holds a `DripCycle`, which releases the drop and fires the splash and sound
   when it lands — GPU particles can't report a landing, so it is timed from
   the drop's height and gravity; whether a landing is heard clear, muffled or
-  not at all comes from its air-path sound field (`SoundFieldTracker` — see
+  not at all comes from its air-path sound field (`AirPathTracker` — see
   Music in the root CLAUDE.md). Cave content is its own scatter SETS (`spawn_scatters/cave_*.tres`:
   drips, small rocks, cave wildlife), never rows in a surface set — the Mobs
   tool paints whichever set is picked at the first floor below the cut, so a

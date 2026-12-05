@@ -88,8 +88,11 @@
 [ext_resource type="Resource" path="res://resources/data/audio/music/track_camp.tres" id="86_n3cwx"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/ambient/music_source.tres" id="87_t51h4"]
 [ext_resource type="Script" path="res://scripts/data/teaching/TeachableConcept.cs" id="87_y6bqp"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/campfire.tres" id="88_t51h4"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/tent.tres" id="89_0lonx"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/forage/shell.tres" id="89_0wuby"]
 [ext_resource type="Resource" path="res://resources/data/worlds/antica/inscriptions/scritch2.tres" id="89_n3cwx"]
+[ext_resource type="Resource" path="res://resources/data/worlds/antica/inscriptions/southfork_signpost.tres" id="90_0lonx"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/flowers/glow_lily_violet.tres" id="90_eaidk"]
 [ext_resource type="Resource" path="res://resources/data/worlds/antica/inscriptions/scritch3.tres" id="90_t51h4"]
 [ext_resource type="Script" path="res://scripts/data/spawn/LootSpawnEntry.cs" id="91_bnkyu"]
@@ -121,7 +124,7 @@ custom = SubResource("Resource_7s08i")
 
 [sub_resource type="Resource" id="Resource_biew4"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(113, 205)
+anchorXZ = Vector2i(112, 203)
 source = ExtResource("9_tf1ad")
 
 [sub_resource type="Resource" id="Resource_ki3pu"]
@@ -136,7 +139,7 @@ source = ExtResource("9_tf1ad")
 
 [sub_resource type="Resource" id="Resource_tf1ad"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(102, 208)
+anchorXZ = Vector2i(103, 209)
 source = ExtResource("9_tf1ad")
 
 [sub_resource type="Resource" id="Resource_1qx4t"]
@@ -491,7 +494,7 @@ source = ExtResource("9_tf1ad")
 
 [sub_resource type="Resource" id="Resource_7ou3a"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(65, 101)
+anchorXZ = Vector2i(63, 101)
 source = ExtResource("63_wdkrc")
 
 [sub_resource type="Resource" id="Resource_od3xu"]
@@ -501,7 +504,7 @@ source = ExtResource("63_wdkrc")
 
 [sub_resource type="Resource" id="Resource_fkfvo"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(83, 94)
+anchorXZ = Vector2i(82, 94)
 source = ExtResource("63_wdkrc")
 
 [sub_resource type="Resource" id="Resource_aencs"]
@@ -643,7 +646,7 @@ inscription = ExtResource("insc_2")
 
 [sub_resource type="Resource" id="Resource_w3fjj"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(60, 169)
+anchorXZ = Vector2i(57, 176)
 facing = 2
 source = ExtResource("76_b0eil")
 custom = SubResource("Resource_54585")
@@ -899,14 +902,14 @@ source = ExtResource("94_itcdu")
 
 [sub_resource type="Resource" id="Resource_11tej"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(113, 205)
-facing = 5
+anchorXZ = Vector2i(112, 203)
+facing = 4
 name = "sneak_waypoint"
 source = ExtResource("83_61vef")
 
 [sub_resource type="Resource" id="Resource_wwrru"]
 script = ExtResource("7_1qx4t")
-anchorXZ = Vector2i(102, 208)
+anchorXZ = Vector2i(103, 209)
 facing = 3
 name = "tut_goblin"
 source = ExtResource("83_61vef")
@@ -969,6 +972,28 @@ anchorXZ = Vector2i(36, 193)
 floorY = 11
 source = ExtResource("87_t51h4")
 custom = SubResource("Resource_tofy4")
+
+[sub_resource type="Resource" id="Resource_od8ph"]
+script = ExtResource("7_1qx4t")
+anchorXZ = Vector2i(54, 83)
+source = ExtResource("88_t51h4")
+
+[sub_resource type="Resource" id="Resource_tw8fc"]
+script = ExtResource("7_1qx4t")
+anchorXZ = Vector2i(58, 82)
+facing = 1
+source = ExtResource("89_0lonx")
+
+[sub_resource type="Resource" id="Resource_38uby"]
+script = ExtResource("54_p408l")
+scene = ExtResource("53_4vgdq")
+inscription = ExtResource("90_0lonx")
+
+[sub_resource type="Resource" id="Resource_3hd1b"]
+script = ExtResource("7_1qx4t")
+anchorXZ = Vector2i(69, 100)
+source = ExtResource("55_6qgqu")
+custom = SubResource("Resource_38uby")
 
 [sub_resource type="Resource" id="Resource_v71hq"]
 script = ExtResource("86_bnkyu")
@@ -1259,7 +1284,7 @@ custom = SubResource("Resource_0mufs")
 [resource]
 script = ExtResource("1_ghrgx")
 placements = [SubResource("Resource_kkc0b"), SubResource("Resource_s82tm"), SubResource("Resource_pdibh"), SubResource("Resource_37k6u"), SubResource("Resource_3nkm1"), SubResource("Resource_fcimt"), SubResource("Resource_xim08"), SubResource("Resource_r2i2v"), SubResource("Resource_72rig")]
-entities = [SubResource("Resource_6skfk"), SubResource("Resource_biew4"), SubResource("Resource_ki3pu"), SubResource("Resource_tnxmk"), SubResource("Resource_tf1ad"), SubResource("Resource_1qx4t"), SubResource("Resource_q6pm2"), SubResource("Resource_0sbeh"), SubResource("Resource_1l3hx"), SubResource("Resource_bto32"), SubResource("Resource_hoevj"), SubResource("Resource_tfvip"), SubResource("Resource_upae5"), SubResource("Resource_mxty6"), SubResource("Resource_len05"), SubResource("Resource_87wr4"), SubResource("Resource_odsir"), SubResource("Resource_kq0fb"), SubResource("Resource_53cks"), SubResource("Resource_wcwq6"), SubResource("Resource_1wcul"), SubResource("Resource_k8rsf"), SubResource("Resource_bodnb"), SubResource("Resource_n5m4u"), SubResource("Resource_0vt3u"), SubResource("Resource_ohxtm"), SubResource("Resource_b0eil"), SubResource("Resource_og6bv"), SubResource("Resource_grigp"), SubResource("Resource_61vef"), SubResource("Resource_0wuby"), SubResource("Resource_y6bqp"), SubResource("Resource_0lonx"), SubResource("Resource_yd32f"), SubResource("Resource_cvfvb"), SubResource("Resource_88djj"), SubResource("Resource_ud8eg"), SubResource("Resource_nfewt"), SubResource("Resource_4vgdq"), SubResource("Resource_p408l"), SubResource("Resource_6qgqu"), SubResource("Resource_wdkrc"), SubResource("Resource_qnjb3"), SubResource("Resource_tb0tq"), SubResource("Resource_ekt8t"), SubResource("Resource_juqss"), SubResource("Resource_qkfoj"), SubResource("Resource_7ou3a"), SubResource("Resource_od3xu"), SubResource("Resource_fkfvo"), SubResource("Resource_aencs"), SubResource("Resource_33hco"), SubResource("Resource_08tv4"), SubResource("Resource_b7kvo"), SubResource("Resource_2sv38"), SubResource("Resource_w517f"), SubResource("Resource_33a4f"), SubResource("Resource_qnfyx"), SubResource("Resource_db5ax"), SubResource("Resource_p6xia"), SubResource("Resource_sda72"), SubResource("Resource_74ivd"), SubResource("Resource_s8q8e"), SubResource("Resource_0ttxf"), SubResource("Resource_1fkgs"), SubResource("Resource_uiil1"), SubResource("Resource_ycw85"), SubResource("Resource_nvgq7"), SubResource("Resource_c4cbb"), SubResource("Resource_dqkgl"), SubResource("Resource_oafjk"), SubResource("Resource_o2t8n"), SubResource("Resource_qt8tg"), SubResource("Resource_w3fjj"), SubResource("Resource_70gfp"), SubResource("Resource_i2fbn"), SubResource("Resource_bopsc"), SubResource("Resource_t3cfd"), SubResource("Resource_qcnv3"), SubResource("Resource_iw03r"), SubResource("Resource_d6u5f"), SubResource("Resource_b54do"), SubResource("Resource_qwjuc"), SubResource("Resource_14i54"), SubResource("Resource_1xm47"), SubResource("Resource_xroho"), SubResource("Resource_jh77i"), SubResource("Resource_0r3vj"), SubResource("Resource_cxx1i"), SubResource("Resource_tpgv1"), SubResource("Resource_eaidk"), SubResource("Resource_bnkyu"), SubResource("Resource_tyokh"), SubResource("Resource_ifr7m"), SubResource("Resource_x0jg5"), SubResource("Resource_x3fqi"), SubResource("Resource_llb85"), SubResource("Resource_8t3nc"), SubResource("Resource_cg2m1"), SubResource("Resource_i5i7n"), SubResource("Resource_p5xke"), SubResource("Resource_uoh6v"), SubResource("Resource_fbqk8"), SubResource("Resource_pctx6"), SubResource("Resource_t32nv"), SubResource("Resource_qlp7f"), SubResource("Resource_11tej"), SubResource("Resource_wwrru"), SubResource("Resource_86h5t"), SubResource("Resource_60c6k"), SubResource("Resource_bq3jf"), SubResource("Resource_ngnwc"), SubResource("Resource_a15na"), SubResource("Resource_85lh3"), SubResource("Resource_d8n8l"), SubResource("Resource_ab4q2"), SubResource("Resource_ma4u5")]
+entities = [SubResource("Resource_6skfk"), SubResource("Resource_biew4"), SubResource("Resource_ki3pu"), SubResource("Resource_tnxmk"), SubResource("Resource_tf1ad"), SubResource("Resource_1qx4t"), SubResource("Resource_q6pm2"), SubResource("Resource_0sbeh"), SubResource("Resource_1l3hx"), SubResource("Resource_bto32"), SubResource("Resource_hoevj"), SubResource("Resource_tfvip"), SubResource("Resource_upae5"), SubResource("Resource_mxty6"), SubResource("Resource_len05"), SubResource("Resource_87wr4"), SubResource("Resource_odsir"), SubResource("Resource_kq0fb"), SubResource("Resource_53cks"), SubResource("Resource_wcwq6"), SubResource("Resource_1wcul"), SubResource("Resource_k8rsf"), SubResource("Resource_bodnb"), SubResource("Resource_n5m4u"), SubResource("Resource_0vt3u"), SubResource("Resource_ohxtm"), SubResource("Resource_b0eil"), SubResource("Resource_og6bv"), SubResource("Resource_grigp"), SubResource("Resource_61vef"), SubResource("Resource_0wuby"), SubResource("Resource_y6bqp"), SubResource("Resource_0lonx"), SubResource("Resource_yd32f"), SubResource("Resource_cvfvb"), SubResource("Resource_88djj"), SubResource("Resource_ud8eg"), SubResource("Resource_nfewt"), SubResource("Resource_4vgdq"), SubResource("Resource_p408l"), SubResource("Resource_6qgqu"), SubResource("Resource_wdkrc"), SubResource("Resource_qnjb3"), SubResource("Resource_tb0tq"), SubResource("Resource_ekt8t"), SubResource("Resource_juqss"), SubResource("Resource_qkfoj"), SubResource("Resource_7ou3a"), SubResource("Resource_od3xu"), SubResource("Resource_fkfvo"), SubResource("Resource_aencs"), SubResource("Resource_33hco"), SubResource("Resource_08tv4"), SubResource("Resource_b7kvo"), SubResource("Resource_2sv38"), SubResource("Resource_w517f"), SubResource("Resource_33a4f"), SubResource("Resource_qnfyx"), SubResource("Resource_db5ax"), SubResource("Resource_p6xia"), SubResource("Resource_sda72"), SubResource("Resource_74ivd"), SubResource("Resource_s8q8e"), SubResource("Resource_0ttxf"), SubResource("Resource_1fkgs"), SubResource("Resource_uiil1"), SubResource("Resource_ycw85"), SubResource("Resource_nvgq7"), SubResource("Resource_c4cbb"), SubResource("Resource_dqkgl"), SubResource("Resource_oafjk"), SubResource("Resource_o2t8n"), SubResource("Resource_qt8tg"), SubResource("Resource_w3fjj"), SubResource("Resource_70gfp"), SubResource("Resource_i2fbn"), SubResource("Resource_bopsc"), SubResource("Resource_t3cfd"), SubResource("Resource_qcnv3"), SubResource("Resource_iw03r"), SubResource("Resource_d6u5f"), SubResource("Resource_b54do"), SubResource("Resource_qwjuc"), SubResource("Resource_14i54"), SubResource("Resource_1xm47"), SubResource("Resource_xroho"), SubResource("Resource_jh77i"), SubResource("Resource_0r3vj"), SubResource("Resource_cxx1i"), SubResource("Resource_tpgv1"), SubResource("Resource_eaidk"), SubResource("Resource_bnkyu"), SubResource("Resource_tyokh"), SubResource("Resource_ifr7m"), SubResource("Resource_x0jg5"), SubResource("Resource_x3fqi"), SubResource("Resource_llb85"), SubResource("Resource_8t3nc"), SubResource("Resource_cg2m1"), SubResource("Resource_i5i7n"), SubResource("Resource_p5xke"), SubResource("Resource_uoh6v"), SubResource("Resource_fbqk8"), SubResource("Resource_pctx6"), SubResource("Resource_t32nv"), SubResource("Resource_qlp7f"), SubResource("Resource_11tej"), SubResource("Resource_wwrru"), SubResource("Resource_86h5t"), SubResource("Resource_60c6k"), SubResource("Resource_bq3jf"), SubResource("Resource_ngnwc"), SubResource("Resource_a15na"), SubResource("Resource_85lh3"), SubResource("Resource_d8n8l"), SubResource("Resource_ab4q2"), SubResource("Resource_ma4u5"), SubResource("Resource_od8ph"), SubResource("Resource_tw8fc"), SubResource("Resource_3hd1b")]
 triggers = [SubResource("Resource_sgafk"), SubResource("Resource_odmug"), SubResource("Resource_br2c0"), SubResource("Resource_y5gjg"), SubResource("Resource_8oyq6"), SubResource("Resource_3pb2v"), SubResource("Resource_2j6ac"), SubResource("Resource_bb8oj"), SubResource("Resource_lp77c"), SubResource("Resource_meuyd"), SubResource("Resource_kivux"), SubResource("Resource_lyg2i")]
 hasSpawn = true
 spawnXZ = Vector2i(60, 216)

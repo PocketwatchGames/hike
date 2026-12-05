@@ -2,9 +2,9 @@
 using Godot;
 
 // A cascade: the falling ribbon of water, the spray at either end of it, and the
-// loop of noise it makes at the bottom. Purely audio-visual — the drop is air,
-// so there is no collision, no path blocking and nothing to interact with, and
-// the player falls through it.
+// loop of noise it makes at the bottom. The drop is air, so there is no
+// collision and no path blocking, and the player falls through it. The one
+// thing to interact with is the plunge pool (WaterfallDrink, a child).
 [GlobalClass]
 public partial class Waterfall : Node3D, IWorldEntity, IClipAnchored
 {
@@ -84,6 +84,7 @@ public partial class Waterfall : Node3D, IWorldEntity, IClipAnchored
         SpawnEdgeFx(data, style, tier.lipFx, top: true);
         SpawnEdgeFx(data, style, tier.baseFx, top: false);
         SpawnAudio(data, style, tier);
+        SpawnDrink(data, style);
         // The only thing _Process does is the earshot sweep, so a silent fall
         // stays out of the process list entirely.
         SetProcess(_audio != null);
@@ -114,7 +115,7 @@ public partial class Waterfall : Node3D, IWorldEntity, IClipAnchored
     // and where the jet meets the pool. The landing is offset out from the lip
     // by the same reach the sheet is swept with, so the plume sits under the
     // falling water rather than against the wall behind it.
-    private static List<Vector3> EdgePositions(WaterfallSimState data, WaterfallData style, bool top)
+    public static List<Vector3> EdgePositions(WaterfallSimState data, WaterfallData style, bool top)
     {
         var positions = new List<Vector3>();
         foreach (WaterfallLip lip in data.Lips)
@@ -130,6 +131,20 @@ public partial class Waterfall : Node3D, IWorldEntity, IClipAnchored
         // the edge rather than whatever order the lips were measured in.
         positions.Sort((a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Z.CompareTo(b.Z));
         return positions;
+    }
+
+    private void SpawnDrink(WaterfallSimState data, WaterfallData style)
+    {
+        List<Vector3> landing = EdgePositions(data, style, top: false);
+        for (int i = 0; i < landing.Count; i++)
+        {
+            landing[i] -= data.WorldPosition;
+        }
+        WaterfallDrink drink = WaterfallDrink.Create(style, landing);
+        if (drink != null)
+        {
+            AddChild(drink);
+        }
     }
 
     // The plunge pool is where a waterfall is loud, so the one ambience source

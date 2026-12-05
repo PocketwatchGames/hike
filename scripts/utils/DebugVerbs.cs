@@ -75,6 +75,52 @@ public static class DebugVerbs
         GD.Print($"tp: {landing.X:0.#} {landing.Y:0.#} {landing.Z:0.#}");
     }
 
+    // `tp_waterfall` — the living party to the plunge pool of the nearest drawn
+    // waterfall. Falls are found, not placed, so no POI names them.
+    public static void TeleportToWaterfall()
+    {
+        Sim sim = Sim.Current;
+        GameClient client = GameClient.Current;
+        WaterfallData style = sim?.SimData?.waterfalls;
+        if (sim == null || client == null || sim.player == null || style == null)
+        {
+            GD.PrintErr("tp_waterfall: no running game, or no SimData.waterfalls.");
+            return;
+        }
+
+        Vector3 from = sim.player.GlobalPosition;
+        Vector3 best = Vector3.Zero;
+        float bestDist = float.MaxValue;
+        foreach (EntitySimState state in sim.WorldState.AllChunkEntities())
+        {
+            if (state is not WaterfallSimState fall || !fall.ShouldSpawn(sim))
+            {
+                continue;
+            }
+            List<Vector3> landing = Waterfall.EdgePositions(fall, style, top: false);
+            if (landing.Count == 0)
+            {
+                continue;
+            }
+            Vector3 centre = landing[landing.Count / 2];
+            float dist = from.DistanceSquaredTo(centre);
+            if (dist < bestDist)
+            {
+                bestDist = dist;
+                best = centre;
+            }
+        }
+        if (bestDist == float.MaxValue)
+        {
+            GD.PrintErr("tp_waterfall: this world has no drawn waterfall.");
+            return;
+        }
+
+        Vector3 landingSpot = ResolveStandable(sim.WorldState, best);
+        client.GatherPartyAt(landingSpot);
+        GD.Print($"tp_waterfall: {landingSpot.X:0.#} {landingSpot.Y:0.#} {landingSpot.Z:0.#}");
+    }
+
     private static void ListPois(WorldState ws)
     {
         if (ws == null || ws.PointsOfInterest.Count == 0)
@@ -381,6 +427,84 @@ public static class DebugVerbs
         var state = new MusicSourceSimState(player.GlobalPosition, entry.scene, track);
         state.RuntimeNode = MusicSource.Create(sim, state);
         GD.Print($"spawn_music: {track.displayName} at {player.GlobalPosition}.");
+    }
+
+    // --- spawn_heat ----------------------------------------------------
+
+    private const float DefaultHeatDistance = 2f;
+
+    // `spawn_heat <entry> [metres]` — a LIT heat source (campfire, cookpot,
+    // torch, fire trap) `metres` ahead of the player, for reading its warmth
+    // with debug_temp. Transient, like spawn_mob: never filed in the
+    // WorldState, so it reaches no save and is gone when its node is.
+    public static void SpawnHeat(string arg)
+    {
+        Sim sim = Sim.Current;
+        Player player = sim?.player;
+        if (sim == null || player == null)
+        {
+            GD.PrintErr("spawn_heat: no running game.");
+            return;
+        }
+        string[] tokens = Tokenize(arg);
+        if (tokens.Length == 0 || tokens[0] == ListToken)
+        {
+            var names = new List<string>();
+            foreach (KeyValuePair<string, string> kv in DebugContentIndex.SpawnEntries)
+            {
+                Resource r = GD.Load<Resource>(kv.Value);
+                if (r is CampfireSpawnEntry || r is CookpotSpawnEntry || r is TorchSpawnEntry || r is FireTrapSpawnEntry)
+                {
+                    names.Add(kv.Key);
+                }
+            }
+            names.Sort();
+            GD.Print("spawn_heat: usage `spawn_heat <entry> [metres]`. Known: " + string.Join(", ", names));
+            return;
+        }
+        SpawnEntryData entry = DebugContentIndex.Resolve<SpawnEntryData>(DebugContentIndex.SpawnEntries,
+            tokens[0], out string error);
+        PackedScene scene = entry?.PaletteScene;
+        if (scene == null)
+        {
+            GD.PrintErr($"spawn_heat: {error ?? $"'{tokens[0]}' has no scene"}. `spawn_heat ?` lists them.");
+            return;
+        }
+        float metres = tokens.Length > 1 && float.TryParse(tokens[1], System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out float m) ? m : DefaultHeatDistance;
+        Vector3 forward = ((IActionActor)player).ActorForward;
+        forward.Y = 0f;
+        Vector3 at = player.GlobalPosition + forward.Normalized() * metres;
+
+        EntitySimState state;
+        switch (entry)
+        {
+            case CampfireSpawnEntry:
+                state = new CampfireSimState(at, scene) { Active = true };
+                break;
+            case CookpotSpawnEntry:
+                state = new CookpotSimState(at, scene) { Lit = true };
+                break;
+            case TorchSpawnEntry:
+                state = new TorchSimState(at, scene) { Active = true };
+                break;
+            case FireTrapSpawnEntry:
+                state = new FireTrapSimState(at, scene);
+                break;
+            default:
+                GD.PrintErr($"spawn_heat: '{tokens[0]}' is not a heat source. `spawn_heat ?` lists them.");
+                return;
+        }
+        // A lit campfire claims the world's one lit-fire slot; a debug fire
+        // must not, or the next save would point at a fire that isn't filed.
+        SimState worldSim = sim.WorldState?.SimState;
+        CampfireSimState litBefore = worldSim?.LitCampfire;
+        state.RuntimeNode = state.CreateEntity(sim);
+        if (worldSim != null)
+        {
+            worldSim.LitCampfire = litBefore;
+        }
+        GD.Print($"spawn_heat: lit {tokens[0]} {metres:F1}m ahead at {at}.");
     }
 
     // The first solid cell along the axis the player faces, else the nearest one

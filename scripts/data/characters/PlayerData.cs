@@ -644,6 +644,11 @@ public partial class PlayerData : Resource
 	// (5s on the authored cold/hot resources) for removal.
 	[Export] public float coldTemperature = 50f;
 	[Export] public float hotTemperature = 90f;
+	// Degrees F below the (resistance- and wind-shifted) hot threshold that a
+	// heat source's WARMTH stops at (WarmthZone.warmth, CarriedLightData.warmth).
+	// Only a source's HEAT goes past it, so a source whose heat is under this
+	// margin can never make the player Hot on its own.
+	[Export(PropertyHint.Range, "0,30,0.5")] public float comfortMargin = 5f;
 
 	[Export] public StatusEffectData coldStatus;
 	[Export] public StatusEffectData hotStatus;
@@ -668,7 +673,7 @@ public partial class PlayerData : Resource
 	// intensity; Wet arms at half the meter. wetnessDrySeconds is the *baseline*
 	// dry time at calm, neutral-humidity conditions — wind and humidity scale it
 	// via the modifiers below. Heat sources add their own drying
-	// (WarmthZone.drySeconds).
+	// (WarmthZone.drySeconds, CarriedLightData.drySeconds).
 	[Export(PropertyHint.Range, "1,600,1,or_greater")] public float wetnessLightRainSoakSeconds = 120f;
 	[Export(PropertyHint.Range, "1,600,1,or_greater")] public float wetnessHeavyRainSoakSeconds = 5f;
 	[Export(PropertyHint.Range, "0,600,1,or_greater")] public float wetnessDrySeconds = 333.33f;

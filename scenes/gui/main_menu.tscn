@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://d1bww0pr5ary6" path="res://scripts/gui/GuiMainMenu.cs" id="1_l6cm7"]
 [ext_resource type="Resource" uid="uid://carn5t06puf34" path="res://resources/data/world_gen/default_world_gen.tres" id="3_worldgen"]
+[ext_resource type="Texture2D" uid="uid://c0bxrb641ph7" path="res://assets/textures/gui/main_menu.png" id="5_lel3l"]
 [ext_resource type="Resource" uid="uid://bhodwg1042kim" path="res://resources/data/world_gen/world_gen_swamp.tres" id="5_swampgen"]
 [ext_resource type="PackedScene" uid="uid://dwsyxkar25thf" path="res://scenes/gui/controls_screen.tscn" id="6_controls"]
 [ext_resource type="PackedScene" uid="uid://d0l5s8iba3nv8" path="res://scenes/gui/profile_screen.tscn" id="7_profiles"]
@@ -32,6 +33,12 @@ worldOptions = [ExtResource("3_worldgen"), ExtResource("5_swampgen")]
 worldOptionLabels = PackedStringArray("Default", "Swamp")
 newWorldMapTemplate = ExtResource("8_newmap")
 
+[node name="TextureRect" type="TextureRect" parent="." unique_id=78349871]
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 1080.0
+texture = ExtResource("5_lel3l")
+
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=496607952]
 layout_mode = 1
 anchors_preset = 10
@@ -43,6 +50,10 @@ theme_override_constants/margin_top = 100
 [node name="Title" type="Label" parent="MarginContainer" unique_id=637082008]
 layout_mode = 2
 theme_type_variation = &"HeadlineLabel"
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 4
+theme_override_constants/shadow_offset_y = 4
+theme_override_constants/shadow_outline_size = 4
 text = "PRIMORDIAL"
 horizontal_alignment = 1
 

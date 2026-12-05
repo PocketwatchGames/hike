@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="InteractiveAction" format=3 uid="uid://b7dgf7ogwiumt"]
+
+[ext_resource type="Script" uid="uid://ddmx167tqvo67" path="res://scripts/data/actions/InteractiveAction.cs" id="1_action"]
+[ext_resource type="Script" uid="uid://cmw4pa3roleml" path="res://scripts/data/actions/ItemEvent.cs" id="2_event"]
+[ext_resource type="Script" uid="uid://b0aim8x4d2h1m" path="res://scripts/data/actions/AreaIntervalSpec.cs" id="2_o2oe7"]
+[ext_resource type="Texture2D" uid="uid://d2gqmdkg2cujq" path="res://assets/textures/interactions/drink.png" id="3_icon"]
+[ext_resource type="Script" uid="uid://urfubfyfd34p" path="res://scripts/data/effects/ItemEffect.cs" id="3_oaonh"]
+[ext_resource type="PackedScene" path="res://scenes/fx/drink_gulp.tscn" id="4_gulp"]
+[ext_resource type="Script" uid="uid://7alstngwip3e" path="res://scripts/data/items/RecipeInput.cs" id="6_kb46v"]
+[ext_resource type="Script" uid="uid://djnuloo7jgw0k" path="res://scripts/data/actions/ActionRequirement.cs" id="7_kupfh"]
+
+[sub_resource type="Resource" id="Event_gulp"]
+script = ExtResource("2_event")
+type = 256
+fx = ExtResource("4_gulp")
+
+[resource]
+script = ExtResource("1_action")
+displayName = &"Drink"
+icon = ExtResource("3_icon")
+completionEvents = Array[ExtResource("2_event")]([SubResource("Event_gulp")])
+durationSeconds = 2.0
+locksMovement = true
+metadata/_custom_type_script = "uid://ddmx167tqvo67"

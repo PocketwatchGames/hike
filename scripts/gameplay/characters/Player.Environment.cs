@@ -4,42 +4,36 @@ using System.Collections.Generic;
 
 public partial class Player : CharacterBody3D
 {
-	// WarmthZone (campfires, torches) calls these on body enter/exit. Every zone
-	// the player stands in counts, so overlapping fires stack.
-	public void EnterWarmthZone(WarmthZone zone)
+	// What every heat source reaching the player gives them, summed: the lit
+	// carried light and each lit WarmthZone the air carries to here. `warmth` is
+	// still uncapped (TickBodyTemperature caps it); `dryRate` is meter per second
+	// added to ordinary drying, a fixed amount neither weather nor a garment's
+	// WetnessDryRate scales.
+	private void ComposeWarmthSources(out float warmth, out float heat, out float dryRate)
 	{
-		if (zone != null && !_warmthZones.Contains(zone))
+		warmth = 0f;
+		heat = 0f;
+		dryRate = 0f;
+		if (_inventory?.LitLight?.data is CarriedLightData light)
 		{
-			_warmthZones.Add(zone);
+			warmth += light.warmth;
+			dryRate += WarmthZone.DryRate(light.drySeconds);
 		}
-	}
-
-	public void ExitWarmthZone(WarmthZone zone)
-	{
-		_warmthZones.Remove(zone);
-	}
-
-	// Degrees F added by the zones the player stands in and their lit carried light.
-	private float ComposeWarmth()
-	{
-		float warmth = _inventory?.LitLight?.data is CarriedLightData light ? light.warmingTemperature : 0f;
-		for (int i = 0; i < _warmthZones.Count; i++)
+		IReadOnlyList<WarmthZone> zones = _world?.WarmthZones;
+		if (zones == null || zones.Count == 0)
 		{
-			warmth += _warmthZones[i].warmingTemperature;
+			return;
 		}
-		return warmth;
-	}
-
-	// Meter per second the same sources add to ordinary drying. Fixed amounts, so
-	// neither weather nor a garment's WetnessDryRate scales them.
-	private float ComposeWarmthDryRate()
-	{
-		float rate = _inventory?.LitLight?.data is CarriedLightData light ? WarmthZone.DryRate(light.drySeconds) : 0f;
-		for (int i = 0; i < _warmthZones.Count; i++)
+		Vector3 feet = GlobalPosition;
+		for (int i = 0; i < zones.Count; i++)
 		{
-			rate += WarmthZone.DryRate(_warmthZones[i].drySeconds);
+			if (zones[i].ComposeAt(feet, out float w, out float h, out float d))
+			{
+				warmth += w;
+				heat += h;
+				dryRate += d;
+			}
 		}
-		return rate;
 	}
 
 	// Meter per second that rain of `intensity` soaks in under open sky; 0 below
@@ -146,7 +140,7 @@ public partial class Player : CharacterBody3D
 			float tempMul = Mathf.Max(0f, 1f + (airTemp - data.dryRateReferenceTempF) * data.dryRateTempBoostPerF);
 			float envFactor = windMul * humidityMul * tempMul;
 			baseDryRate = data.wetnessDrySeconds > 0f ? envFactor / data.wetnessDrySeconds : 0f;
-			warmthRate = ComposeWarmthDryRate();
+			ComposeWarmthSources(out _, out _, out warmthRate);
 		}
 
 		// One meter's change out of the water: soaking if rain gets through to it,
@@ -380,12 +374,60 @@ public partial class Player : CharacterBody3D
 		return null;
 	}
 
-	// Slides _bodyTemperature toward the sampled environment + warmth bonus,
-	// then arms / clears the cold and hot statuses based on the result.
-	// Crossing a threshold IN applies the status with the timer paused (the
-	// effect persists as long as the body is outside the safe band). Returning
-	// to the safe band arms the authored 5s expiry — re-crossing pauses again
-	// without re-stacking, mirroring the wet pattern.
+	// Everything that decides the temperature a body drifts toward, and the band
+	// it is judged against. One computation, read by TickBodyTemperature and by
+	// the debug_temp verb.
+	public struct ThermalSample
+	{
+		public float ambient;        // air + sun, Sim.SampleAirTemperature
+		public float warmth;         // summed source warmth, before the cap
+		public float heat;           // summed source heat, uncapped
+		public float coldThreshold;
+		public float hotThreshold;
+		public float comfortCeiling; // where warmth stops
+		public float target;         // what the body drifts toward
+		public float body;           // where it is now
+	}
+
+	public ThermalSample ComposeThermalSample()
+	{
+		ThermalSample s = default;
+		s.body = _bodyTemperature;
+		if (data == null || _world == null)
+		{
+			return s;
+		}
+
+		// Resistances from active status effects shift the trigger thresholds.
+		// Positive coldResistance lowers the cold threshold (harder to chill);
+		// positive heatResistance raises the hot threshold (harder to overheat).
+		GetThermalResistances(out float coldResist, out float heatResist);
+		// Wind chill. Multiplied by windTemperatureReduction (degrees F per
+		// m/s) and shifted onto BOTH thresholds — the comfort band slides
+		// upward in actual ambient, so cold triggers earlier and hot needs
+		// hotter air to reach. SampleWindSpeed zeroes out under overhead
+		// shelter so caves don't pretend to be windy.
+		Vector3 at = GlobalPosition;
+		float windEffect = _world.SampleWindSpeed(at) * data.windTemperatureReduction;
+		s.coldThreshold = data.coldTemperature - coldResist + windEffect;
+		s.hotThreshold = data.hotTemperature + heatResist + windEffect;
+
+		// Warmth lifts the body toward comfort and never past it, so it can end
+		// Cold but cannot cause Hot; air already past comfort keeps its own
+		// temperature. Heat is added after the cap — it is what can.
+		ComposeWarmthSources(out s.warmth, out s.heat, out _);
+		s.ambient = _world.SampleAirTemperature(at);
+		s.comfortCeiling = s.hotThreshold - data.comfortMargin;
+		s.target = Mathf.Max(s.ambient, Mathf.Min(s.ambient + s.warmth, s.comfortCeiling)) + s.heat;
+		return s;
+	}
+
+	// Slides _bodyTemperature toward ComposeThermalSample's target, then arms /
+	// clears the cold and hot statuses based on the result. Crossing a threshold
+	// IN applies the status with the timer paused (the effect persists as long
+	// as the body is outside the safe band). Returning to the safe band arms the
+	// authored 5s expiry — re-crossing pauses again without re-stacking,
+	// mirroring the wet pattern.
 	private void TickBodyTemperature(float dt)
 	{
 		if (data == null)
@@ -397,7 +439,10 @@ public partial class Player : CharacterBody3D
 			return;
 		}
 
-		float envTemp = _world.SampleAirTemperature(GlobalPosition) + ComposeWarmth();
+		ThermalSample sample = ComposeThermalSample();
+		float envTemp = sample.target;
+		float coldThreshold = sample.coldThreshold;
+		float hotThreshold = sample.hotThreshold;
 		float speed = data.temperatureAcclimationSpeed;
 		if (speed > 0f)
 		{
@@ -416,19 +461,6 @@ public partial class Player : CharacterBody3D
 		{
 			_bodyTemperature = envTemp;
 		}
-
-		// Resistances from active status effects shift the trigger thresholds.
-		// Positive coldResistance lowers the cold threshold (harder to chill);
-		// positive heatResistance raises the hot threshold (harder to overheat).
-		GetThermalResistances(out float coldResist, out float heatResist);
-		// Wind chill. Multiplied by windTemperatureReduction (degrees F per
-		// m/s) and shifted onto BOTH thresholds — the comfort band slides
-		// upward in actual ambient, so cold triggers earlier and hot needs
-		// hotter air to reach. SampleWindSpeed zeroes out under overhead
-		// shelter so caves don't pretend to be windy.
-		float windEffect = _world.SampleWindSpeed(GlobalPosition) * data.windTemperatureReduction;
-		float coldThreshold = data.coldTemperature - coldResist + windEffect;
-		float hotThreshold = data.hotTemperature + heatResist + windEffect;
 
 		UpdateThermalStatus(ref _coldState, data.coldStatus, _bodyTemperature < coldThreshold);
 		UpdateThermalStatus(ref _hotState, data.hotStatus, _bodyTemperature > hotThreshold);

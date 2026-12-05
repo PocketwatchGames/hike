@@ -46,16 +46,19 @@ public static class StatList
 		{
 			yield return (names[EStatName.CritChance], StatFormat.Percent(damage.critChance));
 		}
-		float maxArmorPenetration = damage.armorPenetration + ItemAction.SampleArmorPenetrationBonus(action, 1f);
+		// A mechanic field counts only when its tag switches it on, as in HitInfo;
+		// a charge bonus switches armor penetration on by itself.
+		float armorPenetration = (damage.tags & EHitTag.ArmorPenetration) != 0 ? damage.armorPenetration : 0f;
+		float maxArmorPenetration = armorPenetration + ItemAction.SampleArmorPenetrationBonus(action, 1f);
 		if (maxArmorPenetration > 0f)
 		{
-			yield return (names[EStatName.ArmorPenetration], StatFormat.PercentSpan(damage.armorPenetration, maxArmorPenetration));
+			yield return (names[EStatName.ArmorPenetration], StatFormat.PercentSpan(armorPenetration, maxArmorPenetration));
 		}
-		if (damage.blunt > 0f)
+		if ((damage.tags & EHitTag.Blunt) != 0 && damage.blunt > 0f)
 		{
 			yield return (names[EStatName.ArmorChip], StatFormat.ScaleDelta(1f + damage.blunt));
 		}
-		if (damage.knockbackDistance >= MinShownKnockback)
+		if ((damage.tags & EHitTag.Knockback) != 0 && damage.knockbackDistance >= MinShownKnockback)
 		{
 			yield return (names[EStatName.Knockback], StatFormat.Number(damage.knockbackDistance));
 		}

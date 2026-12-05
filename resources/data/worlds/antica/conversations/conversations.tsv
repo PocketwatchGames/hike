@@ -3,13 +3,13 @@ intro_fairy		Glowing Figure	undismissable		greeting				wake_up		It moves! It has
 										vanish; npcvar:spoken=true	Your friends ran off. The rats ate one. His guts are up ahead.
 					climb				vocalize		Can you fly? No? How about climb? Come over here and press [input:interact].
 					guts				vocalize		Oooh! The rats eated your friend’s guts. I tasted too. But only a little bit. He has some things you might want though. Come over here and press [input:interact]!
-					melee				vocalize		Look out for these fossils. Bonk them with [input:melee]
+					melee				vocalize		Stinky rats. Bonk them with [input:melee]
 					sneak				vocalize		You could also do the sneaky sneaky! Hold [input:sneak] and sneak by him!
 					ranged				vocalize		Did you pick up the pistol from your friend’s guts? You can aim it with [input:aim] and shoot it with [input:ranged].
-					this_way				vocalize		I think she went west.
+					this_way				vocalize		Your crewmate went west.
 					this_way2				vocalize		This way! This way!
 					smell				vocalize		I think your friend went in that house.
-					gross_man				vocalize		Hmm, your friend isn’t here. The man inside is hairy. You could talk to him but I wouldn’t taste his guts. Ick.
+					gross_man				vocalize		There’s a man inside but I don’t think he’s your crewmate. Too hairy.
 					look				vocalize		Soggy! Come open this! Then look around with [input:camera]!
 					tasty				vocalize		Ooh your friend let their guts out too! She’s tasty! You should try some!
 					bridge				vocalize		Hello again! Where are you going? Do you wanna be friends? Let’s be friends. Best friends.

@@ -1,9 +1,11 @@
+using System;
 using Godot;
 using Godot.Collections;
 
-// Spell tab rendered inside AlmanacScreen. Lists every recipe the party knows
-// (SimState.IsRecipeDiscovered over SimData.recipes). Focusing a row populates
-// the item info panel with what it makes and the reagent slots with its inputs.
+// Recipe tab rendered inside AlmanacScreen. Lists every recipe the party knows
+// (SimState.IsRecipeDiscovered): crafted items (SimData.recipes), then cookpot
+// meals (SimData.meals). Focusing a row shows what it makes and its inputs —
+// an item in the item info panel, a meal in the meal info panel in its place.
 //
 // View only — recipes are learned out in the world (scrolls / teaching). The Almanac wrapper
 // owns InputSuppressed / hud-visibility / ui_cancel handling; this screen just
@@ -15,6 +17,7 @@ public partial class SpellScreen : Control
 	[Export] PackedScene _spellButtonScene;
 	[Export] Control _spellListContainer;
 	[Export] ItemInfoPanel _itemInfoPanel;
+	[Export] MealInfoPanel _mealInfoPanel;
 	[Export] Label _noSpellsLabel;
 
 	public void Initialize(GameClient gameClient)
@@ -25,7 +28,7 @@ public partial class SpellScreen : Control
 	public override void _Ready()
 	{
 		VisibilityChanged += OnVisibilityChanged;
-		ShowSpellDetail(null);
+		ShowNothing();
 	}
 
 	void OnVisibilityChanged()
@@ -36,10 +39,8 @@ public partial class SpellScreen : Control
 		}
 	}
 
-	// Walk SimData.recipes, keep only the known ones, and stamp out one button
-	// per recipe. The container also owns the "No Spells Known!"
-	// label as a sibling child — we only free Button-typed children so the label
-	// survives.
+	// One button per known recipe, items then meals. The container also owns
+	// the "No Recipes Known!" label, so only Button children are freed.
 	void Rebuild()
 	{
 		if (_spellListContainer == null)
@@ -57,18 +58,40 @@ public partial class SpellScreen : Control
 		SimData simData = _gameClient?.Sim?.SimData;
 		SimState worldSim = _gameClient?.Sim?.WorldState?.SimState;
 		Button firstButton = null;
-		ItemData firstSpell = null;
-		if (simData != null && worldSim != null && simData.recipes != null)
+		Action showFirst = null;
+		if (simData != null && worldSim != null)
 		{
-			for (int i = 0; i < simData.recipes.Count; i++)
+			int recipeCount = simData.recipes?.Count ?? 0;
+			for (int i = 0; i < recipeCount; i++)
 			{
-				ItemData spell = simData.recipes[i];
-				if (spell == null || !worldSim.IsRecipeDiscovered(spell))
+				ItemData item = simData.recipes[i];
+				if (item == null || !worldSim.IsRecipeDiscovered(item))
 				{
 					continue;
 				}
-				Button b = CreateSpellButton(spell);
-				if (b != null && firstButton == null) { firstButton = b; firstSpell = spell; }
+				Action show = () => ShowItemDetail(item);
+				Button b = CreateRecipeButton(worldSim.GetItemDisplayName(item), item.inventorySprite, show);
+				if (b != null && firstButton == null)
+				{
+					firstButton = b;
+					showFirst = show;
+				}
+			}
+			int mealCount = simData.meals?.Count ?? 0;
+			for (int i = 0; i < mealCount; i++)
+			{
+				MealData meal = simData.meals[i];
+				if (meal == null || !meal.HasRecipe || !worldSim.IsRecipeDiscovered(meal))
+				{
+					continue;
+				}
+				Action show = () => ShowMealDetail(meal);
+				Button b = CreateRecipeButton(meal.displayName.ToString(), meal.icon, show);
+				if (b != null && firstButton == null)
+				{
+					firstButton = b;
+					showFirst = show;
+				}
 			}
 		}
 
@@ -79,22 +102,19 @@ public partial class SpellScreen : Control
 		}
 		if (any)
 		{
-			// Populate the right-hand detail synchronously so the panel shows
-			// the first spell immediately. The deferred GrabFocus below moves
-			// keyboard focus onto the button at end-of-frame; relying on its
-			// FocusEntered signal to fill the panel would leave a blank state
-			// in the meantime (and didn't reliably fire at all when the screen
-			// was opened straight onto this tab).
-			ShowSpellDetail(firstSpell);
+			// Fill the detail now: the deferred GrabFocus's FocusEntered would
+			// leave it blank until end of frame, and doesn't reliably fire when
+			// the screen opens straight onto this tab.
+			showFirst();
 			firstButton.CallDeferred(Control.MethodName.GrabFocus);
 		}
 		else
 		{
-			ShowSpellDetail(null);
+			ShowNothing();
 		}
 	}
 
-	Button CreateSpellButton(ItemData spell)
+	Button CreateRecipeButton(string text, Texture2D icon, Action showDetail)
 	{
 		if (_spellButtonScene == null || _spellListContainer == null)
 		{
@@ -105,33 +125,32 @@ public partial class SpellScreen : Control
 		{
 			return null;
 		}
-		SimState worldSim = _gameClient?.Sim?.WorldState?.SimState;
-		button.Text = worldSim != null
-			? worldSim.GetItemDisplayName(spell)
-			: spell.displayName.ToString();
-		button.Icon = spell.inventorySprite;
-		ItemData captured = spell;
-		button.FocusEntered += () => ShowSpellDetail(captured);
-		// Mouse hover grabs focus so the right-hand info / reagent view tracks
-		// the cursor the same way D-pad navigation does.
+		button.Text = text;
+		button.Icon = icon;
+		button.FocusEntered += showDetail;
+		// Mouse hover grabs focus so the detail tracks the cursor the same way
+		// D-pad navigation does.
 		button.MouseEntered += button.GrabFocus;
 		_spellListContainer.AddChild(button);
 		return button;
 	}
 
-	// Bind the right-hand info panel and reagent slots to a single recipe row.
-	// spell = null clears everything (used at construction and when no recipes
-	// are known). A known recipe's output reads identified.
-	void ShowSpellDetail(ItemData spell)
+	// A known recipe's output reads identified.
+	void ShowItemDetail(ItemData item)
 	{
-		if (spell != null)
-		{
-			_itemInfoPanel?.SetItem(spell.CreateState(), forceIdentified: true, reagents: spell.recipe?.inputs);
-		}
-		else
-		{
-			_itemInfoPanel?.SetItem(null);
-		}
+		_mealInfoPanel?.SetMeal(null);
+		_itemInfoPanel?.SetItem(item.CreateState(), forceIdentified: true, reagents: item.recipe?.inputs);
+	}
 
+	void ShowMealDetail(MealData meal)
+	{
+		_itemInfoPanel?.SetItem(null);
+		_mealInfoPanel?.SetMeal(meal, meal.recipe?.inputs);
+	}
+
+	void ShowNothing()
+	{
+		_itemInfoPanel?.SetItem(null);
+		_mealInfoPanel?.SetMeal(null);
 	}
 }

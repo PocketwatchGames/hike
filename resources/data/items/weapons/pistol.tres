@@ -119,7 +119,7 @@ metadata/_custom_type_script = "uid://b5h7q3xk1an2m"
 
 [sub_resource type="Resource" id="Resource_charged_damage"]
 script = ExtResource("1_damage")
-tags = 2113
+tags = 3137
 healthDamage = 35.0
 critChance = 0.1
 damageVariance = 0.25
@@ -131,7 +131,7 @@ modifiers = []
 
 [sub_resource type="Resource" id="Resource_damage"]
 script = ExtResource("1_damage")
-tags = 2113
+tags = 3137
 healthDamage = 20.0
 critChance = 0.1
 damageVariance = 0.25

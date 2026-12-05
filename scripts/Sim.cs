@@ -406,6 +406,7 @@ public partial class Sim : Node3D
 
         UpdateNightDarkness((float)delta);
 
+        TickWarmthZones(delta);
         _heatField?.Tick();
 
         TickTriggers(delta);

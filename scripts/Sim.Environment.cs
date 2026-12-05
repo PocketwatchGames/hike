@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 
 // Sim — environmental sampling (weather + voxel-light driven). Pure queries
@@ -7,6 +8,39 @@ using Godot;
 // `debug_temp` CVar reads the breakdown too. See Sim.cs for the file split.
 public partial class Sim
 {
+    // Every heat source in the tree, lit or not (WarmthZone registers itself),
+    // so a fire that cycles keeps its air-path field. Player sums the lit ones;
+    // HeatField stamps their shimmer.
+    private readonly List<WarmthZone> _warmthZones = new();
+    public IReadOnlyList<WarmthZone> WarmthZones => _warmthZones;
+
+    public void RegisterWarmthZone(WarmthZone zone)
+    {
+        if (zone != null && !_warmthZones.Contains(zone))
+        {
+            _warmthZones.Add(zone);
+        }
+    }
+
+    public void UnregisterWarmthZone(WarmthZone zone)
+    {
+        _warmthZones.Remove(zone);
+    }
+
+    // Keeps each source's field ready for the controlled player.
+    private void TickWarmthZones(double delta)
+    {
+        if (_player == null || _warmthZones.Count == 0)
+        {
+            return;
+        }
+        Vector3 feet = _player.GlobalPosition;
+        for (int i = 0; i < _warmthZones.Count; i++)
+        {
+            _warmthZones[i].TickField(delta, feet);
+        }
+    }
+
     // How many times faster fire burns out on an actor the rain reaches with
     // `exposure` (0 = sheltered, 1 = open sky). 1 when no soaking rain is falling.
     public float RainBurnOutSpeed(float exposure)

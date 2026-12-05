@@ -128,16 +128,19 @@ public partial class ConversationController : Control
 
 	// Open the panel on a conversation. Picks the entry branch, fires its
 	// actions, then kicks the typewriter — does nothing if no entry
-	// condition matches or the resolved branch is missing.
+	// condition matches or the resolved branch is missing. `onClose` runs exactly
+	// once either way — at once when nothing opens.
 	public void Show(ConversationData conversation, ConversationContext ctx, Action onClose = null)
 	{
 		if (conversation == null)
 		{
+			onClose?.Invoke();
 			return;
 		}
 		ConversationEntry entry = SelectEntry(conversation, ctx);
 		if (entry == null)
 		{
+			onClose?.Invoke();
 			return;
 		}
 		ConversationBranch branch = conversation.FindBranch(entry.branch);
@@ -151,6 +154,7 @@ public partial class ConversationController : Control
 			GD.PushWarning($"ConversationController: entry branch '{entry.branch}' not found in "
 				+ $"'{conversation.ResourcePath}' — the conversation has "
 				+ $"{conversation.branches?.Count ?? 0} branch(es), so this NPC cannot speak.");
+			onClose?.Invoke();
 			return;
 		}
 

@@ -33,7 +33,7 @@ amount = 0.5
 
 [sub_resource type="Resource" id="Resource_damage_aoe"]
 script = ExtResource("5_damage")
-tags = 321
+tags = 1345
 healthDamage = 30.0
 hitstun = 0.2
 knockbackDistance = 0.3

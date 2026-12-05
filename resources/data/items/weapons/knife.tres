@@ -182,7 +182,7 @@ metadata/_custom_type_script = "uid://bjryk6qlmyyo4"
 
 [sub_resource type="Resource" id="Resource_qsf28"]
 script = ExtResource("1_damage")
-tags = 2177
+tags = 2193
 healthDamage = 15.0
 armorPenetration = 0.75
 critChance = 0.25
@@ -208,7 +208,7 @@ addBuildups = []
 
 [sub_resource type="Resource" id="Resource_damage"]
 script = ExtResource("1_damage")
-tags = 2177
+tags = 3217
 healthDamage = 18.0
 armorPenetration = 0.2
 critChance = 0.1

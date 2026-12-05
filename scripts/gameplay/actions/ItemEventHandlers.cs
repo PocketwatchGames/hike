@@ -1001,6 +1001,19 @@ public static class ItemEventHandlers
 		return weapon.statusEffects.WeaponModRangeScale(WeaponModTier.Of(weapon, tier));
 	}
 
+	// Knockback mod: a farther shove, and the hit becomes Knockback so knockback
+	// resistance applies to it like any authored shove.
+	public static void AddKnockbackBonus(ref HitInfo hit, float distance, float time)
+	{
+		if (distance <= 0f && time <= 0f)
+		{
+			return;
+		}
+		hit.knockbackDistance += distance;
+		hit.knockbackTime += time;
+		hit.tags |= EHitTag.Knockback;
+	}
+
 	// Blunt mod: more armor chip, and the hit becomes Blunt so blunt resistance
 	// scales it like any authored blunt hit.
 	public static void AddBluntBonus(ref HitInfo hit, float bonus)
@@ -2031,8 +2044,8 @@ public static class ItemEventHandlers
 			}
 			WeaponModTier modTier = WeaponModTier.Of(weapon2, action.selectedTier);
 			hit.AddBuildups(weapon2.statusEffects.WeaponModOnHitBuildups(modTier));
-			hit.knockbackDistance += weapon2.statusEffects.WeaponModKnockbackBonus(modTier);
-			hit.knockbackTime += weapon2.statusEffects.WeaponModKnockbackTimeBonus(modTier);
+			AddKnockbackBonus(ref hit, weapon2.statusEffects.WeaponModKnockbackBonus(modTier),
+				weapon2.statusEffects.WeaponModKnockbackTimeBonus(modTier));
 			AddBluntBonus(ref hit, weapon2.statusEffects.WeaponModBluntBonus(modTier));
 		}
 		return hit;
@@ -2047,6 +2060,7 @@ public static class ItemEventHandlers
 		if (armorPenetrationBonus > 0f)
 		{
 			hit.armorPenetration = Mathf.Min(1f, hit.armorPenetration + armorPenetrationBonus);
+			hit.tags |= EHitTag.ArmorPenetration;
 		}
 	}
 

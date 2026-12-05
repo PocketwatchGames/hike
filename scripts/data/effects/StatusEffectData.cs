@@ -199,6 +199,10 @@ public partial class StatusEffectData : Resource
 	[Export(PropertyHint.Range, "0,1,0.01")] public float armThreshold = 0.5f;
 	// ContinuousArm: meter level that releases it. Must be < armThreshold (hysteresis).
 	[Export(PropertyHint.Range, "0,1,0.01")] public float disarmThreshold = 0.1f;
+	// HUD strip shows the meter as a warning before the effect applies. Off for a
+	// meter that is always quietly filling (Dirty, from wear), whose icon should
+	// appear only once it applies.
+	[Export] public bool showBuildupOnHud = true;
 
 	// ============================ Fx ============================
 	// startFx / endFx: one-shot Fx spawned on the actor at apply / remove. loopFx: looping

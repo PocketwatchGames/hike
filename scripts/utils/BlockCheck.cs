@@ -42,6 +42,11 @@ public static class BlockCheck
             return;
         }
 
+        // The flat tables, so the dump shows what AirPath actually reads.
+        Blocks.Bind();
+        System.ReadOnlySpan<byte> soundPass = Blocks.PassQuantaTable(AirPath.Medium.Sound);
+        System.ReadOnlySpan<byte> heatPass = Blocks.PassQuantaTable(AirPath.Medium.Heat);
+
         var sb = new StringBuilder();
         sb.AppendLine($"[block_check] {catalog.blocks?.Length ?? 0} blocks, air={catalog.AirBlockId}");
         sb.AppendLine("  id  name             top/side/bottom            climbGrowth         flags");
@@ -62,6 +67,10 @@ public static class BlockCheck
             flags.Append(b.render == EBlockRender.Water ? "water " : "");
             flags.Append(b.lightAttenuation > 0 ? $"atten={b.lightAttenuation} " : "");
             flags.Append($"shape={b.defaultShape} band={b.wallBand.X:0.##}..{b.wallBand.Y:0.##}");
+            if (b.solid)
+            {
+                flags.Append($" sound={PassLabel(soundPass[id])} heat={PassLabel(heatPass[id])}");
+            }
             // Resolved, not authored: shows the catalog default a block inherits
             // rather than the null it stores, which is what the shader uploads.
             string growth = Layer(catalog.ClimbGrowthFor(id));
@@ -80,6 +89,12 @@ public static class BlockCheck
         GD.Print(sb.ToString());
         GD.Print("[block_check] done");
         tree.Quit();
+    }
+
+    // What crossing a solid block costs a medium: extra metres, or "stop".
+    private static string PassLabel(byte quanta)
+    {
+        return quanta == AirPath.BLOCKED ? "stop" : $"+{(float)quanta / AirPath.QUANTA_PER_METRE:0.##}m";
     }
 
     private static string Layer(BlockSurfaceData surface)

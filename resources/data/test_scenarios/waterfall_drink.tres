@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TestScenarioData" format=3]
+
+[ext_resource type="Script" uid="uid://ctiaf4vfszxoh" path="res://scripts/data/world/TestScenarioData.cs" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+scenarioName = "waterfall_drink"
+description = "Puts you in the plunge pool of the nearest waterfall. A Drink prompt should show over the landing, in the water and from the bank within drinkReach; drinking fills thirst and every water flask, the same as a well."
+commands = "tp_waterfall"
+metadata/_custom_type_script = "uid://ctiaf4vfszxoh"

@@ -2090,11 +2090,46 @@ public static class CVars
         }
         Godot.Vector3 p = Sim.Current.player.GlobalPosition;
         Sim.AirTemperatureSample s = Sim.Current.SampleAirTemperatureBreakdown(p);
+        Player.ThermalSample t = Sim.Current.player.ComposeThermalSample();
         Godot.GD.Print(
             $"debug_temp at ({p.X:F1}, {p.Y:F1}, {p.Z:F1}): {s.Total:F1}°F\n" +
             $"  air        = {s.air:F1}°F\n" +
             $"  sun        = +{s.SunContribution:F1}°F  (sunT {s.sunTemperature:F1} × sunFactor {s.sunFactor:F2} × skyTransmission {s.skyTransmission:F2} × sunMask {s.sunMask:F2})\n" +
-            $"  cloudCover = {s.cloudCover:F2}   fog = {s.fog:F2}");
+            $"  cloudCover = {s.cloudCover:F2}   fog = {s.fog:F2}\n" +
+            $"  warmth     = +{t.warmth:F1}°F (capped at comfort {t.comfortCeiling:F1}°F)   heat = +{t.heat:F1}°F\n" +
+            $"  target     = {t.target:F1}°F   body = {t.body:F1}°F   cold < {t.coldThreshold:F1}°F   hot > {t.hotThreshold:F1}°F");
+        // Every heat source near enough to matter, and why it gives what it does.
+        const float ListRadius = 16f;
+        Godot.GD.Print($"  heat sources registered: {Sim.Current.WarmthZones.Count} (listing those within {ListRadius}m)");
+        WarmthZone nearest = null;
+        float nearestDist = float.PositiveInfinity;
+        foreach (WarmthZone zone in Sim.Current.WarmthZones)
+        {
+            if (!zone.TryGetSource(out Godot.Vector3 src))
+            {
+                continue;
+            }
+            if (src.DistanceTo(p) < nearestDist)
+            {
+                nearestDist = src.DistanceTo(p);
+                nearest = zone;
+            }
+            if (src.DistanceTo(p) > ListRadius)
+            {
+                continue;
+            }
+            string path = zone.TryPathMetres(p, out float metres)
+                ? (float.IsInfinity(metres) ? "walled off / out of range" : $"{metres:F1}m by air")
+                : "no field yet";
+            zone.ComposeAt(p, out float w, out float h, out float d);
+            Godot.GD.Print($"  source {System.IO.Path.GetFileName(zone.GetParent()?.SceneFilePath)}: {(zone.Active ? "lit" : "out")}, "
+                + $"{src.DistanceTo(p):F1}m straight, {path} -> warmth +{w:F1}°F heat +{h:F1}°F dry {d:F3}/s");
+        }
+        if (nearest != null && nearestDist > ListRadius && nearest.TryGetSource(out Godot.Vector3 at))
+        {
+            Godot.GD.Print($"  nearest: {System.IO.Path.GetFileName(nearest.GetParent()?.SceneFilePath)} ({(nearest.Active ? "lit" : "out")}) "
+                + $"{nearestDist:F0}m away at {at.X:F1} {at.Y:F1} {at.Z:F1}");
+        }
     });
 
     // Prints the player's current world position and chunk coord.
@@ -2528,6 +2563,12 @@ public static class CVars
         DebugVerbs.Teleport(((CVarString)cvar).Value);
     });
 
+    // `tp_waterfall` — move the living party to the nearest waterfall's plunge pool.
+    public static CVar teleportWaterfall = new CVar("tp_waterfall", (cvar) =>
+    {
+        DebugVerbs.TeleportToWaterfall();
+    });
+
     // `spawn_mob <species> [count] [level]` — ring of transient mobs around the
     // player. Bare `spawn_mob` lists the known species names.
     public static CVarString spawnMob = new CVarString("spawn_mob", "", (cvar) =>
@@ -2549,6 +2590,13 @@ public static class CVars
     public static CVarString spawnBombWall = new CVarString("spawn_bomb_wall", "", (cvar) =>
     {
         DebugVerbs.SpawnBombWall(((CVarString)cvar).Value);
+    });
+
+    // `spawn_heat <entry> [metres]` — a transient LIT heat source that far
+    // ahead of the player (default 2). `spawn_heat ?` lists the entries.
+    public static CVarString spawnHeat = new CVarString("spawn_heat", "", (cvar) =>
+    {
+        DebugVerbs.SpawnHeat(((CVarString)cvar).Value);
     });
 
     // `spawn_music <track>` — a transient music source at the player's feet.

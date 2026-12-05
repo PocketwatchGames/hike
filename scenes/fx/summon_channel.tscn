@@ -7,6 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_summon_continuous"]
 script = ExtResource("3_continuous")
+tags = 16
 healthDamage = 60.0
 armorPenetration = 0.75
 

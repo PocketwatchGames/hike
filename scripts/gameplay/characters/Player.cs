@@ -551,9 +551,6 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	// (the Wet effect is authored as EBuildupBehavior.ContinuousArm) — the
 	// controller arms / releases the effect via armThreshold / disarmThreshold
 	// hysteresis whenever the meter is updated.
-	// Active warmth zones the player stands in (EnterWarmthZone): their warmth goes
-	// into body temperature and their drying into TickWetEffect.
-	private readonly List<WarmthZone> _warmthZones = new();
 	// Count of overlapping active safety zones (starting areas, lit campfires).
 	// > 0 marks the player "safe": aggressive mobs break off, stare, and wander
 	// away rather than attacking (see IsSafe). Counter (not bool) so overlapping

@@ -84,4 +84,18 @@ public static class HitTags
 		| EHitTag.Electrical  // shocked
 		| EHitTag.Sunlight
 		| EHitTag.Bleeding;
+
+	// The mechanic tag that switches a damage template's field on — the field
+	// is ignored (and hidden in the inspector) on a hit without it. Keyed by
+	// field name, shared by DamageData and ContinuousDamageData.
+	public static EHitTag MechanicFieldTag(string fieldName)
+	{
+		return fieldName switch
+		{
+			nameof(DamageData.blunt) => EHitTag.Blunt,
+			nameof(DamageData.armorPenetration) => EHitTag.ArmorPenetration,
+			nameof(DamageData.knockbackDistance) or nameof(DamageData.knockbackTime) => EHitTag.Knockback,
+			_ => EHitTag.None,
+		};
+	}
 }

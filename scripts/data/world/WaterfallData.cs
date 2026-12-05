@@ -79,6 +79,24 @@ public partial class WaterfallData : Resource
     // forty particle systems.
     [Export(PropertyHint.Range, "1,8,1")] public int maxEmittersPerEdge = 4;
 
+    // Drinking from the plunge pool (WaterfallDrink). Leave either list empty and
+    // no fall is drinkable. Effects are files under resources/data/fountain_effects/,
+    // shared with the well so the two quench the same.
+    [ExportGroup("Drink")]
+    [Export] public Godot.Collections.Array<InteractiveAction> drinkActions = new();
+    [Export] public ItemEffect[] drinkEffects = System.Array.Empty<ItemEffect>();
+
+    // How far past the landing line, horizontally, the player can stand and still
+    // drink — the bank is usually a few metres from where the jet lands.
+    [Export(PropertyHint.Range, "0,8,0.25")] public float drinkReach = 3f;
+
+    // The drink box's extent below and above the lower pool's surface, in metres.
+    [Export(PropertyHint.Range, "0,8,0.25")] public float drinkBoxBelow = 2f;
+    [Export(PropertyHint.Range, "0,8,0.25")] public float drinkBoxAbove = 2.5f;
+
+    // Where the interact prompt floats, above the middle of the landing.
+    [Export(PropertyHint.Range, "0,6,0.1")] public float drinkPromptHeight = 1.5f;
+
     // The shortest fall this world draws at all — the first tier's threshold.
     // Worldgen files no entity below it, so a one-voxel step off a pool edge
     // stays the rapid it is instead of becoming thousands of invisible entities.

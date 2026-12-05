@@ -29,8 +29,9 @@ public partial class CarriedLightData : GearData
 	// reference brings both the prop and its light.
 	[Export] public PackedScene heldScene;
 
-	// What the carrier gets while it is lit, on the same terms as a WarmthZone:
-	// degrees F, and the seconds its heat alone takes to dry them. 0 = none.
-	[Export(PropertyHint.Range, "0,50,0.5")] public float warmingTemperature = 0f;
+	// What the carrier gets while it is lit: warmth in degrees F, capped at
+	// comfort exactly like WarmthZone.warmth (a carried light can end Cold but
+	// never cause Hot), and the seconds its heat alone takes to dry them. 0 = none.
+	[Export(PropertyHint.Range, "0,50,0.5")] public float warmth = 0f;
 	[Export(PropertyHint.Range, "0,600,1,or_greater")] public float drySeconds = 0f;
 }

@@ -1872,8 +1872,9 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
     }
 
     // Opens this mob's conversation — the Talk verb, or a world script
-    // (WorldScriptApi.StartConversation). False when it has none.
-    public bool SpeakDialogue()
+    // (WorldScriptApi.StartConversation). False when it has none; otherwise
+    // `onClose` runs once the conversation closes.
+    public bool SpeakDialogue(System.Action onClose = null)
     {
         ConversationData conversation = _simState?.Conversation;
         if (conversation == null)
@@ -1893,7 +1894,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
             speakerLanguage = spokenLanguage,
             speakerVoice = _voice,
         };
-        GameClient.Current?.onConversation?.Invoke(conversation, ctx);
+        GameClient.Current?.onConversation?.Invoke(conversation, ctx, onClose);
         return true;
     }
 
@@ -5021,7 +5022,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         {
             return;
         }
-        ApplyStatusHealthDelta(amount, 1f);
+        ApplyStatusHealthDelta(amount, 1f, EHitTag.None);
     }
 
     // Signed HP delta from a status-effect tick. ArmorPenetration in [0, 1] controls
@@ -5030,7 +5031,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
     // absorbable slice through armor and chips the bar. Heals skip armor
     // entirely. Skips Damage()'s blood / hurt-VO oneshots — those would spam
     // every tick.
-    private void ApplyStatusHealthDelta(float delta, float armorPenetration)
+    private void ApplyStatusHealthDelta(float delta, float armorPenetration, EHitTag tags)
     {
         if (delta == 0f || !alive)
         {

@@ -12,7 +12,7 @@
 
 [sub_resource type="Resource" id="Resource_counter"]
 script = ExtResource("2_damage")
-tags = 2193
+tags = 3217
 healthDamage = 60.0
 armorPenetration = 0.6
 damageVariance = 0.25

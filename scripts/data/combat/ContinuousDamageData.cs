@@ -25,7 +25,9 @@ public partial class ContinuousDamageData : Resource
 	// Same role as DamageData.tags — receivers fold their TagModifier
 	// entries against this mask to scale per-frame health damage. Default
 	// None = untyped, full damage. A fire pillar would be Damage|Fire, a
-	// poison gas cloud Damage|Poison, etc.
+	// poison gas cloud Damage|Poison, etc. As on DamageData, Blunt and
+	// ArmorPenetration switch `blunt` / `armorPenetration` on; untagged, they
+	// are ignored and hidden.
 	private EHitTag _tags;
 	[Export, CompactFlags] public EHitTag tags
 	{
@@ -34,6 +36,7 @@ public partial class ContinuousDamageData : Resource
 		{
 			if (_tags == value) { return; }
 			_tags = value;
+			CallDeferred(MethodName.NotifyPropertyListChanged);
 			EmitChanged();
 		}
 	}
@@ -70,4 +73,17 @@ public partial class ContinuousDamageData : Resource
 	// discrete hit ever lands. Symmetric with DamageData.buildups but
 	// authored as a rate (units/sec) rather than a per-hit chunk.
 	[Export] public Godot.Collections.Array<StatusEffectBuildup> buildups;
+
+	// What the death screen calls a player killed by this zone. None = derived
+	// from `tags` (Fire, Poison), else the generic title.
+	[Export] public EDeathCause deathCause = EDeathCause.None;
+
+	public override void _ValidateProperty(Godot.Collections.Dictionary property)
+	{
+		EHitTag required = HitTags.MechanicFieldTag(property["name"].AsString());
+		if (required != EHitTag.None && (_tags & required) == 0)
+		{
+			property["usage"] = (int)(property["usage"].As<PropertyUsageFlags>() & ~PropertyUsageFlags.Editor);
+		}
+	}
 }

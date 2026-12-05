@@ -22,6 +22,11 @@ public partial class DamageData : Resource
 	// entry matches, so it lands at full strength. Author broadly: a basic
 	// sword swing is Damage|Melee|Blunt, a fireball is Damage|Fire|Magical|
 	// Ranged.
+	//
+	// The mechanic tags are also on-switches: `blunt` is read only on a Blunt
+	// hit, `armorPenetration` only on an ArmorPenetration hit, the knockback
+	// pair only on a Knockback hit (HitInfo zeroes them otherwise). The
+	// inspector hides a switched-off field but keeps its value.
 	private EHitTag _tags;
 	[Export, CompactFlags] public EHitTag tags
 	{
@@ -30,6 +35,9 @@ public partial class DamageData : Resource
 		{
 			if (_tags == value) { return; }
 			_tags = value;
+			// Deferred so the flags editor that made this set isn't torn down
+			// mid-callback (same shape as ItemEvent.type).
+			CallDeferred(MethodName.NotifyPropertyListChanged);
 			EmitChanged();
 		}
 	}
@@ -133,4 +141,17 @@ public partial class DamageData : Resource
 	// CanDamage rule, but carry their own zone-level attackerTeam / friendlyFire
 	// fields rather than reading this one.
 	[Export] public bool friendlyFire = false;
+
+	// What the death screen calls a player killed by this hit. None = derived
+	// from `tags` (Fire, Poison), else the generic title.
+	[Export] public EDeathCause deathCause = EDeathCause.None;
+
+	public override void _ValidateProperty(Godot.Collections.Dictionary property)
+	{
+		EHitTag required = HitTags.MechanicFieldTag(property["name"].AsString());
+		if (required != EHitTag.None && (_tags & required) == 0)
+		{
+			property["usage"] = (int)(property["usage"].As<PropertyUsageFlags>() & ~PropertyUsageFlags.Editor);
+		}
+	}
 }

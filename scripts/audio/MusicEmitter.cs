@@ -3,7 +3,7 @@ using Godot;
 
 // Diegetic music: a piece played BY something in the world — a placed music
 // source, the party at camp. Heard by how far the sound has to travel through
-// air to the listener (SoundPropagation, kept ready by a SoundFieldTracker),
+// air to the listener (AirPath, kept ready by an AirPathTracker),
 // not by straight-line distance, so it
 // carries over a low hill and out of a house's windows and doors but not down
 // into a tunnel passing under that house.
@@ -65,7 +65,7 @@ public partial class MusicEmitter : Node3D
     // Every emitter currently making sound, for the score to duck under.
     private static readonly HashSet<MusicEmitter> _audible = new();
 
-    private SoundFieldTracker _tracker;
+    private AirPathTracker _tracker;
     private float _gain;
     private double _logAccum;
 
@@ -91,7 +91,7 @@ public partial class MusicEmitter : Node3D
             _player.MaxDistance = 0f;
             _player.VolumeDb = DB_FLOOR;
         }
-        _tracker = new SoundFieldTracker(Reach, prefetchMargin);
+        _tracker = new AirPathTracker(Reach, prefetchMargin, AirPath.Medium.Sound);
         _tracker.Attach(Sim.Current);
     }
 

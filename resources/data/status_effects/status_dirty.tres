@@ -19,6 +19,7 @@ description = "Get wet to wash off."
 maxStack = 1
 buildupBehavior = 1
 armThreshold = 0.99
+showBuildupOnHud = false
 removesOnApply = []
 modifiers = Array[ExtResource("modifier_1")]([SubResource("m_scent")])
 conditionalModifiers = []

@@ -2,20 +2,21 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
 
-// Keeps one sound source's SoundPropagation field ready for the moment the
-// listener can hear it, and holds none the rest of the time.
+// Keeps one source's AirPath field ready for the moment the listener is in
+// reach of it, and holds none the rest of the time. Used by sound (music, drips)
+// and by heat (WarmthZone).
 //
 // The field is built once the listener is within `range + prefetchMargin` in a
-// straight line, so it is already there when they cross into earshot — a drip
+// straight line, so it is already there when they cross into reach — a drip
 // that lands in the frames between crossing the range and the flood finishing
 // would otherwise be decided with no field. The path is never shorter than the
-// line, so nothing past `range` is audible and the margin is pure lead time.
+// line, so nothing past `range` is reached and the margin is pure lead time.
 // It is dropped a little past that again, and rebuilt when a voxel write lands
 // inside it (a door, a bomb wall).
 //
 // The owner ticks it from its own _Process and asks TryPathMetres when it needs
 // an answer; Attach / Detach bracket the voxel-change subscription.
-public sealed class SoundFieldTracker
+public sealed class AirPathTracker
 {
     // How often the reach is re-checked. At the player's 7 m/s this is under
     // 2 m of travel, well inside any sensible margin.
@@ -25,19 +26,21 @@ public sealed class SoundFieldTracker
 
     private readonly float _range;
     private readonly float _prefetchMargin;
+    private readonly AirPath.Medium _medium;
 
     private Sim _sim;
-    private SoundPropagation.Field _field;
-    private Task<SoundPropagation.Field> _pending;
+    private AirPath.Field _field;
+    private Task<AirPath.Field> _pending;
     private Vector3 _builtAt;
     private bool _dirty;
     private double _sweep = SWEEP_SEC;
 
-    // `range` bounds the path, in metres: past it the source is silent.
-    public SoundFieldTracker(float range, float prefetchMargin)
+    // `range` bounds the path, in metres: past it the source reaches nothing.
+    public AirPathTracker(float range, float prefetchMargin, AirPath.Medium medium)
     {
         _range = range;
         _prefetchMargin = prefetchMargin;
+        _medium = medium;
     }
 
     public void Attach(Sim sim)
@@ -60,9 +63,9 @@ public sealed class SoundFieldTracker
         Drop();
     }
 
-    // `source` and `listener` are the points sound leaves and arrives at (ears,
-    // not feet). `wanted` false drops the field — a source that isn't sounding
-    // needs none.
+    // `source` and `listener` are the points the medium leaves and arrives at
+    // (ears, not feet). `wanted` false drops the field — a source that isn't
+    // sounding or burning needs none.
     public void Tick(double delta, Vector3 source, Vector3 listener, bool wanted)
     {
         PollPending();
@@ -93,8 +96,8 @@ public sealed class SoundFieldTracker
     }
 
     // False when there is no field yet — the caller should treat that as
-    // silence, never as clear air. Otherwise the air-path metres to the
-    // listener, +∞ when sound cannot reach them within range.
+    // silence (or no warmth), never as clear air. Otherwise the air-path metres
+    // to the listener, +∞ when the medium cannot reach them within range.
     public bool TryPathMetres(Vector3 listener, out float metres)
     {
         metres = float.PositiveInfinity;
@@ -127,7 +130,7 @@ public sealed class SoundFieldTracker
         }
         else
         {
-            GD.PushError($"SoundFieldTracker: flood failed: {_pending.Exception?.GetBaseException().Message}");
+            GD.PushError($"AirPathTracker: flood failed: {_pending.Exception?.GetBaseException().Message}");
         }
         _pending = null;
     }
@@ -138,8 +141,8 @@ public sealed class SoundFieldTracker
     {
         _dirty = false;
         _builtAt = source;
-        SoundPropagation.Grid grid = SoundPropagation.Gather(ws, CellOf(source), _range);
-        _pending = Task.Run(() => SoundPropagation.Flood(grid));
+        AirPath.Grid grid = AirPath.Gather(ws, CellOf(source), _range, _medium);
+        _pending = Task.Run(() => AirPath.Flood(grid));
     }
 
     private void Drop()

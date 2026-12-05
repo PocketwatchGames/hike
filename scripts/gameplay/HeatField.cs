@@ -10,9 +10,10 @@ using System.Collections.Generic;
 //   - Ambient air temperature: a uniform baseline, raised when
 //     SampleAirTemperature reads "hot". Drives whole-frame shimmer in
 //     the desert / direct-sun zones.
-//   - Active WarmthZones: additive disks at each registered zone's
-//     world position, max-merged with the baseline. Drives localized
-//     shimmer above fire traps and campfires regardless of biome.
+//   - Lit WarmthZones (Sim.WarmthZones): disks of each zone's authored
+//     shimmer over its reach, max-merged with the baseline. Drives localized
+//     shimmer above fire traps and campfires regardless of biome. Straight-
+//     line disks: the shimmer is a screen effect, not the warmth itself.
 //
 // Disabled cleanly via `heat_shimmer 0`: the field zeroes out, the
 // shader's per-fragment heat reads zero, warp collapses to identity.
@@ -31,9 +32,6 @@ public partial class HeatField : Node3D
 	// FULL = max shimmer; linear interpolation between.
 	[Export(PropertyHint.Range, "0,200,0.5")] public float ambientStartF = 90f;
 	[Export(PropertyHint.Range, "0,200,0.5")] public float ambientFullF = 120f;
-	// WarmthZone shimmer intensity = clamp(warmingTemperature / divisor, 0, 1).
-	// 30°F warming hits ~1.0 intensity; the 20°F campfire default lands at ~0.67.
-	[Export(PropertyHint.Range, "1,200,0.5")] public float warmIntensityDivisor = 30f;
 	// Inner fraction of stamped disks that paints at full intensity. Outside
 	// this fraction falls linearly to 0 at the disk edge.
 	[Export(PropertyHint.Range, "0,1,0.05")] public float diskInnerFraction = 0.5f;
@@ -45,8 +43,6 @@ public partial class HeatField : Node3D
 	private Image _image;
 	private ImageTexture _texture;
 	private Sim _world;
-
-	private readonly HashSet<WarmthZone> _activeZones = new();
 
 	public override void _Ready()
 	{
@@ -73,19 +69,6 @@ public partial class HeatField : Node3D
 		_world = sim;
 	}
 
-	public void RegisterZone(WarmthZone zone)
-	{
-		if (zone != null)
-		{
-			_activeZones.Add(zone);
-		}
-	}
-
-	public void UnregisterZone(WarmthZone zone)
-	{
-		_activeZones.Remove(zone);
-	}
-
 	public void Tick()
 	{
 		if (_world?.player == null)
@@ -94,7 +77,6 @@ public partial class HeatField : Node3D
 		}
 
 		Vector3 playerPos = _world.player.GlobalPosition;
-		float warmDivisor = warmIntensityDivisor;
 
 		Vector2 originXZ = new Vector2(
 			playerPos.X - sizeMeters * 0.5f,
@@ -116,15 +98,15 @@ public partial class HeatField : Node3D
 		if (enabled)
 		{
 			float metersPerCell = sizeMeters / _resolution;
-			foreach (WarmthZone zone in _activeZones)
+			IReadOnlyList<WarmthZone> zones = _world.WarmthZones;
+			for (int i = 0; i < zones.Count; i++)
 			{
-				if (zone == null || !IsInstanceValid(zone))
+				WarmthZone zone = zones[i];
+				if (!zone.Active || zone.shimmer <= 0f || !zone.TryGetSource(out Vector3 source))
 				{
 					continue;
 				}
-				float radius = GetZoneRadius(zone);
-				float intensity = Mathf.Clamp(zone.warmingTemperature / warmDivisor, 0f, 1f);
-				StampDisk(zone.GlobalPosition, originXZ, metersPerCell, radius, intensity, diskInnerFraction);
+				StampDisk(source, originXZ, metersPerCell, zone.Reach, zone.shimmer, diskInnerFraction);
 			}
 		}
 
@@ -133,35 +115,6 @@ public partial class HeatField : Node3D
 
 		RenderingServer.GlobalShaderParameterSet("heat_field_origin_xz", originXZ);
 		RenderingServer.GlobalShaderParameterSet("heat_field_size", sizeMeters);
-	}
-
-	// WarmthZones author their footprint as a CollisionShape3D in the .tscn
-	// rather than as a numeric field, so we sniff the first child shape.
-	private static float GetZoneRadius(WarmthZone zone)
-	{
-		foreach (Node child in zone.GetChildren())
-		{
-			if (child is CollisionShape3D cs && cs.Shape != null)
-			{
-				if (cs.Shape is SphereShape3D sphere)
-				{
-					return sphere.Radius;
-				}
-				if (cs.Shape is CapsuleShape3D capsule)
-				{
-					return capsule.Radius;
-				}
-				if (cs.Shape is CylinderShape3D cyl)
-				{
-					return cyl.Radius;
-				}
-				if (cs.Shape is BoxShape3D box)
-				{
-					return Mathf.Max(box.Size.X, box.Size.Z) * 0.5f;
-				}
-			}
-		}
-		return 4f;
 	}
 
 	private void StampDisk(Vector3 worldPos, Vector2 originXZ, float metersPerCell, float radiusMeters, float intensity, float diskInnerFraction)

@@ -39,9 +39,6 @@ completionEvents = Array[ExtResource("14_event")]([SubResource("Resource_torch_e
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_warmth"]
-radius = 2.5
-
 [sub_resource type="SphereMesh" id="SphereMesh_flame"]
 radius = 0.04
 height = 0.08
@@ -89,16 +86,13 @@ _interactiveNode = NodePath("..")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("BoxShape3D_interact")
 
-[node name="WarmthZone" type="Area3D" parent="." unique_id=1716240983]
-collision_layer = 0
-collision_mask = 2
+[node name="WarmthZone" type="Node3D" parent="." unique_id=1716240983]
 script = ExtResource("23_warmth")
-warmingTemperature = 10.0
+warmth = 15.0
+warmthRadius = 2.5
+shimmer = 0.33
 drySeconds = 60.0
 metadata/_custom_type_script = "uid://bnwcak8yxdu2q"
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WarmthZone" unique_id=528190467]
-shape = SubResource("SphereShape3D_warmth")
 
 [node name="Model" type="Node3D" parent="." unique_id=1518408015]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2271674, 0)

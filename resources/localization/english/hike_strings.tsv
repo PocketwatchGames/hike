@@ -23,6 +23,12 @@ picked_up_count	%0 x%1
 combat_miss	MISS!
 combat_blocked	BLOCKED!
 combat_parried	PARRIED!
+death_title	You Died
+death_title_pierced	Poked
+death_title_bitten	Chomped
+death_title_poisoned	Rotten
+death_title_burned	Crispy
+death_title_starved	Nothing Left
 combat_misfire	Misfire
 combat_out_of_ammo	Out of Ammo
 item_broken	%0 broken!

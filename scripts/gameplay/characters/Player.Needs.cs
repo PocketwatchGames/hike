@@ -136,7 +136,7 @@ public partial class Player
 		float maxHealth = MaxHealth;
 		if (maxHealth <= 0f)
 		{
-			Kill();
+			Kill(EDeathCause.Starved);
 		}
 		else if (_health + _drainedHealth > maxHealth)
 		{

@@ -1047,6 +1047,13 @@ Physical, Melee, …) and a status effect's FAMILY (Fire, Poison, Electrical,
 Dizzy, Sunlight, Bleeding). A source's `modifiers` is an `Array<Modifier>` of
 `StatModifier` (one stat) and `TagModifier` (one tag, always multiplicative).
 
+- **A mechanic tag is the on-switch for its field.** On `DamageData` /
+  `ContinuousDamageData`, `blunt` counts only on a `Blunt` hit,
+  `armorPenetration` only on `ArmorPenetration`, the knockback pair only on
+  `Knockback` — `HitInfo` zeroes an untagged one and the inspector hides it
+  (value kept). Anything that ADDS the mechanic to a hit (a weapon mod, a charge
+  bonus, a `DamageDataModifier` override) also sets the tag, so resistance to
+  it always applies.
 - **Resistance to a status applies to its BUILDUP only.** A landed effect's DoT
   is never scaled — not by tags, not by the Armor upgrade. The buildup scale is
   `ComposeBuildupResistance(family)`: the family's TagModifiers ×
@@ -1079,12 +1086,36 @@ Board-and-ride vehicles (`Boat` now, mounts later) via the interactive system; `
 
 **`Fx` scenes are the canonical way to author particles, sounds, camera shake, and screen flashes** — build a `.tscn` on `Fx.cs` and spawn it with `Fx.Create` rather than creating `GpuParticles3D` / `AudioStreamPlayer3D` in code (a raw one under a non-`Fx` root never starts). Purely audio-visual, distinct from the state-mutating `ItemEffect` hierarchy. See [scripts/utils/CLAUDE.md](scripts/utils/CLAUDE.md) (also covers the general `AddChild`/`_ExitTree` node-lifecycle rules).
 
-### Music and sound propagation (`scripts/audio/MusicManager.cs`, `MusicEmitter.cs`, `SoundPropagation.cs`, `SoundFieldTracker.cs`)
+### Body Temperature & Heat Sources (`Player.Environment.cs`, `scripts/gameplay/WarmthZone.cs`)
+
+**A heat source gives two amounts, and only one of them can make you Hot.**
+The body drifts toward `max(ambient, min(ambient + Σwarmth, ceiling)) + Σheat`,
+where the ceiling is the player's live hot threshold (resistances and wind
+included) minus `PlayerData.comfortMargin`. `Player.ComposeThermalSample` is the
+one computation; `debug_temp` prints it and every source in reach.
+
+- **`warmth` is capped, `heat` is not.** A cookpot, campfire or torch is all
+  warmth: it rescues a blizzard and still never overheats anyone, because a
+  fixed bonus big enough for the one is too big for a swamp. Heat is for the
+  things that SHOULD scorch (a fire trap). A source whose heat is under the
+  margin can't make a player Hot on its own; over it, it always can.
+- **Reach is AIR-PATH distance** (`AirPath.Medium.Heat`, kept ready by an
+  `AirPathTracker` per source), so walls and roofs keep warmth on their side
+  and a doorway passes a weaker share. `BlockData.heatPassCost` defaults to
+  stop, doors included — unlike sound, which a door only muffles.
+- **Each amount fades over its own radius** (`warmthRadius` / `heatRadius`,
+  smoothstep over the outer `fadeFraction`), so a source can warm a wide circle
+  and scorch only up close. Drying fades with whichever reaches further.
+- **A source is registered while in the tree, lit or not** (`Sim.WarmthZones`),
+  so a cycling fire trap keeps its field; `SetActive` only gates what it gives.
+  `spawn_heat <entry> [metres]` places a transient lit one; `setup warmth`.
+
+### Music and sound propagation (`scripts/audio/MusicManager.cs`, `MusicEmitter.cs`, `scripts/voxels/AirPath.cs`, `AirPathTracker.cs`)
 
 **The score is five cues and nothing else; every other piece of music is played BY something in the world.** `MusicManager` (autoload) plays Menu (carried through loading, faded out as loading finishes — before any intro story card), `RegionData.music` every time that region's banner shows (`Hud.onRegionBannerShown`), Sunrise / Sunset on entering those clock windows and on every wake, and Death. There is no combat, daytime, night or camp score — camp music is a `MusicEmitter` on the campfire, started by a deliberate camp (`GameClient.EnterCampWithFade`) and stopped by sleep or leaving; a wake belongs to the sunrise cue. The score ducks under audible diegetic music (`diegeticDuckDb`).
 
-- **A `MusicEmitter` is heard by AIR-PATH distance, never the straight line.** `SoundPropagation` floods empty voxels outward from the source (26-neighbour Dijkstra, quarter-metre byte field, worker thread), so music carries over a low hill and out a house's windows and doors but not down a tunnel passing under it — with nothing authored. Solid blocks stop it unless `BlockData.soundPassCost` ≥ 0 (closed doors are `Barrier`/`ClearBarrier` at 8 m: muffled, not silenced); `SunOpaque` stops it, because a roof is an entity, not voxels. A path more than `maxDetourRatio` × the straight line (floored at `detourMinStraight`) is cut off — that is what silences the tunnel whose mouth is near the house.
-- **A `SoundFieldTracker` owns each source's field**, and anything that wants air-path audibility uses one (`MusicEmitter`, `DripCycle`). It builds the field once the listener is within range + `prefetchMargin` (8 m) in a straight line — the path is never shorter than the line, so the margin is pure lead time and a field is always ready before the source can be heard — drops it a little past that, and rebuilds it on `Sim.onVoxelsChanged` inside its box (a door, a bomb wall). Anything that changes what sound can cross without going through `OnVoxelsChanged` leaves a stale field. **No field yet means silence, never clear air.** Cost scales with range cubed: a 16 m drip field is ~50k cells and ~3 ms on a worker, a 30 m music field ~274k and 15–20 ms. Building at chunk load instead would hold fields for every source in the 80 m entity radius, ~37x as many.
+- **A `MusicEmitter` is heard by AIR-PATH distance, never the straight line.** `AirPath` floods empty voxels outward from the source (26-neighbour Dijkstra, quarter-metre byte field, worker thread), so music carries over a low hill and out a house's windows and doors but not down a tunnel passing under it — with nothing authored. `AirPath` is medium-agnostic — heat sources use the same flood (see Body Temperature) — and the MEDIUM picks the pass cost: solid blocks stop sound unless `BlockData.soundPassCost` ≥ 0 (closed doors are `Barrier`/`ClearBarrier` at 8 m: muffled, not silenced); `SunOpaque` stops it, because a roof is an entity, not voxels. A path more than `maxDetourRatio` × the straight line (floored at `detourMinStraight`) is cut off — that is what silences the tunnel whose mouth is near the house.
+- **An `AirPathTracker` owns each source's field**, and anything that wants air-path reach uses one (`MusicEmitter`, `DripCycle`, `WarmthZone`). It builds the field once the listener is within range + `prefetchMargin` (8 m) in a straight line — the path is never shorter than the line, so the margin is pure lead time and a field is always ready before the source can be heard — drops it a little past that, and rebuilds it on `Sim.onVoxelsChanged` inside its box (a door, a bomb wall). Anything that changes what sound can cross without going through `OnVoxelsChanged` leaves a stale field. **No field yet means silence, never clear air.** Cost scales with range cubed: a 16 m drip field is ~50k cells and ~3 ms on a worker, a 30 m music field ~274k and 15–20 ms. Building at chunk load instead would hold fields for every source in the 80 m entity radius, ~37x as many.
 - **A drip classifies its landing from the same field**: path/straight up to `_clearDetourRatio` is clear, up to `_maxDetourRatio` muffled (the `World3DMuffled` bus), past it or unreached silent — a sealed neighbouring passage or another level, with no elevation rule.
 - **A placed source picks its track on the PLACEMENT** (`MusicSourceSpawnEntry`, refused without one, like a signpost's inscription). `spawn_music <track>` places a transient one; `setup music` adds `debug_music_emitters`, which logs path / straight / ratio / gain per second.
 

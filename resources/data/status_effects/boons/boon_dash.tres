@@ -16,6 +16,7 @@ amount = 1.0
 
 [sub_resource type="Resource" id="Resource_burst_damage"]
 script = ExtResource("4_h25ik")
+tags = 1024
 knockbackDistance = 4.0
 knockbackTime = 0.3
 buildups = Array[ExtResource("2_bylil")]([SubResource("Resource_buildup_dizzy")])

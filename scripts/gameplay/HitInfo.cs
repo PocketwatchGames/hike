@@ -21,6 +21,8 @@ public struct HitInfo
 	// entries against this mask at multiple gameplay sites — damage scale,
 	// armor-penetration-chance, armor chip, knockback magnitude — when applying.
 	public EHitTag tags;
+	// The template's authored death cause (None = derive from tags).
+	public EDeathCause deathCause;
 	public float healthDamage;
 	// Non-null when the source template is an environmental hazard — the profile
 	// whose bands decide this hit's damage, its buildup proc rate, and the DoT of
@@ -171,6 +173,7 @@ public struct HitInfo
 		if (template != null)
 		{
 			tags = template.tags;
+			deathCause = template.deathCause;
 			// Roll the authored ±variance here, once per hit — downstream readers
 			// (prediction, armor chip, aggro) all see the same varied value.
 			healthDamage = template.healthDamage * (1f + template.damageVariance * (GD.Randf() * 2f - 1f));
@@ -178,11 +181,13 @@ public struct HitInfo
 			continuousDeltaSeconds = 0f;
 			aggroMultiplier = template.aggroMultiplier;
 			hitstun = template.hitstun;
-			knockbackDistance = template.knockbackDistance;
-			knockbackTime = template.knockbackTime;
-			armorPenetration = template.armorPenetration;
+			// A mechanic field counts only when its tag switches it on.
+			bool knocks = (tags & EHitTag.Knockback) != 0;
+			knockbackDistance = knocks ? template.knockbackDistance : 0f;
+			knockbackTime = knocks ? template.knockbackTime : 0f;
+			armorPenetration = (tags & EHitTag.ArmorPenetration) != 0 ? template.armorPenetration : 0f;
 			critChance = template.critChance;
-			blunt = template.blunt;
+			blunt = (tags & EHitTag.Blunt) != 0 ? template.blunt : 0f;
 			buildups = template.buildups;
 			modifiers = template.modifiers;
 			dot = template.dot;
@@ -191,6 +196,7 @@ public struct HitInfo
 		else
 		{
 			tags = EHitTag.None;
+			deathCause = EDeathCause.None;
 			healthDamage = 0f;
 			hazardProfile = null;
 			continuousDeltaSeconds = 0f;
@@ -233,15 +239,17 @@ public struct HitInfo
 		if (template != null)
 		{
 			tags = template.tags;
+			deathCause = template.deathCause;
 			healthDamage = template.healthDamage * delta;
 			hazardProfile = template.hazardProfile;
-			blunt = template.blunt;
-			armorBypassFraction = template.armorPenetration;
+			blunt = (tags & EHitTag.Blunt) != 0 ? template.blunt : 0f;
+			armorBypassFraction = (tags & EHitTag.ArmorPenetration) != 0 ? template.armorPenetration : 0f;
 			buildups = template.buildups;
 		}
 		else
 		{
 			tags = EHitTag.None;
+			deathCause = EDeathCause.None;
 			healthDamage = 0f;
 			hazardProfile = null;
 			blunt = 0f;
@@ -364,10 +372,12 @@ public struct HitInfo
 			if ((f & EDamageFields.HealthDamage) != 0) { healthDamage = mod.healthDamage; }
 			if ((f & EDamageFields.DamageMultiplier) != 0) { healthDamage *= mod.damageMultiplier; }
 			if ((f & EDamageFields.Hitstun) != 0) { hitstun = mod.hitstun; }
-			if ((f & EDamageFields.KnockbackDistance) != 0) { knockbackDistance = mod.knockbackDistance; }
-			if ((f & EDamageFields.KnockbackTime) != 0) { knockbackTime = mod.knockbackTime; }
-			if ((f & EDamageFields.ArmorPenetration) != 0) { armorPenetration = mod.armorPenetration; }
-			if ((f & EDamageFields.Blunt) != 0) { blunt = mod.blunt; }
+			// Overriding a mechanic field switches its tag on, so the receiver's
+			// resistance to it applies as it would to an authored one.
+			if ((f & EDamageFields.KnockbackDistance) != 0) { knockbackDistance = mod.knockbackDistance; tags |= EHitTag.Knockback; }
+			if ((f & EDamageFields.KnockbackTime) != 0) { knockbackTime = mod.knockbackTime; tags |= EHitTag.Knockback; }
+			if ((f & EDamageFields.ArmorPenetration) != 0) { armorPenetration = mod.armorPenetration; tags |= EHitTag.ArmorPenetration; }
+			if ((f & EDamageFields.Blunt) != 0) { blunt = mod.blunt; tags |= EHitTag.Blunt; }
 			if ((f & EDamageFields.AddBuildups) != 0)
 			{
 				AddBuildups(mod.addBuildups);

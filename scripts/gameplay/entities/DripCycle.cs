@@ -28,7 +28,7 @@ public partial class DripCycle : Node3D
     [Export(PropertyHint.Range, "0,60,0.1")] private float _gapMax = 6f;
 
     // How the drip reaches the listener, from the air path against the straight
-    // line (SoundPropagation): up to _clearDetourRatio it is heard clear; up to
+    // line (AirPath): up to _clearDetourRatio it is heard clear; up to
     // _maxDetourRatio, muffled (round a bend, through a closed door); past it,
     // or with no path within the player's MaxDistance, not at all — a different
     // level, or a sealed passage beside this one. The line never counts as
@@ -56,7 +56,7 @@ public partial class DripCycle : Node3D
     private double _fallSeconds;
     private double _timer;
     private bool _falling;
-    private SoundFieldTracker _tracker;
+    private AirPathTracker _tracker;
 
     public override void _Ready()
     {
@@ -73,7 +73,7 @@ public partial class DripCycle : Node3D
         _drop.Lifetime = _fallSeconds;
         _clearVolumeDb = _sound.VolumeDb;
         _clearBus = _sound.Bus;
-        _tracker = new SoundFieldTracker(_sound.MaxDistance, _prefetchMargin);
+        _tracker = new AirPathTracker(_sound.MaxDistance, _prefetchMargin, AirPath.Medium.Sound);
         _tracker.Attach(Sim.Current);
         // A wait first, so drips that stream in together don't land in unison.
         _timer = RollGap();

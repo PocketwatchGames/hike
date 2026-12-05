@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MobSpawnEntry" format=3 uid="uid://c6yy624vuprf0"]
+
+[ext_resource type="Script" uid="uid://rgsn3i1pdqkv" path="res://scripts/data/items/ItemCount.cs" id="1_j8cu8"]
+[ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="2_yw3om"]
+[ext_resource type="Script" uid="uid://dhkkrl6qof485" path="res://scripts/data/spawn/MobSpawnEntry.cs" id="3_1xjw5"]
+[ext_resource type="Resource" uid="uid://bhm4d2s55hylq" path="res://resources/data/characters/lurker/lurker_ocean.tres" id="4_j8cu8"]
+
+[resource]
+script = ExtResource("3_1xjw5")
+species = ExtResource("4_j8cu8")
+initialBehavior = null

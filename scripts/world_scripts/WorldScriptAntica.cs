@@ -8,7 +8,8 @@ using Godot;
 // door's Unlock hook (`disable:` the climb and combat boxes and fairy_follow),
 // or the festering man's greeting (`disable:this_way3_talk`).
 //
-//   New game          -> her greeting; its last line vanishes her.
+//   New game          -> HUD hidden; her greeting; its last line vanishes
+//                        her, and closing it brings the HUD back.
 //   fairy_follow      -> appears at the `bear_body` waypoint, says `guts`.
 //     (leaving it vanishes her again)
 //   search bear_corpse-> she vanishes; fairy_follow goes off.
@@ -96,10 +97,17 @@ public partial class WorldScriptAntica : WorldScriptData
     // vanishes. Stepping back in, or into another box, cancels it.
     [Export(PropertyHint.Range, "0,5,0.1")] public float leaveGraceSeconds = 1f;
 
-    // The party wakes to the fairy talking to them.
+    // The party wakes to the fairy talking to them, with no HUD until she is done.
     public override void OnNewGame(WorldScriptApi api)
     {
-        api.After(introConversationDelaySeconds, a => a.StartConversation(IntroFairy));
+        api.HideHud();
+        api.After(introConversationDelaySeconds, a =>
+        {
+            if (!a.StartConversation(IntroFairy, b => b.ShowHud()))
+            {
+                a.ShowHud();
+            }
+        });
     }
 
     public override void OnTriggerEntered(WorldScriptApi api, string trigger, TriggerActor who)

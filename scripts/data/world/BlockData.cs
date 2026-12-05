@@ -112,10 +112,13 @@ public partial class BlockData : Resource
     [Export] public bool cutawayIsWall = false;
 
     // Extra metres of travel a world sound pays to pass through this block, so
-    // a closed door muffles rather than silences (SoundPropagation). Negative
-    // stops sound outright. Read only for solid blocks — sound crosses anything
+    // a closed door muffles rather than silences (AirPath). Negative stops
+    // sound outright. Read only for solid blocks — sound crosses anything
     // non-solid freely.
     [Export(PropertyHint.Range, "-1,32,0.5")] public float soundPassCost = -1f;
+    // The same for a fire's warmth (WarmthZone). Negative — the default, doors
+    // included — keeps warmth on its own side.
+    [Export(PropertyHint.Range, "-1,32,0.5")] public float heatPassCost = -1f;
 
     // Ground that worldgen laid down as terrain, as opposed to built material
     // (stone blockwork, cobbles) or non-ground (water, air). Gates the passes

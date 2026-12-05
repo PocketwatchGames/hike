@@ -144,10 +144,12 @@ damageCeilingPercent = 0.7
 
 [sub_resource type="Resource" id="Resource_trap_damage"]
 script = ExtResource("3_damage")
+tags = 16
 hazardProfile = SubResource("Resource_trap_hazard")
 armorPenetration = 0.5
 buildups = []
 modifiers = []
+deathCause = 1
 
 [sub_resource type="Resource" id="Resource_trap_data"]
 script = ExtResource("2_data")

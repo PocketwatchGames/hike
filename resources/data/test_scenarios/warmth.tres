@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TestScenarioData" format=3]
+
+[ext_resource type="Script" uid="uid://ctiaf4vfszxoh" path="res://scripts/data/world/TestScenarioData.cs" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+scenarioName = "warmth"
+description = "A lit cookpot 2m ahead and a lit fire trap 5m ahead. At the cookpot, debug_temp shows warmth lifting you to the comfort ceiling and no further: no Hot however long you stand there. Walk on to the trap: its heat goes past the cap and you turn Hot. Back away or round a wall and watch warmth fade or cut off."
+commands = "// Run debug_temp at each source: it lists every heat source in reach, its air-path distance and what it gives.
+spawn_heat cookpot 2
+spawn_heat fire_trap 5"
+metadata/_custom_type_script = "uid://ctiaf4vfszxoh"

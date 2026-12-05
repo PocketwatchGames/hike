@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="WaterfallData" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="WaterfallData" format=3]
 
 [ext_resource type="Script" uid="uid://b46mvny4mewbr" path="res://scripts/data/world/WaterfallData.cs" id="1_data"]
 [ext_resource type="Material" path="res://resources/materials/waterfall.tres" id="2_material"]
@@ -7,6 +7,9 @@
 [ext_resource type="Resource" path="res://resources/data/waterfalls/waterfall_small.tres" id="3_small"]
 [ext_resource type="Resource" path="res://resources/data/waterfalls/waterfall_medium.tres" id="4_medium"]
 [ext_resource type="Resource" path="res://resources/data/waterfalls/waterfall_large.tres" id="5_large"]
+[ext_resource type="Script" uid="uid://ddmx167tqvo67" path="res://scripts/data/actions/InteractiveAction.cs" id="8_action"]
+[ext_resource type="Resource" path="res://resources/data/actions/drink_waterfall_action.tres" id="9_drink"]
+[ext_resource type="Resource" path="res://resources/data/fountain_effects/quench_thirst.tres" id="10_quench"]
 
 [resource]
 script = ExtResource("1_data")
@@ -19,4 +22,6 @@ edgeInset = 0.0
 shoulderBias = 3.0
 metersPerEmitter = 3.0
 maxEmittersPerEdge = 4
+drinkActions = Array[ExtResource("8_action")]([ExtResource("9_drink")])
+drinkEffects = [ExtResource("10_quench")]
 metadata/_custom_type_script = "uid://b46mvny4mewbr"

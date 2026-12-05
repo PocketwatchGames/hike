@@ -29,6 +29,8 @@ A cascade's drop is **air** in the voxel grid and stays air (standing water ther
 
 Size is one authored axis: `SimData.waterfalls` (a `WaterfallData`) holds four `WaterfallTierData` tiers picked by fall height, each carrying its own looping base ambience, lip/base spray `Fx` scenes, sheet thickness and foam. Spray emitters are **spaced** along the lip and landing lines rather than counted, so a one-column trickle gets one plume and a wide curtain mists along its whole width. A fall shorter than the first tier's `minFallHeight` draws nothing, and that threshold is the ONLY thing deciding how small a drop is worth drawing — the finder reports every lip it sees. The floor is 1 m (the `Rapids` tier): a one-voxel weir in a river is visible from the ground and reads as broken without a sheet, so "too small to be a waterfall" is not the same as "too small to draw".
 
+**A fall's plunge pool is drinkable** (`WaterfallDrink`, a child of `Waterfall`). It is a child rather than the `Waterfall` itself because an interactive is ranged, light-gated (`IInteractive.CanSee`) and prompted from its own origin, and the fall's origin is on the lip. The drink is game-wide on `WaterfallData` (`drinkActions`, `drinkEffects`, `drinkReach`): falls are FOUND, not placed, so there is no placement to vary it on, and nothing reaches the `.hike`. Its effect is the well's own file (`fountain_effects/quench_thirst.tres`), so the two quench alike. `tp_waterfall` / `setup waterfall_drink` reach the nearest one.
+
 # Breakables (`Destructible.cs`, `BreakState.cs`)
 
 **A breakable scene is two branches: `Intact` (model, movement collider,

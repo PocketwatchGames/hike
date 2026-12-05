@@ -46,6 +46,7 @@ dotCeilingPercent = 0.06
 
 [sub_resource type="Resource" id="Resource_firetrap_continuous"]
 script = ExtResource("3_continuous")
+tags = 16
 hazardProfile = SubResource("Resource_firetrap_hazard")
 armorPenetration = 0.75
 buildups = Array[ExtResource("3_buildup")]([SubResource("Resource_firetrap_burning_buildup")])
@@ -56,10 +57,6 @@ radius = 0.7
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_scorch"]
 size = Vector2(3, 3)
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_firetrap_warmth"]
-height = 3.0
-radius = 2.5
 
 [node name="FireTrap" type="Node3D" unique_id=1976458525 node_paths=PackedStringArray("_damageZone", "_light", "_warmthZone")]
 script = ExtResource("1_firetrap")
@@ -95,12 +92,8 @@ layers = 16
 material_override = ExtResource("10_scorch_mat")
 mesh = SubResource("PlaneMesh_scorch")
 
-[node name="WarmthZone" type="Area3D" parent="." unique_id=1841825179]
-collision_layer = 0
-collision_mask = 2
+[node name="WarmthZone" type="Node3D" parent="." unique_id=1841825179]
 script = ExtResource("9_warmth")
-warmingTemperature = 30.0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="WarmthZone" unique_id=579304296]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("CylinderShape3D_firetrap_warmth")
+heat = 30.0
+heatRadius = 2.5
+shimmer = 1.0

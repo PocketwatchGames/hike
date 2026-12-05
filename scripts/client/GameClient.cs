@@ -485,8 +485,8 @@ public partial class GameClient : Node3D
 	// interaction completes; OnConversationRequested forwards to the HUD's
 	// ConversationController which picks the entry branch, types its lines,
 	// and handles ui_accept advance/skip + player-input suppression while
-	// open.
-	public Action<ConversationData, ConversationContext> onConversation;
+	// open. The Action runs once the conversation closes (at once if none opens).
+	public Action<ConversationData, ConversationContext, Action> onConversation;
 	// A world script raised (or lowered) a mob's standing line — the sim side
 	// stays out of the GUI, same as onConversation. Args: speaker, the branch's
 	// paragraphs as rendered BBCode, the name tab (null for none).
@@ -619,6 +619,12 @@ public partial class GameClient : Node3D
 			}
 		}
 	}
+	// Whether a screen is holding the gate, as opposed to one that has just let go
+	// and is waiting out the deferred clear. A screen opening asks THIS, not
+	// InputSuppressed: an action picked from the interact menu completes on the
+	// next physics tick, before the menu's clear lands, and would otherwise be
+	// refused as though the menu were still up.
+	public bool InputHeldByScreen => _inputSuppressed && !_inputSuppressClearPending;
 	public Player Player => _player;
 	public Sim Sim => _world;
 
@@ -2840,11 +2846,16 @@ public partial class GameClient : Node3D
 		};
 	}
 
-	void OnConversationRequested(ConversationData conversation, ConversationContext ctx)
+	void OnConversationRequested(ConversationData conversation, ConversationContext ctx, Action onClose)
 	{
+		if (hud == null)
+		{
+			onClose?.Invoke();
+			return;
+		}
 		// The conversation's own bubble takes over from a standing line.
-		hud?.HideStandingLine(ctx.speaker);
-		hud?.ShowConversation(conversation, ctx);
+		hud.HideStandingLine(ctx.speaker);
+		hud.ShowConversation(conversation, ctx, onClose);
 	}
 
 	// Default subscriber for startUpgradeSelection — opens the boon-pick modal
@@ -3043,7 +3054,7 @@ public partial class GameClient : Node3D
 	public void OpenSleepScreen(Vector3 bedPosition, float healFractionPerHour)
 	{
 		SleepScreen screen = sleepScreen;
-		if (screen == null || _player == null || InputSuppressed || sleepOverlay == null || sleepOverlay.Busy)
+		if (screen == null || _player == null || InputHeldByScreen || sleepOverlay == null || sleepOverlay.Busy)
 		{
 			return;
 		}
@@ -3093,7 +3104,7 @@ public partial class GameClient : Node3D
 	// can't open now.
 	bool EnterStationScreen(Node3D station)
 	{
-		if (station == null || _player == null || InputSuppressed)
+		if (station == null || _player == null || InputHeldByScreen)
 		{
 			return false;
 		}
@@ -3108,7 +3119,7 @@ public partial class GameClient : Node3D
 	public void OpenStashScreen()
 	{
 		ItemGrid stash = _world?.WorldState?.SimState?.PartyStash;
-		if (stashScreen == null || stash == null || _player == null || InputSuppressed)
+		if (stashScreen == null || stash == null || _player == null || InputHeldByScreen)
 		{
 			return;
 		}
@@ -3210,7 +3221,7 @@ public partial class GameClient : Node3D
 		// screen is black (RespawnAtHome).
 		if (deathScreen != null)
 		{
-			deathScreen.Show(this);
+			deathScreen.Show(this, player.DeathCause);
 		}
 		else
 		{

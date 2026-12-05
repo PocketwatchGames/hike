@@ -32,7 +32,7 @@ public class StatusEffectController
 	// (signed health delta, armor penetration in [0, 1]). ArmorPenetration is
 	// meaningful only for the damage path (delta < 0): it splits the chunk
 	// between armor chip and direct HP loss. Heals (delta > 0) ignore it.
-	readonly Action<float, float> _applyHealthDelta;
+	readonly Action<float, float, EHitTag> _applyHealthDelta;
 	// The owning actor's full resistance to buildup of a status family (<1 =
 	// resistant): its TagModifiers for the family, FortitudeResistance, and its
 	// defensive level. The actor owns the inherent / armor sources, so the
@@ -74,7 +74,7 @@ public class StatusEffectController
 	// fx at and no health to chip away. `world` may also be null; the meter
 	// machinery falls back to a zero game-time which is fine for ContinuousArm
 	// (it doesn't read time) and degrades gracefully for ThresholdCross decay.
-	public StatusEffectController(Node3D actor, Sim sim, Action<float, float> applyHealthDelta, Func<EHitTag, float> buildupResistance = null, Action<float> applyMaxHealthDelta = null, Func<ETraitCondition, float, bool> conditionActive = null, Func<float> maxHealth = null)
+	public StatusEffectController(Node3D actor, Sim sim, Action<float, float, EHitTag> applyHealthDelta, Func<EHitTag, float> buildupResistance = null, Action<float> applyMaxHealthDelta = null, Func<ETraitCondition, float, bool> conditionActive = null, Func<float> maxHealth = null)
 	{
 		_actor = actor;
 		_world = sim;
@@ -1478,7 +1478,7 @@ public class StatusEffectController
 					}
 					if (dps != 0f)
 					{
-						_applyHealthDelta(-dps, dot.armorPenetration);
+						_applyHealthDelta(-dps, dot.armorPenetration, s.data.tags);
 					}
 				}
 				// Max-health decay (withering / summon self-expiry). Separate

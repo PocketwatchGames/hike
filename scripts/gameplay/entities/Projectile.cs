@@ -491,8 +491,7 @@ public partial class Projectile : Node3D
 						// Knockback mod — extra shove + stagger. The shot's flight
 						// direction is already the hit direction, so the push aligns
 						// with the arrow's travel.
-						hit.knockbackDistance += _knockbackBonus;
-						hit.knockbackTime += _knockbackTimeBonus;
+						ItemEventHandlers.AddKnockbackBonus(ref hit, _knockbackBonus, _knockbackTimeBonus);
 						ItemEventHandlers.AddBluntBonus(ref hit, _bluntBonus);
 						ItemEventHandlers.ApplyChargeRamp(ref hit, _chargeDamageScale, _chargeArmorPenetrationBonus);
 						// Team skip via the receiver's filter: an allied hurtbox is

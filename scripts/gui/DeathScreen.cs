@@ -3,8 +3,8 @@ using System;
 
 // Full-screen death overlay. GameClient.Show(this) starts the FadingOut
 // phase: the black ColorRect ramps from invisible to opaque and the World3D
-// + Ambience2D audio buses fade to silence. Once opaque, the "YOU DIED"
-// prompt + Respawn button hint appear and the screen accepts ui_accept.
+// + Ambience2D audio buses fade to silence. Once opaque, the title (worded
+// by the player's EDeathCause) + Respawn button hint appear and the screen accepts ui_accept.
 // On press GameClient runs the death wake (sack, rest, campfire), the
 // prompt hides, Settling holds black until the world there has spawned, and
 // the FadingIn phase ramps everything back up over
@@ -67,13 +67,17 @@ public partial class DeathScreen : Control
 		MouseFilter = MouseFilterEnum.Ignore;
 	}
 
-	public void Show(GameClient gameClient)
+	public void Show(GameClient gameClient, EDeathCause cause)
 	{
 		if (_state != EState.Hidden)
 		{
 			return;
 		}
 		_gameClient = gameClient;
+		if (titleLabel != null)
+		{
+			titleLabel.Text = Loc.Get(DeathCauses.TitleKey(cause));
+		}
 		Visible = true;
 		_darkness = 0f;
 		_state = EState.FadingOut;

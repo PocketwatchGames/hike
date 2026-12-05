@@ -455,7 +455,26 @@ public partial class Hud : Control
 	// controller.
 	void OnConversationVisibilityChanged()
 	{
-		bool hidden = IsTextPanelOpen;
+		RefreshGameplayWidgets();
+		if (!IsTextPanelOpen)
+		{
+			ReleaseHeldDiscoveries();
+		}
+	}
+
+	// A world script's hold on the gameplay widgets (WorldScriptApi.HideHud),
+	// on top of the text panel's. Speech bubbles and the dialogue panel stay up.
+	bool _scriptHidden;
+
+	public void SetScriptHidden(bool hidden)
+	{
+		_scriptHidden = hidden;
+		RefreshGameplayWidgets();
+	}
+
+	void RefreshGameplayWidgets()
+	{
+		bool hidden = IsTextPanelOpen || _scriptHidden;
 		if (_gameplayWidgets != null)
 		{
 			_gameplayWidgets.Visible = !hidden;
@@ -463,10 +482,6 @@ public partial class Hud : Control
 		if (hidden && _statusEffectNotificationAnchor != null)
 		{
 			_statusEffectNotificationAnchor.Visible = false;
-		}
-		if (!hidden)
-		{
-			ReleaseHeldDiscoveries();
 		}
 	}
 
@@ -1543,7 +1558,8 @@ public partial class Hud : Control
 		_statusEffectsToRemove.Clear();
 		foreach (var kv in _statusEffectHuds)
 		{
-			if (!_statusEffectCounts.ContainsKey(kv.Key) && !_statusEffectBuildups.ContainsKey(kv.Key))
+			bool shownByBuildup = kv.Key.showBuildupOnHud && _statusEffectBuildups.ContainsKey(kv.Key);
+			if (!_statusEffectCounts.ContainsKey(kv.Key) && !shownByBuildup)
 			{
 				kv.Value.QueueFree();
 				_statusEffectsToRemove.Add(kv.Key);
@@ -1562,7 +1578,7 @@ public partial class Hud : Control
 		foreach (var kv in _statusEffectBuildups)
 		{
 			StatusEffectData data = kv.Key;
-			if (data == null || data.icon == null)
+			if (data == null || data.icon == null || !data.showBuildupOnHud)
 			{
 				continue;
 			}

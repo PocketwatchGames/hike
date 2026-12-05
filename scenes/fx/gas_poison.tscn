@@ -15,6 +15,7 @@ amount = 0.5
 
 [sub_resource type="Resource" id="Resource_gas_poison_continuous"]
 script = ExtResource("3_continuous")
+tags = 16
 buildups = Array[ExtResource("3_buildup")]([SubResource("Resource_gas_poison_buildup")])
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_gas_poison_zone"]

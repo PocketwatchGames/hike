@@ -327,7 +327,7 @@ public partial class Player : CharacterBody3D
 			{
 				SpawnWorldEffect(_deathFx);
 				SpawnVoice(_voice?.death);
-				HandleDeath();
+				HandleDeath(DeathCauses.Resolve(hit.deathCause, hit.tags));
 			}
 			PlayOneShot(EAnimation.Die);
 		}
@@ -482,7 +482,7 @@ public partial class Player : CharacterBody3D
 	// 1 routes the absorbable slice through armor and chips the bar. Heals
 	// skip armor entirely. Doesn't run the OnHurtBoxHit hit pipeline —
 	// status ticks don't interrupt actions or pump per-frame impact fx.
-	private void ApplyStatusHealthDelta(float delta, float armorPenetration)
+	private void ApplyStatusHealthDelta(float delta, float armorPenetration, EHitTag tags)
 	{
 		if (delta == 0f || _health <= 0f)
 		{
@@ -560,13 +560,16 @@ public partial class Player : CharacterBody3D
 		{
 			SpawnWorldEffect(_deathFx);
 			SpawnVoice(_voice?.death);
-			HandleDeath();
+			HandleDeath(DeathCauses.Resolve(EDeathCause.None, tags));
 			PlayOneShot(EAnimation.Die);
 		}
 	}
 
 	private bool _diedOffGround;
 	private Vector3 _deathPosition;
+
+	// How this member last died; titles the death screen.
+	public EDeathCause DeathCause { get; private set; }
 
 	// Where this member's death sack goes: where they fell, or — if they died in
 	// water or mid-air — the last spot they stood on, so the sack doesn't sink,
@@ -591,8 +594,9 @@ public partial class Player : CharacterBody3D
 	// death-screen sequence. Position / velocity / animation are left to
 	// _PhysicsProcess — the corpse falls under gravity and the Die one-shot
 	// (latched by the caller) holds the pose.
-	private void HandleDeath()
+	private void HandleDeath(EDeathCause cause)
 	{
+		DeathCause = cause;
 		// Latched here, while the death conditions are still true — by the time the
 		// sack is dropped a body that died mid-air may have landed somewhere
 		// unreachable, and the water state may have changed as it sank.
@@ -637,7 +641,7 @@ public partial class Player : CharacterBody3D
 	// stray `die` press doesn't re-fire the death audio / animation. Runs the
 	// same blood + VO + animation latch as a fatal hit so the death sequence
 	// reads identically regardless of source.
-	public void Kill()
+	public void Kill(EDeathCause cause = EDeathCause.None)
 	{
 		if (_health <= 0f)
 		{
@@ -647,7 +651,7 @@ public partial class Player : CharacterBody3D
 		_bonusHealth = 0f;
 		SpawnWorldEffect(_deathFx);
 		SpawnVoice(_voice?.death);
-		HandleDeath();
+		HandleDeath(cause);
 		PlayOneShot(EAnimation.Die);
 	}
 
@@ -671,7 +675,6 @@ public partial class Player : CharacterBody3D
 		_bonusHealth = 0f;
 		_bloodRegenStartMs = 0;
 		_bodyTemperature = _world?.SampleAirTemperature(position) ?? 70f;
-		_warmthZones.Clear();
 		_safeZoneCount = 0;
 		_health = MaxHealth;
 		_armor = MaxArmor;

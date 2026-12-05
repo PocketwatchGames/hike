@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RegionData" format=3 uid="uid://cpbap3lhld15a"]
+
+[ext_resource type="Script" uid="uid://bhwvb8pkwqv8t" path="res://scripts/data/audio/MusicTrackData.cs" id="1_u0fbq"]
+[ext_resource type="AudioStream" uid="uid://f0y8n4bkvnpr" path="res://assets/audio/source/music/flight-pack-1-46-segeln-by-sascha-ende-from-filmmusic-io.mp3" id="2_qk4dg"]
+[ext_resource type="Script" uid="uid://bj1yp8np3xx0j" path="res://scripts/data/world/RegionData.cs" id="3_gv2cp"]
+
+[sub_resource type="Resource" id="Resource_ff2bx"]
+script = ExtResource("1_u0fbq")
+stream = ExtResource("2_qk4dg")
+metadata/_custom_type_script = "uid://bhwvb8pkwqv8t"
+
+[resource]
+script = ExtResource("3_gv2cp")
+displayName = &"South Fork"
+music = SubResource("Resource_ff2bx")

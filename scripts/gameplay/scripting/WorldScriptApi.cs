@@ -74,13 +74,15 @@ public class WorldScriptApi
 
     // Opens the conversation of the mob an author gave this name, as if the
     // player had talked to it. It must be streamed in — place it near where the
-    // party will be. False, with an error, when no resident mob has the name or
-    // it has no conversation.
-    public bool StartConversation(string name)
+    // party will be. `then` runs once the conversation closes (at once if no
+    // entry of it opens). False, with an error and `then` not run, when no
+    // resident mob has the name or it has no conversation.
+    public bool StartConversation(string name, System.Action<WorldScriptApi> then = null)
     {
+        System.Action onClose = then == null ? null : () => then(this);
         foreach (EntitySimState entity in _sim.WorldState.FindNamed(name))
         {
-            if (entity is MobSimState && entity.RuntimeNode is Mob mob && mob.SpeakDialogue())
+            if (entity is MobSimState && entity.RuntimeNode is Mob mob && mob.SpeakDialogue(onClose))
             {
                 return true;
             }
@@ -88,6 +90,13 @@ public class WorldScriptApi
         GD.PushError($"World script: no streamed-in mob named '{name}' has a conversation to start.");
         return false;
     }
+
+    // Hides the gameplay HUD (vitals, hotbar, minimap, quests, effects) until
+    // ShowHud — speech bubbles and conversations still show. Runtime only: a
+    // load starts with it showing.
+    public void HideHud() => Hud.Current?.SetScriptHidden(true);
+
+    public void ShowHud() => Hud.Current?.SetScriptHidden(false);
 
     // Speaks branch `key` of the named mob's conversation as a STANDING line:
     // typed over it in its language, paragraphs advancing on their own, nothing

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3 uid="uid://bhm4d2s55hylq"]
+
+[ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="1_ftgqk"]
+[ext_resource type="Resource" uid="uid://brga68cnbkmdg" path="res://resources/data/characters/lurker/lurker.tres" id="2_13agw"]
+[ext_resource type="Script" uid="uid://dart2hsjy0sug" path="res://scripts/data/combat/Modifier.cs" id="3_s1uqq"]
+[ext_resource type="Script" uid="uid://xjo84nfo22ei" path="res://scripts/data/characters/RuneData.cs" id="4_2av1m"]
+[ext_resource type="Script" uid="uid://bo0x78pb2x4nh" path="res://scripts/data/characters/SpeciesData.cs" id="8_p6rb2"]
+[ext_resource type="Script" uid="uid://uqgkmpiv30t5" path="res://scripts/data/effects/StatusEffectData.cs" id="9_s6j0n"]
+[ext_resource type="Script" uid="uid://dfbdsehg1sfpm" path="res://scripts/data/items/WeaponData.cs" id="10_ayacx"]
+[ext_resource type="Resource" uid="uid://b4p8s201wnfjt" path="res://resources/data/characters/lurker/lurker_bite.tres" id="11_hwje0"]
+
+[resource]
+script = ExtResource("8_p6rb2")
+mob = ExtResource("2_13agw")
+displayName = &"Deep Sea Lurker"
+weapons = Array[ExtResource("10_ayacx")]([ExtResource("11_hwje0")])
+metadata/_custom_type_script = "uid://bo0x78pb2x4nh"

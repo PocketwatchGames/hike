@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpawnScatterData" format=3 uid="uid://s77q35xha77s"]
+
+[ext_resource type="Script" uid="uid://prsprptvme87" path="res://scripts/data/spawn/SpawnListRow.cs" id="1_kda8d"]
+[ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="2_2xat1"]
+[ext_resource type="Resource" uid="uid://c6yy624vuprf0" path="res://resources/data/world_authoring/spawn_entries/mobs/lurker/lurker_ocean.tres" id="3_oh8hv"]
+[ext_resource type="Script" uid="uid://dqlswysnuirjd" path="res://scripts/data/worldmap/SpawnScatterData.cs" id="16_6mnfq"]
+
+[sub_resource type="Resource" id="Row_goblin_desert"]
+script = ExtResource("1_kda8d")
+squareMetersPerSpawn = 200.0
+bands = 4
+entry = ExtResource("3_oh8hv")
+initialBehavior = &"Wander"
+initialBehaviorChance = 0.25
+
+[resource]
+script = ExtResource("16_6mnfq")
+displayName = "Deep Water"
+mapColor = Color(0.055000007, 0.2923333, 0.5, 1)
+rows = Array[ExtResource("1_kda8d")]([SubResource("Row_goblin_desert")])

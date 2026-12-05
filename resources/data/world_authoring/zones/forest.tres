@@ -10,15 +10,16 @@ cloudCover = 0.95
 windSpeed = 12.0
 airTemperature = 60.0
 sunTemperature = 20.0
-rainAmount = 0.8
+rainAmount = 0.25
+lightningAmount = 0.0
 metadata/_custom_type_script = "uid://d25sc6n2mi728"
 
 [resource]
 script = ExtResource("1_region")
-sunColor = Color(0.8993333, 0.95, 0.79800004, 1)
-moonColor = Color(0.44849998, 0.5828333, 0.65, 1)
+sunColor = Color(0.91342497, 0.95, 0.7505, 1)
+moonColor = Color(0.44849998, 0.478725, 0.65, 1)
 skyColor = Color(0.3, 0.55, 0.75, 1)
-dustColor = Color(0.462, 0.6, 0.54480004, 1)
+dustColor = Color(0.6, 0.55660003, 0.414, 1)
 waterColor = Color(0.3, 0.4166667, 0.5, 1)
 waterOpacity = 0.5019608
 weather = SubResource("Resource_weather")
