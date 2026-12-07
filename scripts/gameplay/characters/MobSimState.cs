@@ -199,6 +199,10 @@ public class MobSimState : EntitySimState
     // back (Reappear): the mob is in the world but invisible, intangible and
     // inert. Saved, so a reload does not bring it back early.
     public bool Hidden;
+    // The player has Discovered this mob at least once. Unlike DiscoveryState it
+    // never decays and survives a rest, so it gates the NPC's live map marker:
+    // you can find again whoever you have seen, and no one you haven't. Saved.
+    public bool SeenByPlayer;
     // Takes no damage and is never a threat target (MobSpawnEntry.invulnerable).
     public bool Invulnerable;
     // Whether a rest (Sim.ResetSpawns) brings this mob back once it is dead — a

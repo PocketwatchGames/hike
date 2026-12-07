@@ -21,6 +21,7 @@
 [ext_resource type="PackedScene" uid="uid://di1md42tlbc3r" path="res://scenes/gui/crafting_screen.tscn" id="43_crafting"]
 [ext_resource type="PackedScene" uid="uid://bfjaekwc2fo4t" path="res://scenes/gui/sleep_screen.tscn" id="44_sleepscreen"]
 [ext_resource type="PackedScene" uid="uid://cx320q2n7tosj" path="res://scenes/gui/stash_screen.tscn" id="50_2mmpf"]
+[ext_resource type="PackedScene" uid="uid://bl7c3j82ut28e" path="res://scenes/gui/appearance_screen.tscn" id="54_yx450"]
 [ext_resource type="AudioStream" uid="uid://csnkhro8jjgy1" path="res://assets/audio/source/player/sfx_birdseye_swoosh.wav" id="birdseye_swoosh_sfx"]
 [ext_resource type="AudioStream" uid="uid://bmnjiu1d5wjoc" path="res://assets/audio/source/ambience/wind/amb_birdseye_wind_loop.wav" id="birdseye_wind_sfx"]
 [ext_resource type="Script" uid="uid://bjcyjqjs04viu" path="res://scripts/client/BirdsEyeController.cs" id="birds_eye_script"]
@@ -61,6 +62,7 @@
 [ext_resource type="PackedScene" uid="uid://bwfoam4m5n6o7" path="res://scenes/fx/wind_foam.tscn" id="wind_foam_scene"]
 [ext_resource type="Script" uid="uid://cd6m5lgxxf0tx" path="res://scripts/gameplay/WindParticleManager.cs" id="wind_particle_manager_script"]
 [ext_resource type="PackedScene" uid="uid://bwsand0j1k2l3" path="res://scenes/fx/wind_sand.tscn" id="wind_sand_scene"]
+[ext_resource type="PackedScene" uid="uid://cbnyp5wql6yh5" path="res://scenes/gui/status_effect_info_panel.tscn" id="trait_card_scene"]
 
 [sub_resource type="Environment" id="Environment_bloom"]
 background_mode = 3
@@ -96,7 +98,7 @@ volumetric_fog_density = 0.0
 volumetric_fog_albedo = Color(0.9, 0.9, 0.9, 1)
 volumetric_fog_sky_affect = 0.0
 
-[node name="GameClient" type="Node3D" unique_id=590494561 node_paths=PackedStringArray("camera", "flyCamera", "hud", "almanacScreen", "merchantScreen", "campScreen", "deathScreen", "storyScreen", "sleepOverlay", "campFade", "upgradeScreen", "forgeScreen", "sleepScreen", "cookingScreen", "craftingScreen", "stashScreen", "worldHUD", "sceneViewport", "sceneEnvironment", "viewportRig", "screenEffects", "minimap", "heatField", "trampleField", "birdsEye", "slowMotion")]
+[node name="GameClient" type="Node3D" unique_id=590494561 node_paths=PackedStringArray("camera", "flyCamera", "hud", "almanacScreen", "merchantScreen", "campScreen", "deathScreen", "storyScreen", "sleepOverlay", "campFade", "upgradeScreen", "forgeScreen", "sleepScreen", "cookingScreen", "craftingScreen", "appearanceScreen", "stashScreen", "worldHUD", "sceneViewport", "sceneEnvironment", "viewportRig", "screenEffects", "minimap", "heatField", "trampleField", "birdsEye", "slowMotion")]
 script = ExtResource("1_mu8e5")
 mobLevelColors = PackedColorArray(0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0.48000002, 1, 0.48, 0, 0, 1, 0.49866652, 0, 0.68, 1)
 camera = NodePath("SceneViewport/MainCamera")
@@ -114,6 +116,7 @@ forgeScreen = NodePath("GUICanvas/ForgeScreen")
 sleepScreen = NodePath("GUICanvas/SleepScreen")
 cookingScreen = NodePath("GUICanvas/CookingScreen")
 craftingScreen = NodePath("GUICanvas/CraftingScreen")
+appearanceScreen = NodePath("GUICanvas/AppearanceScreen")
 stashScreen = NodePath("GUICanvas/StashScreen")
 worldHUD = NodePath("GUICanvas/WorldHUD")
 sceneViewport = NodePath("SceneViewport")
@@ -440,7 +443,7 @@ grow_vertical = 2
 [node name="HUD" parent="GUICanvas" unique_id=993450555 node_paths=PackedStringArray("gameClient", "_eventLog", "_announcementBanner") instance=ExtResource("4_lbhrr")]
 gameClient = NodePath("../..")
 _eventLog = NodePath("../../AnnouncementCanvas/MarginContainer/BottomLeft/EventLog")
-_announcementBanner = NodePath("../../AnnouncementCanvas/MarginContainer/Banner/AnnouncementContainer")
+_announcementBanner = NodePath("../../AnnouncementCanvas/MarginContainer/Banner")
 
 [node name="AlmanacScreen" parent="GUICanvas" unique_id=1182491772 instance=ExtResource("18_ofv2n")]
 visible = false
@@ -470,6 +473,10 @@ gameClient = NodePath("../..")
 
 [node name="StashScreen" parent="GUICanvas" unique_id=1337731578 instance=ExtResource("50_2mmpf")]
 visible = false
+
+[node name="AppearanceScreen" parent="GUICanvas" unique_id=414863587 node_paths=PackedStringArray("gameClient") instance=ExtResource("54_yx450")]
+visible = false
+gameClient = NodePath("../..")
 
 [node name="AnnouncementCanvas" type="CanvasLayer" parent="." unique_id=1836062187]
 layer = 5
@@ -501,21 +508,25 @@ fit_content = true
 scroll_active = false
 script = ExtResource("19_eventlog")
 
-[node name="Banner" type="MarginContainer" parent="AnnouncementCanvas/MarginContainer" unique_id=661268242]
+[node name="Banner" type="MarginContainer" parent="AnnouncementCanvas/MarginContainer" unique_id=661268242 node_paths=PackedStringArray("textCard", "label", "sound", "progressBar", "revealIcon", "traitCard")]
 custom_minimum_size = Vector2(0, 800)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("19_announce")
+textCard = NodePath("AnnouncementContainer")
+label = NodePath("AnnouncementContainer/MarginContainer/VBox/AnnouncementLabel")
+sound = NodePath("AnnouncementContainer/Sound")
+progressBar = NodePath("AnnouncementContainer/MarginContainer/VBox/ProgressBar")
+revealIcon = NodePath("AnnouncementContainer/MarginContainer/VBox/RevealIcon")
+traitCard = NodePath("TraitCard")
 
-[node name="AnnouncementContainer" type="PanelContainer" parent="AnnouncementCanvas/MarginContainer/Banner" unique_id=1343869195 node_paths=PackedStringArray("label", "sound", "progressBar", "revealIcon")]
+[node name="AnnouncementContainer" type="PanelContainer" parent="AnnouncementCanvas/MarginContainer/Banner" unique_id=1343869195]
 layout_mode = 2
 size_flags_vertical = 0
+mouse_filter = 2
 theme_type_variation = &"ParchmentPanel"
-script = ExtResource("19_announce")
-label = NodePath("MarginContainer/VBox/AnnouncementLabel")
-sound = NodePath("Sound")
-progressBar = NodePath("MarginContainer/VBox/ProgressBar")
-revealIcon = NodePath("MarginContainer/VBox/RevealIcon")
 
 [node name="MarginContainer" type="MarginContainer" parent="AnnouncementCanvas/MarginContainer/Banner/AnnouncementContainer" unique_id=1485847262]
 layout_mode = 2
@@ -555,6 +566,13 @@ step = 0.0
 [node name="Sound" type="AudioStreamPlayer" parent="AnnouncementCanvas/MarginContainer/Banner/AnnouncementContainer" unique_id=1479803816]
 stream = ExtResource("19_announce_sfx")
 volume_db = -6.0
+
+[node name="TraitCard" parent="AnnouncementCanvas/MarginContainer/Banner" unique_id=630800835 instance=ExtResource("trait_card_scene")]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 0
+mouse_filter = 2
 
 [node name="PauseCanvas" type="CanvasLayer" parent="." unique_id=1733053098]
 layer = 10

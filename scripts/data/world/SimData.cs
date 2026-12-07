@@ -1286,6 +1286,10 @@ public partial class SimData : Resource
     // back in, and the seconds each half takes.
     [Export(PropertyHint.Range, "0,20,0.25")] public float scriptReappearAscent = 4f;
     [Export(PropertyHint.Range, "0.1,5,0.1")] public float scriptReappearSeconds = 1f;
+    // WorldScriptApi.StartConversationAt: the longest the player's controls are
+    // held waiting for the mob to land before the script is given up on (with
+    // an error). A backstop for a broken script, never a pacing value.
+    [Export(PropertyHint.Range, "1,30,0.5")] public float scriptArrivalTimeoutSeconds = 8f;
 
     [ExportGroup("Mob Tick LOD")]
     // Mobs farther than this from the player and not in combat drop their

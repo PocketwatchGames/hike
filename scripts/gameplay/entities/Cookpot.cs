@@ -56,14 +56,16 @@ public partial class Cookpot : Node3D, IInteractive, IWorldEntity
     // The meal in the pot now, or null.
     public MealData Meal => _simState?.MealAt(_sim?.WorldClockDays ?? 0d);
 
-    // Cook `meal` into the pot, replacing whatever was in it.
-    public void Fill(MealData meal)
+    // Cook `meal` into the pot, replacing whatever was in it. The cook's
+    // CookedSatiation is taken now, so it holds after they leave the party.
+    public void Fill(MealData meal, Player cook)
     {
         if (_simState == null || meal == null || _sim == null)
         {
             return;
         }
         _simState.Meal = meal;
+        _simState.MealSatiation = cook?.ComposeStat(EStat.CookedSatiation) ?? 1f;
         _simState.MealGoneAtClock = _sim.WorldClockDays + meal.potHours / HoursPerDay;
         ApplyContents();
     }
@@ -115,7 +117,7 @@ public partial class Cookpot : Node3D, IInteractive, IWorldEntity
         {
             return;
         }
-        meal.Eat(player);
+        meal.Eat(player, _simState.MealSatiation);
         GameClient.Current.onHudText?.Invoke(player.GlobalPosition, Loc.Format(Loc.Keys.cookpot_ate, meal.displayName.ToString()), EHudTextType.Info);
     }
 

@@ -498,6 +498,7 @@ public static class EntitySerializer
                 w.Write(mob.PlacedDead);
                 w.Write(mob.ScriptFollowing);
                 w.Write(mob.Hidden);
+                w.Write(mob.SeenByPlayer);
                 w.Write(mob.Invulnerable);
                 w.Write(mob.RespawnsOnRest);
                 w.Write(mob.Burrowed);
@@ -765,6 +766,7 @@ public static class EntitySerializer
                 w.Write(cookpot.Lit);
                 WriteResource(w, cookpot.Meal);
                 w.Write(cookpot.MealGoneAtClock);
+                w.Write(cookpot.MealSatiation);
                 break;
 
             case ForgeSimState forge:
@@ -1007,6 +1009,7 @@ public static class EntitySerializer
                 bool placedDead = r.ReadBoolean();
                 bool scriptFollowing = r.ReadBoolean();
                 bool hidden = r.ReadBoolean();
+                bool seenByPlayer = r.ReadBoolean();
                 bool invulnerable = r.ReadBoolean();
                 bool respawnsOnRest = r.ReadBoolean();
                 bool burrowed = r.ReadBoolean();
@@ -1094,6 +1097,7 @@ public static class EntitySerializer
                 mob.PlacedDead = placedDead;
                 mob.ScriptFollowing = scriptFollowing;
                 mob.Hidden = hidden;
+                mob.SeenByPlayer = seenByPlayer;
                 mob.Invulnerable = invulnerable;
                 mob.RespawnsOnRest = respawnsOnRest;
                 mob.Burrowed = burrowed;
@@ -1326,6 +1330,7 @@ public static class EntitySerializer
                     Lit = r.ReadBoolean(),
                     Meal = ReadResource<MealData>(r),
                     MealGoneAtClock = r.ReadDouble(),
+                    MealSatiation = r.ReadSingle(),
                 };
             }
             case Tag.Forge:

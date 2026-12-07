@@ -463,7 +463,7 @@ public partial class CookingScreen : Control
 		{
 			return;
 		}
-		_station.Fill(meal);
+		_station.Fill(meal, _player);
 		Close();
 	}
 

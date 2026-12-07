@@ -100,6 +100,10 @@ class TresWriter
 			{
 				body.AppendLine("isPrimaryGroupEntry = true");
 			}
+			if (!branch.Dismissable)
+			{
+				body.AppendLine("dismissable = false");
+			}
 			body.AppendLine();
 		}
 
@@ -149,10 +153,6 @@ class TresWriter
 		if (character.DescriptionKey.Length > 0)
 		{
 			body.AppendLine($"descriptionLocKey = &\"{character.DescriptionKey}\"");
-		}
-		if (!character.Dismissable)
-		{
-			body.AppendLine("dismissable = false");
 		}
 		if (character.ShopLines.Count > 0)
 		{
@@ -308,6 +308,17 @@ class TresWriter
 					}
 					continue;
 				}
+				case EActionCommand.AddStatus:
+				{
+					ResRef effect = _index.StatusEffect(character.World, command.Name);
+					if (effect == null)
+					{
+						_report.Error(row, $"unknown status effect '{command.Name}' - no StatusEffectData .tres by that basename under resources/ (or worlds/{character.World}/)");
+						continue;
+					}
+					ids.Add($"SubResource(\"{AppendAddStatus(effect)}\")");
+					continue;
+				}
 				case EActionCommand.Behavior:
 					ids.Add($"SubResource(\"{AppendBehavior(command.Name)}\")");
 					continue;
@@ -419,6 +430,16 @@ class TresWriter
 		_inlineSubResources.AppendLine($"[sub_resource type=\"Resource\" id=\"{id}\"]");
 		_inlineSubResources.AppendLine($"script = ExtResource(\"{ScriptId(quest.ActionClass)}\")");
 		_inlineSubResources.AppendLine($"quest = ExtResource(\"{ExternalId(quest.Quest, "Quest")}\")");
+		_inlineSubResources.AppendLine();
+		return id;
+	}
+
+	string AppendAddStatus(ResRef effect)
+	{
+		string id = NextInlineId();
+		_inlineSubResources.AppendLine($"[sub_resource type=\"Resource\" id=\"{id}\"]");
+		_inlineSubResources.AppendLine($"script = ExtResource(\"{ScriptId("AddStatusEffectAction")}\")");
+		_inlineSubResources.AppendLine($"effect = ExtResource(\"{ExternalId(effect, "Status")}\")");
 		_inlineSubResources.AppendLine();
 		return id;
 	}

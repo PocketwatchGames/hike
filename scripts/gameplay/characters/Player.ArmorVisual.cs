@@ -10,8 +10,8 @@ using Godot;
 // rebind — and pushes each worn outfit's palette onto its meshes. Recomputed on
 // every armor slot change and once at spawn.
 //
-// Targets the live gender model (_animator), so it composites onto
-// whichever body type the player spawned as. The rig-specific part names (head
+// Composites onto whichever rig it is handed — the live model, or the
+// appearance screen's preview. The rig-specific part names (head
 // shell, hair menu) are NOT hardcoded here — they live on each gender's
 // ModelAnimator (baseMeshNames / hairStyleMeshNames), authored per package
 // scene, because the
@@ -20,80 +20,69 @@ using Godot;
 // outfit authors head meshes.
 public partial class Player : CharacterBody3D
 {
-	// The chosen hair-style mesh(es), shown in the head slot when no head armor
-	// is worn — the bare-head fallback, resolved per-spawn from the appearance
-	// palette (ApplyAppearance). Empty = bald (no hair mesh). Set before the
-	// first UpdateArmorVisual so the composite picks up the styled hair.
-	private string[] _hairStyleMeshes = System.Array.Empty<string>();
-
-	// Apply the hosted member's modular appearance to the live model: a flat skin
-	// tone on every skin surface (bare head and body, and the arms / legs an
-	// outfit leaves exposed) and the hair color on the chosen
-	// hair-style mesh. Resolved from PlayerData's palettes by the indices on the
-	// PlayerState and applied once at spawn — the `recolor` instance uniforms
-	// persist across animation and visibility changes, so hair keeps its color
-	// even while hidden under a helmet. Must run before UpdateArmorVisual so the
-	// hair-style mesh is known when the visible set is composited.
-	private void ApplyAppearance(PlayerState member)
-	{
-		if (_animator == null || data == null)
-		{
-			return;
-		}
-		string hairMesh = _animator.GetHairStyleMesh(member?.hairStyle ?? 0);
-		_hairStyleMeshes = hairMesh != null ? new[] { hairMesh } : System.Array.Empty<string>();
-
-		_animator.SetSkinRecolor(data.GetSkinTone(member?.skinTone ?? 0));
-		_animator.SetMeshRecolor(_hairStyleMeshes, data.GetHairColor(member?.hairColor ?? 0));
-	}
-
-	// Recompose the visible mesh set from the equipped armor and push it to the
-	// model. No-op before the model animator or inventory exists. Per slot: the
-	// equipped armor's outfit, else styled hair (head) / the unarmored outfit
-	// (body).
+	// Recompose the live model from the hosted member's look and the equipped
+	// armor. No-op before the model animator exists. Runs at spawn, on every
+	// armor slot change, and when the look is edited (RefreshModel).
 	private void UpdateArmorVisual()
 	{
-		if (_animator == null || _inventory == null)
+		DressModel(_animator, Member);
+	}
+
+	// Dress `animator` — a rig of the body type `look` names — in `look`'s skin
+	// tone, hair style and hair colour, wearing this player's equipped armor. Per
+	// slot: the equipped armor's outfit, else styled hair (head) / the unarmored
+	// outfit (body). The one compositor for the live model and the appearance
+	// screen's preview, so the two cannot disagree. The `recolor` instance
+	// uniforms persist across visibility changes, so hair keeps its colour under
+	// a helmet. Skin goes first because hair shares its surface material.
+	public void DressModel(ModelAnimator animator, PlayerState look)
+	{
+		if (animator == null || data == null)
 		{
 			return;
 		}
-		List<string> visible = new(_animator.baseMeshNames);
-		AppendSlotMeshes(EInventorySlot.Helmet, null, _hairStyleMeshes, visible);
-		AppendSlotMeshes(EInventorySlot.Armor, data?.unarmoredOutfit, System.Array.Empty<string>(), visible);
-		_animator.SetVisibleMeshes(visible.ToArray());
+		string hair = animator.GetHairStyleMesh(look?.hairStyle ?? 0);
+		string[] hairMeshes = hair != null ? new[] { hair } : System.Array.Empty<string>();
+		animator.SetSkinRecolor(data.GetSkinTone(look?.skinTone ?? 0));
+		animator.SetMeshRecolor(hairMeshes, data.GetHairColor(look?.hairColor ?? 0));
+
+		List<string> visible = new(animator.baseMeshNames);
+		AppendSlotMeshes(animator, EInventorySlot.Helmet, null, hairMeshes, visible);
+		AppendSlotMeshes(animator, EInventorySlot.Armor, data.unarmoredOutfit, System.Array.Empty<string>(), visible);
+		animator.SetVisibleMeshes(visible.ToArray());
 	}
 
 	// Append the meshes `slot` shows, colouring them with their outfit's palette:
 	// the equipped armor's outfit, else `fallbackOutfit`, else the bare
 	// `fallbackMeshes` (an outfit with no meshes for this slot and gender counts
 	// as absent).
-	private void AppendSlotMeshes(EInventorySlot slot, OutfitData fallbackOutfit, string[] fallbackMeshes, List<string> dst)
+	private void AppendSlotMeshes(ModelAnimator animator, EInventorySlot slot, OutfitData fallbackOutfit, string[] fallbackMeshes, List<string> dst)
 	{
-		OutfitData worn = _inventory.GetEquipped(slot) is ArmorState { data: ArmorData armorData }
+		OutfitData worn = _inventory?.GetEquipped(slot) is ArmorState { data: ArmorData armorData }
 			? armorData.outfit
 			: null;
-		if (AppendOutfit(worn, slot, dst) || AppendOutfit(fallbackOutfit, slot, dst))
+		if (AppendOutfit(animator, worn, slot, dst) || AppendOutfit(animator, fallbackOutfit, slot, dst))
 		{
 			return;
 		}
 		dst.AddRange(fallbackMeshes);
 	}
 
-	private bool AppendOutfit(OutfitData outfit, EInventorySlot slot, List<string> dst)
+	private static bool AppendOutfit(ModelAnimator animator, OutfitData outfit, EInventorySlot slot, List<string> dst)
 	{
-		if (outfit == null || SlotMeshes(outfit, slot) is not { Length: > 0 } meshes)
+		if (outfit == null || SlotMeshes(outfit, slot, animator.gender) is not { Length: > 0 } meshes)
 		{
 			return false;
 		}
 		dst.AddRange(meshes);
-		_animator.SetMeshOutfitColors(meshes, outfit.primaryColor, outfit.secondaryColor, outfit.tertiaryColor);
+		animator.SetMeshOutfitColors(meshes, outfit.primaryColor, outfit.secondaryColor, outfit.tertiaryColor);
 		return true;
 	}
 
 	// The outfit mesh set an equip slot draws from: head pieces show the head
 	// meshes, body pieces the body meshes.
-	private string[] SlotMeshes(OutfitData outfit, EInventorySlot slot)
+	private static string[] SlotMeshes(OutfitData outfit, EInventorySlot slot, EGender gender)
 	{
-		return slot == EInventorySlot.Helmet ? outfit.GetHeadMeshNames(_gender) : outfit.GetBodyMeshNames(_gender);
+		return slot == EInventorySlot.Helmet ? outfit.GetHeadMeshNames(gender) : outfit.GetBodyMeshNames(gender);
 	}
 }

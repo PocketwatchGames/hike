@@ -1,0 +1,225 @@
+[gd_scene format=3 uid="uid://bl7c3j82ut28e"]
+
+[ext_resource type="Script" uid="uid://dyxvj78yr8587" path="res://scripts/gui/AppearanceScreen.cs" id="1_ohcgf"]
+[ext_resource type="PackedScene" uid="uid://v4mo1ix03sv0" path="res://scenes/gui/button_hint.tscn" id="2_fqs78"]
+[ext_resource type="Script" uid="uid://djw1jy7jp0ugy" path="res://scripts/gui/AppearanceOption.cs" id="3_option"]
+
+[node name="AppearanceScreen" type="Control" unique_id=1391817300 node_paths=PackedStringArray("_previewRoot", "_nameLabel", "_genderTitle", "_skinToneTitle", "_hairColorTitle", "_hairStyleTitle", "_genderOptions", "_skinToneOptions", "_hairColorOptions", "_hairStyleOptions", "_optionTemplate", "_doneButton")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_ohcgf")
+_previewRoot = NodePath("MarginContainer/HBoxContainer/MarginContainer2/PreviewBox/PreviewContainer/PreviewViewport/PreviewRoot")
+_nameLabel = NodePath("MarginContainer/HBoxContainer/MarginContainer2/PreviewBox/NameLabel")
+_genderTitle = NodePath("MarginContainer/HBoxContainer/RightColumn/GenderPanel/Margin/VBox/GenderTitle")
+_skinToneTitle = NodePath("MarginContainer/HBoxContainer/RightColumn/SkinTonePanel/Margin/VBox/SkinToneTitle")
+_hairColorTitle = NodePath("MarginContainer/HBoxContainer/RightColumn/HairColorPanel/Margin/VBox/HairColorTitle")
+_hairStyleTitle = NodePath("MarginContainer/HBoxContainer/RightColumn/HairStylePanel/Margin/VBox/HairStyleTitle")
+_genderOptions = NodePath("MarginContainer/HBoxContainer/RightColumn/GenderPanel/Margin/VBox/GenderOptions")
+_skinToneOptions = NodePath("MarginContainer/HBoxContainer/RightColumn/SkinTonePanel/Margin/VBox/SkinToneOptions")
+_hairColorOptions = NodePath("MarginContainer/HBoxContainer/RightColumn/HairColorPanel/Margin/VBox/HairColorOptions")
+_hairStyleOptions = NodePath("MarginContainer/HBoxContainer/RightColumn/HairStylePanel/Margin/VBox/HairStyleOptions")
+_optionTemplate = NodePath("OptionTemplate")
+_doneButton = NodePath("MarginContainer/HBoxContainer/RightColumn/DoneButton")
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=2000139086]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ButtonHints" type="HBoxContainer" parent="MarginContainer" unique_id=1245740980]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_constants/separation = 30
+alignment = 1
+
+[node name="ButtonHintA" parent="MarginContainer/ButtonHints" unique_id=959365210 instance=ExtResource("2_fqs78")]
+visible = false
+layout_mode = 2
+ActionName = "Equip"
+
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer" unique_id=270012993]
+custom_minimum_size = Vector2(0, 600)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 24
+
+[node name="MarginContainer2" type="MarginContainer" parent="MarginContainer/HBoxContainer" unique_id=1380523122]
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 0
+
+[node name="PreviewBox" type="VBoxContainer" parent="MarginContainer/HBoxContainer/MarginContainer2" unique_id=1381140478]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PreviewContainer" type="SubViewportContainer" parent="MarginContainer/HBoxContainer/MarginContainer2/PreviewBox" unique_id=755659548]
+texture_filter = 1
+custom_minimum_size = Vector2(468, 540)
+layout_mode = 2
+stretch = true
+stretch_shrink = 3
+
+[node name="PreviewViewport" type="SubViewport" parent="MarginContainer/HBoxContainer/MarginContainer2/PreviewBox/PreviewContainer" unique_id=146842104]
+own_world_3d = true
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(166, 180)
+render_target_update_mode = 4
+
+[node name="PreviewRoot" type="Node3D" parent="MarginContainer/HBoxContainer/MarginContainer2/PreviewBox/PreviewContainer/PreviewViewport" unique_id=1453499656]
+
+[node name="PreviewCamera" type="Camera3D" parent="MarginContainer/HBoxContainer/MarginContainer2/PreviewBox/PreviewContainer/PreviewViewport/PreviewRoot" unique_id=429246562]
+transform = Transform3D(1, 0, 0, 0, 0.9659258, 0.25881904, 0, -0.25881904, 0.9659258, 0, 2.503, 5.796)
+projection = 1
+current = true
+size = 2.4
+near = 0.1
+far = 20.0
+
+[node name="KeyLight" type="DirectionalLight3D" parent="MarginContainer/HBoxContainer/MarginContainer2/PreviewBox/PreviewContainer/PreviewViewport/PreviewRoot" unique_id=1452628533]
+transform = Transform3D(0.8660254, -0.35355338, 0.35355338, 0, 0.70710677, 0.70710677, -0.5, -0.6123724, 0.6123724, 0, 0, 0)
+light_bake_mode = 0
+
+[node name="NameLabel" type="Label" parent="MarginContainer/HBoxContainer/MarginContainer2/PreviewBox" unique_id=368329115]
+layout_mode = 2
+theme_type_variation = &"ParchmentTitle"
+horizontal_alignment = 1
+
+[node name="RightColumn" type="VBoxContainer" parent="MarginContainer/HBoxContainer" unique_id=1646178892]
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_constants/separation = 12
+
+[node name="GenderPanel" type="PanelContainer" parent="MarginContainer/HBoxContainer/RightColumn" unique_id=481771478]
+layout_mode = 2
+theme_type_variation = &"ParchmentPanel"
+
+[node name="Margin" type="MarginContainer" parent="MarginContainer/HBoxContainer/RightColumn/GenderPanel" unique_id=578557505]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="MarginContainer/HBoxContainer/RightColumn/GenderPanel/Margin" unique_id=819226960]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GenderTitle" type="Label" parent="MarginContainer/HBoxContainer/RightColumn/GenderPanel/Margin/VBox" unique_id=1510886263]
+layout_mode = 2
+theme_type_variation = &"ParchmentHeading"
+
+[node name="GenderOptions" type="HFlowContainer" parent="MarginContainer/HBoxContainer/RightColumn/GenderPanel/Margin/VBox" unique_id=42697322]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="SkinTonePanel" type="PanelContainer" parent="MarginContainer/HBoxContainer/RightColumn" unique_id=1382324864]
+layout_mode = 2
+theme_type_variation = &"ParchmentPanel"
+
+[node name="Margin" type="MarginContainer" parent="MarginContainer/HBoxContainer/RightColumn/SkinTonePanel" unique_id=675164990]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="MarginContainer/HBoxContainer/RightColumn/SkinTonePanel/Margin" unique_id=265165657]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SkinToneTitle" type="Label" parent="MarginContainer/HBoxContainer/RightColumn/SkinTonePanel/Margin/VBox" unique_id=1534165221]
+layout_mode = 2
+theme_type_variation = &"ParchmentHeading"
+
+[node name="SkinToneOptions" type="HFlowContainer" parent="MarginContainer/HBoxContainer/RightColumn/SkinTonePanel/Margin/VBox" unique_id=1404948492]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="HairColorPanel" type="PanelContainer" parent="MarginContainer/HBoxContainer/RightColumn" unique_id=2086545390]
+layout_mode = 2
+theme_type_variation = &"ParchmentPanel"
+
+[node name="Margin" type="MarginContainer" parent="MarginContainer/HBoxContainer/RightColumn/HairColorPanel" unique_id=71574830]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="MarginContainer/HBoxContainer/RightColumn/HairColorPanel/Margin" unique_id=1814436029]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HairColorTitle" type="Label" parent="MarginContainer/HBoxContainer/RightColumn/HairColorPanel/Margin/VBox" unique_id=1374537621]
+layout_mode = 2
+theme_type_variation = &"ParchmentHeading"
+
+[node name="HairColorOptions" type="HFlowContainer" parent="MarginContainer/HBoxContainer/RightColumn/HairColorPanel/Margin/VBox" unique_id=1347313055]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="HairStylePanel" type="PanelContainer" parent="MarginContainer/HBoxContainer/RightColumn" unique_id=1044009228]
+layout_mode = 2
+theme_type_variation = &"ParchmentPanel"
+
+[node name="Margin" type="MarginContainer" parent="MarginContainer/HBoxContainer/RightColumn/HairStylePanel" unique_id=413452778]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="MarginContainer/HBoxContainer/RightColumn/HairStylePanel/Margin" unique_id=1905560252]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HairStyleTitle" type="Label" parent="MarginContainer/HBoxContainer/RightColumn/HairStylePanel/Margin/VBox" unique_id=2075914481]
+layout_mode = 2
+theme_type_variation = &"ParchmentHeading"
+
+[node name="HairStyleOptions" type="HFlowContainer" parent="MarginContainer/HBoxContainer/RightColumn/HairStylePanel/Margin/VBox" unique_id=2022049851]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="DoneButton" type="Button" parent="MarginContainer/HBoxContainer/RightColumn" unique_id=53420603]
+layout_mode = 2
+size_flags_horizontal = 8
+theme_type_variation = &"ParchmentButton"
+
+[node name="OptionTemplate" type="Button" parent="." unique_id=1682221477 node_paths=PackedStringArray("_swatch")]
+visible = false
+custom_minimum_size = Vector2(56, 48)
+layout_mode = 0
+theme_type_variation = &"ParchmentButton"
+toggle_mode = true
+script = ExtResource("3_option")
+_swatch = NodePath("Swatch")
+
+[node name="Swatch" type="ColorRect" parent="OptionTemplate" unique_id=380861280]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

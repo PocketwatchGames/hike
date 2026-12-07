@@ -84,4 +84,12 @@ public enum EStatName
 	DryingSpeed,
 	// How well a garment, and its wearer, shed rain (EStat.RainSoak).
 	WetResist,
+	// Shift on the temperature the body drifts toward (EStat.FeltTemperature).
+	FeltTemperature,
+	// How long a meal this character cooks keeps its eaters fed (EStat.CookedSatiation).
+	CookedSatiation,
+	// Hours a bench job this character queues takes (EStat.CraftTime).
+	CraftTime,
+	// What sleeping heals (EStat.SleepHealRate).
+	SleepHealing,
 }

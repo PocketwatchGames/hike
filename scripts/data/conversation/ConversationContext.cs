@@ -25,4 +25,7 @@ public struct ConversationContext
     // The conversation being run - the identity whose name LearnNameAction
     // teaches. Populated by ConversationController.Show.
     public ConversationData conversation;
+    // The branch to open on, in place of the entry walk (and its actions).
+    // Set by whoever opens the conversation; null = walk the entries.
+    public Godot.StringName openAt;
 }

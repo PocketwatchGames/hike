@@ -259,18 +259,44 @@ public partial class Player : CharacterBody3D
 		{
 			case EStat.Vision:
 			case EStat.Hearing:
-				return m.perception;
+				return MemberAttribute(EStat.AttributePerception);
 			case EStat.Noise:
 			case EStat.Scent:
+			{
 				// Higher stealth = quieter / less scent, so it divides the
 				// louder-is-higher Noise/Scent multipliers.
-				return m.stealth > 0f ? 1f / m.stealth : 1f;
+				float stealth = MemberAttribute(EStat.AttributeStealth);
+				return stealth > 0f ? 1f / stealth : 1f;
+			}
 			case EStat.FortitudeResistance:
+			{
 				// Higher fortitude = smaller buildup multiplier = more resistant.
-				return m.fortitude > 0f ? 1f / m.fortitude : 1f;
+				float fortitude = MemberAttribute(EStat.AttributeFortitude);
+				return fortitude > 0f ? 1f / fortitude : 1f;
+			}
 			default:
 				return 1f;
 		}
+	}
+
+	// A sheet attribute as it stands: the member's authored value plus every
+	// Attribute* offset (traits). 1 with no member hosted; never below 0.
+	public float MemberAttribute(EStat attribute)
+	{
+		if (Member is not PlayerState m)
+		{
+			return 1f;
+		}
+		float authored = attribute switch
+		{
+			EStat.AttributeHealth => m.health,
+			EStat.AttributeStrength => m.strength,
+			EStat.AttributePerception => m.perception,
+			EStat.AttributeStealth => m.stealth,
+			EStat.AttributeFortitude => m.fortitude,
+			_ => 1f,
+		};
+		return Mathf.Max(0f, authored + ComposeStat(attribute));
 	}
 
 	// Multiplicative compose of every TagModifier overlapping `mask`, across

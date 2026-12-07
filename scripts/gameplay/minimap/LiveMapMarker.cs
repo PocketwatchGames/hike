@@ -2,14 +2,14 @@ using System;
 using Godot;
 
 // A marker drawn LIVE at an entity's current world position on the minimap and
-// world map — always visible, with NO fog-of-war reveal gate and NO campfire
-// banking. The moving/ephemeral counterpart to MapMarker (which charts STATIC
-// landmarks discovered by exploration and recorded into Knowledge).
+// world map — NO fog-of-war reveal gate and NO campfire banking. The
+// moving/ephemeral counterpart to MapMarker (which charts STATIC landmarks
+// discovered by exploration and recorded into Knowledge).
 //
 // Authored as a child node in an entity scene (a talkable NPC),
 // carrying its own icon + tint so the two travel together, per-scene.
-// The owning entity assigns ActiveCondition to gate when it draws (NPC alive &
-// un-recruited). Position tracks the parent since it's a
+// The owning entity assigns ActiveCondition to gate when it draws (an NPC:
+// alive, un-recruited, and seen by the player at least once). Position tracks the parent since it's a
 // child. The node self-registers with World on _Ready and unregisters on
 // TreeExiting; the map overlays iterate the registry each redraw and draw the
 // markers whose IsActive is currently true.

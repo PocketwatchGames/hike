@@ -17,7 +17,7 @@ using System.Collections.Generic;
 //   Hidden    — panel offscreen, no conversation
 //   Typing    — bubble walking the lines; ui_accept reveals
 //               then advances, ui_cancel closes (unless the
-//               conversation is not dismissable)
+//               branch showing is not dismissable)
 //   Choosing  — response buttons visible, focus on the first one;
 //               gamepad ui_up/ui_down + ui_accept work via the buttons'
 //               native focus chain, ui_cancel still closes from this
@@ -126,10 +126,10 @@ public partial class ConversationController : Control
 		Visible = false;
 	}
 
-	// Open the panel on a conversation. Picks the entry branch, fires its
-	// actions, then kicks the typewriter — does nothing if no entry
-	// condition matches or the resolved branch is missing. `onClose` runs exactly
-	// once either way — at once when nothing opens.
+	// Open the panel on a conversation. Picks the entry branch (or opens on
+	// ctx.openAt), fires its actions, then kicks the typewriter. Does nothing
+	// if no entry condition matches or the resolved branch is missing. `onClose` runs exactly once
+	// either way — at once when nothing opens.
 	public void Show(ConversationData conversation, ConversationContext ctx, Action onClose = null)
 	{
 		if (conversation == null)
@@ -137,13 +137,15 @@ public partial class ConversationController : Control
 			onClose?.Invoke();
 			return;
 		}
-		ConversationEntry entry = SelectEntry(conversation, ctx);
-		if (entry == null)
+		bool opensAt = ctx.openAt is not null && !ctx.openAt.IsEmpty;
+		ConversationEntry entry = opensAt ? null : SelectEntry(conversation, ctx);
+		if (!opensAt && entry == null)
 		{
 			onClose?.Invoke();
 			return;
 		}
-		ConversationBranch branch = conversation.FindBranch(entry.branch);
+		StringName branchName = opensAt ? ctx.openAt : entry.branch;
+		ConversationBranch branch = conversation.FindBranch(branchName);
 		if (branch == null)
 		{
 			// Warned, like the exit-group miss below: an entry naming a branch
@@ -151,7 +153,7 @@ public partial class ConversationController : Control
 			// silently here is indistinguishable from the NPC having nothing to
 			// say. In game it reads as the interact prompt flickering once and
 			// the panel never opening — with nothing in the log to look up.
-			GD.PushWarning($"ConversationController: entry branch '{entry.branch}' not found in "
+			GD.PushWarning($"ConversationController: entry branch '{branchName}' not found in "
 				+ $"'{conversation.ResourcePath}' — the conversation has "
 				+ $"{conversation.branches?.Count ?? 0} branch(es), so this NPC cannot speak.");
 			onClose?.Invoke();
@@ -171,7 +173,7 @@ public partial class ConversationController : Control
 		// Fire actions AFTER the panel is wired up so an action that wants
 		// to take over the screen (OpenShopAction etc.) can call Close()
 		// and have it actually dismiss before StartBranch runs.
-		FireActions(entry.actions, _ctx);
+		FireActions(entry?.actions, _ctx);
 		AfterActions(() =>
 		{
 			Vocalize();
@@ -566,7 +568,7 @@ public partial class ConversationController : Control
 		if (e.IsActionPressed("ui_cancel"))
 		{
 			GetViewport().SetInputAsHandled();
-			if (_conversation == null || _conversation.dismissable)
+			if (_currentBranch == null || _currentBranch.dismissable)
 			{
 				Close();
 			}

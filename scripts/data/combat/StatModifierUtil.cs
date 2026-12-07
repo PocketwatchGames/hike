@@ -71,6 +71,12 @@ public static class StatModifierUtil
 			case EStat.MaxArmor:
 			case EStat.ColdResist:
 			case EStat.HeatResist:
+			case EStat.FeltTemperature:
+			case EStat.AttributeHealth:
+			case EStat.AttributeStrength:
+			case EStat.AttributePerception:
+			case EStat.AttributeStealth:
+			case EStat.AttributeFortitude:
 				return true;
 			default:
 				return false;

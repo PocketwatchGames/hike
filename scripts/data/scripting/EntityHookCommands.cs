@@ -8,7 +8,7 @@ using Godot;
 public sealed class HookCommand
 {
     public EActionCommand Kind;
-    // SetVar: the variable id. StartQuest / CompleteQuest / Named: a res:// path.
+    // SetVar: the variable id. StartQuest / CompleteQuest / AddStatus / Named: a res:// path.
     // Disable / Enable: the placement name of what it switches.
     public string Ref;
     public int Op;
@@ -32,6 +32,8 @@ public sealed class HookCommand
                 return new StartQuestAction { quest = LoadOrError<QuestData>() };
             case EActionCommand.CompleteQuest:
                 return new CompleteQuestAction { quest = LoadOrError<QuestData>() };
+            case EActionCommand.AddStatus:
+                return new AddStatusEffectAction { effect = LoadOrError<StatusEffectData>() };
             case EActionCommand.Named:
                 return LoadOrError<ConversationAction>();
             case EActionCommand.Disable:
@@ -193,6 +195,16 @@ public static class EntityHookCommands
                 }
                 return new HookCommand { Kind = command.Kind, Ref = path };
             }
+            case EActionCommand.AddStatus:
+            {
+                string path = FindScoped(typeof(StatusEffectData), command.Name, world);
+                if (path == null)
+                {
+                    error = $"unknown status effect '{command.Name}' - no StatusEffectData .tres by that basename";
+                    return null;
+                }
+                return new HookCommand { Kind = command.Kind, Ref = path };
+            }
             case EActionCommand.Disable:
             case EActionCommand.Enable:
                 // The name is checked against the world's placements by
@@ -235,6 +247,26 @@ public static class EntityHookCommands
             }
         }
         return null;
+    }
+
+    // A `type` file named `basename` anywhere under resources/ that `world` is
+    // offered: the world's own shadows an unscoped one (WorldScope).
+    private static string FindScoped(System.Type type, string basename, string world)
+    {
+        string unscoped = null;
+        foreach (string path in ResourceTypeIndex.Candidates(type, world))
+        {
+            if (path.GetFile().GetBaseName() != basename)
+            {
+                continue;
+            }
+            if (WorldScope.Of(path) != null)
+            {
+                return path;
+            }
+            unscoped ??= path;
+        }
+        return unscoped;
     }
 
     // Every declared variable id, of either type.

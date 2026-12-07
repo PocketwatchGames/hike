@@ -44,4 +44,9 @@ public partial class ConversationBranch : Resource
     // none does, the first branch whose exitGroup names the group is
     // used as an implicit fallback.
     [Export] public bool isPrimaryGroupEntry;
+
+    // False = ui_cancel does nothing while this branch is showing — its lines
+    // and then its chooser — so the player can only read it through. Set by the
+    // sheet's `options` column (`undismissable`).
+    [Export] public bool dismissable = true;
 }

@@ -17,6 +17,10 @@ using Godot;
 // Thirst is a pool: the body's value plus every carried water flask (in hours).
 // The flasks are drunk first, so the body — which the penalties and the HUD
 // meter read — stays watered until they run dry.
+//
+// A need can also hold a RESERVE (stages), spent before anything else: a meal a
+// good cook made (EStat.CookedSatiation) keeps the eater satiated that much
+// longer, with the meter still reading full.
 public partial class Player
 {
 	private const int NeedCount = 3;
@@ -28,6 +32,8 @@ public partial class Player
 
 	// Stages of deprivation per need.
 	private readonly float[] _needs = new float[NeedCount];
+	// Stages each need spends before it deprives at all.
+	private readonly float[] _needReserves = new float[NeedCount];
 	// WorldClockDays the values were last settled to.
 	private double _needsSettledClock;
 
@@ -48,12 +54,13 @@ public partial class Player
 		return 1f - (stages - Mathf.Floor(stages));
 	}
 
-	// How much of a sleep's heal the body takes, 0..1: hunger × thirst, each 1
-	// when fed / watered and falling linearly to 0 as it reaches the last phase.
-	// Read off the body, so carried water keeps thirst's factor at 1.
+	// How much of a sleep's heal the body takes: hunger × thirst, each 1 when
+	// fed / watered and falling linearly to 0 as it reaches the last phase, times
+	// EStat.SleepHealRate — so above 1 for a fed surgeon. Read off the body, so
+	// carried water keeps thirst's factor at 1.
 	public float SleepHealMultiplier()
 	{
-		return NeedHealFactor(ENeed.Hunger) * NeedHealFactor(ENeed.Thirst);
+		return NeedHealFactor(ENeed.Hunger) * NeedHealFactor(ENeed.Thirst) * ComposeStat(EStat.SleepHealRate);
 	}
 
 	private float NeedHealFactor(ENeed need) => Mathf.Clamp(1f - _needs[(int)need] / NeedLastPhase, 0f, 1f);
@@ -89,6 +96,14 @@ public partial class Player
 	{
 		SettleNeeds();
 		_needs[(int)need] = 0f;
+	}
+
+	// Hold off `stages` of a need's deprivation (on top of restoring it). Does not
+	// stack: a second meal tops the reserve up, never past the larger of the two.
+	public void ReserveNeed(ENeed need, float stages)
+	{
+		SettleNeeds();
+		_needReserves[(int)need] = Mathf.Max(_needReserves[(int)need], stages);
 	}
 
 	// Flat MaxStamina lost to deprivation past the first phase.
@@ -221,6 +236,17 @@ public partial class Player
 		{
 			return;
 		}
+		float reserveHours = _needReserves[(int)need] * hoursPerStage;
+		if (reserveHours > 0f)
+		{
+			float drawn = Mathf.Min(reserveHours, hours);
+			_needReserves[(int)need] = (reserveHours - drawn) / hoursPerStage;
+			hours -= drawn;
+			if (hours <= 0f)
+			{
+				return;
+			}
+		}
 		if (need == ENeed.Thirst)
 		{
 			foreach (FlaskState flask in _waterFlasks)
@@ -241,6 +267,7 @@ public partial class Player
 		for (int i = 0; i < NeedCount; i++)
 		{
 			w.Write(_needs[i]);
+			w.Write(_needReserves[i]);
 		}
 	}
 
@@ -250,6 +277,7 @@ public partial class Player
 		for (int i = 0; i < NeedCount; i++)
 		{
 			_needs[i] = Mathf.Max(0f, r.ReadSingle());
+			_needReserves[i] = Mathf.Max(0f, r.ReadSingle());
 		}
 		_needsSettledClock = _world?.WorldClockDays ?? 0.0;
 	}

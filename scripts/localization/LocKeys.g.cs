@@ -137,6 +137,13 @@ public static partial class Loc
 		rune_bone_etched,
 		runes_recorded,
 		name_prompt_title,
-		name_prompt_confirm
+		name_prompt_confirm,
+		appearance_gender,
+		appearance_female,
+		appearance_male,
+		appearance_skin_tone,
+		appearance_hair_color,
+		appearance_hair_style,
+		appearance_done
 	}
 }

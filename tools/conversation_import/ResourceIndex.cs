@@ -125,6 +125,11 @@ class ResourceIndex
 		return ByScriptClass("SpeciesData", world, basename);
 	}
 
+	public ResRef StatusEffect(string world, string basename)
+	{
+		return ByScriptClass("StatusEffectData", world, basename);
+	}
+
 	ResRef ByScriptClass(string scriptClass, string world, string basename)
 	{
 		return _byScriptClass.TryGetValue(scriptClass, out Dictionary<string, List<ResRef>> table)
@@ -233,9 +238,10 @@ class ResourceIndex
 
 	// One pass over every .tres, dispatched on the script_class its header
 	// declares: the languages a sheet's language column and `teach:language`
-	// name by id, and the basename tables the rest of `teach:` resolves against.
-	// The header is the first line, so only a file that matches is read whole.
-	static readonly string[] TeachableClasses = { "ConsumableData", "RegionData", "SpeciesData" };
+	// name by id, and the basename tables the rest of `teach:` and `add_status:`
+	// resolve against. The header is the first line, so only a file that matches
+	// is read whole.
+	static readonly string[] IndexedClasses = { "ConsumableData", "RegionData", "SpeciesData", "StatusEffectData" };
 
 	void IndexResources()
 	{
@@ -260,7 +266,7 @@ class ResourceIndex
 				IndexLanguage(path);
 				continue;
 			}
-			foreach (string scriptClass in TeachableClasses)
+			foreach (string scriptClass in IndexedClasses)
 			{
 				if (!header.Contains($"script_class=\"{scriptClass}\""))
 				{

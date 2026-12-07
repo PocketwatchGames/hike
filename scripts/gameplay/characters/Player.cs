@@ -775,7 +775,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	public float MaxBonusHealth => data?.maxBonusHealth ?? 0f;
 	// Base pool = PlayerData baseline scaled by the hosted member's health
 	// multiplier (1 when no member), then flat Max* stat modifiers add on top.
-	public float MaxHealth => (data?.maxHealth ?? 100f) * (Member?.health ?? 1f) + ComposeStat(EStat.MaxHealth) - NeedsMaxHealthPenalty();
+	public float MaxHealth => (data?.maxHealth ?? 100f) * MemberAttribute(EStat.AttributeHealth) + ComposeStat(EStat.MaxHealth) - NeedsMaxHealthPenalty();
 	public float Armor => _armor;
 	public float MaxArmor => _maxArmor + ComposeStat(EStat.MaxArmor);
 	public float Stamina => _stamina;
@@ -1023,7 +1023,28 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	// `level` stamps the created instance's upgrade tier (0 = none). Forge upgrades
 	// pass the forge's level and the concrete `appliedSlot` the forge grants into;
 	// the eviction of any same-slot occupant happens inside StatusEffectController.Add.
+	//
+	// A trait this member did not already hold is announced (the trait card on
+	// the announcement banner). The member's own traits, put back at every
+	// spawn, go through AddStatusEffectSilently instead.
 	public StatusEffectState AddStatusEffect(StatusEffectData data, int level, EUpgradeSlot appliedSlot = EUpgradeSlot.None, float potency = 1f)
+	{
+		bool newTrait = data != null
+			&& (data.category & EEffectCategory.Trait) != 0
+			&& !_statusEffects.HasActive(data);
+		StatusEffectState state = AddStatusEffectSilently(data, level, appliedSlot, potency);
+		if (newTrait && state != null)
+		{
+			GameClient.Current?.AnnounceDiscovery(new Announcement
+			{
+				type = EAnnouncementType.TraitGained,
+				subject = data,
+			});
+		}
+		return state;
+	}
+
+	private StatusEffectState AddStatusEffectSilently(StatusEffectData data, int level = 0, EUpgradeSlot appliedSlot = EUpgradeSlot.None, float potency = 1f)
 	{
 		if (data == null)
 		{
@@ -1649,10 +1670,6 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		_voice = ResolveGenderVoice(spawnGender);
 		SpawnModelPackage(spawnGender);
 		ActivateVisual();
-		// Resolve + apply the modular appearance (skin tone, hair color, hair
-		// style) before inventory seeding so the styled hair mesh is known the
-		// first time the armor compositor runs.
-		ApplyAppearance(member);
 
 		// Starting loadout is per-character — this member's own gear, seeded
 		// into their inventory once, the first time they spawn. A loaded member
@@ -1694,14 +1711,14 @@ public partial class Player : CharacterBody3D, IHudAnchored
 				}
 			}
 			// Passive traits (perks / afflictions) intrinsic to this character,
-			// applied as status effects. Announcements are suppressed during
-			// spawn so no banners pop.
+			// applied as status effects. Silently: they are who the member already
+			// is, so a recruit or a respawn announces nothing.
 			if (member.traits != null)
 			{
 				foreach (StatusEffectData trait in member.traits)
 				{
 					if (trait == null) { continue; }
-					StatusEffectState applied = AddStatusEffect(trait);
+					StatusEffectState applied = AddStatusEffectSilently(trait);
 					if (applied != null) { _traitEffects.Add(applied); }
 				}
 			}

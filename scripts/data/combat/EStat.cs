@@ -36,4 +36,17 @@ public enum EStat
 	FatigueDrainRate = 24,    // multiplicative — scale on how fast the fatigue meter empties
 	MaxArmorMultiplier = 25,  // multiplicative — scale on a piece of armor's own armor points. Read off the ITEM's own composed mods (ArmorState.ComposeMaxArmor), never the wearer's
 	RainSoak = 26,            // multiplicative — 1 - rain resistance of a garment and its wearer (0.5 = only rain past halfway from lightest to heaviest wets them, 0 = none does). Water soaks regardless
+	FeltTemperature = 27,     // additive (°F added to the temperature the body drifts toward; Wet is negative). Unlike Cold/HeatResist it moves the body, not the threshold, so it takes effect at temperatureAcclimationSpeed
+	// Additive offsets on a party member's character sheet (PlayerState): each is
+	// added to the member's own attribute before that attribute is used, on its
+	// scale (0.1 = ten points). Stamina's sheet value is MaxStamina's base, so it
+	// takes MaxStamina instead of a stat of its own.
+	AttributeHealth = 28,
+	AttributeStrength = 29,
+	AttributePerception = 30,
+	AttributeStealth = 31,
+	AttributeFortitude = 32,
+	CookedSatiation = 33,     // multiplicative — how long a meal this character cooks keeps its eaters satiated (1.5 = half as long again). Read off the COOK when the pot is filled
+	CraftTime = 34,           // multiplicative — scale on the hours a bench job this character queues takes (<1 = faster). Read off the maker when queued
+	SleepHealRate = 35,       // multiplicative — scale on what sleeping heals this character (Player.SleepHealMultiplier)
 }

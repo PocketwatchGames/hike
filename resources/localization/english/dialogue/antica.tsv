@@ -14,6 +14,17 @@ intro_fairy_gross_man_01	There's a man inside but I don't think he's your crewma
 intro_fairy_look_01	Soggy! Come open this! Then look around with [input:camera]!
 intro_fairy_tasty_01	Ooh your friend let their guts out too! She's tasty! You should try some!
 intro_fairy_bridge_01	Hello again! Where are you going? Do you wanna be friends? Let's be friends. Best friends.
+intro_fairy_bridge2_01	If we're best friends I need to know about you and your bits.
+intro_fairy_bridge2_02	Like, how many ponies did you have? Are you allergic to bees? What are you? Why?
+intro_fairy_trait1_end	Our city is crumbling. I came to find refuge for my people. (heroic)
+intro_fairy_trait1_end_2	My ship was sunk and I was pressed to service. I have nothing. (survivor)
+intro_fairy_trait1_end_3	The company offered wages and a share... there must be something in these lands worth digging up. (opportunistic)
+intro_fairy_bridge3_01	But... what do you like to do? Do you wanna make bracelets?
+intro_fairy_trait2_end	Cooking. I can cook.
+intro_fairy_trait2_end_2	I could smith you a bracelet if we could find the right materials.
+intro_fairy_trait2_end_3	I was my ship's surgeon. I'm a healer with no one to heal.
+intro_fairy_bridge4_01	You don't have hair on your shoulders... does that mean you're bald? What's your name again?
+intro_fairy_bridge5_01	But here's the thing, I don't like how your face is. Do you want me to change it for you?
 festering_man_description	The Festering Man
 festering_man_greeting_01	Another! The sea spat you out too, huh?
 festering_man_greeting_return_01	Ah, the sodden one returns.

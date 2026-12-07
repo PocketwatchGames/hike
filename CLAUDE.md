@@ -861,16 +861,17 @@ wants falls straight out of it:
   the name, the name after, and hides for a source with neither. The `learn_name`
   action teaches it — `Knowledge.KnownNames`, keyed by the `ConversationData`, so
   provisional until camp like every other lesson.
-- **`options` describes the CHARACTER too**, once, `;`-separated keywords on
-  any of its rows: `undismissable` (`ConversationData.dismissable = false` —
-  `ui_cancel` does nothing, so it can only be read through). An unknown keyword
-  is an import error.
 - **A blank conversation key on an NPC row continues the branch above** — another
   paragraph.
-- **`goto`, `language` and `condition` describe the BRANCH, not the paragraph
-  they sit beside, and may be written on any of its rows** — one each per
-  branch, and a second one is an error naming the row that claimed it rather
+- **`goto`, `language`, `condition` and `options` describe the BRANCH, not the
+  paragraph they sit beside, and may be written on any of its rows** — one each
+  per branch, and a second one is an error naming the row that claimed it rather
   than a silent overwrite.
+- **`options` is `;`-separated keywords**: `undismissable`
+  (`ConversationBranch.dismissable = false` — `ui_cancel` does nothing while
+  that branch's lines or its chooser are up, so it can only be read through).
+  An unknown keyword, or options on a player / `entry` / `shop:` row, is an
+  import error.
 - **`on start` / `on complete` belong to the ROW they sit on**: a paragraph, or
   a choice. "After the NPC finishes talking" is the LAST paragraph's
   `on complete`, which fires before the exit group's chooser is built — so an
@@ -961,6 +962,12 @@ wants falls straight out of it:
   its `completedVariable` is set; completing ends it on the next quest tick like
   a self-completed one. A goal the game cannot observe is a `ScriptedQuestData`,
   which only `complete_quest:` (or a script) ends.
+- **A status effect is written inline too**: `add_status:<name>`, the basename of
+  any `StatusEffectData` `.tres` (a world's own shadows an unscoped one), put on
+  the player spoken to (`AddStatusEffectAction`). A trait given this way is
+  Persistent and not Transient, so it is saved with the member's acquired
+  effects and no rest clears it. Placement hooks take it too. Re-giving follows
+  the effect's own `maxStack` — a trait is not doubled.
 - **A speaker's exit is a brain node**: `behavior:<node>` switches the speaker
   into that node of its brain (`SetSpeakerBehaviorAction`) — the NPC fairy's
   `Escape` vanishes her with the wild fairy's own escape data. Unchecked at

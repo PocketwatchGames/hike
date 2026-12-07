@@ -1,10 +1,11 @@
 [gd_resource type="Resource" script_class="InscriptionData" format=3 uid="uid://dopb0ypc3plw2"]
 
-[ext_resource type="Script" uid="uid://gn1amk0ppskip" path="res://scripts/data/InscriptionData.cs" id="1_script"]
+[ext_resource type="Script" uid="uid://csme1i3g5loqx" path="res://scripts/data/InscriptionData.cs" id="1_script"]
 [ext_resource type="Resource" uid="uid://1td133j0mecv" path="res://resources/data/worlds/shared/languages/muddish.tres" id="2_language"]
 
 [resource]
 script = ExtResource("1_script")
 textKey = &"inscription_muddish_runs_slow"
+titleKey = null
 language = ExtResource("2_language")
 percent = 34.0

@@ -857,7 +857,7 @@ public partial class Player : CharacterBody3D, IActionActor, IAimTarget
 	public float BodyScale => 1f;
 	public float OutgoingDamageMultiplier => _statusEffects?.FoldStat(EStat.OutgoingDamage, 1f) ?? 1f;
 	// IActionActor — melee-only damage scale from the hosted member's strength.
-	public float MeleeDamageMultiplier => Member?.strength ?? 1f;
+	public float MeleeDamageMultiplier => MemberAttribute(EStat.AttributeStrength);
 
 	// IActionActor — per-level offense scale from the forge upgrade occupying the
 	// firing weapon's slot (Melee/Ranged); other slots (consumables, unarmed) carry

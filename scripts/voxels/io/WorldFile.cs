@@ -336,7 +336,9 @@ public static class WorldFile
     // v97: an item carries its buildup meters after its status effects, and no
     //      longer the instances those meters armed.
     // v98: a chunk's RegionIndex is 1-based, 0 = no region.
-    public const uint VERSION = 98;
+    // v99: a Mob carries SeenByPlayer after Hidden.
+    // v100: a Cookpot carries MealSatiation after MealGoneAtClock.
+    public const uint VERSION = 100;
 
     public struct IndexEntry
     {

@@ -7,7 +7,7 @@ public partial class Player : CharacterBody3D
 	// Resolve the base-model package scene for a gender. Falls back to the
 	// Female entry when the gender has no authored package, so the player always
 	// has a body. Returns null only if the map is empty.
-	private PackedScene ResolveGenderPackage(EGender gender)
+	public PackedScene ResolveGenderPackage(EGender gender)
 	{
 		if (_modelPackages == null)
 		{
@@ -73,6 +73,45 @@ public partial class Player : CharacterBody3D
 		AddChild(_modelPackageInstance);
 		_animator = _modelPackageInstance.animator;
 		_heldVisual = _modelPackageInstance.heldVisual;
+	}
+
+	// Re-dress the live model after the member's look was edited (the appearance
+	// screen). A new body type swaps the whole model package in place, then puts
+	// back what the old rig was showing: the weapon in hand, the shield, the
+	// carried light and whether the model was hidden. The loop clip restarts on
+	// the next animation tick.
+	public void RefreshModel()
+	{
+		EGender gender = Member?.gender ?? EGender.Female;
+		if (gender != _gender || _animator == null)
+		{
+			bool visible = _activeVisual?.Visible ?? true;
+			if (_animator != null)
+			{
+				_animator.OnFootstep -= EmitFootstep;
+				_animator.OnDigDirt -= EmitDigDirt;
+			}
+			if (_modelPackageInstance != null)
+			{
+				RemoveChild(_modelPackageInstance);
+				_modelPackageInstance.QueueFree();
+			}
+			_modelPackageInstance = null;
+			_animator = null;
+			_heldVisual = null;
+			_gender = gender;
+			_voice = ResolveGenderVoice(gender);
+			SpawnModelPackage(gender);
+			ActivateVisual();
+			SetModelVisible(visible);
+			if (_wieldedWeapon?.data != null)
+			{
+				WieldWeapon(_wieldedWeapon);
+			}
+			_heldVisual?.SetShield(GetShieldOrUnarmed()?.data?.heldModel);
+			RefreshCarriedLight();
+		}
+		UpdateArmorVisual();
 	}
 
 	// Show the instanced model and wire its drivers. Deferred to Initialize (not

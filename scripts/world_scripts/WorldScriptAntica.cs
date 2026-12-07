@@ -33,6 +33,11 @@ using Godot;
 //                        `bridge` on arrival, whether or not the player is
 //                        still in the box (it is crossed, not stood in).
 //     (leaving it vanishes her again)
+//   bridge2_trigger   -> the bridge talks. Each takes the player's controls at
+//   bridge3..5_trigger   once, she reappears at its waypoint (`bridge2`..
+//                        `bridge5`) and opens that branch as a conversation;
+//                        when it closes, its box goes off. bridge3 also turns
+//                        off bridge_trigger and bridge2_trigger.
 //   search dead_friend-> she vanishes for good, the boxes still live go off,
 //                        and antica_dead_friend_found is set (what the
 //                        festering man's conversation branches on).
@@ -62,6 +67,10 @@ public partial class WorldScriptAntica : WorldScriptData
     [PlacementName] private const string LanternChest = "lantern_chest";
     [PlacementName] private const string DeadFriend = "dead_friend";
     [PlacementName] private const string BridgeSpot = "bridge_fairy";
+    [PlacementName] private const string Bridge2Spot = "bridge2";
+    [PlacementName] private const string Bridge3Spot = "bridge3";
+    [PlacementName] private const string Bridge4Spot = "bridge4";
+    [PlacementName] private const string Bridge5Spot = "bridge5";
 
     // Trigger boxes.
     [TriggerName] private const string BodyTrigger = "fairy_follow";
@@ -76,6 +85,10 @@ public partial class WorldScriptAntica : WorldScriptData
     [TriggerName] private const string LookTrigger = "tut_look";
     [TriggerName] private const string SpadeTrigger = "tut_spade";
     [TriggerName] private const string BridgeTrigger = "bridge_trigger";
+    [TriggerName] private const string Bridge2Trigger = "bridge2_trigger";
+    [TriggerName] private const string Bridge3Trigger = "bridge3_trigger";
+    [TriggerName] private const string Bridge4Trigger = "bridge4_trigger";
+    [TriggerName] private const string Bridge5Trigger = "bridge5_trigger";
 
     // Her conversation keys, said as standing lines.
     [ConversationKey(IntroFairy)] private const string SayGuts = "guts";
@@ -90,6 +103,10 @@ public partial class WorldScriptAntica : WorldScriptData
     [ConversationKey(IntroFairy)] private const string SayLook = "look";
     [ConversationKey(IntroFairy)] private const string SayTasty = "tasty";
     [ConversationKey(IntroFairy)] private const string SayBridge = "bridge";
+    [ConversationKey(IntroFairy)] private const string TalkBridge2 = "bridge2";
+    [ConversationKey(IntroFairy)] private const string TalkBridge3 = "bridge3";
+    [ConversationKey(IntroFairy)] private const string TalkBridge4 = "bridge4";
+    [ConversationKey(IntroFairy)] private const string TalkBridge5 = "bridge5";
 
     // How long the party lies there before the fairy speaks.
     [Export(PropertyHint.Range, "0,10,0.1")] public float introConversationDelaySeconds = 1.5f;
@@ -152,6 +169,19 @@ public partial class WorldScriptAntica : WorldScriptData
             case BridgeTrigger:
                 api.Reappear(IntroFairy, BridgeSpot, a => a.Say(IntroFairy, SayBridge));
                 break;
+            case Bridge2Trigger:
+                AppearAndTalk(api, Bridge2Spot, trigger, TalkBridge2);
+                break;
+            case Bridge3Trigger:
+                api.Disable(BridgeTrigger, Bridge2Trigger);
+                AppearAndTalk(api, Bridge3Spot, trigger, TalkBridge3);
+                break;
+            case Bridge4Trigger:
+                AppearAndTalk(api, Bridge4Spot, trigger, TalkBridge4);
+                break;
+            case Bridge5Trigger:
+                AppearAndTalk(api, Bridge5Spot, trigger, TalkBridge5);
+                break;
         }
     }
 
@@ -194,6 +224,13 @@ public partial class WorldScriptAntica : WorldScriptData
             api.Disable(TalkTrigger, LookTrigger, SpadeTrigger);
             api.Vanish(IntroFairy);
         }
+    }
+
+    // A conversation the player is stopped for: controls go at once, she
+    // reappears at `at` and opens `key`, and the box goes off once it is done.
+    private static void AppearAndTalk(WorldScriptApi api, string at, string trigger, string key)
+    {
+        api.StartConversationAt(IntroFairy, at, key, a => a.Disable(trigger));
     }
 
     // She vanishes (if she is showing) and reappears at `at`, staying there; she

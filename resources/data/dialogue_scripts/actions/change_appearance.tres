@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="ChangeAppearanceAction" format=3]
+
+[ext_resource type="Script" uid="uid://hugw4mfewegxt" path="res://scripts/data/conversation/actions/ChangeAppearanceAction.cs" id="1_act"]
+
+[resource]
+script = ExtResource("1_act")

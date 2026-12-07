@@ -29,14 +29,19 @@ public partial class MealData : Resource
 
 	public bool HasRecipe => recipe != null && recipe.HasInputs;
 
-	// Eating fills hunger completely.
-	public void Eat(Player player)
+	// Eating fills hunger completely. `satiation` is the cook's
+	// EStat.CookedSatiation: past 1, the fed stage lasts that many times as long.
+	public void Eat(Player player, float satiation)
 	{
 		if (player == null)
 		{
 			return;
 		}
 		player.RestoreNeedFully(ENeed.Hunger);
+		if (satiation > 1f)
+		{
+			player.ReserveNeed(ENeed.Hunger, satiation - 1f);
+		}
 		ItemEffect.ApplyToSelf(player, effects);
 	}
 }

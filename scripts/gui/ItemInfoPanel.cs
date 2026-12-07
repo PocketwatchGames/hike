@@ -13,6 +13,9 @@ public partial class ItemInfoPanel : Control
 	// Gear's remaining durability; hidden for anything that never wears.
 	[Export] private ProgressBar _durabilityBar;
 	[Export] private Label _durabilityLabel;
+	// Gear's carried weight; hidden for anything weightless.
+	[Export] private Control _weightImage;
+	[Export] private Label _weightLabel;
 	[Export] private PackedScene _actionPanel;
 	[Export] private Control _actionPanelContainer;
 	// Titled sub-panel (header + stat rows) for the weapon's Parry counter-strike,
@@ -80,6 +83,7 @@ public partial class ItemInfoPanel : Control
 			_icon.Texture = data.inventorySprite;
 		}
 		UpdateDurability(item, identified);
+		UpdateWeight(data);
 		RebuildItemStats(item, identified);
 		RebuildStatusEffects(item);
 		RebuildActionPanels(item, identified);
@@ -249,6 +253,20 @@ public partial class ItemInfoPanel : Control
 		_durabilityBar.Visible = true;
 	}
 
+	private void UpdateWeight(ItemData data)
+	{
+		if (_weightImage == null)
+		{
+			return;
+		}
+		float weight = (data as GearData)?.weight ?? 0f;
+		_weightImage.Visible = weight != 0f;
+		if (_weightLabel != null)
+		{
+			_weightLabel.Text = StatFormat.Number(weight);
+		}
+	}
+
 	// Item-level stats live above the per-action panels. StatList picks
 	// the appropriate generator per item type; each generator suppresses
 	// neutral-value rows so a plain item reads as just its name + icon.
@@ -259,7 +277,6 @@ public partial class ItemInfoPanel : Control
 		{
 			return;
 		}
-		AddStats(StatList.Weight(item.data));
 		AddStats(StatList.Food(item.data));
 		AddStats(StatList.Spoilage(item));
 		AddStats(StatList.Contents(item));

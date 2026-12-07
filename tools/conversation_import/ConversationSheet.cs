@@ -46,12 +46,15 @@ class SheetBranch
 	// Gates opening the conversation on this branch; null when unconditional.
 	public string Condition;
 	public bool IsPrimaryGroupEntry;
+	// From the `options` cell: false when it says `undismissable`.
+	public bool Dismissable = true;
 	// First row of the branch, and the rows that claimed its one-per-branch
 	// fields - kept so a second claim can name where the first one was.
 	public SheetRow Row;
 	public SheetRow GotoRow;
 	public SheetRow LanguageRow;
 	public SheetRow ConditionRow;
+	public SheetRow OptionsRow;
 }
 
 class SheetResponse
@@ -107,9 +110,6 @@ class SheetCharacter
 	public string DescriptionKey = "";
 	public SheetRow NameRow;
 	public SheetRow DescriptionRow;
-	// From the `options` cell: false when it says `undismissable`.
-	public bool Dismissable = true;
-	public SheetRow OptionsRow;
 }
 
 static class ConversationSheet
@@ -119,7 +119,8 @@ static class ConversationSheet
 	// branch of its own.
 	public const string EntryKey = "entry";
 
-	// `options` keyword: the player cannot close the conversation early.
+	// `options` keyword: the player cannot close the conversation while this
+	// branch is showing (its lines, then its chooser).
 	const string UndismissableOption = "undismissable";
 
 	static readonly string[] RequiredColumns =
@@ -245,10 +246,16 @@ static class ConversationSheet
 
 			ApplyCharacterFields(character, row, report);
 			if (row.Player.Length == 0 && row.Key.Length == 0 && row.Goto.Length == 0 && row.Language.Length == 0
-				&& row.Condition.Length == 0 && row.OnStart.Length == 0 && row.OnComplete.Length == 0 && row.Text.Length == 0)
+				&& row.Condition.Length == 0 && row.Options.Length == 0 && row.OnStart.Length == 0 && row.OnComplete.Length == 0 && row.Text.Length == 0)
 			{
-				// Nothing but the character's own name / description / options.
+				// Nothing but the character's own name / description.
 				continue;
+			}
+
+			if (row.Options.Length > 0 && (row.IsPlayer || row.Key.Equals(EntryKey, StringComparison.OrdinalIgnoreCase)
+				|| row.Key.StartsWith(ShopMoment.SheetPrefix, StringComparison.OrdinalIgnoreCase)))
+			{
+				report.Error(row, "options describe an NPC branch - put them on one of the branch's own rows");
 			}
 
 			if (row.IsPlayer)
@@ -291,8 +298,8 @@ static class ConversationSheet
 		return characters;
 	}
 
-	// name, description and options describe the CHARACTER, not the row, and
-	// may be written on any of its rows - one each per character.
+	// name and description describe the CHARACTER, not the row, and may be
+	// written on any of its rows - one each per character.
 	static void ApplyCharacterFields(SheetCharacter character, SheetRow row, Report report)
 	{
 		if (row.Name.Length > 0)
@@ -321,26 +328,6 @@ static class ConversationSheet
 				character.Strings.Add(new KeyValuePair<string, string>(character.DescriptionKey, row.Description));
 			}
 		}
-		if (row.Options.Length > 0)
-		{
-			if (character.OptionsRow != null)
-			{
-				report.Error(row, $"{character.Name}'s options are already written at {character.OptionsRow.Where} - put them all in one cell, ';'-separated");
-				return;
-			}
-			character.OptionsRow = row;
-			foreach (string option in SplitNames(row.Options))
-			{
-				if (option.Equals(UndismissableOption, StringComparison.OrdinalIgnoreCase))
-				{
-					character.Dismissable = false;
-				}
-				else
-				{
-					report.Error(row, $"unknown option '{option}' - the options are: {UndismissableOption}");
-				}
-			}
-		}
 	}
 
 	static SheetBranch AddBranch(SheetCharacter character, SheetRow row, Report report)
@@ -360,7 +347,7 @@ static class ConversationSheet
 		return branch;
 	}
 
-	// goto, language and condition describe the whole branch, not the paragraph
+	// goto, language, condition and options describe the whole branch, not the paragraph
 	// they sit beside, and may be written on ANY of its rows - one each per
 	// branch, and a second claim is an error rather than a silent overwrite.
 	// `on start` / `on complete` are the exception: they belong to the paragraph
@@ -406,6 +393,26 @@ static class ConversationSheet
 			{
 				branch.Condition = conditions[0];
 				branch.ConditionRow = row;
+			}
+		}
+		if (row.Options.Length > 0)
+		{
+			if (branch.OptionsRow != null)
+			{
+				report.Error(row, $"branch '{branch.Name}' already has its options at {branch.OptionsRow.Where} - put them all in one cell, ';'-separated");
+				return;
+			}
+			branch.OptionsRow = row;
+			foreach (string option in SplitNames(row.Options))
+			{
+				if (option.Equals(UndismissableOption, StringComparison.OrdinalIgnoreCase))
+				{
+					branch.Dismissable = false;
+				}
+				else
+				{
+					report.Error(row, $"unknown option '{option}' - the options are: {UndismissableOption}");
+				}
 			}
 		}
 	}

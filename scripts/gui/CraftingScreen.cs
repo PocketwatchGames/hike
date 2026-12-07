@@ -530,7 +530,7 @@ public partial class CraftingScreen : Control
 			ItemState made = _focusedRecipe.CreateState();
 			made.SetCount(_focusedRecipe.IsStackable ? recipe?.count ?? 1 : 1);
 			// The recipe is learned, so its output reads identified.
-			info.SetItem(made, forceIdentified: true, reagents: recipe?.inputs, hours: recipe?.hours ?? -1.0, makes: recipe?.count ?? 1);
+			info.SetItem(made, forceIdentified: true, reagents: recipe?.inputs, hours: recipe != null ? MakerHours(recipe.hours) : -1.0, makes: recipe?.count ?? 1);
 			return;
 		}
 		if (_focusedJob >= 0)
@@ -545,7 +545,7 @@ public partial class CraftingScreen : Control
 		var salvage = item?.data is { IsSalvageable: true } data ? data.salvage : null;
 		if (_tab == ETab.Repair && item is GearState { IsRepairable: true } gear)
 		{
-			info.SetItem(item, reagents: gear.ComposeRepairCost(), hours: gear.ComposeRepairHours(), salvage: salvage, repair: true);
+			info.SetItem(item, reagents: gear.ComposeRepairCost(), hours: MakerHours(gear.ComposeRepairHours()), salvage: salvage, repair: true);
 			return;
 		}
 		info.SetItem(item, salvage: salvage);
@@ -626,7 +626,7 @@ public partial class CraftingScreen : Control
 		{
 			made = made,
 			count = Mathf.Max(1, made.recipe.count),
-			hours = made.recipe.hours,
+			hours = MakerHours(made.recipe.hours),
 		};
 		job.paid.AddRange(spent);
 		// Learned the moment it is attempted; the discovery banner announces it.
@@ -634,6 +634,9 @@ public partial class CraftingScreen : Control
 		queue.Enqueue(job, Clock);
 		OnQueueChanged();
 	}
+
+	// What `hours` of bench work takes when the maker queues it (EStat.CraftTime).
+	double MakerHours(double hours) => hours * (_maker?.ComposeStat(EStat.CraftTime) ?? 1f);
 
 	// Everything still staged goes back.
 	void ReturnStaged()
@@ -683,7 +686,7 @@ public partial class CraftingScreen : Control
 		{
 			made = item,
 			count = Mathf.Max(1, recipe.count),
-			hours = recipe.hours,
+			hours = MakerHours(recipe.hours),
 		};
 		var spent = new List<SpentItem>();
 		if (_maker == null || !_maker.SpendReagents(recipe.inputs, Stash, spent))
@@ -755,7 +758,7 @@ public partial class CraftingScreen : Control
 		var job = new CraftJob
 		{
 			gear = gear,
-			hours = gear.ComposeRepairHours(),
+			hours = MakerHours(gear.ComposeRepairHours()),
 		};
 		var spent = new List<SpentItem>();
 		if (!_maker.SpendReagents(gear.ComposeRepairCost(), Stash, spent))

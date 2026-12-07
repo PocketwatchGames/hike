@@ -244,6 +244,7 @@ public partial class Mob
                 if (prevDiscoveryState != EPlayerPerceptionState.Discovered
                     && _simState.DiscoveryState == EPlayerPerceptionState.Discovered)
                 {
+                    _simState.SeenByPlayer = true;
                     _world.WorldState?.SimState?.DiscoverSpecies(_simState.Species);
                 }
 

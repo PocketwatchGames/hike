@@ -91,6 +91,59 @@ public class WorldScriptApi
         return false;
     }
 
+    // A conversation the player must not walk on past: their controls are held
+    // from this moment, the named mob Reappears at `at`, and branch `key` of its
+    // conversation opens once it has landed. `then` runs when that conversation
+    // closes. If `at` is no place the error is reported and it opens where the
+    // mob is; if the mob never lands (sent away mid-way, streamed out) the hold
+    // lets go after SimData.scriptArrivalTimeoutSeconds with an error and
+    // nothing opens. False, with an error, when no resident mob has the name.
+    public bool StartConversationAt(string mob, string at, string key, System.Action<WorldScriptApi> then = null)
+    {
+        Mob speaker = ResidentMob(mob, $"open '{key}' at '{at}'");
+        if (speaker == null)
+        {
+            return false;
+        }
+        GameClient client = GameClient.Current;
+        client?.HoldControls();
+        bool settled = false;
+        void Settle(bool open)
+        {
+            if (settled)
+            {
+                return;
+            }
+            settled = true;
+            // Open before letting go, so the panel's own suppression is already
+            // up and no frame of movement slips between the two.
+            if (open)
+            {
+                System.Action onClose = then == null ? null : () => then(this);
+                if (!GodotObject.IsInstanceValid(speaker) || !speaker.SpeakDialogue(onClose, key))
+                {
+                    GD.PushError($"World script: '{mob}' has no conversation to open at '{key}'.");
+                }
+            }
+            client?.ReleaseControls();
+        }
+        if (!Reappear(mob, at, _ => Settle(open: true)))
+        {
+            Settle(open: true);
+            return true;
+        }
+        float timeout = _sim.SimData?.scriptArrivalTimeoutSeconds ?? 8f;
+        After(timeout, _ =>
+        {
+            if (!settled)
+            {
+                GD.PushError($"World script: '{mob}' never landed at '{at}' to open '{key}'; giving the player back their controls.");
+                Settle(open: false);
+            }
+        });
+        return true;
+    }
+
     // Hides the gameplay HUD (vitals, hotbar, minimap, quests, effects) until
     // ShowHud — speech bubbles and conversations still show. Runtime only: a
     // load starts with it showing.

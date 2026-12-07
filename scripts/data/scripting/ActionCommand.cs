@@ -9,6 +9,7 @@ using System.Collections.Generic;
 //   spawn_loot:<item> [count]                       the speaker drops an item
 //   teach:<kind> <name> [percent%]                  a lesson
 //   start_quest:<name> / complete_quest:<name>
+//   add_status:<name>                               a status effect on the player
 //   behavior:<node>                                 the speaker's brain node
 //   reappear:<place>                                the speaker moves there
 //   disable:<name> / enable:<name>                  switch a named entity off / on
@@ -33,6 +34,7 @@ public enum EActionCommand
     Named,
     Disable,
     Enable,
+    AddStatus,
 }
 
 public sealed class ActionCommand
@@ -47,6 +49,7 @@ public sealed class ActionCommand
     public const string ReappearPrefix = "reappear:";
     public const string DisablePrefix = "disable:";
     public const string EnablePrefix = "enable:";
+    public const string AddStatusPrefix = "add_status:";
     public const string UnderstandsPrefix = "understands";
 
     // EScriptVarSetOp ordinals.
@@ -59,7 +62,7 @@ public sealed class ActionCommand
     // The command as written, for error messages.
     public string Token;
     // The variable (un-namespaced for an npcvar), item, quest, teach target,
-    // brain node, place or action file.
+    // brain node, place, status effect or action file.
     public string Name;
     // SetVar.
     public bool NpcVar;
@@ -108,7 +111,7 @@ public sealed class ActionCommand
     {
         return Has(token, SpawnLootPrefix) || Has(token, TeachPrefix) || Has(token, StartQuestPrefix)
             || Has(token, CompleteQuestPrefix) || Has(token, BehaviorPrefix) || Has(token, ReappearPrefix)
-            || Has(token, DisablePrefix) || Has(token, EnablePrefix);
+            || Has(token, DisablePrefix) || Has(token, EnablePrefix) || Has(token, AddStatusPrefix);
     }
 
     public static bool IsVarToken(string token)
@@ -197,9 +200,19 @@ public sealed class ActionCommand
                 Name = target,
             };
         }
+        if (Has(token, AddStatusPrefix))
+        {
+            string effect = OneWord(token, AddStatusPrefix);
+            if (effect == null)
+            {
+                error = $"'{token}' must name one status effect - the basename of its .tres, e.g. '{AddStatusPrefix}trait_chef'";
+                return null;
+            }
+            return new ActionCommand { Kind = EActionCommand.AddStatus, Token = token, Name = effect };
+        }
         if (token.IndexOfAny(new[] { ' ', '\t', ':', '=' }) >= 0)
         {
-            error = $"'{token}' is not a command - an action file is named by its basename alone, and the inline forms are var:, npcvar:, spawn_loot:, teach:, start_quest:, complete_quest:, behavior:, reappear:, disable:, enable:";
+            error = $"'{token}' is not a command - an action file is named by its basename alone, and the inline forms are var:, npcvar:, spawn_loot:, teach:, start_quest:, complete_quest:, behavior:, reappear:, disable:, enable:, add_status:";
             return null;
         }
         return new ActionCommand { Kind = EActionCommand.Named, Token = token, Name = token };

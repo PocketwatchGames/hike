@@ -429,6 +429,7 @@ public static class StatList
 			EStat.HeatResist => EStatName.HeatResist,
 			EStat.WetnessDryRate => EStatName.DryingSpeed,
 			EStat.RainSoak => EStatName.WetResist,
+			EStat.FeltTemperature => EStatName.FeltTemperature,
 			EStat.FortitudeResistance => EStatName.Fortitude,
 			EStat.OilCost => EStatName.OilCost,
 			EStat.DashDistance => EStatName.DashDistance,
@@ -436,6 +437,14 @@ public static class StatList
 			EStat.HungerDrainRate => EStatName.HungerDrain,
 			EStat.ThirstDrainRate => EStatName.ThirstDrain,
 			EStat.FatigueDrainRate => EStatName.FatigueDrain,
+			EStat.AttributeHealth => EStatName.Health,
+			EStat.AttributeStrength => EStatName.Strength,
+			EStat.AttributePerception => EStatName.Perception,
+			EStat.AttributeStealth => EStatName.Stealth,
+			EStat.AttributeFortitude => EStatName.Fortitude,
+			EStat.CookedSatiation => EStatName.CookedSatiation,
+			EStat.CraftTime => EStatName.CraftTime,
+			EStat.SleepHealRate => EStatName.SleepHealing,
 			_ => EStatName.Damage,
 		};
 	}
@@ -572,6 +581,19 @@ public static class StatList
 
 	private static string StatValue(EStat stat, float value)
 	{
+		switch (stat)
+		{
+			case EStat.AttributeHealth:
+				// The health attribute scales the max-health pool, so it reads as a
+				// share of it rather than in points next to a flat MaxHealth row.
+				return StatFormat.ScaleDelta(1f + value);
+			case EStat.AttributeStrength:
+			case EStat.AttributePerception:
+			case EStat.AttributeStealth:
+			case EStat.AttributeFortitude:
+				// On the sheet's points scale (StatFormat.Attribute): 0.1 is "+10".
+				return StatFormat.SignedNumber(value * 100f);
+		}
 		if (StatModifierUtil.IsAdditive(stat))
 		{
 			return StatFormat.SignedNumber(value);
@@ -744,17 +766,6 @@ public static class StatList
 		if (chance > 0f && chance < 1f)
 		{
 			yield return (GameClient.Current.statNames[EStatName.BreakChance], StatFormat.Percent(chance));
-		}
-	}
-
-	// Equipped gear's Weight row: the stamina units it takes off the wearer's
-	// max. 0 = no row.
-	public static IEnumerable<(string name, string value)> Weight(ItemData item)
-	{
-		float weight = (item as GearData)?.weight ?? 0f;
-		if (weight != 0f)
-		{
-			yield return (GameClient.Current.statNames[EStatName.Weight], StatFormat.Number(weight));
 		}
 	}
 

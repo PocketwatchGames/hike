@@ -62,7 +62,7 @@ theme_override_styles/panel = SubResource("StyleBox_le32q")
 [node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/PanelContainer" unique_id=1586675629]
 layout_mode = 2
 theme_override_constants/margin_left = 15
-theme_override_constants/margin_top = 5
+theme_override_constants/margin_top = 15
 theme_override_constants/margin_right = 15
 theme_override_constants/margin_bottom = 15
 
@@ -102,7 +102,7 @@ theme_override_styles/panel = SubResource("StyleBox_mm8gp")
 [node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/GearPanel" unique_id=605225639]
 layout_mode = 2
 theme_override_constants/margin_left = 15
-theme_override_constants/margin_top = 5
+theme_override_constants/margin_top = 15
 theme_override_constants/margin_right = 15
 theme_override_constants/margin_bottom = 15
 

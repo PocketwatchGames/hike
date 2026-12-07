@@ -46,6 +46,7 @@ public partial class GameClient : Node3D
 		{ EStatName.HeatResist, "Heat Resist" },
 		{ EStatName.DryingSpeed, "Drying Speed" },
 		{ EStatName.WetResist, "Wet Resist" },
+		{ EStatName.FeltTemperature, "Feels Like" },
 		{ EStatName.Health, "Health" },
 		{ EStatName.Armor, "Armor" },
 		{ EStatName.Camouflage, "Camouflage" },
@@ -85,6 +86,9 @@ public partial class GameClient : Node3D
 		{ EStatName.Satiation, "Satiation" },
 		{ EStatName.Contents, "Contents" },
 		{ EStatName.SpoilsIn, "Spoils In" },
+		{ EStatName.CookedSatiation, "Meal Satiety" },
+		{ EStatName.CraftTime, "Craft Time" },
+		{ EStatName.SleepHealing, "Sleep Healing" },
 	};
 
 	// Damage modifier trigger labels. Used as the header of the conditional
@@ -165,6 +169,8 @@ public partial class GameClient : Node3D
 	[Export] public SleepScreen sleepScreen;
 	// Opened by a Cookpot's Cook action.
 	[Export] public CookingScreen cookingScreen;
+	// Restyles the controlled member (ChangeAppearanceAction).
+	[Export] public AppearanceScreen appearanceScreen;
 	[Export] public CraftingScreen craftingScreen;
 	[Export] public StashScreen stashScreen;
 	[Export] public Node worldHUD;
@@ -605,7 +611,7 @@ public partial class GameClient : Node3D
 	bool _inputSuppressClearPending = false;
 	public bool InputSuppressed
 	{
-		get => _inputSuppressed;
+		get => _inputSuppressed || _controlHolds > 0;
 		set
 		{
 			if (value)
@@ -624,7 +630,24 @@ public partial class GameClient : Node3D
 	// InputSuppressed: an action picked from the interact menu completes on the
 	// next physics tick, before the menu's clear lands, and would otherwise be
 	// refused as though the menu were still up.
-	public bool InputHeldByScreen => _inputSuppressed && !_inputSuppressClearPending;
+	public bool InputHeldByScreen => (_inputSuppressed && !_inputSuppressClearPending) || _controlHolds > 0;
+
+	// A world script's hold on the player's controls, counted and kept apart
+	// from InputSuppressed: the screens that open and close in the meantime
+	// (a conversation) set and clear that bool, and must not release this.
+	// Runtime only; every HoldControls is paired with one ReleaseControls.
+	int _controlHolds;
+	public void HoldControls() => _controlHolds++;
+
+	public void ReleaseControls()
+	{
+		if (_controlHolds == 0)
+		{
+			GD.PushError("GameClient.ReleaseControls: no hold to release.");
+			return;
+		}
+		_controlHolds--;
+	}
 	public Player Player => _player;
 	public Sim Sim => _world;
 
@@ -724,7 +747,7 @@ public partial class GameClient : Node3D
 		_modalScreens = new Control[]
 		{
 			almanacScreen, merchantScreen, campScreen, upgradeScreen, forgeScreen,
-			sleepScreen, cookingScreen, craftingScreen, stashScreen,
+			sleepScreen, cookingScreen, craftingScreen, stashScreen, appearanceScreen,
 		};
 		foreach (Control screen in _modalScreens)
 		{
@@ -2206,7 +2229,8 @@ public partial class GameClient : Node3D
 	}
 
 	// Screens that cover gameplay. While one is up (or the game is paused) the HUD
-	// is hidden; the pause menu and the almanac also darken the world behind them.
+	// is hidden; the pause menu, the almanac and the appearance screen also darken
+	// the world behind them.
 	// A new modal screen goes in this list — never toggle `hud` from a screen.
 	Control[] _modalScreens = System.Array.Empty<Control>();
 	bool _hudHiddenRequested;
@@ -2231,7 +2255,8 @@ public partial class GameClient : Node3D
 		{
 			worldHudLayer.Visible = hudVisible;
 		}
-		screenEffects?.SetMenuBackdrop(paused || (almanacScreen != null && almanacScreen.Visible));
+		screenEffects?.SetMenuBackdrop(paused || (almanacScreen != null && almanacScreen.Visible)
+			|| (appearanceScreen != null && appearanceScreen.Visible));
 	}
 
 	// Show/hide the in-world UI for the bird's-eye overview shot. Hides the full

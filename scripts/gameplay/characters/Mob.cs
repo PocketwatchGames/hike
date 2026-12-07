@@ -874,10 +874,12 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
             sim.RegisterCompanion(this);
         }
         // The live map marker (authored into NPC scenes) self-registers; gate its
-        // draw on a living, un-recruited mob that carries a conversation.
+        // draw on a living, un-recruited mob that carries a conversation and that
+        // the player has seen — the map reveals no one the world hasn't.
         if (_liveMapMarker != null)
         {
-            _liveMapMarker.ActiveCondition = () => alive && !IsCompanion && !IsHidden && _simState?.Conversation != null;
+            _liveMapMarker.ActiveCondition = () => alive && !IsCompanion && !IsHidden && _simState != null
+                && _simState.SeenByPlayer && _simState.Conversation != null;
         }
         TreeExiting += () =>
         {
@@ -1874,7 +1876,8 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
     // Opens this mob's conversation — the Talk verb, or a world script
     // (WorldScriptApi.StartConversation). False when it has none; otherwise
     // `onClose` runs once the conversation closes.
-    public bool SpeakDialogue(System.Action onClose = null)
+    // `openAt`: see ConversationContext.
+    public bool SpeakDialogue(System.Action onClose = null, StringName openAt = null)
     {
         ConversationData conversation = _simState?.Conversation;
         if (conversation == null)
@@ -1893,6 +1896,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
             speaker = this,
             speakerLanguage = spokenLanguage,
             speakerVoice = _voice,
+            openAt = openAt,
         };
         GameClient.Current?.onConversation?.Invoke(conversation, ctx, onClose);
         return true;
@@ -5666,6 +5670,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
     {
         _simState.PlayerPerception = 1;
         _simState.DiscoveryState = EPlayerPerceptionState.Discovered;
+        _simState.SeenByPlayer = true;
         _world.WorldState?.SimState?.DiscoverSpecies(_simState.Species);
         _simState.MemoryTimeMs = _world.GameTimeMs + (ulong)(_simState.MobData.memoryStationaryTime * 1000);
     }

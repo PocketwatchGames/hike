@@ -6,16 +6,10 @@
 [ext_resource type="Script" uid="uid://bovyciaikopwb" path="res://scripts/data/combat/StatModifier.cs" id="m_script"]
 [ext_resource type="Script" uid="uid://duesqvuecsbm2" path="res://scripts/data/combat/TagModifier.cs" id="tagmod_1"]
 
-[sub_resource type="Resource" id="m_cold"]
+[sub_resource type="Resource" id="m_felt"]
 script = ExtResource("m_script")
-stat = 12
+stat = 27
 value = -25.0
-metadata/_custom_type_script = "uid://bovyciaikopwb"
-
-[sub_resource type="Resource" id="m_heat"]
-script = ExtResource("m_script")
-stat = 13
-value = 25.0
 metadata/_custom_type_script = "uid://bovyciaikopwb"
 
 [sub_resource type="Resource" id="m_fire"]
@@ -38,5 +32,5 @@ hideOnMobHud = true
 maxStack = 1
 buildupBehavior = 1
 removesOnApply = []
-modifiers = Array[ExtResource("modifier_1")]([SubResource("m_cold"), SubResource("m_heat"), SubResource("m_fire"), SubResource("m_lightning")])
+modifiers = Array[ExtResource("modifier_1")]([SubResource("m_felt"), SubResource("m_fire"), SubResource("m_lightning")])
 conditionalModifiers = []

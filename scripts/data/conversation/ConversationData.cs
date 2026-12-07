@@ -48,10 +48,6 @@ public partial class ConversationData : Resource
     [Export] public StringName nameLocKey;
     [Export] public StringName descriptionLocKey;
 
-    // False = ui_cancel does nothing; the player can only read it through. Set
-    // by the sheet's `options` column (`undismissable`).
-    [Export] public bool dismissable = true;
-
     // What this character says at each moment of the trade screen, ShopMoment
     // -> loc key, from the sheet's `shop:<moment>` rows. A moment left out falls
     // back to SimData.merchantDefaults (ShopLineKey).

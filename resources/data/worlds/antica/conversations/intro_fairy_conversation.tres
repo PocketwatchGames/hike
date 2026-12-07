@@ -10,12 +10,45 @@
 [ext_resource type="Resource" path="res://resources/data/dialogue_scripts/actions/vanish.tres" id="Act_vanish"]
 [ext_resource type="Script" uid="uid://cs8svar0acta4" path="res://scripts/data/scripting/actions/SetScriptVarAction.cs" id="Script_SetScriptVarAction"]
 [ext_resource type="Resource" uid="uid://cou3wkqipsg0x" path="res://resources/data/dialogue_scripts/actions/vocalize.tres" id="Act_vocalize"]
+[ext_resource type="Resource" path="res://resources/data/dialogue_scripts/actions/name_player.tres" id="Act_name_player"]
+[ext_resource type="Resource" path="res://resources/data/dialogue_scripts/actions/change_appearance.tres" id="Act_change_appearance"]
+[ext_resource type="Script" uid="uid://mdxxfbitmhpn9" path="res://scripts/data/conversation/actions/AddStatusEffectAction.cs" id="Script_AddStatusEffectAction"]
+[ext_resource type="Resource" path="res://resources/data/status_effects/traits/trait_heroic.tres" id="Status_trait_heroic"]
+[ext_resource type="Resource" path="res://resources/data/status_effects/traits/trait_survivor.tres" id="Status_trait_survivor"]
+[ext_resource type="Resource" path="res://resources/data/status_effects/traits/trait_opportunist.tres" id="Status_trait_opportunist"]
+[ext_resource type="Resource" path="res://resources/data/status_effects/traits/trait_chef.tres" id="Status_trait_chef"]
+[ext_resource type="Resource" path="res://resources/data/status_effects/traits/trait_craftsman.tres" id="Status_trait_craftsman"]
+[ext_resource type="Resource" path="res://resources/data/status_effects/traits/trait_surgeon.tres" id="Status_trait_surgeon"]
 
 [sub_resource type="Resource" id="Inline_1"]
 script = ExtResource("Script_SetScriptVarAction")
 variable = &"intro_fairy_spoken"
 op = 0
 operand = 1
+
+[sub_resource type="Resource" id="Inline_2"]
+script = ExtResource("Script_AddStatusEffectAction")
+effect = ExtResource("Status_trait_heroic")
+
+[sub_resource type="Resource" id="Inline_3"]
+script = ExtResource("Script_AddStatusEffectAction")
+effect = ExtResource("Status_trait_survivor")
+
+[sub_resource type="Resource" id="Inline_4"]
+script = ExtResource("Script_AddStatusEffectAction")
+effect = ExtResource("Status_trait_opportunist")
+
+[sub_resource type="Resource" id="Inline_5"]
+script = ExtResource("Script_AddStatusEffectAction")
+effect = ExtResource("Status_trait_chef")
+
+[sub_resource type="Resource" id="Inline_6"]
+script = ExtResource("Script_AddStatusEffectAction")
+effect = ExtResource("Status_trait_craftsman")
+
+[sub_resource type="Resource" id="Inline_7"]
+script = ExtResource("Script_AddStatusEffectAction")
+effect = ExtResource("Status_trait_surgeon")
 
 [sub_resource type="Resource" id="Entry_1"]
 script = ExtResource("Script_ConversationEntry")
@@ -35,6 +68,7 @@ completeActions = Array[Object]([ExtResource("Act_vanish"), SubResource("Inline_
 script = ExtResource("Script_ConversationBranch")
 name = &"greeting"
 lines = [SubResource("Line_greeting_1"), SubResource("Line_greeting_2")]
+dismissable = false
 
 [sub_resource type="Resource" id="Line_climb_1"]
 script = ExtResource("Script_ConversationLine")
@@ -156,10 +190,103 @@ script = ExtResource("Script_ConversationBranch")
 name = &"bridge"
 lines = [SubResource("Line_bridge_1")]
 
+[sub_resource type="Resource" id="Line_bridge2_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_bridge2_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
+
+[sub_resource type="Resource" id="Line_bridge2_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_bridge2_02"
+
+[sub_resource type="Resource" id="Branch_bridge2"]
+script = ExtResource("Script_ConversationBranch")
+name = &"bridge2"
+lines = [SubResource("Line_bridge2_1"), SubResource("Line_bridge2_2")]
+exitGroup = &"trait1"
+isPrimaryGroupEntry = true
+dismissable = false
+
+[sub_resource type="Resource" id="Line_bridge3_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_bridge3_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
+
+[sub_resource type="Resource" id="Branch_bridge3"]
+script = ExtResource("Script_ConversationBranch")
+name = &"bridge3"
+lines = [SubResource("Line_bridge3_1")]
+exitGroup = &"trait2"
+isPrimaryGroupEntry = true
+dismissable = false
+
+[sub_resource type="Resource" id="Line_bridge4_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_bridge4_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
+completeActions = Array[Object]([ExtResource("Act_name_player")])
+
+[sub_resource type="Resource" id="Branch_bridge4"]
+script = ExtResource("Script_ConversationBranch")
+name = &"bridge4"
+lines = [SubResource("Line_bridge4_1")]
+dismissable = false
+
+[sub_resource type="Resource" id="Line_bridge5_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_bridge5_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
+completeActions = Array[Object]([ExtResource("Act_change_appearance")])
+
+[sub_resource type="Resource" id="Branch_bridge5"]
+script = ExtResource("Script_ConversationBranch")
+name = &"bridge5"
+lines = [SubResource("Line_bridge5_1")]
+dismissable = false
+
+[sub_resource type="Resource" id="Resp_trait1_1"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"intro_fairy_trait1_end"
+completeActions = Array[Object]([SubResource("Inline_2")])
+
+[sub_resource type="Resource" id="Resp_trait1_2"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"intro_fairy_trait1_end_2"
+completeActions = Array[Object]([SubResource("Inline_3")])
+
+[sub_resource type="Resource" id="Resp_trait1_3"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"intro_fairy_trait1_end_3"
+completeActions = Array[Object]([SubResource("Inline_4")])
+
+[sub_resource type="Resource" id="Group_trait1"]
+script = ExtResource("Script_ConversationResponseGroup")
+name = &"trait1"
+responses = [SubResource("Resp_trait1_1"), SubResource("Resp_trait1_2"), SubResource("Resp_trait1_3")]
+
+[sub_resource type="Resource" id="Resp_trait2_1"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"intro_fairy_trait2_end"
+completeActions = Array[Object]([SubResource("Inline_5")])
+
+[sub_resource type="Resource" id="Resp_trait2_2"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"intro_fairy_trait2_end_2"
+completeActions = Array[Object]([SubResource("Inline_6")])
+
+[sub_resource type="Resource" id="Resp_trait2_3"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"intro_fairy_trait2_end_3"
+completeActions = Array[Object]([SubResource("Inline_7")])
+
+[sub_resource type="Resource" id="Group_trait2"]
+script = ExtResource("Script_ConversationResponseGroup")
+name = &"trait2"
+responses = [SubResource("Resp_trait2_1"), SubResource("Resp_trait2_2"), SubResource("Resp_trait2_3")]
+
 [resource]
 script = ExtResource("Script_ConversationData")
 entryBranches = [SubResource("Entry_1")]
-branches = [SubResource("Branch_greeting"), SubResource("Branch_climb"), SubResource("Branch_guts"), SubResource("Branch_melee"), SubResource("Branch_sneak"), SubResource("Branch_ranged"), SubResource("Branch_this_way"), SubResource("Branch_this_way2"), SubResource("Branch_smell"), SubResource("Branch_gross_man"), SubResource("Branch_look"), SubResource("Branch_tasty"), SubResource("Branch_bridge")]
-responseGroups = []
+branches = [SubResource("Branch_greeting"), SubResource("Branch_climb"), SubResource("Branch_guts"), SubResource("Branch_melee"), SubResource("Branch_sneak"), SubResource("Branch_ranged"), SubResource("Branch_this_way"), SubResource("Branch_this_way2"), SubResource("Branch_smell"), SubResource("Branch_gross_man"), SubResource("Branch_look"), SubResource("Branch_tasty"), SubResource("Branch_bridge"), SubResource("Branch_bridge2"), SubResource("Branch_bridge3"), SubResource("Branch_bridge4"), SubResource("Branch_bridge5")]
+responseGroups = [SubResource("Group_trait1"), SubResource("Group_trait2")]
 descriptionLocKey = &"intro_fairy_description"
-dismissable = false

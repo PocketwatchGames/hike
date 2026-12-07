@@ -415,8 +415,10 @@ public partial class Player : CharacterBody3D
 		// Warmth lifts the body toward comfort and never past it, so it can end
 		// Cold but cannot cause Hot; air already past comfort keeps its own
 		// temperature. Heat is added after the cap — it is what can.
+		// FeltTemperature (Wet) is part of the air the body feels, so warmth
+		// fights it under the same cap.
 		ComposeWarmthSources(out s.warmth, out s.heat, out _);
-		s.ambient = _world.SampleAirTemperature(at);
+		s.ambient = _world.SampleAirTemperature(at) + ComposeStat(EStat.FeltTemperature);
 		s.comfortCeiling = s.hotThreshold - data.comfortMargin;
 		s.target = Mathf.Max(s.ambient, Mathf.Min(s.ambient + s.warmth, s.comfortCeiling)) + s.heat;
 		return s;

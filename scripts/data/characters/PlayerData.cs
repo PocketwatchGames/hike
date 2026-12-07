@@ -541,7 +541,7 @@ public partial class PlayerData : Resource
 	// Hours of sleep that take one stage of fatigue away.
 	[Export(PropertyHint.Range, "0.25,24,0.01")] public float sleepHoursPerFatigueStage = 8f / 3f;
 	// The wake's "Sleep Quality" line: the lowest sleep heal multiplier
-	// (Player.SleepHealMultiplier, 0..1) that reads as each grade. Below Poor is Horrible.
+	// (Player.SleepHealMultiplier; a surgeon can pass 1) that reads as each grade. Below Poor is Horrible.
 	[Export(PropertyHint.Range, "0,1,0.01")] public float sleepQualityPoorAt = 0.25f;
 	[Export(PropertyHint.Range, "0,1,0.01")] public float sleepQualityGoodAt = 0.6f;
 	[Export(PropertyHint.Range, "0,1,0.01")] public float sleepQualityRestorativeAt = 0.95f;

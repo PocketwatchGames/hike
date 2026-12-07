@@ -420,6 +420,8 @@ public class CookpotSimState : EntitySimState
     // WorldClockDays value). Eating never empties it; only time does.
     public MealData Meal;
     public double MealGoneAtClock;
+    // The cook's EStat.CookedSatiation, taken when the pot was filled.
+    public float MealSatiation = 1f;
 
     // The meal still in the pot at `clockDays`, or null.
     public MealData MealAt(double clockDays)

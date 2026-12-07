@@ -28,6 +28,9 @@ public enum EAnnouncementType
 	ItemUsed,
 	// A rune bone was read. Discovery banner; revealIcon is the rune learned.
 	RuneLearned,
+	// A party member gained a trait it did not hold. Discovery banner showing the
+	// trait's info card; subject is the StatusEffectData.
+	TraitGained,
 }
 
 // Carrier for a queued HUD announcement. Built by whoever discovers the

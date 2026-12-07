@@ -1,17 +1,21 @@
 using Godot;
 using System.Collections.Generic;
 
-// Centre-screen banner for things the party has just LEARNED (a recipe, a
-// language, an identified item). Owns its own queue: each
+// The centre-screen region for things the party has just LEARNED (a recipe, a
+// language, an identified item, a trait). Owns its own queue: each
 // announcement fades in, holds, fades out, and only then does the next one
 // start, so a burst of discoveries reads one at a time instead of overwriting.
 // An announcement carrying progress fills a bar from its old value to its new one.
 //
+// Two cards share the region, one showing at a time: the text card, and for a
+// TraitGained the trait's own info card.
+//
 // Presentational, so timing is the node's tween (wall clock) — not dragged by
 // slow-mo. Visual style lives on the scene; only the text comes from the data.
 [GlobalClass]
-public partial class HudAnnouncementBanner : PanelContainer
+public partial class HudAnnouncementBanner : Control
 {
+	[Export] public Control textCard;
 	[Export] public Label label;
 	// Optional default entry sound; an Announcement.sound overrides it.
 	[Export] public AudioStreamPlayer sound;
@@ -32,6 +36,9 @@ public partial class HudAnnouncementBanner : PanelContainer
 	[Export(PropertyHint.Range, "0,5,0.05")] public float progressHoldBeforeSeconds = 0.5f;
 	[Export(PropertyHint.Range, "0,5,0.05")] public float progressFillSeconds = 1.5f;
 	[Export(PropertyHint.Range, "0,5,0.05")] public float progressHoldAfterSeconds = 1.5f;
+	// A TraitGained shows this card, held for traitHoldSeconds.
+	[Export] public StatusEffectInfoPanel traitCard;
+	[Export(PropertyHint.Range, "0,20,0.1")] public float traitHoldSeconds = 5f;
 
 	readonly Queue<Announcement> _queue = new();
 	Tween _tween;
@@ -41,9 +48,9 @@ public partial class HudAnnouncementBanner : PanelContainer
 	public override void _Ready()
 	{
 		_defaultStream = sound?.Stream;
-		Modulate = new Color(Modulate.R, Modulate.G, Modulate.B, 0f);
-		Visible = false;
 		MouseFilter = MouseFilterEnum.Ignore;
+		HideCard(textCard);
+		HideCard(traitCard);
 	}
 
 	public void Enqueue(Announcement a)
@@ -61,14 +68,26 @@ public partial class HudAnnouncementBanner : PanelContainer
 
 	void ShowNext()
 	{
+		HideCard(textCard);
+		HideCard(traitCard);
 		if (_queue.Count == 0)
 		{
 			_showing = false;
-			Visible = false;
 			return;
 		}
 		_showing = true;
 		Announcement a = _queue.Dequeue();
+		if (a.type == EAnnouncementType.TraitGained && traitCard != null && a.subject is StatusEffectData trait)
+		{
+			traitCard.SetStatusEffect(trait);
+			Play(traitCard, a.sound, traitHoldSeconds);
+			return;
+		}
+		if (textCard == null)
+		{
+			ShowNext();
+			return;
+		}
 		if (label != null)
 		{
 			label.Text = FormatText(a);
@@ -89,12 +108,11 @@ public partial class HudAnnouncementBanner : PanelContainer
 			revealIcon.Texture = a.revealIcon;
 			revealIcon.Modulate = new Color(1f, 1f, 1f, 0f);
 		}
-		Visible = true;
 		PlaySound(a.sound);
-
 		_tween?.Kill();
+		textCard.Visible = true;
 		_tween = CreateTween();
-		_tween.TweenProperty(this, "modulate:a", 1f, fadeInSeconds);
+		_tween.TweenProperty(textCard, "modulate:a", 1f, fadeInSeconds);
 		if (hasProgress)
 		{
 			_tween.TweenInterval(progressHoldBeforeSeconds);
@@ -112,10 +130,37 @@ public partial class HudAnnouncementBanner : PanelContainer
 		{
 			_tween.TweenInterval(holdSeconds);
 		}
-		_tween.TweenProperty(this, "modulate:a", 0f, fadeOutSeconds);
+		FadeOutThenNext(textCard);
+	}
+
+	// Fades `card` in, holds it `holdSeconds`, fades it out, then the next.
+	void Play(Control card, AudioStream stream, float holdSeconds)
+	{
+		PlaySound(stream);
+		_tween?.Kill();
+		card.Visible = true;
+		_tween = CreateTween();
+		_tween.TweenProperty(card, "modulate:a", 1f, fadeInSeconds);
+		_tween.TweenInterval(holdSeconds);
+		FadeOutThenNext(card);
+	}
+
+	void FadeOutThenNext(Control card)
+	{
+		_tween.TweenProperty(card, "modulate:a", 0f, fadeOutSeconds);
 		// Deferred: starting the next tween from inside this one's completion
 		// callback would kill the tween that is still finishing.
 		_tween.TweenCallback(Callable.From(() => Callable.From(ShowNext).CallDeferred()));
+	}
+
+	static void HideCard(Control card)
+	{
+		if (card == null)
+		{
+			return;
+		}
+		card.Visible = false;
+		card.Modulate = new Color(card.Modulate.R, card.Modulate.G, card.Modulate.B, 0f);
 	}
 
 	void PlaySound(AudioStream overrideStream)
