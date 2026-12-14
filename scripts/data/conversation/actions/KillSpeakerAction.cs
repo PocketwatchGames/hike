@@ -5,7 +5,7 @@ using Godot;
 // itself. Closes the conversation first, so the branch or response chooser that
 // would have followed is suppressed and the panel doesn't hang over a corpse.
 //
-// Terminal by construction: Mob.Kill runs the full death sequence (species loot
+// Terminal by construction: Mob.Kill runs the full death sequence (death drops
 // ejection, death fx / VO, corpse physics) and clears the persisted Alive flag,
 // and Mob.CanInteract gates on it — so the corpse offers no Talk verb and this
 // can never fire a second time. Pair it with a DropLootAction ordered BEFORE

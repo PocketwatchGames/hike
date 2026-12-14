@@ -184,13 +184,23 @@ public interface IWorldMapTool
     {
     }
 
-    // Move the active elevation / cross-section (e.g. tunnel slice, ocean level).
-    void AdjustLevel(WorldMapState ctx, int dir);
+    // R/F: move the active elevation / cross-section (tunnel slice, water
+    // level), or turn or raise what the tool has selected. Returns the columns
+    // whose MAP colour that changed, or null where none did — a tool parameter,
+    // or anything drawn over the map rather than into it (entity facings, box
+    // heights), which the host refreshes regardless. A full repaint per press
+    // was what made R/F slow, so name the smallest rect that is true.
+    Rect2I? AdjustLevel(WorldMapState ctx, int dir);
 
     // Shift+R/F, for a tool whose R/F is spoken for (the scene tool turns with
     // R/F and raises with shift). Returns whether it handled the key; false falls
     // back to AdjustLevel, so shift costs nothing for the tools without one.
-    bool AdjustSecondaryLevel(WorldMapState ctx, int dir) => false;
+    // `repaint` as AdjustLevel's return.
+    bool AdjustSecondaryLevel(WorldMapState ctx, int dir, out Rect2I? repaint)
+    {
+        repaint = null;
+        return false;
+    }
 
     // Where this tool wants the cutaway when it becomes active, or null to leave
     // it where it is. A tool that works under the ground wants the plane just
@@ -260,12 +270,54 @@ public enum ESpawnPreview
     Mobs = 2,
 }
 
+// What the map shows at one column: the floor drawn, whether it was found
+// THROUGH rock, and the top of the water standing on it. Resolved once per
+// column by the painter (WorldMapInk.Sample) and handed to the view.
+//
+// The cutaway plane reaches a view's colour ONLY through this, and that is a
+// contract rather than a convenience: a Q/E step repaints just the columns whose
+// sample moved, so a view that read the plane any other way would leave stale
+// cells behind. Everything a view derives from the floor (its band, its built
+// block, its kit, the passage over it) is fine — the floor is in the sample.
+public readonly struct ColumnSample
+{
+    // Rock at the cut with nothing hollow anywhere under it: no floor to draw.
+    public static readonly ColumnSample Rock = new ColumnSample(int.MinValue, true, int.MinValue);
+
+    // The floor drawn: the top of the column seen from above, or under a cut the
+    // highest floor beneath the plane.
+    public readonly int Floor;
+
+    // The floor was found through rock. The painter dithers it, and no water is
+    // drawn over it.
+    public readonly bool Buried;
+
+    // The top of the water standing on Floor, clipped to the plane: Floor itself
+    // where none stands, where the view does not draw water, or under rock.
+    public readonly int Water;
+
+    public ColumnSample(int floor, bool buried, int water)
+    {
+        Floor = floor;
+        Buried = buried;
+        Water = water;
+    }
+
+    public bool IsRock => Floor == int.MinValue;
+
+    public int Depth => Water - Floor;
+
+    public bool Equals(in ColumnSample o) => Floor == o.Floor && Buried == o.Buried && Water == o.Water;
+}
+
 // A tool's visualization: the colour of column texel (px, pz) for the 2D map.
 public interface IWorldMapView
 {
     // Takes the INK, not the map: a view's only job is colour, and the ink is
     // the only thing that holds a palette. Reach the document through `ink.Map`.
-    Color ColorAt(WorldMapInk ink, int px, int pz);
+    // `s` is what the map shows at the column; read the floor, the water and the
+    // cut from it, never from the view state (see ColumnSample).
+    Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s);
 
     // Draw outlines for sub-2m steps? Where the colour IS height (the elevation
     // bands), those lines say nothing the bands have not already said and add

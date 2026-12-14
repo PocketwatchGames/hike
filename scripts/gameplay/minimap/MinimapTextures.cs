@@ -635,18 +635,21 @@ public class MinimapTextures
     {
         if (_surfaceDirty)
         {
+            using var _prof = Profiler.Sample("MinimapTextures.UploadSurface");
             _surfaceImage.SetData(_widthPixels, _heightPixels, false, Image.Format.Rgba8, _surfaceData);
             _surfaceTexture.Update(_surfaceImage);
             _surfaceDirty = false;
         }
         if (_explorationDirty)
         {
+            using var _prof = Profiler.Sample("MinimapTextures.UploadExploration");
             _explorationImage.SetData(_widthPixels, _heightPixels, false, Image.Format.R8, _exploration);
             _explorationTexture.Update(_explorationImage);
             _explorationDirty = false;
         }
         if (_sweepDirty)
         {
+            using var _prof = Profiler.Sample("MinimapTextures.UploadSweep");
             _sweepImage.SetData(_widthPixels, _heightPixels, false, Image.Format.R8, _sweep);
             _sweepTexture.Update(_sweepImage);
             _sweepDirty = false;

@@ -34,11 +34,8 @@ public enum EMovementFlags
     // walkable, ground locomotion is suppressed unless swimming, and
     // AvoidsDeepWater is forced off (deep water is its home).
     CanTraverseLand = 1 << 4,
-    // Lives submerged rather than bobbing at the surface: ApplyWaterPhysics
-    // holds it at submergedDepth (and pushes it back down if it breaches)
-    // instead of floating it up, and it never hauls out onto a bank. Pairs with
-    // a water-bound mob (CanTraverseLand cleared) for an underwater ambusher.
-    SubmergedWhileSwimming = 1 << 5,
+    // 1 << 5 is retired (was SubmergedWhileSwimming, now MobData.swimDepth).
+    // The field is written into .tres as an int, so never reuse the bit.
     // For a flier (CanFly): keep a solid collision mask while airborne instead
     // of passing through world geometry. The flier slides along walls and its
     // nav route (relaxed to move freely between vertical layers) carries it into

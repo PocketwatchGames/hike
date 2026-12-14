@@ -215,9 +215,10 @@ public class WaterTool : IWorldMapTool
             Mathf.RoundToInt(ctx.Data.maxElevationVoxels));
     }
 
-    public void AdjustLevel(WorldMapState ctx, int dir)
+    public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
         SurfaceVoxels = ClampSurface(ctx, SurfaceVoxels + dir * ctx.StepVoxels);
+        return null;
     }
 }
 
@@ -239,21 +240,21 @@ public class WaterView : IWorldMapView
     // How far dry land is dimmed, so the water reads as the subject of this map.
     private const float DryLandShade = 0.45f;
 
-    public Color ColorAt(WorldMapInk ink, int px, int pz)
+    public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s)
     {
-        int clip = ink.View.CutawayY;
-        int floor = ink.Map.CutawayFloor(px, pz, clip, out bool roofed);
-        if (floor < ink.Map.Data.WorldMinY)
+        if (s.IsRock)
         {
             return ink.Data.cutawayRockColor;
         }
-        Color band = ink.ElevationColorAt(floor - ink.Map.SeaLevel);
-        if (roofed)
+        Color band = ink.ElevationColorAt(s.Floor - ink.Map.SeaLevel);
+        // A floor seen through rock is dithered by the painter, but still shows
+        // its water: a flooded passage must not read as dry from above.
+        if (s.Depth > 0)
         {
-            return band;   // the painter dithers it
+            return ink.WithWater(band, px, pz, s);
         }
-        return Mathf.Min(ink.Map.WaterTopOver(px, pz, floor), clip) > floor
-            ? ink.WithWaterOver(band, px, pz, floor, clip)
+        return s.Buried
+            ? band
             : new Color(band.R * DryLandShade, band.G * DryLandShade, band.B * DryLandShade);
     }
 }

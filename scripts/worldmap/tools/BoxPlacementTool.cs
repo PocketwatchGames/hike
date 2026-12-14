@@ -248,7 +248,11 @@ public abstract class BoxPlacementTool : IWorldMapTool
         _dirty = before.Grow(1).Merge(texelRect.Grow(1));
     }
 
-    public abstract void AdjustLevel(WorldMapState ctx, int dir);
+    public abstract Rect2I? AdjustLevel(WorldMapState ctx, int dir);
 
-    public virtual bool AdjustSecondaryLevel(WorldMapState ctx, int dir) => false;
+    public virtual bool AdjustSecondaryLevel(WorldMapState ctx, int dir, out Rect2I? repaint)
+    {
+        repaint = null;
+        return false;
+    }
 }

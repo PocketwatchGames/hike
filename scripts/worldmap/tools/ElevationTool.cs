@@ -402,23 +402,24 @@ public class ElevationTool : IWorldMapTool
     // R/F edits whichever number the current op actually uses: Lift's offset, or
     // everything else's target height. Both step by one lattice step, so they
     // walk the same bands the map draws.
-    public void AdjustLevel(WorldMapState ctx, int dir)
+    public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
         if (Op == EBrushOp.Smear)
         {
-            return;
+            return null;
         }
         if (Op == EBrushOp.Roughen)
         {
             RoughenStopIndex = Mathf.Clamp(RoughenStopIndex + dir, 0, RoughenStops.Length - 1);
-            return;
+            return null;
         }
         if (Op == EBrushOp.Lift)
         {
             LiftVoxels += dir * ctx.StepVoxels;
-            return;
+            return null;
         }
         TargetVoxels = ctx.SnapVoxels(TargetVoxels + dir * ctx.StepVoxels);
+        return null;
     }
 
     // Pushes elevation from where you pressed to where you drag: a ramp cut
@@ -631,8 +632,8 @@ public class ElevationView : IWorldMapView
     public bool ShowsAllSteps => false;
     public bool DrawsWater => true;
 
-    public Color ColorAt(WorldMapInk ink, int px, int pz)
+    public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s)
     {
-        return ink.WithWater(ink.ElevationColor(px, pz), px, pz);
+        return ink.WithWater(ink.ElevationColor(s), px, pz, s);
     }
 }

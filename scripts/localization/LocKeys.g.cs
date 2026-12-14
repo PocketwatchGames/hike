@@ -6,7 +6,6 @@ public static partial class Loc
 		weapon_name_prefix,
 		weapon_name_suffix,
 		status_duration_until_sunrise,
-		status_duration_until_time,
 		stat_resist,
 		stats_gear,
 		danger_nearby,

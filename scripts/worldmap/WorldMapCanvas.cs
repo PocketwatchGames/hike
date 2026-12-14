@@ -94,6 +94,10 @@ public partial class WorldMapCanvas : Control
     // by the painter; the canvas only places it.
     public WorldMapColumnGauge Gauge;
 
+    // Placed things drawn over the map image: entities, the spawn, trigger and
+    // bomb-wall boxes. Filled by the painter; the canvas only scales them.
+    public WorldMapMarks Marks;
+
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Stop;
@@ -260,6 +264,7 @@ public partial class WorldMapCanvas : Control
         if (DisplayTex != null)
         {
             DrawTextureRect(DisplayTex, fit, false);
+            Marks?.Draw(this, fit.Position, ScreenPerTexel, new Rect2(Vector2.Zero, Size));
             DrawRect(fit, new Color(0f, 0f, 0f, 0.6f), false, 2f);
         }
         if (_hasMouse && _imgW > 0)
@@ -318,6 +323,93 @@ public partial class WorldMapCanvas : Control
     }
 }
 
+// What the map shows OVER its pixels rather than in them: the hand-placed and
+// stamped entities, the player spawn, and the trigger and bomb-wall boxes. A
+// list of flat shapes in map METRES, drawn by the canvas at whatever scale the
+// map is on screen.
+//
+// Placed things, not ground. Drawn into the map image they made every hover,
+// selection and R/F turn repaint terrain, and every partial repaint had to
+// reach far enough to clean up a mark's growth and facing line. Here a change
+// rebuilds this list (the placement count, not the cell count) and redraws.
+// Primitives draw in the order added, so later ones cover earlier ones.
+public sealed class WorldMapMarks
+{
+    private enum EKind : byte
+    {
+        Fill,
+        Frame,
+        Line,
+    }
+
+    private struct Prim
+    {
+        public EKind Kind;
+        public Rect2 Rect;      // Fill / Frame; for a Line, its two ends
+        public Color Color;
+        public float Width;     // Frame / Line, in metres
+    }
+
+    private readonly System.Collections.Generic.List<Prim> _prims = new();
+
+    public void Clear()
+    {
+        _prims.Clear();
+    }
+
+    public void AddFill(Rect2 metres, Color color)
+    {
+        _prims.Add(new Prim { Kind = EKind.Fill, Rect = metres, Color = color });
+    }
+
+    // An outline `width` thick, drawn INSIDE the rect.
+    public void AddFrame(Rect2 metres, Color color, float width)
+    {
+        _prims.Add(new Prim { Kind = EKind.Frame, Rect = metres, Color = color, Width = width });
+    }
+
+    public void AddLine(Vector2 from, Vector2 to, Color color, float width)
+    {
+        _prims.Add(new Prim { Kind = EKind.Line, Rect = new Rect2(from, to - from), Color = color, Width = width });
+    }
+
+    // `origin` is the screen position of the map's (0, 0) metre, `scale` the
+    // screen pixels per metre; anything outside `visible` is skipped.
+    public void Draw(CanvasItem ci, Vector2 origin, float scale, Rect2 visible)
+    {
+        foreach (Prim p in _prims)
+        {
+            var r = new Rect2(origin + p.Rect.Position * scale, p.Rect.Size * scale);
+            if (!r.Abs().Grow(p.Width * scale + 1f).Intersects(visible))
+            {
+                continue;
+            }
+            switch (p.Kind)
+            {
+                case EKind.Fill:
+                    ci.DrawRect(r, p.Color);
+                    break;
+                case EKind.Frame:
+                {
+                    float t = Mathf.Max(1f, p.Width * scale);
+                    ci.DrawRect(new Rect2(r.Position, new Vector2(r.Size.X, t)), p.Color);
+                    ci.DrawRect(new Rect2(r.Position.X, r.End.Y - t, r.Size.X, t), p.Color);
+                    float side = r.Size.Y - 2f * t;
+                    if (side > 0f)
+                    {
+                        ci.DrawRect(new Rect2(r.Position.X, r.Position.Y + t, t, side), p.Color);
+                        ci.DrawRect(new Rect2(r.End.X - t, r.Position.Y + t, t, side), p.Color);
+                    }
+                    break;
+                }
+                case EKind.Line:
+                    ci.DrawLine(r.Position, r.End, p.Color, Mathf.Max(1f, p.Width * scale));
+                    break;
+            }
+        }
+    }
+}
+
 // The hovered column seen from the side: every voxel of it from the world's
 // floor to its roof, in the colours the map uses (elevation bands, built blocks,
 // water by depth), with the sea level, the cutaway plane and what the active
@@ -338,6 +430,7 @@ public sealed class WorldMapColumnGauge
 
     private WorldMapInkData _ink;
     private Color[] _cells;
+    private bool[] _latent;
     private int _minY;
     private int _seaLevel;
     private bool _cuts;
@@ -365,22 +458,24 @@ public sealed class WorldMapColumnGauge
         if (_cells == null || _cells.Length != height)
         {
             _cells = new Color[height];
+            _latent = new bool[height];
         }
         // Water per voxel, as the bake makes it: open water where the voxel comes
         // out empty, shaded by its depth below the top of its own body; buried
-        // water (latent in ground) tints the land it is in.
+        // water (latent in ground) is a stripe beside the land it is in.
         float deepAt = Mathf.Max(1, _ink.waterDeepAtVoxels);
         int bodyTop = int.MinValue;
         for (int i = height - 1; i >= 0; i--)
         {
             int wy = _minY + i;
             bool water = map.WaterAt(t.X, t.Y, wy);
-            if (map.SolidAt(t.X, t.Y, wy))
+            bool solid = map.SolidAt(t.X, t.Y, wy);
+            _latent[i] = solid && water;
+            if (solid)
             {
                 bodyTop = int.MinValue;
                 BlockData built = map.AddedBlockAt(t.X, t.Y, wy);
-                Color land = built != null ? built.minimapColor : ink.ElevationColorAt(wy - _seaLevel);
-                _cells[i] = water ? land.Lerp(_ink.columnGaugeLatentWaterInk, 0.35f) : land;
+                _cells[i] = built != null ? built.minimapColor : ink.ElevationColorAt(wy - _seaLevel);
             }
             else if (water)
             {
@@ -427,20 +522,26 @@ public sealed class WorldMapColumnGauge
         int runStart = 0;
         for (int i = 1; i <= height; i++)
         {
-            bool split = i == height || _cells[i] != _cells[runStart]
+            bool split = i == height || _cells[i] != _cells[runStart] || _latent[i] != _latent[runStart]
                 || (_cuts && (_minY + i > _cutY) != (_minY + runStart > _cutY));
             if (!split)
             {
                 continue;
             }
             Color c = _cells[runStart];
-            if (_cuts && _minY + runStart > _cutY)
-            {
-                c.A *= _ink.columnGaugeAboveCutAlpha;
-            }
+            float alpha = _cuts && _minY + runStart > _cutY ? _ink.columnGaugeAboveCutAlpha : 1f;
+            c.A *= alpha;
             int hiY = _minY + i - 1;
             int loY = _minY + runStart;
-            ci.DrawRect(new Rect2(x, TopEdge(hiY), w, (hiY - loY + 1) * ppv), c);
+            var runRect = new Rect2(x, TopEdge(hiY), w, (hiY - loY + 1) * ppv);
+            ci.DrawRect(runRect, c);
+            if (_latent[runStart])
+            {
+                float sw = Mathf.Max(1f, w * _ink.columnGaugeLatentStripeFraction);
+                Color stripe = _ink.columnGaugeLatentWaterInk;
+                stripe.A *= alpha;
+                ci.DrawRect(new Rect2(x + w - sw, runRect.Position.Y, sw, runRect.Size.Y), stripe);
+            }
             runStart = i;
         }
 

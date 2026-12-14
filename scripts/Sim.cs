@@ -359,6 +359,7 @@ public partial class Sim : Node3D
     {
         _worldState.GameTimeMs += (ulong)(delta * 1000.0);
         TickScriptDelays();
+        TickDormantMobs(delta);
 
         // Advance the in-world clock. time_scale fast-forwards it without
         // disturbing GameTimeMs (which drives cooldowns and AI timers that should
@@ -386,6 +387,7 @@ public partial class Sim : Node3D
         {
             _spawnCleanupAccumulator = 0f;
             CleanupOffConditionMobs();
+            SweepStrayMobs();
             SweepDeadlines();
             // Same cadence, same "periodic housekeeping" band: drop walkability
             // cache entries past their TTL. This used to hang off Profiler.Tick,
@@ -602,6 +604,65 @@ public partial class Sim : Node3D
         if (isNight != _wasNight)
         {
             ApplyNightEdge(isNight);
+        }
+    }
+
+    // Settled mobs, ticked here at the perception rate instead of by their own
+    // engine callbacks (see Mob.CanGoDormant). Each starts its own interval
+    // when it joins, so their ticks spread across frames.
+    private readonly List<Mob> _dormantMobs = new();
+
+    public int DormantMobCount => _dormantMobs.Count;
+
+    public void AddDormantMob(Mob mob)
+    {
+        mob.DormantIndex = _dormantMobs.Count;
+        mob.DormantAccumulator = 0f;
+        _dormantMobs.Add(mob);
+    }
+
+    public void RemoveDormantMob(Mob mob)
+    {
+        int i = mob.DormantIndex;
+        mob.DormantIndex = -1;
+        if (i < 0 || i >= _dormantMobs.Count || _dormantMobs[i] != mob)
+        {
+            return;
+        }
+        int last = _dormantMobs.Count - 1;
+        if (i != last)
+        {
+            Mob moved = _dormantMobs[last];
+            _dormantMobs[i] = moved;
+            moved.DormantIndex = i;
+        }
+        _dormantMobs.RemoveAt(last);
+    }
+
+    private void TickDormantMobs(double delta)
+    {
+        if (_dormantMobs.Count == 0)
+        {
+            return;
+        }
+        using var _prof = Profiler.Sample("Sim.DormantMobs");
+        // Backwards, because a tick can wake its mob (swap-removing it) or,
+        // through a hit, another one.
+        for (int i = _dormantMobs.Count - 1; i >= 0; i--)
+        {
+            if (i >= _dormantMobs.Count)
+            {
+                continue;
+            }
+            Mob mob = _dormantMobs[i];
+            mob.DormantAccumulator += (float)delta;
+            if (mob.DormantAccumulator < MobSimState.PerceptionTickInterval)
+            {
+                continue;
+            }
+            double dt = mob.DormantAccumulator;
+            mob.DormantAccumulator = 0f;
+            mob.TickDormant(dt);
         }
     }
 

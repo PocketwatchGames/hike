@@ -4,9 +4,13 @@
 [ext_resource type="Script" uid="uid://wnl1w7ak8uqg" path="res://scripts/data/quests/QuestData.cs" id="2_questbase"]
 [ext_resource type="Resource" uid="uid://1ibortkocv6hq" path="res://resources/data/worlds/shared/quests/return_to_camp.tres" id="4_return"]
 [ext_resource type="Resource" uid="uid://ovupsk1vop2c2" path="res://resources/data/worlds/shared/quests/learn_song_of_gods.tres" id="5_song"]
+[ext_resource type="Resource" uid="uid://c1kr5p0lcavtg" path="res://resources/data/items/loot/relic01.tres" id="20_relic1"]
+[ext_resource type="Resource" uid="uid://1sqc4l4arwqk" path="res://resources/data/items/loot/relic02.tres" id="21_relic2"]
+[ext_resource type="Resource" uid="uid://bnej870hjlf84" path="res://resources/data/items/loot/relic03.tres" id="22_relic3"]
 
 [resource]
 script = ExtResource("1_script")
 regionBannersAfterVariable = &"intro_fairy_spoken"
 returnToCampQuest = ExtResource("4_return")
+southforkRelics = [ExtResource("20_relic1"), ExtResource("21_relic2"), ExtResource("22_relic3")]
 startingQuests = Array[ExtResource("2_questbase")]([ExtResource("5_song")])

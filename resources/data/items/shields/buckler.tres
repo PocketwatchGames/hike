@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" uid="uid://jqmwdcmyi4tc" path="res://scripts/data/items/ShieldData.cs" id="1_shield"]
 [ext_resource type="Script" uid="uid://dvmit3ddkahg8" path="res://scripts/data/combat/DamageData.cs" id="2_damage"]
-[ext_resource type="PackedScene" uid="uid://wdg6yfpm1wnmq" path="res://scenes/fx/parry.tscn" id="3_parryfx"]
-[ext_resource type="PackedScene" uid="uid://dyvfv57hw0tme" path="res://scenes/items/shield_buckler_held.tscn" id="4_held"]
+[ext_resource type="PackedScene" uid="uid://c1ft044d7watw" path="res://scenes/fx/parry.tscn" id="3_parryfx"]
+[ext_resource type="PackedScene" path="res://scenes/items/shield_buckler_held.tscn" id="4_held"]
 [ext_resource type="Texture2D" uid="uid://b7ui4uaaddgs" path="res://assets/textures/items/weapons/ShieldSmall.png" id="5_icon"]
 [ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="9_tjrpg"]
 [ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="material_count"]
@@ -42,7 +42,6 @@ item = ExtResource("repair_leather")
 
 [resource]
 script = ExtResource("1_shield")
-typeTags = 8
 guardArmor = 150.0
 guardRechargeDelay = 1.5
 guardRechargeTime = 0.6
@@ -60,5 +59,6 @@ displayName = &"Buckler"
 description = "A small fist shield. It turns aside little, but a quick crouch opens a wide window to deflect and riposte."
 value = 40
 inventorySprite = ExtResource("5_icon")
+typeTags = 8
 heldModel = ExtResource("4_held")
 salvage = Array[ExtResource("material_count")]([SubResource("salvage_steel"), SubResource("salvage_leather")])

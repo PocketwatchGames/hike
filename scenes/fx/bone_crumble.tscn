@@ -1,0 +1,105 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://dal1ab13gblx7" path="res://scripts/utils/Fx.cs" id="1_fx"]
+[ext_resource type="Shader" uid="uid://byak3jq7vpm2t" path="res://shaders/particle_lit.gdshader" id="2_shader"]
+[ext_resource type="GradientTexture1D" uid="uid://cd005yffmhmxs" path="res://resources/gradients/fade_in_fast_out_slow.tres" id="3_fade"]
+[ext_resource type="AudioStream" uid="uid://bku58vpngjtml" path="res://assets/audio/source/impact/sfx_wood_break.wav" id="4_break"]
+[ext_resource type="AudioStream" uid="uid://c350600kf16kv" path="res://assets/audio/source/impact/sfx_rock_chip_1.wav" id="5_chip"]
+[ext_resource type="AudioStream" uid="uid://c4r5moesxhpl7" path="res://assets/audio/source/impact/sfx_wood_debris.wav" id="6_debris"]
+[ext_resource type="Resource" uid="uid://dmf422u0e1i0u" path="res://resources/data/audio/voice_groups/breakable.tres" id="vg_breakable"]
+
+[sub_resource type="ParticleProcessMaterial" id="Proc_shards"]
+emission_shape = 1
+emission_sphere_radius = 1.4
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 2.0
+initial_velocity_max = 5.0
+angular_velocity_min = -360.0
+angular_velocity_max = 360.0
+gravity = Vector3(0, -12, 0)
+damping_min = 0.5
+damping_max = 1.5
+scale_min = 0.6
+scale_max = 1.6
+color_ramp = ExtResource("3_fade")
+
+[sub_resource type="ShaderMaterial" id="Shader_shards"]
+render_priority = 0
+shader = ExtResource("2_shader")
+shader_parameter/albedo = Color(0.86, 0.81, 0.68, 1)
+shader_parameter/use_vertex_color = true
+
+[sub_resource type="QuadMesh" id="Quad_shards"]
+material = SubResource("Shader_shards")
+size = Vector2(0.2, 0.07)
+
+[sub_resource type="ParticleProcessMaterial" id="Proc_dust"]
+emission_shape = 1
+emission_sphere_radius = 1.8
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 0.3
+initial_velocity_max = 1.2
+gravity = Vector3(0, 0.3, 0)
+damping_min = 1.0
+damping_max = 2.5
+scale_min = 0.6
+scale_max = 1.4
+color_ramp = ExtResource("3_fade")
+
+[sub_resource type="ShaderMaterial" id="Shader_dust"]
+render_priority = 0
+shader = ExtResource("2_shader")
+shader_parameter/albedo = Color(0.64, 0.58, 0.48, 0.7)
+shader_parameter/use_vertex_color = true
+
+[sub_resource type="QuadMesh" id="Quad_dust"]
+material = SubResource("Shader_dust")
+size = Vector2(0.07, 0.07)
+
+[node name="BoneCrumble" type="Node3D"]
+script = ExtResource("1_fx")
+_voiceGroup = ExtResource("vg_breakable")
+
+[node name="Shards" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+emitting = false
+amount = 40
+lifetime = 1.0
+one_shot = true
+explosiveness = 1.0
+randomness = 0.4
+process_material = SubResource("Proc_shards")
+draw_pass_1 = SubResource("Quad_shards")
+
+[node name="Dust" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+emitting = false
+amount = 80
+lifetime = 1.8
+one_shot = true
+explosiveness = 0.35
+randomness = 0.6
+process_material = SubResource("Proc_dust")
+draw_pass_1 = SubResource("Quad_dust")
+
+[node name="Break" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("4_break")
+unit_size = 6.0
+max_distance = 35.0
+bus = &"World3D"
+
+[node name="Chip" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("5_chip")
+unit_size = 6.0
+max_distance = 30.0
+volume_db = -2.0
+bus = &"World3D"
+
+[node name="Debris" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("6_debris")
+unit_size = 4.0
+max_distance = 25.0
+volume_db = -4.0
+bus = &"World3D"

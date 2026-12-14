@@ -1,6 +1,7 @@
 using Godot;
 
-// Antica's scripted events: the intro fairy's tutorial.
+// Antica's scripted events: the intro fairy's tutorial, and Father Beems's
+// relics.
 //
 // Each named box below is a painter trigger, and the lesson boxes repeat on
 // every entry until something switches them off (WorldScriptApi.Disable). What
@@ -38,6 +39,9 @@ using Godot;
 //                        `bridge5`) and opens that branch as a conversation;
 //                        when it closes, its box goes off. bridge3 also turns
 //                        off bridge_trigger and bridge2_trigger.
+//   relic handed to   -> he takes it (NpcData.wantedItems), the trade closes
+//   southfork_leader     and he says `reward_progress`; the one that completes
+//                        the set says `reward` instead.
 //   search dead_friend-> she vanishes for good, the boxes still live go off,
 //                        and antica_dead_friend_found is set (what the
 //                        festering man's conversation branches on).
@@ -107,6 +111,13 @@ public partial class WorldScriptAntica : WorldScriptData
     [ConversationKey(IntroFairy)] private const string TalkBridge3 = "bridge3";
     [ConversationKey(IntroFairy)] private const string TalkBridge4 = "bridge4";
     [ConversationKey(IntroFairy)] private const string TalkBridge5 = "bridge5";
+
+    [PlacementName] private const string SouthforkLeader = "southfork_leader";
+    [ConversationKey(SouthforkLeader)] private const string TalkRelicProgress = "reward_progress";
+    [ConversationKey(SouthforkLeader)] private const string TalkRelicReward = "reward";
+
+    // Father Beems's relics — the whole set; also his NpcData.wantedItems.
+    [Export] public ItemData[] southforkRelics = System.Array.Empty<ItemData>();
 
     // How long the party lies there before the fairy speaks.
     [Export(PropertyHint.Range, "0,10,0.1")] public float introConversationDelaySeconds = 1.5f;
@@ -224,6 +235,22 @@ public partial class WorldScriptAntica : WorldScriptData
             api.Disable(TalkTrigger, LookTrigger, SpadeTrigger);
             api.Vanish(IntroFairy);
         }
+    }
+
+    // Handing over a relic closes the trade and opens his reply. Only a hand-over
+    // that holds a relic answers, so `reward` plays once, on the last one.
+    public override void OnItemsGiven(WorldScriptApi api, string mob, System.Collections.Generic.IReadOnlyList<ItemData> items)
+    {
+        if (mob != SouthforkLeader || !System.Linq.Enumerable.Any(items, item => System.Array.IndexOf(southforkRelics, item) >= 0))
+        {
+            return;
+        }
+        bool all = true;
+        foreach (ItemData relic in southforkRelics)
+        {
+            all &= api.HasReceived(SouthforkLeader, relic);
+        }
+        api.OpenConversation(SouthforkLeader, all ? TalkRelicReward : TalkRelicProgress);
     }
 
     // A conversation the player is stopped for: controls go at once, she

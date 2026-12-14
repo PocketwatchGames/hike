@@ -94,7 +94,6 @@ public partial class Sim
         }
         using var _prof = Profiler.Sample("Sim.CleanupOffConditionMobs");
         float distance = _worldState.SimData?.spawnCleanupDistance ?? 50f;
-        float distanceSq = distance * distance;
         Vector3 playerPos = _player.GlobalPosition;
 
         // Collect first, mutate after — RemoveEntity edits the lists that
@@ -113,20 +112,8 @@ public partial class Sim
             {
                 continue;
             }
-            // Player still knows about it (Discovered with live memory, or
-            // mid-Detected) — let memory lapse before we touch it.
-            if (mob.playerPerceptionState != EPlayerPerceptionState.Hidden)
-            {
-                continue;
-            }
-            // Mob is aware of the player (alerted or investigating) — a goblin
-            // mid-hunt doesn't blink out at dawn.
-            if (mob.triggered || mob.investigation != null)
-            {
-                continue;
-            }
-            // Close enough that despawning could be seen.
-            if ((mob.GlobalPosition - playerPos).LengthSquared() < distanceSq)
+            // A goblin mid-hunt doesn't blink out at dawn.
+            if (!mob.IsEncounterCold(playerPos, distance))
             {
                 continue;
             }
@@ -140,6 +127,47 @@ public partial class Sim
             mob.QueueFree();
         }
         _cleanupScratch.Clear();
+    }
+
+    // Frees the strays (see DespawnChunkEntities) whose encounter has gone cold,
+    // sending each home. A stray also goes the moment it stands outside the
+    // entity radius — there is no collision guarantee there — and a dead one once
+    // it is out of cleanup range, since no home chunk will ever evict its body.
+    private void SweepStrayMobs()
+    {
+        if (_strayMobs.Count == 0)
+        {
+            return;
+        }
+        float distance = _worldState.SimData?.spawnCleanupDistance ?? 50f;
+        Vector3? playerPos = _player?.GlobalPosition;
+        for (int i = _strayMobs.Count - 1; i >= 0; i--)
+        {
+            Mob mob = _strayMobs[i];
+            if (!GodotObject.IsInstanceValid(mob) || mob.IsQueuedForDeletion())
+            {
+                _strayMobs.RemoveAt(i);
+                continue;
+            }
+            bool release;
+            if (playerPos == null || !_desiredEntityChunks.Contains(WorldToChunkCoord(mob.GlobalPosition)))
+            {
+                release = true;
+            }
+            else if (!mob.alive)
+            {
+                release = (mob.GlobalPosition - playerPos.Value).LengthSquared() >= distance * distance;
+            }
+            else
+            {
+                release = mob.IsEncounterCold(playerPos.Value, distance);
+            }
+            if (release)
+            {
+                _strayMobs.RemoveAt(i);
+                mob.DespawnHome();
+            }
+        }
     }
 
     // Walks active chunks and spawns any night-only entities whose chunk is
@@ -258,6 +286,7 @@ public partial class Sim
         {
             UnloadChunkEntities(coord);
         }
+        FreeStrayMobs();
 
         // 3. Reset EVERY persisted mob (loaded and unloaded) to its spawn state, and
         //    collect the loot to purge (loaded nodes were freed in step 2; dropping

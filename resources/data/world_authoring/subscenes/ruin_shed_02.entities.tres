@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="SubsceneEntities" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/SceneEntityPlacement.cs" id="1_aulx4"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/door.tres" id="2_yqq64"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/other/windowframe_timber.tres" id="5_5lni2"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/crate_5.tres" id="6_vysqm"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/sack_stack_1.tres" id="7_1mdwg"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/barrel_4.tres" id="8_6isnx"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/shelf_1.tres" id="9_edprb"]
+[ext_resource type="Script" path="res://scripts/data/spawn/EntityHook.cs" id="10_7l8cq"]
+[ext_resource type="Script" path="res://scripts/data/spawn/RoofSpawnEntry.cs" id="11_rlyqy"]
+[ext_resource type="Resource" path="res://resources/data/roofs/roof_wood_shakes.tres" id="12_8qlen"]
+[ext_resource type="Script" path="res://scripts/data/SubsceneEntities.cs" id="13_8842n"]
+
+[sub_resource type="Resource" id="Resource_mdswm"]
+script = ExtResource("1_aulx4")
+id = 1
+position = Vector3(9.5, 1, 3.5)
+rotationY = 1.5707964
+seed = 1172073278
+source = ExtResource("2_yqq64")
+
+[sub_resource type="Resource" id="Resource_qru1p"]
+script = ExtResource("1_aulx4")
+id = 4
+position = Vector3(0.5, 3, 3.5)
+rotationY = -1.5707964
+seed = -559670465
+source = ExtResource("5_5lni2")
+
+[sub_resource type="Resource" id="Resource_aulx4"]
+script = ExtResource("1_aulx4")
+id = 5
+position = Vector3(8.5, 1, 1.5)
+rotationY = -1.5707964
+seed = 1733130825
+source = ExtResource("6_vysqm")
+
+[sub_resource type="Resource" id="Resource_yqq64"]
+script = ExtResource("1_aulx4")
+id = 6
+position = Vector3(1.5, 1, 5.5)
+seed = -1683828171
+source = ExtResource("7_1mdwg")
+
+[sub_resource type="Resource" id="Resource_d5x61"]
+script = ExtResource("1_aulx4")
+id = 7
+position = Vector3(1.5, 1, 4.5)
+seed = 274734812
+source = ExtResource("8_6isnx")
+
+[sub_resource type="Resource" id="Resource_oddsx"]
+script = ExtResource("1_aulx4")
+id = 8
+position = Vector3(6.5, 1, 1.5)
+seed = -1501128166
+source = ExtResource("9_edprb")
+
+[sub_resource type="Resource" id="Resource_t53q7"]
+script = ExtResource("11_rlyqy")
+style = ExtResource("12_8qlen")
+sizeX = 10.0
+sizeZ = 7.0
+slopeDegrees = 27.0
+broken = 0.2
+
+[sub_resource type="Resource" id="Resource_5lni2"]
+script = ExtResource("1_aulx4")
+id = 9
+position = Vector3(5, 5, 3.5)
+seed = 1725867138
+custom = SubResource("Resource_t53q7")
+
+[resource]
+script = ExtResource("13_8842n")
+placements = [SubResource("Resource_mdswm"), SubResource("Resource_qru1p"), SubResource("Resource_aulx4"), SubResource("Resource_yqq64"), SubResource("Resource_d5x61"), SubResource("Resource_oddsx"), SubResource("Resource_5lni2")]
+nextId = 10

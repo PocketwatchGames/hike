@@ -131,9 +131,10 @@ public class WindTool : IWorldMapTool
 
     public Rect2I? LastPaintRect => null;
 
-    public void AdjustLevel(WorldMapState ctx, int dir)
+    public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
         _strength = Mathf.Clamp(_strength + dir * StrengthStep, 0f, 1f);
+        return null;
     }
 
     // Eight-point glyph for the HUD. +X is right and +Z is DOWN the raster,
@@ -165,7 +166,7 @@ public class WindView : IWorldMapView
     public bool ShowsAllSteps => true;
     public bool DrawsWater => false;
 
-    public Color ColorAt(WorldMapInk ink, int px, int pz)
+    public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s)
     {
         if (!ink.Map.WindAtColumn(px, pz, out float angle, out float strength))
         {

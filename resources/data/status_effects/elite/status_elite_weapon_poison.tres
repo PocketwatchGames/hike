@@ -22,6 +22,7 @@ icon = ExtResource("1_oyx1g")
 displayName = &"Poison"
 description = "Each strike builds poison on the target."
 category = 4
+durationType = 1
 maxStack = 1
 removesOnApply = []
 modifiers = []

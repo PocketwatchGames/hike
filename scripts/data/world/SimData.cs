@@ -84,7 +84,7 @@ public partial class SimData : Resource
     // carry their effects). See EliteCrown / crown_lit.tres.
     [Export] public PackedScene eliteCrownScene;
 
-    // Loot ejected by every elite mob on death, on top of its species loot.
+    // Loot ejected by every elite mob on death, on top of its other loot.
     // Authored once here — the drop is species-agnostic, the trophy form of the
     // EliteCrownScene halo — so any elite drops it without per-species wiring.
     // Null disables the trophy drop. See Mob.EjectLoot.
@@ -203,7 +203,7 @@ public partial class SimData : Resource
 
     // Upgrade pool a Forge draws its single offered upgrade from. Each entry is a
     // slot-locked StatusEffectData (upgradeSlot != None) applied at the forge's
-    // level; each authors its own lifetime (durationType). A given forge
+    // level, until the next sunrise. A given forge
     // deterministically offers one of these per use. Centralized here
     // so the pool is tuned in one place, mirroring the fairy-boon pool above.
     // Empty = the forge offers nothing.

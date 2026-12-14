@@ -91,6 +91,45 @@ public class WorldScriptApi
         return false;
     }
 
+    // Opens branch `key` of the named mob's conversation where it stands,
+    // closing the merchant screen first if it is up (an OnItemsGiven reply).
+    // `then` runs when it closes. False, with an error, when no resident mob
+    // has the name or it has no conversation.
+    public bool OpenConversation(string mob, string key, System.Action<WorldScriptApi> then = null)
+    {
+        Mob speaker = ResidentMob(mob, $"open '{key}'");
+        if (speaker == null)
+        {
+            return false;
+        }
+        GameClient.Current?.merchantScreen?.Close();
+        System.Action onClose = then == null ? null : () => then(this);
+        if (!speaker.SpeakDialogue(onClose, key))
+        {
+            GD.PushError($"World script: '{mob}' has no conversation to open at '{key}'.");
+            return false;
+        }
+        return true;
+    }
+
+    // Whether the named mob has ever accepted `item` from the player (its
+    // gift record, saved with it). Needs no node: reads the sim state.
+    public bool HasReceived(string mob, ItemData item)
+    {
+        if (item == null)
+        {
+            return false;
+        }
+        foreach (EntitySimState entity in _sim.WorldState.FindNamed(mob))
+        {
+            if (entity is MobSimState state && state.GiftCounts.TryGetValue(item, out int count) && count > 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // A conversation the player must not walk on past: their controls are held
     // from this moment, the named mob Reappears at `at`, and branch `key` of its
     // conversation opens once it has landed. `then` runs when that conversation

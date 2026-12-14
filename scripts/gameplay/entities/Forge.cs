@@ -6,8 +6,9 @@ using Godot;
 // upgradeSlot) drawn from SimData.forgeUpgrades. Accepting applies the upgrade at
 // this forge's Level — evicting whatever occupies that slot — and the forge goes
 // inert until _cooldownDays sunrises have passed (a clock deadline persisted on the sim
-// state so the cooldown survives chunk streaming and save/load). Each upgrade
-// authors its own lifetime (durationType).
+// state so the cooldown survives chunk streaming and save/load). The upgrade
+// lasts until the next sunrise: the forge imposes that cutoff, so the same
+// effect file is permanent wherever an item carries it.
 //
 // The offered upgrade is chosen deterministically from (world position, uses), so
 // the model hovering over the forge always previews what the player will get.
@@ -281,7 +282,7 @@ public partial class Forge : Node3D, IInteractive, IWorldEntity, IDiscoverableHo
         int replacingLevel = player.ActiveUpgradeLevel(slot);
         gc.OpenForgeScreen(offered, replacing, level, replacingLevel, slot, () =>
         {
-            player.AddStatusEffect(offered, level, slot);
+            player.AddStatusEffect(offered, level, slot, endsAtDawn: true);
             BeginCooldown();
         });
     }

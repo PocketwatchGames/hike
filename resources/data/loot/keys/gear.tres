@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="LootTableKey" format=3]
+
+[ext_resource type="Script" uid="uid://tc9ozazt831sn" path="res://scripts/data/loot/LootTableKey.cs" id="1_key"]
+
+[resource]
+script = ExtResource("1_key")
+description = "Weapons, armor and shields — what an armed creature carries. Never drawn by animals."

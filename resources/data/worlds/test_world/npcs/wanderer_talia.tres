@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="9_errfs"]
+[ext_resource type="Resource" uid="uid://d4lwac8hs5jo" path="res://resources/data/worlds/shared/npcs/appearances/wanderer_talia.tres" id="A_wanderer_talia"]
+[ext_resource type="Resource" uid="uid://b2q10suq78qsl" path="res://resources/data/worlds/default_world/conversations/wanderer_conversation.tres" id="C_wanderer_talia"]
+[ext_resource type="Resource" uid="uid://df3tkp1uue567" path="res://resources/data/worlds/shared/party/talia.tres" id="R_wanderer_talia"]
+
+[resource]
+script = ExtResource("1_npcdata")
+language = ExtResource("9_errfs")
+conversation = ExtResource("C_wanderer_talia")
+appearance = ExtResource("A_wanderer_talia")
+idleAnimation = &"idle_neutral"
+recruitTemplate = ExtResource("R_wanderer_talia")
+metadata/_custom_type_script = "uid://byjf6k4auvxok"

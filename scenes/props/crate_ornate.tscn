@@ -10,6 +10,8 @@
 [ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="dr_range"]
 [ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="dr_desc"]
 [ext_resource type="Resource" uid="uid://s2f2qpedbhfw" path="res://resources/data/items/loot/oil_droplet.tres" id="dr_oil_droplet"]
+[ext_resource type="Script" uid="uid://9vjof8tg8r6ma" path="res://scripts/data/loot/LootDraw.cs" id="ld_draw"]
+[ext_resource type="Resource" path="res://resources/data/loot/keys/common.tres" id="ld_key_common"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_body"]
 size = Vector3(1.0093, 1.0180, 1.0212)
@@ -26,6 +28,10 @@ script = ExtResource("dr_range")
 item = SubResource("DropDesc_oil_droplet")
 countRange = 1
 chance = 0.25
+
+[sub_resource type="Resource" id="LootDraw__lootDraws_0"]
+script = ExtResource("ld_draw")
+table = ExtResource("ld_key_common")
 
 [node name="PropInstance" type="Node3D" node_paths=PackedStringArray("_destructible")]
 script = ExtResource("1_prop")
@@ -66,6 +72,6 @@ script = ExtResource("5_destructible")
 _drops = [SubResource("Drop_oil_droplet")]
 _hurtBox = NodePath("../Intact/HurtBox")
 _destroyEffect = ExtResource("7_fx")
-_fillWithHabitatLoot = true
+_lootDraws = [SubResource("LootDraw__lootDraws_0")]
 _intact = NodePath("../Intact")
 _rubble = NodePath("../Rubble")

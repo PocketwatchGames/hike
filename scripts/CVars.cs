@@ -1180,6 +1180,11 @@ public static class CVars
     //                   thing to flip if a distant mob misbehaves.
     public static CVarBool debugMobColdTick = new CVarBool("debug_mob_cold_tick", true);
 
+    // debug_mob_dormant 0 → settled mobs keep their engine callbacks instead of
+    // being ticked by Sim at the perception rate (Mob.CanGoDormant). A/B toggle;
+    // dormant mobs wake within one dormant tick of turning it off.
+    public static CVarBool debugMobDormant = new CVarBool("debug_mob_dormant", true);
+
     // debug_mob_visible 0 → every Mob's mesh subtree is hidden (visible = false).
     //                 The sprite, its shadow proxy, water reflection child,
     //                 and AO decal stop submitting to the renderer. The
@@ -2170,6 +2175,11 @@ public static class CVars
     public static CVarBool depthSortCheck = new CVarBool("depth_sort_check", false);
     public static CVarBool blockCheck = new CVarBool("block_check", false);
 
+    // Headless scene check: `--headless -- "subscene_check 1"` reports which
+    // course every .hikescene keeps its floor on (it must be y=-1, under the
+    // first air course the painter and worldgen seat on the ground), then quits.
+    public static CVarBool subsceneCheck = new CVarBool("subscene_check", false);
+
     // Headless font check: `--headless -- "font_check 1"` reports any language
     // whose glyphBase block the UI font has no art for (which renders as tofu
     // boxes, and nothing else catches), then quits.
@@ -2581,7 +2591,21 @@ public static class CVars
     // `spawn_loot` lists the known item names.
     public static CVarString spawnLoot = new CVarString("spawn_loot", "", (cvar) =>
     {
+        DebugVerbs.SpawnLoot(((CVarString)cvar).Value);
+    });
+
+    // `give <item> [count]` — into the inventory, equipped where it has a slot
+    // (a usable is belted). Skips the pickup path; `give ?` lists the items.
+    public static CVarString give = new CVarString("give", "", (cvar) =>
+    {
         DebugVerbs.Give(((CVarString)cvar).Value);
+    });
+
+    // `learn_language <id> [percent]` — cheat: teach a language (default the
+    // whole tongue). `learn_language ?` lists the ids and how much is learned.
+    public static CVarString learnLanguage = new CVarString("learn_language", "", (cvar) =>
+    {
+        DebugVerbs.LearnLanguage(((CVarString)cvar).Value);
     });
 
     // `spawn_bomb_wall <entry> [width] [height] [depth]` — mark the rock face

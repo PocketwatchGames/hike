@@ -32,8 +32,7 @@ public partial class RuneBoneSpawnEntry : BuriedSpotSpawnEntry
     public override bool ShowsProperty(StringName name)
     {
         return name != PropertyName.bone
-            && name != BuriedSpotSpawnEntry.PropertyName.item
-            && name != BuriedSpotSpawnEntry.PropertyName.count
+            && name != BuriedSpotSpawnEntry.PropertyName.contents
             && name != BuriedSpotSpawnEntry.PropertyName.payload
             && base.ShowsProperty(name);
     }
@@ -88,7 +87,7 @@ public partial class RuneBoneSpawnEntry : BuriedSpotSpawnEntry
         return null;
     }
 
-    protected override void AppendContents(List<ItemState> into)
+    protected override void AppendContents(List<ItemState> into, System.Random rng)
     {
         var state = (RuneBoneState)bone.CreateState();
         state.species = boneSpecies;

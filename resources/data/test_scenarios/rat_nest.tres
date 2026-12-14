@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TestScenarioData" format=3]
+
+[ext_resource type="Script" uid="uid://ctiaf4vfszxoh" path="res://scripts/data/world/TestScenarioData.cs" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+scenarioName = "rat_nest"
+description = "An island rat nest beside you. It never moves or turns. Within a tick its starting brood (half of five) appears in a ring around it, none right next to you; every 45s a missing rat climbs out of the nest itself until there are five. Kill a rat and the nest's timer starts. Break the nest and no more come. Walk far enough to unload it mid-chase: the chasing rat stays until it loses you and calms down."
+commands = "spawn_mob rat_nest_island"
+metadata/_custom_type_script = "uid://ctiaf4vfszxoh"

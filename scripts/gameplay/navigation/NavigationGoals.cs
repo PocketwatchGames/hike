@@ -154,7 +154,7 @@ public static class NavigationGoals
         int half = Mathf.Min(Mathf.Max(1, maxWindowHalfExtent), Mathf.CeilToInt(maxR));
         int size = half * 2 + 1;
         grid.Sample(ws, sim, profile,
-            Mathf.FloorToInt(center.X), Mathf.FloorToInt(center.Y), Mathf.FloorToInt(center.Z), size);
+            Mathf.FloorToInt(center.X), EntitySimState.StandingRow(ws, center), Mathf.FloorToInt(center.Z), size);
 
         float minR2 = minR * minR;
         float maxR2 = maxR * maxR;
@@ -217,7 +217,9 @@ public static class NavigationGoals
         int size = half * 2 + 1;
         int cx = Mathf.FloorToInt(center.X);
         int cz = Mathf.FloorToInt(center.Z);
-        grid.Sample(ws, sim, profile, cx, Mathf.FloorToInt(center.Y), cz, size);
+        // StandingRow, not floor(Y): a body resting at Y=0.99999 would otherwise
+        // sample from the solid voxel under it and the flood would find nothing.
+        grid.Sample(ws, sim, profile, cx, EntitySimState.StandingRow(ws, center), cz, size);
 
         int layers = WalkabilityGrid.MaxColumnLayers;
         int startI = cx - grid.OriginX;
@@ -226,12 +228,6 @@ public static class NavigationGoals
         {
             return;
         }
-        int startLayer = grid.NearestLayer(startI, startJ, center.Y);
-        if (startLayer < 0)
-        {
-            return;
-        }
-
         int total = size * size * layers;
         if (_reachGen == null || _reachGen.Length < total)
         {
@@ -240,9 +236,21 @@ public static class NavigationGoals
         _reachGeneration++;
         _reachQueue.Clear();
 
-        int startIdx = (startJ * size + startI) * layers + startLayer;
-        _reachGen[startIdx] = _reachGeneration;
-        _reachQueue.Enqueue(startIdx);
+        // A center on a blocked cell (a nest tucked against a crate) has no
+        // surface of its own; seed from the ring of cells around it instead.
+        if (!SeedReach(grid, size, layers, startI, startJ, center.Y))
+        {
+            for (int dj = -1; dj <= 1; dj++)
+            {
+                for (int di = -1; di <= 1; di++)
+                {
+                    if (di != 0 || dj != 0)
+                    {
+                        SeedReach(grid, size, layers, startI + di, startJ + dj, center.Y);
+                    }
+                }
+            }
+        }
 
         float minR2 = minR * minR;
         float maxR2 = maxR * maxR;
@@ -294,6 +302,26 @@ public static class NavigationGoals
                 }
             }
         }
+    }
+
+    private static bool SeedReach(WalkabilityGrid grid, int size, int layers, int i, int j, float y)
+    {
+        if (i < 0 || i >= size || j < 0 || j >= size)
+        {
+            return false;
+        }
+        int layer = grid.NearestLayer(i, j, y);
+        if (layer < 0)
+        {
+            return false;
+        }
+        int idx = (j * size + i) * layers + layer;
+        if (_reachGen[idx] != _reachGeneration)
+        {
+            _reachGen[idx] = _reachGeneration;
+            _reachQueue.Enqueue(idx);
+        }
+        return true;
     }
 
     // Cardinal step check between two stacked surfaces — mirrors LocalPathfinder's

@@ -398,15 +398,7 @@ public class WorldMapState
     // difference.
     public int WaterTopOver(int px, int pz, int floorY)
     {
-        int x = ClampX(px);
-        int z = ClampZ(pz);
-        int top = Edits.WaterTop(x, z);
-        int wy = floorY;
-        while (wy < top && WaterAt(x, z, wy + 1) && !SolidAt(x, z, wy + 1))
-        {
-            wy++;
-        }
-        return wy;
+        return Edits.OpenWaterTopOver(ClampX(px), ClampZ(pz), floorY);
     }
 
     // Water at column A stands above whatever B's top surface is, so it pours
@@ -718,6 +710,15 @@ public class WorldMapState
     public bool CutawayPassage(int px, int pz, int clipY, out int floor, out int top)
     {
         floor = CutawayFloor(px, pz, clipY, out _);
+        return PassageOverFloor(px, pz, floor, out top);
+    }
+
+    // The carved run standing on `floor`, bottom and top inclusive, or false
+    // where the floor has no carve over it. What CutawayPassage answers once the
+    // cut has found the floor; a caller that already holds the floor (a map
+    // drawing from a resolved column) asks this directly.
+    public bool PassageOverFloor(int px, int pz, int floor, out int top)
+    {
         top = floor;
         if (floor < Data.WorldMinY || VoxelEdit(px, pz, floor + 1) != EditCarve)
         {
@@ -950,7 +951,13 @@ public class WorldMapState
     // floor the cut exposes, or the surface field anywhere that is not one.
     public float MobLevelUnderCut(int px, int pz, int clipY)
     {
-        if (CutawayPassage(px, pz, clipY, out int floor, out _))
+        return MobLevelOnFloor(px, pz, CutawayFloor(px, pz, clipY, out _));
+    }
+
+    // The same, given the floor the cut exposes.
+    public float MobLevelOnFloor(int px, int pz, int floor)
+    {
+        if (PassageOverFloor(px, pz, floor, out _))
         {
             int passage = PassageLevelAt(px, pz, floor + 1);
             if (passage >= 0)
@@ -1111,32 +1118,34 @@ public class WorldMapState
         return new Rect2I(x, z, sub.Size.X, sub.Size.Z);
     }
 
-    // The Y a stamp seats at: its fixedY, else WorldGen's own rule (the most
-    // common ground level across the footprint, ties to the lower) plus the
-    // placement's nudge. Used by the bake AND by the tool, so the number the
-    // author aims at is the number the bake uses.
+    // The Y a stamp's y=0 seats at: its fixedY, else WorldGen's own rule (the
+    // air over the most common ground level across the footprint, ties to the
+    // lower) plus the placement's nudge. Used by the bake AND by the tool, so
+    // the number the author aims at is the number the bake uses.
     public int SeatY(SubscenePlacement placement)
     {
         // A fixed stamp skips the footprint walk; the plan cache asks per rebuild.
-        return placement.IsFixed ? placement.fixedY : placement.SeatOn(FootprintGroundY(placement));
+        return placement.IsFixed ? placement.fixedY : placement.SeatOn(GroundSeatY(placement));
     }
 
-    // The ground level under a stamp's footprint, before its nudge — what a
-    // ground-following stamp seats on. Not short-circuited for a fixed stamp:
-    // the scene tool converts between the two modes against it.
-    public int FootprintGroundY(SubscenePlacement placement)
+    // The seat the ground under a stamp's footprint offers, before its nudge —
+    // what a ground-following stamp seats on: the air course over the ground,
+    // so the scene's floor course replaces the ground's top voxel. Not
+    // short-circuited for a fixed stamp: the scene tool converts between the
+    // two modes against it.
+    public int GroundSeatY(SubscenePlacement placement)
     {
         SubsceneState sub = SubsceneFor(placement);
         if (sub == null)
         {
-            return SeaLevel;
+            return SubscenePlacement.SeatOverFloor(SeaLevel);
         }
         var origin = new Vector3I(
             Mathf.FloorToInt(placement.anchorXZ.X - sub.Anchor.X), 0,
             Mathf.FloorToInt(placement.anchorXZ.Y - sub.Anchor.Z));
-        return TerrainMath.FootprintPlateauY(
+        return SubscenePlacement.SeatOverFloor(TerrainMath.FootprintPlateauY(
             (x, z) => TerrainHeight(x - Data.WorldMinX, z - Data.WorldMinZ),
-            Data.elevationStepVoxels, origin, sub.Size, out _);
+            Data.elevationStepVoxels, origin, sub.Size, out _));
     }
 
     // Top-down colour of a stamp's contents, one entry per footprint column,
@@ -1306,6 +1315,10 @@ public class WorldMapState
         // cutting, which is also how ClipY == int.MaxValue reads.
         public int[] BaseYs;
         public int ClipY = int.MaxValue;
+        // Which stamp StampHitAt answers for each cell of Rect (index + 1; 0 for
+        // none), so a rebuild under a town does not walk every footprint per cell.
+        public Rect2I Rect;
+        public int[] Cover;
     }
 
     // Stamps whose footprint meets a rect, in list order (so the LAST is the
@@ -1351,7 +1364,36 @@ public class WorldMapState
             plan.Colors[i] = colors;
             plan.Tops[i] = tops;
         }
+        BuildCover(plan, rect);
         return plan;
+    }
+
+    // Later stamps overwrite earlier ones, so the LAST shown stamp over a cell
+    // wins — the same precedence StampHitAt's backwards walk gives.
+    private static void BuildCover(StampPlan plan, Rect2I rect)
+    {
+        if (plan.Stamps.Length == 0 || rect.Size.X <= 0 || rect.Size.Y <= 0)
+        {
+            return;
+        }
+        plan.Rect = rect;
+        plan.Cover = new int[rect.Size.X * rect.Size.Y];
+        for (int i = 0; i < plan.Stamps.Length; i++)
+        {
+            if (plan.BaseYs != null && plan.BaseYs[i] > plan.ClipY)
+            {
+                continue;
+            }
+            Rect2I r = plan.Footprints[i].Intersection(rect);
+            for (int z = r.Position.Y; z < r.End.Y; z++)
+            {
+                int row = (z - rect.Position.Y) * rect.Size.X - rect.Position.X;
+                for (int x = r.Position.X; x < r.End.X; x++)
+                {
+                    plan.Cover[row + x] = i + 1;
+                }
+            }
+        }
     }
 
     // Composite the topmost stamp covering a texel over the colour a view
@@ -1389,6 +1431,20 @@ public class WorldMapState
         if (plan == null)
         {
             return false;
+        }
+        if (plan.Cover != null && plan.Rect.HasPoint(new Vector2I(px, pz)))
+        {
+            int hit = plan.Cover[(pz - plan.Rect.Position.Y) * plan.Rect.Size.X + px - plan.Rect.Position.X] - 1;
+            if (hit < 0)
+            {
+                return false;
+            }
+            Rect2I f = plan.Footprints[hit];
+            int cell = (pz - f.Position.Y) * f.Size.X + (px - f.Position.X);
+            int[] stampTops = plan.Tops[hit];
+            index = hit;
+            top = cell < stampTops.Length ? stampTops[cell] : -1;
+            return true;
         }
         for (int i = plan.Stamps.Length - 1; i >= 0; i--)
         {
@@ -1690,7 +1746,12 @@ public class WorldMapState
     // deck. The nudge keeps a position authored on a top face, give or take a
     // hair, in the voxel above that face.
     public int SceneEntityFloor(SubscenePlacement stamp, SubsceneState sub, SceneEntity entity)
-        => Mathf.FloorToInt(SeatY(stamp) - sub.Anchor.Y + entity.Position.Y + SceneEntityFaceTolerance) - 1;
+        => SceneEntityFloor(SeatY(stamp), sub, entity);
+
+    // With the stamp's seat already in hand: SeatY walks the footprint, so a
+    // pass over every entity of a stamp resolves it once.
+    public static int SceneEntityFloor(int seatY, SubsceneState sub, SceneEntity entity)
+        => Mathf.FloorToInt(seatY - sub.Anchor.Y + entity.Position.Y + SceneEntityFaceTolerance) - 1;
 
     private const float SceneEntityFaceTolerance = 0.05f;
 
@@ -1709,9 +1770,12 @@ public class WorldMapState
     }
 
     public bool IsSceneEntityShown(SubscenePlacement stamp, SubsceneState sub, SceneEntity entity, int clipY)
+        => IsSceneEntityShown(stamp, sub, entity, SeatY(stamp), clipY);
+
+    public bool IsSceneEntityShown(SubscenePlacement stamp, SubsceneState sub, SceneEntity entity, int seatY, int clipY)
     {
         Vector2I at = SceneEntityTexel(stamp, sub, entity);
-        return IsFloorShown(at.X, at.Y, SceneEntityFloor(stamp, sub, entity), clipY);
+        return IsFloorShown(at.X, at.Y, SceneEntityFloor(seatY, sub, entity), clipY);
     }
 
     public bool IsSpawnShown(int clipY)
@@ -3351,7 +3415,13 @@ public class WorldMapState
     // surface. Anything else (the ground under a deck) scatters nothing.
     public int PreviewMobUnderCut(int px, int pz, int clipY)
     {
-        if (CutawayPassage(px, pz, clipY, out int floor, out _))
+        return PreviewMobOnFloor(px, pz, CutawayFloor(px, pz, clipY, out _));
+    }
+
+    // The same, given the floor the cut exposes.
+    public int PreviewMobOnFloor(int px, int pz, int floor)
+    {
+        if (PassageOverFloor(px, pz, floor, out _))
         {
             return PreviewPassageMobAt(px, pz, floor);
         }
@@ -3375,13 +3445,41 @@ public class WorldMapState
     //   no stamp    — a stamp whose volume reaches the passage overwrites it.
     public SpawnScatterData PassageSpawnSetAt(int px, int pz, int floorY, out float density)
     {
-        SpawnScatterData set = PassageScatterAt(px, pz, floorY + 1, out density);
-        if (set == null
-            || WaterTopOver(px, pz, floorY) > floorY
-            || SolidAt(px, pz, floorY + 2)
-            || PavingAtFloor(px, pz, floorY) != null)
+        return PassageSpawnRefusal(px, pz, floorY, out SpawnScatterData set, out density) == EPassageRefusal.None
+            ? set
+            : null;
+    }
+
+    public enum EPassageRefusal
+    {
+        None,
+        NoScatter,
+        Flooded,
+        NoHeadroom,
+        Paved,
+        UnderStamp,
+    }
+
+    // Why PassageSpawnSetAt refuses a floor — the gate itself, so worldmap_check
+    // can say which rule a painted passage fell to.
+    public EPassageRefusal PassageSpawnRefusal(int px, int pz, int floorY, out SpawnScatterData set, out float density)
+    {
+        set = PassageScatterAt(px, pz, floorY + 1, out density);
+        if (set == null)
         {
-            return null;
+            return EPassageRefusal.NoScatter;
+        }
+        if (WaterTopOver(px, pz, floorY) > floorY)
+        {
+            return EPassageRefusal.Flooded;
+        }
+        if (SolidAt(px, pz, floorY + 2))
+        {
+            return EPassageRefusal.NoHeadroom;
+        }
+        if (PavingAtFloor(px, pz, floorY) != null)
+        {
+            return EPassageRefusal.Paved;
         }
         SubscenePlacement stamp = PlacementAt(px, pz);
         if (stamp != null)
@@ -3389,10 +3487,10 @@ public class WorldMapState
             int baseY = StampBaseY(stamp);
             if (baseY <= floorY + 2 && baseY + StampHeight(stamp) > floorY)
             {
-                return null;
+                return EPassageRefusal.UnderStamp;
             }
         }
-        return set;
+        return EPassageRefusal.None;
     }
 
     private static int FloorDiv(int a, int b) => a >= 0 ? a / b : ((a + 1) / b) - 1;

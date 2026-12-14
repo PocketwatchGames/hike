@@ -186,7 +186,10 @@ public static class PlayerPerception
             // so we skip the raycast entirely (the big perf win) and leave LOS
             // Unchecked — we never looked. The floor also gates perception build
             // and the conspicuousness/range emergent behavior.
-            visionDelta = Mathf.Pow(closeness, pd.visionRangePower) * clarity;
+            // EStat.Vision (the Perception attribute, buffs, gear) scales the signal
+            // before the floor, so keen eyes fill faster AND resolve dim or distant
+            // targets a dull pair never registers. It never moves the hard range.
+            visionDelta = Mathf.Pow(closeness, pd.visionRangePower) * clarity * player.ComposeStat(EStat.Vision);
             if (visionDelta > pd.perceptionMinimum)
             {
                 bool blocked = false;
@@ -242,7 +245,9 @@ public static class PlayerPerception
                 * HearingRangeMultiplier(sim, player.GlobalPosition);
             if (distSq < maxAudibleDistance * maxAudibleDistance)
             {
-                hearingDelta = Mathf.Pow(1f - Mathf.Sqrt(distSq) / maxAudibleDistance, pd.hearingRangePower);
+                // EStat.Hearing scales the signal, not the audible distance.
+                hearingDelta = Mathf.Pow(1f - Mathf.Sqrt(distSq) / maxAudibleDistance, pd.hearingRangePower)
+                    * player.ComposeStat(EStat.Hearing);
             }
         }
 

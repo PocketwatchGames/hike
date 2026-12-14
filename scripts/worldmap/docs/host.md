@@ -148,29 +148,22 @@ could widen it from the inside.
 constrained.** `SpawnEntryData.ResourceCandidates` is the resource analogue of
 `NameCandidates` — the entry answers what its own row may hold, and the panel
 uses that verbatim instead of the project-wide scan. The `goblin` entry offers 13
-goblins and cannot reach a spider; `npc` offers its 8 appearances. Every mob
+goblins and cannot reach a spider. Every mob
 family constrains its row, including the single-member ones, or a dog could be
 turned into a drake and still be called a dog.
 
 **A row an entry type cannot use is hidden by that type** —
 `SpawnEntryData.ShowsProperty`, the instance form of the static rule, which is
-what the panel and `worldmap_check` both call. An NPC hides three:
-
-| Hidden on an NPC | Because |
-|---|---|
-| `descriptor` | the two humanoid descriptors resolve to the SAME `MobData` and differ only in a bestiary `displayName`, so the row cannot change anything an author can see. Who this individual is was already settled by the appearance and the conversation. |
-| `levelOverride` | a difficulty tier for a villager in a doorway is meaningless; the field belongs to the mobs it was added for. |
-| `initialBehavior` | an NPC runs its conversation and its idle pose, not a combat brain's entry state. |
+what the panel and `worldmap_check` both call. An NPC shows ONE: `npc` (see
+"NPCs are one file each", below).
 
 **Row order is the entry type's statement** (`PropertyOrder`), because
 declaration order is the C# field order across a hierarchy — which floats the
-base class's bookkeeping above the fields an author came to set. An NPC reads
-appearance → idle animation → conversation → language → recruit template, then
-everything unnamed in declaration order. The panel and the check share ONE
+base class's bookkeeping above the fields an author came to set. The panel and the check share ONE
 enumeration (`EntityInspector.OrderedProperties`), so the report is of
 the panel that will actually be built.
 
-The lists are AUTHORED (`MobSpawnEntry.variants`, `NpcSpawnEntry.appearances`),
+The lists are AUTHORED (`MobSpawnEntry.variants`),
 not derived, because neither derivable answer is right: grouping by `SpeciesData`
 is per-BIOME (one swamp goblin's plain/elite/torchbearer share a species, the
 forest goblin does not), and a filename prefix makes a naming rule load-bearing
@@ -184,14 +177,8 @@ the rig `scene`, an inline `OutfitData` (the body and head part names plus their
 between them in the inspector), a hair style index, hair colour, skin tone and
 portrait. Only the rig's own gender half of the outfit is read, and a part name
 the rig lacks is warned at spawn. It also
-sidesteps the panel's `PackedScene` read-only case (a rig choice). It is the
-ONLY way an `NpcSpawnEntry` sets a look — worldgen's house lists name an
-appearance file too — and `Rig` resolves it once so the spawn path and the
-idle-animation picker cannot disagree about which rig is in play.
-
-**`idleAnimation` stays its own row** rather than joining the bundle: it is
-genuinely per-individual (villagers built from one `MobData` each rest
-differently) and its picker is driven by the chosen appearance's rig.
+sidesteps a `PackedScene` pick (a rig choice). It is the ONLY way an NPC sets a
+look, and it is picked on the NPC's `NpcData`.
 
 **Level is a field on the ENTRY, never the descriptor.**
 `MobSpawnEntry.levelOverride` (negative = the descriptor's own). A descriptor is
@@ -217,27 +204,23 @@ wrappers, each holding nothing but a `descriptor`. `elites/elite_*.tres` are
 excluded: they are `EliteMobDescriptor`, which decorates a descriptor rather than
 being one.
 
-**NPCs are palette entries like anything else** — `NpcSpawnEntry` is a
-`SpawnEntryData`, so the entity tool places one, the property panel reflects its
-fields (language, conversation, appearance, idle pose, recruit template), and the
-copy-on-write fork makes each placement its own individual. There is ONE row —
-`npc` — and its eight looks live in
-`resources/data/worlds/shared/npcs/appearances/`, extracted from the per-NPC entries
-they replace; the conversation, language, idle pose and recruit template each one
-used are picked per placement, which is what let eight files become one.
+**NPCs are one file each.** An individual — look, idle pose, conversation,
+language, stock, loyalty gifts, taste rules, recruit template, carried loot,
+placed dead, invulnerable — is an `NpcData` in `worlds/<world>/npcs/` (there is no shared NPC — a
+named individual belongs to one world), edited in the GODOT
+inspector, not the painter's panel. `NpcSpawnEntry` holds only `species` (the
+palette row: `npc` is a villager, `fairy` a fairy) and `npc`, the pick of that
+file; `ShowsProperty` hides everything else, so an NPC placement's panel is its
+name and one dropdown, offered the world's `NpcData` files by `WorldScope`. An
+entry with no `npc` refuses to place (`MissingPlacementValue`). It used to be a
+dozen per-placement rows on a fork, half of them lists with no editor; the
+individual is a document of its own, so it now gets the inspector that already
+edits documents — and worldgen's house lists name the same kind of file.
 
-**The leather merchant is a PLACEMENT, not a palette row.** It lives in
-`placements.tres` as a fork carrying its own stock, and a new merchant is made
-the same way: place an `npc` and give it an `inventory` and `loyaltyGifts` in the
-panel's list editor (below). A second palette entry would only ever have been a
-workaround for that editor not existing.
-
-They remain **copies** of the NPCs embedded in worldgen's house spawn lists
-(`worlds/shared/spawn_lists/hub_house01`, `house_hermit`, `hub_house02`,
-`village_house01`-`04`), not references to them — the same fork convention the
-mob sets follow, so retuning a village cannot silently move what the map paints
-or the reverse. The hermit and Talia carry a `recruitTemplate` and are
-recruitable where they are placed.
+`NpcSpawnEntry` is a `CreatureSpawnEntry`, a sibling of `MobSpawnEntry` rather
+than a subclass, so the mob-only per-placement knobs (`elite`, `level`,
+`initialBehavior`, `respawnsOnRest`) are not on an NPC at all. A named NPC never
+respawns on rest.
 
 **A spawn entry carries only what a hand placement can change.** Four fields
 came off the panel and two off `NpcSpawnEntry` outright, on one rule: a control
@@ -454,11 +437,23 @@ building's full height every time would show. Columns the scene leaves empty (a
 courtyard, the gap around a tower) still take the wash, or a stamp's extent would
 vanish wherever its scene authors nothing.
 
-**Y is derived, with an authored nudge — or pinned.** The seat is `WorldGen`'s own
+**Y is derived, with an authored nudge — or pinned.** The ground is `WorldGen`'s own
 `FootprintPlateauY` — the most common ground level across the footprint, ties to
 the lower — refactored to take the ground lookup instead of a `HeightMap`, since
 the painter has none. Averaging or taking the max would float a building over a
 dip.
+
+**A scene's y=0 is its first AIR course; its floor is y=-1.** So the seat — where
+the scene's y=0 lands — is the air over that ground (`SubscenePlacement
+.SeatOverFloor`, the one place this is stated), and the scene's floor course
+replaces the ground's top voxel. The scene editor builds storeys that way: a
+Room's slab and a Floor are laid on the course under the anchor, the drafting
+plane is the top face of a floor course. The seat used to be the ground voxel
+itself, which put every Room-built scene a metre DOWN (the slab under the ground,
+the terrain's top voxel left standing inside the room, every doorway a metre
+step); the nine scenes built with their floor at y=0 had their anchors shifted a
+course so they stamp exactly where they did. `subscene_check` fails a scene with
+nothing on y=-1 — one that would hover a metre over the ground.
 
 **A stamp writes only its solid voxels.** `SubsceneStamper` skips voxels the scene
 authored as plain air (an Opening and the scene's own water still write), so
@@ -491,7 +486,9 @@ The tool's gestures, all on the selection:
   ground-follower, solves the nudge. It reads the terrain and the carve/build
   layer only — a STAMP is not in it, so it cannot sample another piece's deck
   (and alt+click on a stamp re-seats that stamp). Level a span by reading one
-  piece's `pinned at Y` and stepping the rest to it.
+  piece's `floor at Y` and stepping the rest to it. The HUD names the FLOOR the
+  scene stands on (`FloorUnderSeat`), not the seat a metre above it — the same
+  number alt+click samples and every other tool reports.
 - **A new stamp dropped on a roofed floor is pinned** to it, so placing in a cave
   is lower the plane, click.
 - **X pins / unpins without moving it** — pinning takes the current seat,
@@ -499,44 +496,41 @@ The tool's gestures, all on the selection:
   of the two applies by a metre.
 
 `SeatY` is one method used by both the bake and the tool, so the height the HUD
-shows is the height the bake uses.
+shows is the height the bake uses. `fixedY` and the nudge are both in SEAT terms;
+`GroundSeatY` is the seat the ground offers, which the pin/unpin toggle converts
+against.
 
 Footprints are excluded from `CanSpawnAt`, the way worldgen reserves them with
 `MarkNoSpawn`.
 
-**Entity marks draw on EVERY view that shows props**, composited by the painter
-(`WorldMapPainter.DrawEntityMarks`) rather than returned by `EntityView`, exactly
-as stamps are — so `EntityView` is now just the ground map. A chest or a well is
+**Entity marks draw on EVERY view that shows props**, and they are NOT in the
+raster: `WorldMapPainter.BuildMarks` collects them — hand and scene entities, the
+spawn, trigger and bomb-wall boxes — into a `WorldMapMarks` list in map metres,
+and `WorldMapCanvas` draws it over the texture. So `EntityView` is just the
+ground map, and hovering, selecting, moving or turning an entity repaints no
+cells at all: the list is rebuilt (a few ms) and the canvas redraws. A chest or a well is
 a fact about the ground you need while placing the things that stand beside it,
 and scene placement is the case that makes it urgent: a house dropped on top of
 one is the mistake this prevents. The gate is `ESpawnPreview.Props`, the same
 flag the scatter dots use, so "wherever props are visible" is one answer rather
 than a second list to keep in step.
 
-**A mark also draws its FACING, as a one-pixel line.** Display pixels rather than
-cells: a facing is a direction, and the diagonal half of the eight it can hold
-would come out as a staircase of metre blocks. It is stepped by a UNIT direction,
-which is what keeps a diagonal solid — each step moves at most one pixel on each
-axis, so the samples are 8-connected — and drawn opaque, so the repeated samples
-are idempotent and a partial rebuild over unchanged data still reproduces a full
-one exactly. Length is `WorldMapInkData.entityFacingLength` in metres, so it
-grows with zoom the way the step outlines do; 0 turns it off.
+**A mark also draws its FACING, as a line one raster pixel wide.** A line rather
+than cells: a facing is a direction, and the diagonal half of the eight it can
+hold would come out as a staircase of metre blocks. Length is
+`WorldMapInkData.entityFacingLength` in metres, so it grows with zoom the way the
+step outlines do; 0 turns it off.
 
 **The line starts at the EDGE of the mark as drawn, grown or not, and lines are a
 second pass after every mark.** It used to start at the centre in the mark's own
 colour, so a highlighted mark — exactly the one being aimed — swallowed nearly
 all of it, and a neighbour's grown mark drawn later could cover the rest.
 
-**How far a mark reaches is ONE answer** (`WorldMapPainter.EntityMarkReach`): the
-growth it takes when the tool picks it out PLUS its facing line, which starts
-where the growth ends. Three places have to agree about it, and each was a way to leave stale
-pixels on the map — the repaint that cleans a mark up (`RefreshEntityMark`), the
-reject that decides a mark is too far outside a rebuilt rect to draw, and the
-rect a stroke rebuilds. That last one is why `OnCanvasPaint` GROWS the tool's
-`LastPaintRect` by the reach: an entity that moved leaves mark pixels wherever
-they fall outside the cell the tool reports, and an AIM moves nothing at all
-while its cursor is metres away from the mark it is turning — `EntityTool`
-answers with the mark's own cell for exactly that reason.
+Because the marks are not raster ink, nothing has to know how far one reaches:
+a stroke rebuilds only the cells it painted, and a moved or re-aimed mark leaves
+no pixels behind to clean up. Keep it that way — a mark drawn into `_pixels`
+needs every repaint that could uncover it to know its size, which is three
+places to keep in step and was three ways to leave stale pixels.
 
 **The prop layer draws WHAT WAS PAINTED** — a dot on every column of its
 raster, one size, a little smaller than the metre cell so the ground shows
@@ -575,14 +569,12 @@ Changing the selection is a WHOLE-MAP repaint, not a pair of marks —
 defers one `RebuildFull`, so a burst of selection changes costs one repaint
 per frame rather than one per set.
 
-Two differences from the scatter dots underneath them. They are drawn LAST, over
-the step outlines and the dots — a mark you placed outranks a contour line and a
-previewed roll — and they are NOT gated on zoom, because a dot is an impression
-of a random roll while an entity is one thing you put somewhere and finding it is
-the reason you are looking. The pass walks the placement LIST, not the texels:
-marks are sparse and one metre each, so it costs the number of entities, where
-asking `EntityAt` per texel would walk the whole list ~295k times a rebuild —
-the shape that made stamps the slowest thing on the map.
+Two differences from the scatter dots underneath them. They draw OVER everything
+in the raster — a mark you placed outranks a contour line and a previewed roll —
+and they are NOT gated on zoom, because a dot is an impression of a random roll
+while an entity is one thing you put somewhere and finding it is the reason you
+are looking. Building them walks the placement LIST, so it costs the number of
+entities, and resolves each stamp's seat once rather than per scene entity.
 
 **`EntityTool` is that same interaction with two parts swapped**, which is what
 the scene tool was shaped for: the palette is `WorldMapData.entityPalette` and
@@ -803,11 +795,8 @@ stop the placement tracking the palette.
 
 Scalars get an editor — string, number, bool, enum, flags — and so does a
 **single resource-typed field**, through a dropdown filled by
-`ResourceTypeIndex`. That is what lets an NPC be given its own conversation,
-language, recruit template or species without authoring a palette file per
-villager, which is the shape `NpcSpawnEntry` asks for in its own class comment
-("every placement is its own entity with its own dialogue and stock"). Signposts
-and knowledge stones get their language the same way, off the same mechanism.
+`ResourceTypeIndex`. That is how an NPC placement picks its `NpcData`, and how
+signposts and knowledge stones pick their inscription.
 
 **A string field with a derivable set of values is a dropdown too.** Not from a
 scan — from what the entry itself NAMES, through `SpawnEntryData.NameCandidates`:

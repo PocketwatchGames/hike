@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MobSpawnEntry" format=3 uid="uid://lmllov34weku"]
+
+[ext_resource type="Script" uid="uid://rgsn3i1pdqkv" path="res://scripts/data/items/ItemCount.cs" id="1_ck227"]
+[ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="2_y3k33"]
+[ext_resource type="Script" uid="uid://dhkkrl6qof485" path="res://scripts/data/spawn/MobSpawnEntry.cs" id="3_ajoci"]
+[ext_resource type="Resource" uid="uid://c0gggb18rtw0n" path="res://resources/data/characters/rat/rat_nest_island.tres" id="4_ck227"]
+
+[resource]
+script = ExtResource("3_ajoci")
+species = ExtResource("4_ck227")
+initialBehavior = null

@@ -3,8 +3,8 @@ using Godot;
 
 // The one rolled-drop row: a (possibly modded) item, a count with a random
 // spread, and the chance the row is present at all. Every loot list that ROLLS
-// uses it — species death loot, a mob row's carried loot, chest contents, a
-// breakable's own drops and a zone's breakable loot. A certain stack (an
+// uses it — a body's drops (MobData.drops), a mob row's carried loot, chest
+// contents, a breakable's own drops. A certain stack (an
 // inventory, a mob's already-rolled carried loot) is an ItemCount instead.
 // Rolled count is `count + rng.Next(0, countRange + 1)`, so the defaults produce
 // a deterministic 1.

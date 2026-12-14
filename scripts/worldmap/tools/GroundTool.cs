@@ -91,8 +91,9 @@ public class GroundTool : IWorldMapTool
 
     public Rect2I? TouchRect(WorldMapState ctx, Vector2I texel, bool erase) => null;
     public Rect2I? LastPaintRect => null;
-    public void AdjustLevel(WorldMapState ctx, int dir)
+    public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
+        return null;
     }
 }
 
@@ -106,8 +107,6 @@ public class GroundView : IWorldMapView
     public bool CutsAway => true;
     public ESpawnPreview PreviewLayer => ESpawnPreview.Props;
 
-    public Color ColorAt(WorldMapInk ink, int px, int pz)
-        => ink.View.IsCutAway
-            ? ink.CutawayGroundColorAt(px, pz, ink.View.CutawayY, out _)
-            : ink.GroundColorAt(px, pz);
+    public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s)
+        => ink.GroundColor(px, pz, s);
 }

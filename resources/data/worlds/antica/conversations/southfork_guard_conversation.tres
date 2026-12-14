@@ -1,0 +1,123 @@
+[gd_resource type="Resource" script_class="ConversationData" format=3 uid="uid://wmbdgefv7hyb"]
+
+[ext_resource type="Script" uid="uid://cr2wgt6ot73qr" path="res://scripts/data/conversation/ConversationData.cs" id="Script_ConversationData"]
+[ext_resource type="Script" uid="uid://ce227yp5q1min" path="res://scripts/data/conversation/ConversationBranch.cs" id="Script_ConversationBranch"]
+[ext_resource type="Script" uid="uid://drrpmtebgfwg0" path="res://scripts/data/conversation/ConversationLine.cs" id="Script_ConversationLine"]
+[ext_resource type="Script" uid="uid://clcxqaw418g6o" path="res://scripts/data/conversation/ConversationEntry.cs" id="Script_ConversationEntry"]
+[ext_resource type="Script" uid="uid://yrv1dwid3oww" path="res://scripts/data/conversation/ConversationResponse.cs" id="Script_ConversationResponse"]
+[ext_resource type="Script" uid="uid://bh2srai2t6pst" path="res://scripts/data/conversation/ConversationResponseGroup.cs" id="Script_ConversationResponseGroup"]
+[ext_resource type="Resource" path="res://resources/data/dialogue_scripts/actions/open_shop.tres" id="Act_open_shop"]
+
+[sub_resource type="Resource" id="Entry_1"]
+script = ExtResource("Script_ConversationEntry")
+branch = &"greetings"
+
+[sub_resource type="Resource" id="Line_greetings_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_guard_greetings_01"
+
+[sub_resource type="Resource" id="Branch_greetings"]
+script = ExtResource("Script_ConversationBranch")
+name = &"greetings"
+lines = [SubResource("Line_greetings_1")]
+exitGroup = &"greeting_response"
+isPrimaryGroupEntry = true
+
+[sub_resource type="Resource" id="Line_dangers_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_guard_dangers_01"
+
+[sub_resource type="Resource" id="Line_dangers_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_guard_dangers_02"
+
+[sub_resource type="Resource" id="Branch_dangers"]
+script = ExtResource("Script_ConversationBranch")
+name = &"dangers"
+lines = [SubResource("Line_dangers_1"), SubResource("Line_dangers_2")]
+exitGroup = &"topics"
+isPrimaryGroupEntry = true
+
+[sub_resource type="Resource" id="Line_southfork_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_guard_southfork_01"
+
+[sub_resource type="Resource" id="Line_southfork_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_guard_southfork_02"
+
+[sub_resource type="Resource" id="Branch_southfork"]
+script = ExtResource("Script_ConversationBranch")
+name = &"southfork"
+lines = [SubResource("Line_southfork_1"), SubResource("Line_southfork_2")]
+exitGroup = &"topics"
+
+[sub_resource type="Resource" id="Line_gobblers_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_guard_gobblers_01"
+
+[sub_resource type="Resource" id="Line_gobblers_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_guard_gobblers_02"
+
+[sub_resource type="Resource" id="Line_gobblers_3"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_guard_gobblers_03"
+
+[sub_resource type="Resource" id="Branch_gobblers"]
+script = ExtResource("Script_ConversationBranch")
+name = &"gobblers"
+lines = [SubResource("Line_gobblers_1"), SubResource("Line_gobblers_2"), SubResource("Line_gobblers_3")]
+exitGroup = &"topics"
+
+[sub_resource type="Resource" id="Line_supplies_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_guard_supplies_01"
+
+[sub_resource type="Resource" id="Line_supplies_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_guard_supplies_02"
+completeActions = Array[Object]([ExtResource("Act_open_shop")])
+
+[sub_resource type="Resource" id="Branch_supplies"]
+script = ExtResource("Script_ConversationBranch")
+name = &"supplies"
+lines = [SubResource("Line_supplies_1"), SubResource("Line_supplies_2")]
+exitGroup = &"topics"
+
+[sub_resource type="Resource" id="Resp_greeting_response_1"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"southfork_guard_greeting_response_dangers"
+destination = &"dangers"
+
+[sub_resource type="Resource" id="Group_greeting_response"]
+script = ExtResource("Script_ConversationResponseGroup")
+name = &"greeting_response"
+responses = [SubResource("Resp_greeting_response_1")]
+
+[sub_resource type="Resource" id="Resp_topics_1"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"southfork_guard_topics_southfork"
+destination = &"southfork"
+
+[sub_resource type="Resource" id="Resp_topics_2"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"southfork_guard_topics_gobblers"
+destination = &"gobblers"
+
+[sub_resource type="Resource" id="Resp_topics_3"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"southfork_guard_topics_supplies"
+destination = &"supplies"
+
+[sub_resource type="Resource" id="Group_topics"]
+script = ExtResource("Script_ConversationResponseGroup")
+name = &"topics"
+responses = [SubResource("Resp_topics_1"), SubResource("Resp_topics_2"), SubResource("Resp_topics_3")]
+
+[resource]
+script = ExtResource("Script_ConversationData")
+entryBranches = [SubResource("Entry_1")]
+branches = [SubResource("Branch_greetings"), SubResource("Branch_dangers"), SubResource("Branch_southfork"), SubResource("Branch_gobblers"), SubResource("Branch_supplies")]
+responseGroups = [SubResource("Group_greeting_response"), SubResource("Group_topics")]
+nameLocKey = &"southfork_guard_name"

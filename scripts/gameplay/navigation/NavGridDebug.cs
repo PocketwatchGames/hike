@@ -16,11 +16,9 @@ using Godot;
 // NPC entries resolve to anyway.
 //
 // It calls WalkabilityGrid.SampleColumn directly rather than going through
-// WalkabilityGrid.Sample — deliberately. Sample reads the process-wide
-// SharedWalkabilityCache, whose entries are sized to the FIRST caller's
-// half-extent (the key omits the extent). Seeding that cache from here with a
-// smaller window than the mobs use (16) corrupts their reads. Sampling columns
-// directly gives the identical per-column result with zero cache interaction.
+// WalkabilityGrid.Sample, so the overlay reads the voxels as they are NOW
+// rather than a cached tile — the point of the tool is to catch the cases
+// where those disagree.
 //
 // Color key (matches the CVar doc):
 //   green square outline  — standable dry cell, drawn at its surface Y

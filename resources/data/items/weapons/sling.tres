@@ -144,7 +144,6 @@ item = ExtResource("mat_cordage")
 
 [resource]
 script = ExtResource("2_weapon")
-typeTags = 2
 rightHandSlot = true
 delivery = 2
 damageProfiles = Dictionary[StringName, ExtResource("1_damage")]({
@@ -165,5 +164,6 @@ displayName = &"Sling"
 description = "A leather pouch on two cords. Hurls stones that hit lightly but daze and stagger. Never runs out of stones. Hold to whirl for a harder throw."
 value = 15
 inventorySprite = ExtResource("15_sprite")
+typeTags = 2
 heldModel = ExtResource("20_held")
 salvage = Array[ExtResource("material_count")]([SubResource("salvage_cordage")])

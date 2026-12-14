@@ -6,8 +6,8 @@ intro_fairy		Glowing Figure	undismissable		greeting				wake_up		It moves! It has
 					melee				vocalize		Stinky rats. Bonk them with [input:melee]
 					sneak				vocalize		You could also do the sneaky sneaky! Hold [input:sneak] and sneak by him!
 					ranged				vocalize		Did you pick up the pistol from your friend’s guts? You can aim it with [input:aim] and shoot it with [input:ranged].
-					this_way				vocalize		Your crewmate went west.
-					this_way2				vocalize		This way! This way!
+					this_way				vocalize		Your crewmate went west. Let’s hold hands.
+					this_way2				vocalize		Have you ever heard of the Sanctuary? It sounds cozy. Maybe you could help me find it?
 					smell				vocalize		I think your friend went in that house.
 					gross_man				vocalize		There’s a man inside but I don’t think he’s your crewmate. Too hairy.
 					look				vocalize		Soggy! Come open this! Then look around with [input:camera]!
@@ -23,6 +23,7 @@ intro_fairy		Glowing Figure	undismissable		greeting				wake_up		It moves! It has
 				x	trait2					add_status:trait_craftsman	I could smith you a bracelet if we could find the right materials.
 				x	trait2					add_status:trait_surgeon	I was my ship’s surgeon. I’m a healer with no one to heal.
 			undismissable		bridge4				vocalize	name_player	You don’t have hair on your shoulders… does that mean you’re bald? What’s your name again?
+									vocalize		[player_name]! Nice to meet you! My name is Brackish.
 			undismissable		bridge5				vocalize	change_appearance	But here’s the thing, I don’t like how your face is. Do you want me to change it for you?
 festering_man		The Festering Man			greeting	language	scritch	npcvar:return=false		disable:this_way3_talk	Another! The sea spat you out too, huh?
 					greeting_return	mates	scritch	npcvar:return=true			Ah, the sodden one returns.
@@ -49,7 +50,36 @@ festering_man		The Festering Man			greeting	language	scritch	npcvar:return=false
 				x	hiding_topics	hiding_cookpot					What did you say about the cookpot?
 					hiding_cookpot	hiding_topics					Cook 3 cuts of goblin flesh you’ll feed us both! [narrate]He holds up 3 fingers[/narrate]
 					mist	hiding_topics					It comes and goes. You can hear it. Like cicadas. Worse at night.
-northerner					greetings						Who goes there?
-				x	greeeting_response	dangers					I… I’m a traveller? My ship ran afoul of the shoal and my mates fell to the dangers of that island.
-					dangers						The island? Iluna’s Rock? Well if they couldn’t handle a few nibbling rats then  they wouldn’t have made it far out here.
-										name_player	What was your name again?
+southfork_guard	Southfork Lookout				greetings	greeting_response					Who goes there?
+				x	greeting_response	dangers					My name is [player_name]. My ship ran afoul of the shoal and my mates fell to the dangers of that island.
+					dangers						The island? Ihlani’s Rock? Well if they couldn’t handle a few nibbling rats then  they wouldn’t have made it far out here.
+						topics					Southfork is awash with gobblers. We’re all holed up in this tower, but the supplies are dwindling.
+				x	topics	southfork					Southfork?
+				x	topics	gobblers					Gobblers?
+				x	topics	supplies					Supplies?
+					southfork						If there are any settlements left out there we’ve had no word of them. In the century since the Primes left us, the land has gone to waste. There won’t be anyone left to bury us when Southfork is overrun.
+						topics					Even the well over in Bortham isn’t safe, so we’ve been refilling the water stores at the falls over in the delta.
+					gobblers						Arxfort sit up on the hill, that’s where the nobles once holed up. But their water turned black and the serving staff turned on them.
+											The serving staff shriveled up and took over the place. Gobbler king sits on the throne now. They’ve got supplies, but the gate is too well guarded.
+						topics					If you want to get in, there’s a weak point in the wall. I found it the last time I went foraging for carrots in Bortham. Bring a hammer.
+					supplies						Yes, the rats took most everything. Father Beets will pay dearly if you can find his old relics. Rats took ‘em too.
+						topics				open_shop	I’ve still got this pot lid. Can be used as a shield in a pinch. Do you want it?
+southfork_leader	Father Beems				greeting	where					Hail, traveller. I am Father Beems. Where do you come from?
+				x	where	shipwrecked					Shipwrecked off Ihlani’s Rock.
+				x	where	refuge					My people seek refuge.
+					shipwrecked	topics					Stumbled into purgatory then. The Primes won’t help you, and if you are hungry you’ll have to ask the rats.
+					refuge	topics					Refuge! Ha! The Primes have long since abandoned us. All that is left is relics, and even those have been stolen by the rats.
+				x	topics	rats					Rats?
+				x	topics	primes					Primes?
+					rats						We’re overrun, yes. It won’t be long till we starve, but then at least we won’t give the rats the satisfaction of a hearty supper.
+						topics					They took what mattered though. We had items from the reliquary. Objects of great spiritual value. Great protective value. If you see any of those relics in the rat’s nests, please bring them.
+					primes						Ihlani? Mettex? Roon? You don’t know of them? They made this place. They made YOU. But they’ve long since disappeared. And their world is crumbling.
+						topics					Without the Primes the world has befouled. And something is consuming it all. Our long days of abandonment are quickly succumbing to a more violent demise.
+					reward_progress						A relic! Have you found more?
+					reward						My relics! Thank you! We can leave the tower again! Venture forth in comfort and safety! Praise Ihlani!
+											I must confess something, if you’ll keep it in confidence. Potie here, we disagreed over how to protect ourselves from the gobblers.
+											He said we needed weapons. Weapons of the… mystical kind. I was sure my relics would protect us.
+										spawn_loot:map_poties_spellbook	I buried his book and his reagents out on an island in Ihlani’s Gift. With my relics I’m sure I can protect this place and we’ll never need his magic. Here’s a map where you can find his book.
+southfork_merchant	Potie				greeting	feed					Me name’s Potie, and you can address me as such. But I don’t care what your name is and I don’t wanna hear your story unless you got food. Or magic. Go away.
+				x	feed	help					Maybe I can help?
+					help					open_shop	Go dig up the carrots over in Bortham. Ever since the rats took Beem’s relics, the corruption has been spreading. Even the tower smells of befoulment now.

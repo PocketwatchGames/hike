@@ -488,18 +488,27 @@ public partial class Minimap : Node3D
             _revealAccumulator = 0.0;
             if (moved)
             {
-                RevealOnce(playerPos);
+                using (Profiler.Sample("Minimap.Reveal"))
+                {
+                    RevealOnce(playerPos);
+                }
             }
             // Runs at the reveal cadence even when stationary, so a landmark that
             // streams in under already-charted fog is Sensed without waiting for
             // the player to move.
-            UpdateMarkerDiscovery(playerPos);
+            using (Profiler.Sample("Minimap.MarkerDiscovery"))
+            {
+                UpdateMarkerDiscovery(playerPos);
+            }
         }
 
         UpdateChartReveal();
 
         _textures.Flush();
-        _cutaway.Flush();
+        using (Profiler.Sample("Minimap.CutawayFlush"))
+        {
+            _cutaway.Flush();
+        }
     }
 
     // One reveal pass at playerPos into the party's chart (+ the display buffer).
@@ -723,18 +732,13 @@ public partial class Minimap : Node3D
 
     // Reveal radius = effective vision range × multiplier. Same value for outdoor
     // and indoor — the player perceives the same distance regardless of which mode
-    // the minimap renders. Vision-affecting stats (base perception, buffs, gear —
-    // EStat.Vision) scale it, so anything that extends the player's sight widens
-    // both the charted map-reveal radius AND the adaptive zoom by the same factor.
+    // the minimap renders. EStat.Vision does not move it: Vision is a perception
+    // RATE (PlayerPerception), and the sightline cap it shares with this is fixed.
     public float ComputeRevealRadius()
     {
         float multiplier = revealMultiplier;
         Player player = _world?.player;
         float visionRange = player?.data?.visionRange ?? DefaultVisionRange;
-        if (player != null)
-        {
-            visionRange *= player.ComposeStat(EStat.Vision);
-        }
         if (player?.IsBirdsEye ?? false)
         {
             multiplier *= birdsEyeRevealMultiplier;
@@ -820,6 +824,7 @@ public partial class Minimap : Node3D
 
     private void OnChunkLoaded(Vector3I coord)
     {
+        using var _prof = Profiler.Sample("Minimap.ChunkSurface");
         ChunkState chunk = _world.WorldState.GetChunk(coord);
         if (chunk == null)
         {
@@ -830,7 +835,11 @@ public partial class Minimap : Node3D
     }
 
     // Picks up anything added to the world since the last full pass.
-    private void OnChunkEntitiesLoaded(Vector3I coord) => StampBlockers(coord);
+    private void OnChunkEntitiesLoaded(Vector3I coord)
+    {
+        using var _prof = Profiler.Sample("Minimap.StampBlockers");
+        StampBlockers(coord);
+    }
 
     // Every prop in the world that stops a body, read off the entity DATA: most of a
     // region's props have no node while its map is open. Also drops what has been

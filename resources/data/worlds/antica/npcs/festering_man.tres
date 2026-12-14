@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
+[ext_resource type="Script" uid="uid://3h0g6cv5drq7" path="res://scripts/data/characters/LoyaltyGift.cs" id="4_uauec"]
+[ext_resource type="Resource" uid="uid://48v0d33pmbss" path="res://resources/data/worlds/shared/npcs/appearances/hermit.tres" id="11_mgj0k"]
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="19_esoxi"]
+[ext_resource type="Script" uid="uid://bf8kas4isp4rx" path="res://scripts/data/items/StatusEffectDescriptor.cs" id="21_8gal1"]
+[ext_resource type="Resource" uid="uid://b2sw7lq7w1tsp" path="res://resources/data/worlds/antica/conversations/festering_man_conversation.tres" id="28_aarnj"]
+[ext_resource type="Resource" uid="uid://bukfpnhl656fs" path="res://resources/data/items/ammo/lead_ball.tres" id="28_mgj0k"]
+[ext_resource type="Resource" uid="uid://1hwxbas7wmc2" path="res://resources/data/status_effects/items/upgrade_gear_sturdy.tres" id="29_hcgh4"]
+[ext_resource type="Resource" uid="uid://2dapruuywyrx" path="res://resources/data/items/weapons/mace_simple.tres" id="30_0wuby"]
+[ext_resource type="Script" uid="uid://dkowx1ny0eu5e" path="res://scripts/data/characters/MobInventoryData.cs" id="30_aarnj"]
+[ext_resource type="Resource" uid="uid://csrlvyv1ra003" path="res://resources/data/items/scrolls/scroll_scritch_4.tres" id="33_itcdu"]
+[ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="itemdesc_mig"]
+
+[sub_resource type="Resource" id="Resource_esoxi"]
+script = ExtResource("21_8gal1")
+effect = ExtResource("29_hcgh4")
+
+[sub_resource type="Resource" id="Resource_t75eu"]
+script = ExtResource("itemdesc_mig")
+item = ExtResource("30_0wuby")
+statusEffects = Array[ExtResource("21_8gal1")]([SubResource("Resource_esoxi")])
+
+[sub_resource type="Resource" id="Resource_apavy"]
+script = ExtResource("30_aarnj")
+item = SubResource("Resource_t75eu")
+
+[sub_resource type="Resource" id="Resource_28tcl"]
+script = ExtResource("itemdesc_mig")
+item = ExtResource("28_mgj0k")
+
+[sub_resource type="Resource" id="Resource_kicyx"]
+script = ExtResource("30_aarnj")
+item = SubResource("Resource_28tcl")
+count = 4
+
+[sub_resource type="Resource" id="Resource_dd0j3"]
+script = ExtResource("itemdesc_mig")
+item = ExtResource("33_itcdu")
+
+[sub_resource type="Resource" id="Resource_tpcbu"]
+script = ExtResource("4_uauec")
+item = SubResource("Resource_dd0j3")
+
+[resource]
+script = ExtResource("1_npcdata")
+language = ExtResource("19_esoxi")
+conversation = ExtResource("28_aarnj")
+appearance = ExtResource("11_mgj0k")
+loyaltyGifts = Array[ExtResource("4_uauec")]([SubResource("Resource_tpcbu")])
+inventory = [SubResource("Resource_apavy"), SubResource("Resource_kicyx")]
+metadata/_custom_type_script = "uid://byjf6k4auvxok"

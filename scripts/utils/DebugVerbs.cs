@@ -258,14 +258,67 @@ public static class DebugVerbs
 
     // --- give -----------------------------------------------------------
 
+    public static void SpawnLoot(string arg)
+    {
+        const string verb = "spawn_loot";
+        if (!TryCreateItem(verb, arg, out Sim sim, out Player player, out ItemState state))
+        {
+            return;
+        }
+        // Dropped at the player's feet rather than pushed into the backpack:
+        // several item kinds (potions, scrolls, fairy corpses) do their real work
+        // in the world-pickup path. Dropping exercises what the player actually
+        // does; `give` is the shortcut for gear.
+        int count = state.stackCount;
+        sim.SpawnLoot(player.GlobalPosition + Vector3.Up * 0.5f, GiveImpulse, state);
+        GD.Print($"{verb}: {count}x {state.data.ResourcePath.GetFile()} dropped at your feet");
+    }
+
+    // `give <item> [count]` — straight into the controlled member's inventory,
+    // EQUIPPED where it has a slot (replacing what held it, which stays in the
+    // backpack); otherwise added as a pickup would, belting a usable. Skips the
+    // world-pickup path, so a scroll is carried, not read — use spawn_loot.
     public static void Give(string arg)
     {
-        Sim sim = Sim.Current;
-        Player player = sim?.player;
+        const string verb = "give";
+        if (!TryCreateItem(verb, arg, out _, out Player player, out ItemState state))
+        {
+            return;
+        }
+        Inventory inventory = player.Inventory;
+        if (inventory == null)
+        {
+            GD.PrintErr($"{verb}: the player has no inventory.");
+            return;
+        }
+
+        ItemData data = state.data;
+        int count = state.stackCount;
+        bool equip = inventory.EquipFits(data);
+        int taken = equip
+            ? count - (inventory.EquipIncoming(state)?.stackCount ?? 0)
+            : inventory.TryAdd(state);
+        if (taken < count)
+        {
+            GD.PrintErr($"{verb}: only {taken}/{count} {data.ResourcePath.GetFile()} fit in the backpack.");
+        }
+        if (taken > 0)
+        {
+            GD.Print($"{verb}: {taken}x {data.ResourcePath.GetFile()} {(equip ? "equipped" : "added")}");
+        }
+    }
+
+    // Shared by spawn_loot and give: resolve `<item> [count]` against this
+    // world's items and build the state, or print usage / the error.
+    private static bool TryCreateItem(string verb, string arg, out Sim sim, out Player player, out ItemState state)
+    {
+        sim = Sim.Current;
+        player = sim?.player;
+        state = null;
         if (sim == null || player == null)
         {
-            GD.PrintErr("spawn_loot: no running game.");
-            return;
+            GD.PrintErr($"{verb}: no running game.");
+            return false;
         }
 
         // Named the way this world's authors name them: its own items and the
@@ -275,36 +328,87 @@ public static class DebugVerbs
         string[] tokens = Tokenize(arg);
         if (tokens.Length == 0 || tokens[0] == ListToken)
         {
-            GD.Print("spawn_loot: usage `spawn_loot <item> [count]`. Known: "
+            GD.Print($"{verb}: usage `{verb} <item> [count]`. Known: "
                 + string.Join(", ", DebugContentIndex.Names(items)));
-            return;
+            return false;
         }
 
         ItemData data = DebugContentIndex.Resolve<ItemData>(items, tokens[0], out string error);
         if (data == null)
         {
-            GD.PrintErr($"spawn_loot: {error}. `spawn_loot ?` lists the known items.");
-            return;
+            GD.PrintErr($"{verb}: {error}. `{verb} ?` lists the known items.");
+            return false;
         }
 
         int count = tokens.Length > 1 && int.TryParse(tokens[1], out int c) ? Mathf.Max(1, c) : 1;
-        ItemState state = data.CreateState();
+        state = data.CreateState();
         if (state == null)
         {
-            GD.PrintErr($"spawn_loot: '{tokens[0]}' produced no item state.");
-            return;
+            GD.PrintErr($"{verb}: '{tokens[0]}' produced no item state.");
+            return false;
         }
         if (count > 1)
         {
             state.SetCount(count);
         }
+        return true;
+    }
 
-        // Dropped at the player's feet rather than pushed into the backpack: the
-        // inventory refuses non-materials, and several item kinds (potions,
-        // scrolls, fairy corpses) do their real work in the world-pickup path.
-        // Dropping exercises what the player actually does.
-        sim.SpawnLoot(player.GlobalPosition + Vector3.Up * 0.5f, GiveImpulse, state);
-        GD.Print($"spawn_loot: {count}x {data.ResourcePath.GetFile()} dropped at your feet");
+    // --- learn_language -------------------------------------------------
+
+    // The cheat's lesson key. One fixed key, so a second `learn_language` raises
+    // the cheat's share rather than stacking a new lesson; it never lowers it.
+    private const string CheatLessonKey = "debug:learn_language";
+
+    // `learn_language <id> [percent]` — the cheat as one lesson of `percent`
+    // (default the whole tongue), provisional until camp like any lesson.
+    public static void LearnLanguage(string arg)
+    {
+        Sim sim = Sim.Current;
+        Player player = sim?.player;
+        SimData simData = sim?.SimData;
+        if (player == null || simData == null)
+        {
+            GD.PrintErr("learn_language: no running game.");
+            return;
+        }
+
+        string[] tokens = Tokenize(arg);
+        if (tokens.Length == 0 || tokens[0] == ListToken)
+        {
+            var ids = new List<string>();
+            foreach (LanguageData lang in simData.languages)
+            {
+                if (lang != null && lang != simData.commonTongue && lang.id is not null && !lang.id.IsEmpty)
+                {
+                    ids.Add($"{lang.id} ({player.ComputeLanguageLearned(lang) * LanguageData.FULL_PERCENT:0}%)");
+                }
+            }
+            GD.Print("learn_language: usage `learn_language <id> [percent]`. Known: " + string.Join(", ", ids));
+            return;
+        }
+
+        LanguageData language = simData.LanguageById(tokens[0]);
+        if (language == null)
+        {
+            GD.PrintErr($"learn_language: unknown language '{tokens[0]}'. `learn_language ?` lists them.");
+            return;
+        }
+
+        float percent = LanguageData.FULL_PERCENT;
+        if (tokens.Length > 1 && !float.TryParse(tokens[1].TrimEnd('%'), out percent))
+        {
+            GD.PrintErr($"learn_language: '{tokens[1]}' is not a percent.");
+            return;
+        }
+        percent = Mathf.Clamp(percent, 0f, LanguageData.FULL_PERCENT);
+
+        if (!player.LearnLanguageLesson(language, CheatLessonKey, percent))
+        {
+            GD.Print($"learn_language: nothing new — the cheat lesson for '{language.id}' already holds {percent:0}% or more.");
+            return;
+        }
+        GD.Print($"learn_language: {language.id} now {player.ComputeLanguageLearned(language) * LanguageData.FULL_PERCENT:0}% learned");
     }
 
     // --- spawn_bomb_wall ------------------------------------------------

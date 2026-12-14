@@ -378,6 +378,46 @@ public partial class Sim
         return mob;
     }
 
+    // A nest's brood (see NestData): a transient mob, filed in
+    // the NEST's chunk list wherever it stands — so brood and nest stream as one,
+    // and a brood that strays out of range is a stray like any mob. Returns null
+    // when the nest's chunk is not resident.
+    public Mob SpawnBrood(Mob nest, NestData data, Vector3 position, float rotationY)
+    {
+        MobSimState nestState = nest?.SimState;
+        if (nestState?.Nest == null)
+        {
+            return null;
+        }
+        if (!_activeEntities.TryGetValue(WorldToChunkCoord(nestState.SpawnPosition), out List<Node3D> entities)
+            || !entities.Contains(nest))
+        {
+            return null;
+        }
+        MobSimState simState = data?.brood?.CreateState(position, rotationY, level: nestState.Level,
+            levelScalePerLevel: SimData?.levelScalePerLevel ?? 1.5f);
+        if (simState == null)
+        {
+            return null;
+        }
+        // Home is where it was put, never the nest itself (the inside of a body,
+        // which nothing can reach). Set before Create: the start behavior is read
+        // as the mob initializes.
+        simState.InitialBehavior = data.broodBehavior;
+        simState.BroodOf = nestState;
+        Mob mob = Mob.Create(this, simState);
+        RegisterEntity(mob, entities, simState);
+        nestState.Nest.Resident.Add(mob);
+        return mob;
+    }
+
+    // True when entities may be placed at `position` now: its chunk is inside the
+    // entity radius, which guarantees its collision exists.
+    public bool IsInEntityRange(Vector3 position)
+    {
+        return _desiredEntityChunks.Contains(WorldToChunkCoord(position));
+    }
+
     // Roll a single SpawnEntryData payload at `position` and materialize its
     // entity (or entities) into the live scene right now, rather than waiting
     // for a chunk reload as the worldgen drain path does. Used by BuriedSpot

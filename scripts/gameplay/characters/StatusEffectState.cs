@@ -37,12 +37,17 @@ public class StatusEffectState
 	public HazardProfileData hazardProfile;
 
 	// Game-time (ms) at which a Timed effect expires. 0 = no ms timer
-	// (Persistent, UntilTimeOfDay, or a paused situational timer — see PauseTimer).
+	// (Persistent, or a paused situational timer — see PauseTimer).
 	public ulong expireTimeMs;
 
-	// The in-world clock value (WorldState.WorldClockDays) at which an
-	// UntilTimeOfDay effect expires; 0 = none. Absolute, so it survives save/load
-	// exactly as written.
+	// This instance also ends at the next sunrise: the effect's own
+	// data.endsAtDawn, or imposed by whatever applied it (a forge). Saved, so a
+	// re-arm after load keeps the cutoff.
+	public bool endsAtDawn;
+
+	// The in-world clock value (WorldState.WorldClockDays) at which an endsAtDawn
+	// instance expires; 0 = none. Absolute, so it survives save/load exactly as
+	// written.
 	public double expireClockDays;
 
 	// Seconds since the last per-second damage tick. Counts up to 1.0, then
@@ -81,9 +86,10 @@ public class StatusEffectState
 	// equals its slot).
 	public EUpgradeSlot appliedUpgradeSlot = EUpgradeSlot.None;
 
-	public StatusEffectState(StatusEffectData data, ulong nowMs, WorldState world)
+	public StatusEffectState(StatusEffectData data, ulong nowMs, WorldState world, bool endsAtDawn)
 	{
 		this.data = data;
+		this.endsAtDawn = endsAtDawn || (data?.endsAtDawn ?? false);
 		ArmTimer(nowMs, world);
 	}
 
@@ -92,8 +98,8 @@ public class StatusEffectState
 	public bool IsTimed => expireTimeMs != 0 || expireClockDays != 0.0;
 
 	// Whether the HUD should render a shrinking countdown bar: a plain Timed
-	// ms-expiry only. An UntilTimeOfDay effect reads as a time of day on its info
-	// panel instead (icon only, no bar).
+	// ms-expiry only. An effect that ends at dawn reads "Until sunrise" on its
+	// info panel instead (icon only, no bar).
 	public bool ShowsCountdownBar => expireTimeMs != 0;
 
 	public bool IsExpiredAt(ulong nowMs, double nowClockDays)
@@ -121,13 +127,12 @@ public class StatusEffectState
 
 	// Pause / resume the expiry timer for situational effects (e.g. wet pauses
 	// while the player is in water and re-arms when they reach dry land).
-	// Clears every clock; ArmTimer rebuilds whichever one data.durationType
-	// selects, so each dry-out runs the full window even if a previous countdown
-	// was partially elapsed before the player got wet again.
+	// Clears the ms timer only — a sunrise cutoff holds regardless — and ArmTimer
+	// rebuilds it, so each dry-out runs the full window even if a previous
+	// countdown was partially elapsed before the player got wet again.
 	public void PauseTimer()
 	{
 		expireTimeMs = 0;
-		expireClockDays = 0.0;
 	}
 
 	// Bring a running ms timer `seconds` closer. A paused or untimed one stays so.
@@ -143,10 +148,11 @@ public class StatusEffectState
 	}
 
 	// (Re)arm the expiry per data.durationType. Timed → now + duration;
-	// UntilTimeOfDay → the next time the clock reaches data.expireAtTimeOfDay01;
 	// Persistent (and Timed with duration 0) → no timer, so the arming system or
-	// explicit Remove owns lifetime. `world` is null off the sim (item-side
-	// controllers before a world exists), which arms no clock deadline.
+	// explicit Remove owns lifetime. endsAtDawn adds a deadline at the next
+	// sunrise on top of either, and whichever comes first ends it. `world` is null
+	// off the sim (item-side controllers before a world exists), which arms no
+	// clock deadline.
 	public void ArmTimer(ulong nowMs, WorldState world)
 	{
 		expireTimeMs = 0;
@@ -167,12 +173,10 @@ public class StatusEffectState
 					expireTimeMs = nowMs + (ulong)(data.duration * 1000f);
 				}
 				break;
-			case EDurationType.UntilTimeOfDay:
-				if (world != null)
-				{
-					expireClockDays = world.NextClockAt(data.expireAtTimeOfDay01);
-				}
-				break;
+		}
+		if (endsAtDawn && world != null)
+		{
+			expireClockDays = world.NextClockAt(WorldState.SunriseTimeOfDay01);
 		}
 	}
 }

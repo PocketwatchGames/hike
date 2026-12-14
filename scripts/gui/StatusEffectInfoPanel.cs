@@ -71,8 +71,9 @@ public partial class StatusEffectInfoPanel : PanelContainer
 	// concrete slot shows the tier as `upgradeLevel + 1` stars and appends the
 	// level-derived combat-scaling rows (outgoing damage+buildup for a weapon slot,
 	// damage reduction for Armor). The default None slot leaves the pips hidden and
-	// adds no extra rows, so ordinary-effect callers are unchanged.
-	public void SetStatusEffect(StatusEffectData effect, int count, float removalProgress, bool hasTimer, float buildupProgress = 0f, int upgradeLevel = 0, EUpgradeSlot upgradeSlot = EUpgradeSlot.None)
+	// adds no extra rows, so ordinary-effect callers are unchanged. `endsAtDawn`
+	// is a sunrise cutoff imposed by the source (a forge grant, a live instance).
+	public void SetStatusEffect(StatusEffectData effect, int count, float removalProgress, bool hasTimer, float buildupProgress = 0f, int upgradeLevel = 0, EUpgradeSlot upgradeSlot = EUpgradeSlot.None, bool endsAtDawn = false)
 	{
 		if (effect == null)
 		{
@@ -109,7 +110,7 @@ public partial class StatusEffectInfoPanel : PanelContainer
 				existing.QueueFree();
 			}
 		}
-		foreach (var (name, value) in StatList.StatusEffectInfo(effect))
+		foreach (var (name, value) in StatList.StatusEffectInfo(effect, endsAtDawn))
 		{
 			StatPanel stat = _statPanelScene.Instantiate<StatPanel>();
 			_statContainer.AddChild(stat);

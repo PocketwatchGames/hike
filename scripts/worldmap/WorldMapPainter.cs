@@ -137,6 +137,29 @@ public partial class WorldMapPainter : Node3D
     private byte[] _pixels;
     private bool _displayDirty;
 
+    // What every column showed when it was last drawn, the level its outlines
+    // measure from, and whether the spill rule sees it under water. Map-sized
+    // and kept between rebuilds: a cutaway step diffs against them and repaints
+    // only the tiles whose answer moved (ApplyCutaway).
+    private ColumnSample[] _samples;
+    private int[] _stand;
+    // Per cell, whether water pours over its +X edge (bit 0) and its +Z edge
+    // (bit 1). Independent of the cutaway, so a Q/E step never asks again.
+    private byte[] _spills;
+    private const byte SpillsPlusX = 1;
+    private const byte SpillsPlusZ = 2;
+    private int[] _variesFrom;
+    private int[] _variesTo;
+    private int[] _standWas;
+    private bool[] _dirtyTiles;
+
+    // The entity marks, the spawn and the trigger / bomb-wall boxes, drawn OVER
+    // the map by the canvas rather than into its pixels (see WorldMapMarks).
+    // Rebuilt in _Process when flagged, which costs the placement count rather
+    // than a repaint, so hovering, selecting or turning one touches no pixel.
+    private readonly WorldMapMarks _marks = new();
+    private bool _marksDirty;
+
     private int DisplayWidth => data.ImageWidth * pixelsPerMeter;
     private int DisplayHeight => data.ImageHeight * pixelsPerMeter;
 
@@ -228,10 +251,10 @@ public partial class WorldMapPainter : Node3D
         // and the same inversion the brush notch already takes.
         canvas.OnAdjustCutaway = notch =>
         {
-            AdjustCutaway(-notch);
-            RebuildFull();
+            ApplyCutaway(_view.CutawayY - notch);
             UpdateHud();
         };
+        canvas.Marks = _marks;
         canvas.OnHover = ReportHover;
         canvas.Gauge = _gauge;
 
@@ -325,66 +348,11 @@ public partial class WorldMapPainter : Node3D
         {
             return;
         }
-        EntityPlacement was = _hoverEntity;
-        SceneEntityTarget wasScene = _hoverScene;
         _hoverEntity = hover;
         _hoverScene = hoverScene;
-        RefreshEntityMark(was);
-        RefreshEntityMark(hover);
-        RefreshSceneMark(wasScene);
-        RefreshSceneMark(hoverScene);
-        PushDisplay();
+        _marksDirty = true;
         hud.SetHovered(hover?.DisplayName() ?? hoverScene?.DisplayName() ?? "");
     }
-
-    // Repaint the cells one mark covers, at its GROWN size — a mark that has just
-    // stopped being the hovered or selected one has to have the bigger footprint
-    // cleaned up, not the size it is about to draw at.
-    private void RefreshEntityMark(EntityPlacement placement)
-    {
-        if (placement == null)
-        {
-            return;
-        }
-        // A trigger's or a bomb wall's mark is its whole box outline.
-        if (WorldMapState.TriggerOf(placement) != null)
-        {
-            RebuildDisplay(_ctx.TriggerTexelRect(placement).Grow(1));
-            return;
-        }
-        if (WorldMapState.BombWallOf(placement) != null)
-        {
-            RebuildDisplay(_ctx.BombWallTexelRect(placement).Grow(1));
-            return;
-        }
-        Vector2I at = _ctx.TexelXZ(placement.anchorXZ);
-        int r = EntityMarkReach;
-        RebuildDisplay(new Rect2I(at.X - r, at.Y - r, 2 * r + 1, 2 * r + 1));
-    }
-
-    // The same for a stamped scene's entity, wherever its stamp now puts it.
-    private void RefreshSceneMark(SceneEntityTarget target)
-    {
-        SceneEntity entity = target?.Entity;
-        if (entity == null)
-        {
-            return;
-        }
-        Vector2I at = _ctx.SceneEntityTexel(target.Stamp, _ctx.SubsceneFor(target.Stamp), entity);
-        int r = EntityMarkReach;
-        RebuildDisplay(new Rect2I(at.X - r, at.Y - r, 2 * r + 1, 2 * r + 1));
-    }
-
-    // How far a mark's pixels reach from its anchor cell, in metres: the growth
-    // it takes when the tool is picking it out, or its facing line, whichever is
-    // further. ONE answer, because three places have to agree about it and each
-    // disagreement leaves stale pixels on the map: the repaint that cleans a mark
-    // up, the reject that decides a mark is too far outside a rebuilt rect to
-    // draw, and the rect a stroke rebuilds. The line starts at the grown mark's
-    // EDGE, so it reaches half a cell past growth plus length; the extra metre
-    // covers that.
-    private int EntityMarkReach =>
-        Mathf.Max(0, ink.entityMarkHighlightRadius) + Mathf.CeilToInt(ink.entityFacingLength) + 1;
 
     // The entity marks the map draws depend on the tool's selection as well as on
     // the document, and neither is spatial: selecting one entity unhighlights
@@ -396,13 +364,9 @@ public partial class WorldMapPainter : Node3D
         SceneEntityTarget sceneSelection = ActiveTool.SelectedSceneEntity;
         if (!ReferenceEquals(selection, _markedSelection) || !ReferenceEquals(sceneSelection, _markedSceneSelection))
         {
-            RefreshEntityMark(_markedSelection);
-            RefreshEntityMark(selection);
-            RefreshSceneMark(_markedSceneSelection);
-            RefreshSceneMark(sceneSelection);
             _markedSelection = selection;
             _markedSceneSelection = sceneSelection;
-            PushDisplay();
+            _marksDirty = true;
             // The property panel is pushed from UpdateHud, and a CLICK reaches
             // neither — so without this the panel keeps showing the entry it was
             // last built for (the previous entity's fields, or nothing at all for
@@ -411,18 +375,22 @@ public partial class WorldMapPainter : Node3D
             // destroys the widget being typed into.
             UpdateHud();
         }
+        // Every placement of the selected entry is inked as a match — on the
+        // overlay, so picking another entry repaints nothing.
         SpawnEntryData entry = ActiveTool.SelectedEntry(_ctx);
+        if (!ReferenceEquals(entry, _markedEntry))
+        {
+            _markedEntry = entry;
+            _marksDirty = true;
+        }
         SpawnScatterData scatter = ActiveTool.SelectedScatter(_ctx);
         PropListData propList = ActiveTool.SelectedPropList(_ctx);
-        if (!ReferenceEquals(entry, _markedEntry) || !ReferenceEquals(scatter, _markedScatter)
-            || !ReferenceEquals(propList, _markedPropList))
+        if (!ReferenceEquals(scatter, _markedScatter) || !ReferenceEquals(propList, _markedPropList))
         {
-            // Every placement of an entry is inked as a match, and every column
-            // of a scatter set is dotted at its own weight, so both are
-            // whole-map answers rather than a pair of marks. Deferred and
-            // coalesced like every other full rebuild, so a burst of selection changes
-            // costs one repaint per frame.
-            _markedEntry = entry;
+            // Every column of a scatter set or a prop list is dotted at its own
+            // weight in the map's pixels, so these are whole-map answers.
+            // Deferred and coalesced like every other full rebuild, so a burst of
+            // selection changes costs one repaint per frame.
             _markedScatter = scatter;
             _markedPropList = propList;
             RebuildFull();
@@ -477,17 +445,196 @@ public partial class WorldMapPainter : Node3D
         UpdateHud();
     }
 
-    // Q/E. A view setting rather than a tool parameter, so it lives on the state
-    // beside ShowWater: every cutting view cuts at the same plane, and switching
-    // between them keeps the slice you were reading.
-    private void AdjustCutaway(int dir)
+    // Q/E, alt+wheel and alt+RMB. A view setting rather than a tool parameter,
+    // so it lives on the view beside ShowWater: every cutting view cuts at the
+    // same plane, and switching between them keeps the slice you were reading.
+    //
+    // Only the plane moved, so only what reads it is redrawn. Every column is
+    // resolved afresh and compared with what it showed (ColumnSample), and the
+    // tiles holding a difference are repainted: a step through a hillside costs
+    // one contour's worth of tiles, plus any water the plane is cutting through
+    // and any stamp it is slicing. The marks are redrawn whatever the view, since
+    // which slice an entity is on is theirs to answer.
+    private void ApplyCutaway(int y)
     {
-        SetCutaway(_view.CutawayY + dir);
+        int was = _view.CutawayY;
+        bool wasCut = _view.IsCutAway;
+        SetCutaway(y);
+        if (_view.CutawayY == was)
+        {
+            return;
+        }
+        _marksDirty = true;
+        if (!ActiveTool.View.CutsAway || _fullRebuildPending)
+        {
+            return;
+        }
+        // Leaving or reaching the top switches the cutting views between their
+        // from-above and cut colouring, which is every column at once.
+        if (wasCut != _view.IsCutAway || _samples == null)
+        {
+            RebuildFull();
+            return;
+        }
+        RepaintChangedColumns(was);
+        PushDisplay();
     }
 
     private void SetCutaway(int y)
     {
         _view.CutawayY = Mathf.Clamp(y, data.WorldMinY, data.WorldMaxY);
+    }
+
+    // Diff every column against what it last showed, at the plane's new level,
+    // and repaint the 16x16 tiles holding a change. The samples are written here,
+    // so the rebuilds below draw from them without resolving again.
+    private void RepaintChangedColumns(int wasY)
+    {
+        IWorldMapView view = ActiveTool.View;
+        int clipY = _view.CutawayY;
+        bool waterVisible = _view.ShowWater && view.DrawsWater;
+        int w = data.ImageWidth;
+        int h = data.ImageHeight;
+        const int Tile = ChunkState.SIZE;
+        int tilesX = (w + Tile - 1) / Tile;
+        int tilesZ = (h + Tile - 1) / Tile;
+        if (_dirtyTiles == null || _dirtyTiles.Length != tilesX * tilesZ)
+        {
+            _dirtyTiles = new bool[tilesX * tilesZ];
+        }
+        Array.Clear(_dirtyTiles);
+        int lo = Mathf.Min(wasY, clipY);
+        int hi = Mathf.Max(wasY, clipY);
+        int rockNow = StandOf(ColumnSample.Rock, clipY);
+        bool showMinor = view.ShowsAllSteps;
+        if (_standWas == null || _standWas.Length != _stand.Length)
+        {
+            _standWas = new int[_stand.Length];
+        }
+        Array.Copy(_stand, _standWas, _stand.Length);
+        for (int pz = 0; pz < h; pz++)
+        {
+            int row = pz * w;
+            int tileRow = pz / Tile * tilesX;
+            for (int px = 0; px < w; px++)
+            {
+                int i = row + px;
+                // Constant below `from` and from `to` up: a step wholly inside
+                // either cannot change what the column shows.
+                if (hi < _variesFrom[i] || lo >= _variesTo[i])
+                {
+                    if (_samples[i].IsRock)
+                    {
+                        _stand[i] = rockNow;
+                    }
+                    continue;
+                }
+                ColumnSample s = _ink.Sample(px, pz, clipY, waterVisible);
+                _stand[i] = StandOf(s, clipY);
+                bool alike = _ink.DrawsAlike(s, _samples[i]);
+                _samples[i] = s;
+                if (!alike)
+                {
+                    _dirtyTiles[tileRow + px / Tile] = true;
+                }
+            }
+        }
+        // A column can draw alike and still stand at a new height — rock stands
+        // one above the plane, and water clipped by the plane drops with it — and
+        // the step edges follow the stand. An edge's ink depends only on the
+        // DIFFERENCE across it, so a sea dropping as one sheet moves none of its
+        // own edges; only one whose difference changed is asked whether its ink
+        // did.
+        for (int pz = 0; pz < h; pz++)
+        {
+            int row = pz * w;
+            for (int px = 0; px < w; px++)
+            {
+                int i = row + px;
+                if (px + 1 < w)
+                {
+                    MarkMovedEdge(i, i + 1, showMinor, px, pz, px + 1, pz, tilesX);
+                }
+                if (pz + 1 < h)
+                {
+                    MarkMovedEdge(i, i + w, showMinor, px, pz, px, pz + 1, tilesX);
+                }
+            }
+        }
+        // A stamp is sliced at the plane, so one the step passed through redraws
+        // its footprint. Above its top or below its base the plan is the same.
+        foreach (SubscenePlacement stamp in _ctx.Placements.placements)
+        {
+            if (stamp == null || _ctx.SubsceneFor(stamp) == null)
+            {
+                continue;
+            }
+            int baseY = _ctx.StampBaseY(stamp);
+            if (hi < baseY || lo >= baseY + _ctx.StampHeight(stamp) - 1)
+            {
+                continue;
+            }
+            Rect2I fp = _ctx.FootprintOf(stamp).Intersection(new Rect2I(0, 0, w, h));
+            for (int tz = fp.Position.Y / Tile; tz <= (fp.End.Y - 1) / Tile && fp.Size.Y > 0; tz++)
+            {
+                for (int tx = fp.Position.X / Tile; tx <= (fp.End.X - 1) / Tile && fp.Size.X > 0; tx++)
+                {
+                    _dirtyTiles[tz * tilesX + tx] = true;
+                }
+            }
+        }
+        // One rebuild per horizontal run of dirty tiles.
+        for (int tz = 0; tz < tilesZ; tz++)
+        {
+            int tx = 0;
+            while (tx < tilesX)
+            {
+                if (!_dirtyTiles[tz * tilesX + tx])
+                {
+                    tx++;
+                    continue;
+                }
+                int start = tx;
+                while (tx < tilesX && _dirtyTiles[tz * tilesX + tx])
+                {
+                    tx++;
+                }
+                RebuildDisplay(new Rect2I(start * Tile, tz * Tile, (tx - start) * Tile, Tile), resolve: false);
+            }
+        }
+    }
+
+    // Redraw both sides of an edge whose difference moved if its ink did: the
+    // line is drawn into the higher cell, so a flip of side is a change too.
+    private void MarkMovedEdge(int a, int b, bool showMinor, int ax, int az, int bx, int bz, int tilesX)
+    {
+        int was = _standWas[a] - _standWas[b];
+        int now = _stand[a] - _stand[b];
+        if (was == now)
+        {
+            return;
+        }
+        if (EdgeClass(_standWas[a], _standWas[b], showMinor, ax, az, bx, bz)
+            == EdgeClass(_stand[a], _stand[b], showMinor, ax, az, bx, bz))
+        {
+            return;
+        }
+        const int Tile = ChunkState.SIZE;
+        _dirtyTiles[az / Tile * tilesX + ax / Tile] = true;
+        _dirtyTiles[bz / Tile * tilesX + bx / Tile] = true;
+    }
+
+    // Which of EdgeInk's outcomes a step between two heights takes, and on
+    // which side it is drawn, ignoring a spill (which does not depend on the
+    // heights at all).
+    private int EdgeClass(int h, int hn, bool showMinor, int px, int pz, int nx, int nz)
+    {
+        if (!EdgeInk(h - hn, showMinor, IsRoutedWall(h, hn, px, pz, nx, nz), false, out Color edge, out _))
+        {
+            return 0;
+        }
+        int kind = edge == ink.climbInk ? 4 : edge == ink.edgeInkSub2m ? 1 : edge == ink.edgeInk2m ? 2 : 3;
+        return h > hn ? kind : -kind;
     }
 
     // Reported on EVERY tool, including the ten whose view does not cut. The
@@ -513,18 +660,29 @@ public partial class WorldMapPainter : Node3D
 
     // R/F, with shift reaching the tool's secondary level where it has one.
     // Bracketed like a stroke: for most tools this only moves a tool parameter
-    // and the edit drops itself, but the scene tool turns or raises the SELECTED
-    // stamp, which is document state.
+    // and the edit drops itself, but the scene, entity, trigger and bomb-wall
+    // tools turn or raise what they have SELECTED, which is document state.
+    //
+    // Repaints only what the tool says it changed in the map's pixels — a
+    // stamp's footprints, or nothing. Everything else R/F can move is on the
+    // overlay, which is redrawn regardless.
     private void AdjustLevelKey(InputEvent e, int dir)
     {
         _history.Begin(ActiveTool.Name).TouchPlacements(_ctx);
         bool shifted = e is InputEventKey key && key.ShiftPressed;
-        if (!shifted || !ActiveTool.AdjustSecondaryLevel(_ctx, dir))
+        Rect2I? repaint = null;
+        if (!shifted || !ActiveTool.AdjustSecondaryLevel(_ctx, dir, out repaint))
         {
-            ActiveTool.AdjustLevel(_ctx, dir);
+            repaint = ActiveTool.AdjustLevel(_ctx, dir);
         }
         _history.Commit();
-        RebuildFull();
+        if (repaint.HasValue)
+        {
+            RebuildDisplay(repaint.Value);
+            PushDisplay();
+        }
+        _marksDirty = true;
+        RefreshEntityHighlight();
         UpdateHud();
         GetViewport().SetInputAsHandled();
     }
@@ -572,16 +730,14 @@ public partial class WorldMapPainter : Node3D
         // showing, not anything the document holds, so there is nothing to undo.
         if (e.IsActionPressed("EditorClipUp"))    // E
         {
-            AdjustCutaway(1);
-            RebuildFull();
+            ApplyCutaway(_view.CutawayY + 1);
             UpdateHud();
             GetViewport().SetInputAsHandled();
             return;
         }
         if (e.IsActionPressed("EditorClipDown"))  // Q
         {
-            AdjustCutaway(-1);
-            RebuildFull();
+            ApplyCutaway(_view.CutawayY - 1);
             UpdateHud();
             GetViewport().SetInputAsHandled();
             return;
@@ -652,10 +808,9 @@ public partial class WorldMapPainter : Node3D
                     _history.Commit();
                     if (handled)
                     {
-                        if (ActiveTool.SelectedPlacement != null)
-                        {
-                            RebuildFull();
-                        }
+                        // A stamp's mode says what it follows LATER; nothing
+                        // drawn moves on the press.
+                        _marksDirty = true;
                         UpdateHud();
                         GetViewport().SetInputAsHandled();
                         return;
@@ -897,8 +1052,8 @@ public partial class WorldMapPainter : Node3D
             int floor = _ctx.PlacementFloor(texel.X, texel.Y, _view.CutawayY);
             if (floor >= data.WorldMinY)
             {
-                SetCutaway(floor + cutawayHeadroom);
-                RebuildFull();
+                ApplyCutaway(floor + cutawayHeadroom);
+                UpdateHud();
             }
             // The whole press is spent on the plane and never reaches the tool:
             // held open, a drag before release became an RMB erase stroke and
@@ -990,7 +1145,7 @@ public partial class WorldMapPainter : Node3D
         }
         _history.Commit();
         _ctx.InvalidateHeights(bounds);
-        RebuildDisplay(ExpandToChunks(bounds.Grow(EntityMarkReach)));
+        RebuildDisplay(ExpandToChunks(bounds));
         PushDisplay();
         UpdateHud();
         GD.Print($"WorldMapPainter: {ActiveTool.Name} fill, {region.Count} "
@@ -1009,12 +1164,9 @@ public partial class WorldMapPainter : Node3D
         // Elevation or roughness may have moved, and weathering is derived from
         // both over a neighbourhood, so the cached height field has to go.
         _ctx.InvalidateHeights(BrushRect(texel, ActiveTool.Radius));
-        // Grown by the reach of an entity mark. A mark is drawn well outside the
-        // cell it is anchored in — the growth when it is picked out, and its
-        // facing line — so an entity that MOVED leaves those pixels behind
-        // wherever they fall outside the rect the tool reports.
-        RebuildDisplay(ExpandToChunks(
-            (ActiveTool.LastPaintRect ?? BrushRect(texel, ActiveTool.Radius)).Grow(EntityMarkReach)));
+        // Entity marks are on the overlay, so a placement that moved leaves
+        // nothing behind in the pixels; the rect is only what the tool wrote.
+        RebuildDisplay(ExpandToChunks(ActiveTool.LastPaintRect ?? BrushRect(texel, ActiveTool.Radius)));
         // A click that grabs an entity un-highlights whatever was selected
         // before, and that one can be anywhere on the map — the rect under the
         // cursor says nothing about where.
@@ -1051,7 +1203,10 @@ public partial class WorldMapPainter : Node3D
     // blends more ink onto the last, so the outline creeps darker as you paint
     // over the same ground. (Rebuilding one rect repeatedly over unchanged data
     // must be idempotent; it was not.)
-    private void RebuildDisplay(Rect2I rect)
+    //
+    // `resolve` false means the caller has already written the samples over the
+    // range this reads (ApplyCutaway resolves every column to diff them).
+    private void RebuildDisplay(Rect2I rect, bool resolve = true)
     {
         IWorldMapView view = ActiveTool.View;
         Vector3 light = LightVector();
@@ -1061,6 +1216,10 @@ public partial class WorldMapPainter : Node3D
         int z0 = Mathf.Max(0, rect.Position.Y - 1);
         int x1 = Mathf.Min(data.ImageWidth, rect.Position.X + rect.Size.X + 1);
         int z1 = Mathf.Min(data.ImageHeight, rect.Position.Y + rect.Size.Y + 1);
+        if (x0 >= x1 || z0 >= z1)
+        {
+            return;
+        }
 
         // ONE range for all three passes, and ink clipped to it. The invariant
         // that matters: every cell whose pixels are repainted must have all its
@@ -1071,10 +1230,26 @@ public partial class WorldMapPainter : Node3D
         // over pixels that were never refreshed (they darkened stroke by
         // stroke). Anything clipped away belongs to a cell this rebuild did not
         // touch, so its existing pixels are already correct.
-        _clipX0 = x0 * pixelsPerMeter;
-        _clipZ0 = z0 * pixelsPerMeter;
-        _clipX1 = x1 * pixelsPerMeter;
-        _clipZ1 = z1 * pixelsPerMeter;
+        int ppm = pixelsPerMeter;
+        _clipX0 = x0 * ppm;
+        _clipZ0 = z0 * ppm;
+        _clipX1 = x1 * ppm;
+        _clipZ1 = z1 * ppm;
+
+        bool cut = view.CutsAway && _view.IsCutAway;
+        int clipY = cut ? _view.CutawayY : int.MaxValue;
+        // Is water VISIBLE on this map right now? One question, three answers
+        // that have to agree: whether the colour shows it, what the outlines
+        // follow — the water surface where water is drawn, so the sea reads as
+        // one flat sheet with a line only at its shore instead of contouring a
+        // seabed nothing can see through the opaque water above it — and whether
+        // spill edges are inked at all, since a teal line on a map with no water
+        // on it marks something that is not on screen.
+        bool waterVisible = _view.ShowWater && view.DrawsWater;
+        if (resolve)
+        {
+            ResolveSamples(x0, z0, x1, z1, clipY, waterVisible);
+        }
 
         // Stamps draw on EVERY view, not only the scene tool's. A building is a
         // fact about the ground you need while painting the things that sit
@@ -1083,22 +1258,12 @@ public partial class WorldMapPainter : Node3D
         // props into. Resolved ONCE per rebuild: the hit test walks the
         // placement list, and asking per texel would make drawing the map cost
         // more the more buildings the document holds.
-        bool cut = view.CutsAway && _view.IsCutAway;
-        int clipY = cut ? _view.CutawayY : int.MaxValue;
         WorldMapState.StampPlan stamps =
             _ctx.PlanStamps(new Rect2I(x0, z0, x1 - x0, z1 - z0), clipY);
         // Only the scene tool answers with a selection, so the highlight shows
         // while stamps are being edited and the plan stays plain elsewhere.
         SubscenePlacement selectedStamp = ActiveTool.SelectedPlacement;
-
-        // The cutaway's per-cell answers, resolved once and read by BOTH the
-        // fill and the outline pass. CutawayFloor was being asked four times per
-        // cell — once for the colour and three times over as each cell's
-        // neighbours recomputed it.
-        if (cut)
-        {
-            ResolveCutaway(x0, z0, x1, z1, clipY, _view.ShowWater && view.DrawsWater);
-        }
+        bool anyStamps = stamps.Stamps.Length > 0;
 
         // OFF by default, and the guard is the point: C# evaluates arguments
         // eagerly, so `Lerp(1, ReliefShade(...), 0)` still paid for the hillshade
@@ -1106,12 +1271,17 @@ public partial class WorldMapPainter : Node3D
         // multiply it by zero.
         bool relief = reliefStrength > 0f;
 
-        for (int px = x0; px < x1; px++)
+        int w = data.ImageWidth;
+        for (int pz = z0; pz < z1; pz++)
         {
-            for (int pz = z0; pz < z1; pz++)
+            for (int px = x0; px < x1; px++)
             {
-                Color c = _ink.StampColorAt(stamps, px, pz,
-                    view.ColorAt(_ink, px, pz), selectedStamp);
+                ColumnSample s = _samples[pz * w + px];
+                Color c = view.ColorAt(_ink, px, pz, s);
+                if (anyStamps)
+                {
+                    c = _ink.StampColorAt(stamps, px, pz, c, selectedStamp);
+                }
                 if (relief)
                 {
                     // Shading water would put the seabed's shape straight back
@@ -1125,30 +1295,22 @@ public partial class WorldMapPainter : Node3D
                         Mathf.Clamp(c.G * mul, 0f, 1f),
                         Mathf.Clamp(c.B * mul, 0f, 1f));
                 }
-                FillCell(px, pz, c, cut && _buried[pz * data.ImageWidth + px]);
+                FillCell(px, pz, c, s.Buried);
             }
         }
 
         // Sub-2m lines only where colour is not already saying the height.
         bool showMinor = view.ShowsAllSteps;
-        // Is water VISIBLE on this map right now? One question, two answers that
-        // have to agree. It decides what the outlines follow — the water surface
-        // where water is drawn, so the sea reads as one flat sheet with a line
-        // only at its shore instead of contouring a seabed nothing can see
-        // through the opaque water above it — and it decides whether spill edges
-        // are inked at all, since a teal line on a map with no water on it marks
-        // something that is not on screen.
-        bool waterVisible = _view.ShowWater && view.DrawsWater;
         // Starts one cell BEFORE the repainted range: a cell's -X and -Z edges
         // are owned by its left and upper neighbours, so iterating only the
         // repainted cells leaves the first row and column of the rebuild without
         // the lines their neighbours draw. Ink is still clipped to the repainted
         // range, so reaching back cannot touch anything that was not refreshed.
-        for (int px = Mathf.Max(0, x0 - 1); px < x1; px++)
+        for (int pz = Mathf.Max(0, z0 - 1); pz < z1; pz++)
         {
-            for (int pz = Mathf.Max(0, z0 - 1); pz < z1; pz++)
+            for (int px = Mathf.Max(0, x0 - 1); px < x1; px++)
             {
-                DrawStepEdges(px, pz, showMinor, waterVisible, cut);
+                DrawStepEdges(px, pz, showMinor);
             }
         }
 
@@ -1177,73 +1339,74 @@ public partial class WorldMapPainter : Node3D
             // receded so its own colour stays the answer.
             DrawPropDots(x0, z0, x1, z1, null, ink.propDotDimAlpha);
         }
-        if (view.PreviewLayer.HasFlag(ESpawnPreview.Mobs) && pixelsPerMeter >= 2)
+        if (view.PreviewLayer.HasFlag(ESpawnPreview.Mobs) && ppm >= 2)
         {
             // Cut away, the dots are the scatter of whatever floor the cut
-            // exposes, passages included.
+            // exposes, passages included — the floor the sample already holds.
             System.Func<int, int, int> previewAt = cut
-                ? (px, pz) => _ctx.PreviewMobUnderCut(px, pz, clipY)
+                ? (px, pz) => _ctx.PreviewMobOnFloor(px, pz, _samples[pz * w + px].Floor)
                 : _ctx.PreviewMobAt;
             DrawSpawnDots(x0, z0, x1, z1, _ctx.ScatterSets, previewAt, _markedScatter);
         }
+        // Entities, the spawn and the trigger / bomb-wall boxes are NOT drawn
+        // here: they are the overlay's (BuildMarks), so they never cost a repaint.
+        _marksDirty = true;
+    }
 
-        // Fourth pass: the hand-placed entities and the player spawn, on every
-        // map that shows props. A chest or a well is a fact about the ground you
-        // need while placing the things that stand beside it — the same argument
+    // ---- The overlay: what is drawn OVER the map ------------------------------
+
+    // Every mark, from the placement lists. Costs the number of placements, not
+    // the number of cells, which is why hovering, selecting or turning an entity
+    // no longer repaints a pixel of the map.
+    private void BuildMarks()
+    {
+        _marks.Clear();
+        IWorldMapView view = ActiveTool.View;
+        int clipY = view.CutsAway && _view.IsCutAway ? _view.CutawayY : int.MaxValue;
+        // One raster pixel, in metres: the width a line has always been drawn at.
+        float pixel = 1f / pixelsPerMeter;
+
+        // On a map that shows props, the hand-placed entities and the player
+        // spawn in full. A chest or a well is a fact about the ground you need
+        // while placing the things that stand beside it — the same argument
         // stamps and spill edges are drawn everywhere — and in scene placement
         // particularly, a house dropped on top of one is the mistake this
-        // prevents.
-        //
-        // Drawn LAST, over the outlines and the scatter dots: a mark you placed
-        // outranks a contour line and a previewed roll. It is also NOT gated on
-        // zoom the way the dots are — a dot is an impression of a random roll and
-        // a smear of them says nothing, while an entity is one thing you put
-        // somewhere and needing to find it is why you are looking.
-        if (showsProps)
+        // prevents. Elsewhere, a faint dot each.
+        if (view.PreviewLayer.HasFlag(ESpawnPreview.Props))
         {
-            DrawEntityMarks(x0, z0, x1, z1, clipY);
+            AddEntityMarks(clipY, pixel);
         }
         else
         {
-            DrawEntityGhosts(x0, z0, x1, z1, clipY);
+            AddEntityGhosts(clipY);
         }
 
         // Trigger boxes and bomb walls on EVERY view, as outlines: where an
         // event fires, and which rock gives way, are facts about the ground
         // worth seeing while painting anything near them.
-        DrawBoxMarks(_ctx.Placements.triggers, ActiveTool is TriggerTool, ink.triggerInk, ink.triggerSelectedInk,
-            _ => true, p => _ctx.TriggerTexelRect(p),
-            p => _ctx.IsTriggerShown(p, clipY), x0, z0, x1, z1);
-        DrawBoxMarks(_ctx.Placements.entities, ActiveTool is BombWallTool || ActiveTool is EntityTool,
+        AddBoxMarks(_ctx.Placements.triggers, ActiveTool is TriggerTool, ink.triggerInk, ink.triggerSelectedInk,
+            _ => true, p => _ctx.TriggerTexelRect(p), p => _ctx.IsTriggerShown(p, clipY), pixel);
+        AddBoxMarks(_ctx.Placements.entities, ActiveTool is BombWallTool || ActiveTool is EntityTool,
             ink.bombWallInk, ink.bombWallSelectedInk,
             p => WorldMapState.BombWallOf(p) != null, p => _ctx.BombWallTexelRect(p),
-            p => _ctx.IsBombWallShown(p, clipY), x0, z0, x1, z1);
+            p => _ctx.IsBombWallShown(p, clipY), pixel);
     }
 
     // Each box as a one-pixel outline: faint everywhere, full strength under the
     // tools that edit it, the selection washed and its corners marked so the
     // resize handles can be found.
-    private void DrawBoxMarks(EntityPlacement[] list, bool active, Color baseInk, Color selectedInk,
+    private void AddBoxMarks(EntityPlacement[] list, bool active, Color baseInk, Color selectedInk,
         System.Func<EntityPlacement, bool> isBox, System.Func<EntityPlacement, Rect2I> rectOf,
-        System.Func<EntityPlacement, bool> isShown, int x0, int z0, int x1, int z1)
+        System.Func<EntityPlacement, bool> isShown, float pixel)
     {
-        if (list.Length == 0)
-        {
-            return;
-        }
         EntityPlacement selected = active ? ActiveTool.SelectedEntity : null;
-        var area = new Rect2I(x0, z0, x1 - x0, z1 - z0);
         foreach (EntityPlacement placement in list)
         {
-            if (placement == null || !isBox(placement))
+            if (placement == null || !isBox(placement) || !isShown(placement))
             {
                 continue;
             }
             Rect2I r = rectOf(placement);
-            if (!r.Grow(1).Intersects(area) || !isShown(placement))
-            {
-                continue;
-            }
             bool isSelected = placement == selected;
             bool isHover = active && placement == _hoverEntity;
             Color line = isSelected || isHover ? selectedInk : baseInk;
@@ -1251,288 +1414,234 @@ public partial class WorldMapPainter : Node3D
             {
                 line.A = 1f;
             }
-            int px0 = r.Position.X * pixelsPerMeter;
-            int pz0 = r.Position.Y * pixelsPerMeter;
-            int px1 = r.End.X * pixelsPerMeter - 1;
-            int pz1 = r.End.Y * pixelsPerMeter - 1;
+            var box = new Rect2(r.Position, r.Size);
             if (isSelected && ink.triggerFillAlpha > 0f)
             {
                 Color wash = selectedInk;
                 wash.A = ink.triggerFillAlpha;
-                for (int y = pz0 + 1; y < pz1; y++)
-                {
-                    for (int x = px0 + 1; x < px1; x++)
-                    {
-                        BlendPixel(x, y, wash);
-                    }
-                }
+                _marks.AddFill(box.Grow(-pixel), wash);
             }
-            for (int x = px0; x <= px1; x++)
-            {
-                BlendPixel(x, pz0, line);
-                BlendPixel(x, pz1, line);
-            }
-            for (int y = pz0 + 1; y < pz1; y++)
-            {
-                BlendPixel(px0, y, line);
-                BlendPixel(px1, y, line);
-            }
+            _marks.AddFrame(box, line, pixel);
             if (isSelected)
             {
                 // The corner cells are the handles a drag resizes from.
-                FillBoxCorner(r.Position.X, r.Position.Y, line);
-                FillBoxCorner(r.End.X - 1, r.Position.Y, line);
-                FillBoxCorner(r.Position.X, r.End.Y - 1, line);
-                FillBoxCorner(r.End.X - 1, r.End.Y - 1, line);
+                _marks.AddFill(new Rect2(r.Position.X, r.Position.Y, 1, 1), line);
+                _marks.AddFill(new Rect2(r.End.X - 1, r.Position.Y, 1, 1), line);
+                _marks.AddFill(new Rect2(r.Position.X, r.End.Y - 1, 1, 1), line);
+                _marks.AddFill(new Rect2(r.End.X - 1, r.End.Y - 1, 1, 1), line);
             }
         }
     }
 
-    private void FillBoxCorner(int px, int pz, Color c)
+    // The entities on a view that does not show props: a faint dot each, no
+    // highlight and no facing line — where things stand, not what they are.
+    private void AddEntityGhosts(int clipY)
     {
-        for (int dz = 0; dz < pixelsPerMeter; dz++)
-        {
-            for (int dx = 0; dx < pixelsPerMeter; dx++)
-            {
-                BlendPixel(px * pixelsPerMeter + dx, pz * pixelsPerMeter + dz, c);
-            }
-        }
-    }
-
-    // The entities on a view that does not show props: a faint white dot each,
-    // no highlight and no facing line — where things stand, not what they are.
-    private void DrawEntityGhosts(int x0, int z0, int x1, int z1, int clipY)
-    {
+        int ppm = pixelsPerMeter;
+        float size = Mathf.Clamp(Mathf.RoundToInt(ppm * ink.propDotFraction), 1, ppm) / (float)ppm;
+        float off = (1f - size) * 0.5f;
         foreach (EntityPlacement placement in _ctx.Placements.entities)
         {
             // A bomb wall is drawn as its box on every view.
-            if (placement == null || WorldMapState.BombWallOf(placement) != null)
+            if (placement == null || WorldMapState.BombWallOf(placement) != null
+                || !_ctx.IsEntityShown(placement, clipY))
             {
                 continue;
             }
             Vector2I at = _ctx.TexelXZ(placement.anchorXZ);
-            if (at.X >= x0 && at.X < x1 && at.Y >= z0 && at.Y < z1
-                && _ctx.IsEntityShown(placement, clipY))
-            {
-                DrawSpawnDot(at.X, at.Y, ink.entityGhostInk, ink.propDotFraction);
-            }
+            _marks.AddFill(new Rect2(at.X + off, at.Y + off, size, size), ink.entityGhostInk);
         }
     }
 
-    // Over the placement LIST, not over the texels: the marks are sparse and one
-    // metre each, so this costs the number of entities rather than the number of
-    // cells. Asking EntityAt per texel would walk the whole list ~295k times a
-    // rebuild, which is the shape that made stamps the slowest thing on the map.
-    //
     // Only the marks on the slice the map shows (IsEntityShown): nothing above
     // the cut, nothing under the floor that is visible. Every one is a cell, so
     // a building's storeys would otherwise draw on top of one another.
-    private void DrawEntityMarks(int x0, int z0, int x1, int z1, int clipY)
+    //
+    // Everything the tool is picking out grows — the hover, the selection, and
+    // every match — so the palette's answer reads at a glance instead of as a
+    // colour difference between one-metre dots.
+    private void AddEntityMarks(int clipY, float pixel)
     {
         // Only the entity tool answers with a selection or an entry, so the marks
         // stay plain while another tool is active.
         EntityPlacement selected = ActiveTool.SelectedEntity;
         SpawnEntryData match = ActiveTool.SelectedEntry(_ctx);
         int grow = Mathf.Max(0, ink.entityMarkHighlightRadius);
-        int reach = EntityMarkReach;
-        DrawSceneEntityMarks(x0, z0, x1, z1, grow, reach, clipY);
-        // The visibility test walks a column, so it is asked once per mark and
-        // the line pass reads the answer back.
-        var shown = new List<EntityPlacement>();
-        foreach (EntityPlacement placement in _ctx.Placements.entities)
+        AddSceneEntityMarks(grow, clipY, pixel);
+        // Lines in a second pass, so a neighbour's grown mark drawn later in the
+        // list cannot paint over one.
+        for (int pass = 0; pass < 2; pass++)
         {
-            if (placement == null || WorldMapState.BombWallOf(placement) != null)
+            foreach (EntityPlacement placement in _ctx.Placements.entities)
             {
-                continue;
-            }
-            // Everything the tool is picking out grows — the hover, the
-            // selection, and every match — so the palette's answer reads at a
-            // glance instead of as a colour difference between one-metre dots. A
-            // grown mark reaches INTO this rect from an anchor outside it, so the
-            // reject has to allow for the growth or a highlight is clipped off at
-            // a partial rebuild's edge.
-            bool isSelected = placement == selected;
-            bool isMatch = !isSelected && placement.IsFrom(match);
-            int r = isSelected || isMatch || placement == _hoverEntity ? grow : 0;
-            Vector2I at = _ctx.TexelXZ(placement.anchorXZ);
-            // Rejected at the MARK'S REACH rather than at the size this one
-            // happens to draw at, since a facing line reaches past the growth
-            // and a mark anchored outside the rect can still ink into it.
-            if (at.X + reach < x0 || at.X - reach >= x1
-                || at.Y + reach < z0 || at.Y - reach >= z1
-                || !_ctx.IsEntityShown(placement, clipY))
-            {
-                continue;
-            }
-            shown.Add(placement);
-            Color mark = isSelected ? ink.entitySelectedInk
-                : isMatch ? ink.entityMatchInk
-                : ink.entityInk;
-            for (int px = Mathf.Max(at.X - r, x0); px <= Mathf.Min(at.X + r, x1 - 1); px++)
-            {
-                for (int pz = Mathf.Max(at.Y - r, z0); pz <= Mathf.Min(at.Y + r, z1 - 1); pz++)
+                if (placement == null || WorldMapState.BombWallOf(placement) != null
+                    || !_ctx.IsEntityShown(placement, clipY))
                 {
-                    FillCell(px, pz, mark);
+                    continue;
+                }
+                bool isSelected = placement == selected;
+                bool isMatch = !isSelected && placement.IsFrom(match);
+                int r = isSelected || isMatch || placement == _hoverEntity ? grow : 0;
+                Vector2I at = _ctx.TexelXZ(placement.anchorXZ);
+                Color mark = isSelected ? ink.entitySelectedInk
+                    : isMatch ? ink.entityMatchInk
+                    : ink.entityInk;
+                if (pass == 0)
+                {
+                    _marks.AddFill(new Rect2(at.X - r, at.Y - r, 2 * r + 1, 2 * r + 1), mark);
+                }
+                else
+                {
+                    AddFacingLine(EntityPlacement.Direction(placement.facing), at, r, mark, pixel);
                 }
             }
         }
-        // Lines in a second pass, so a neighbour's grown mark drawn later in the
-        // list cannot paint over one.
-        foreach (EntityPlacement placement in shown)
-        {
-            bool isSelected = placement == selected;
-            bool isMatch = !isSelected && placement.IsFrom(match);
-            int r = isSelected || isMatch || placement == _hoverEntity ? grow : 0;
-            Vector2I at = _ctx.TexelXZ(placement.anchorXZ);
-            Color mark = isSelected ? ink.entitySelectedInk
-                : isMatch ? ink.entityMatchInk
-                : ink.entityInk;
-            DrawFacingLine(EntityPlacement.Direction(placement.facing), at, r, mark);
-        }
-        if (_ctx.Placements.hasSpawn)
+        if (_ctx.Placements.hasSpawn && _ctx.IsSpawnShown(clipY))
         {
             Vector2I at = _ctx.TexelXZ(_ctx.Placements.spawnXZ);
-            if (at.X >= x0 && at.X < x1 && at.Y >= z0 && at.Y < z1 && _ctx.IsSpawnShown(clipY))
-            {
-                FillCell(at.X, at.Y, ink.spawnInk);
-            }
+            _marks.AddFill(new Rect2(at.X, at.Y, 1, 1), ink.spawnInk);
         }
     }
 
     // The entities the stamped scenes place, in their own ink: they move with
     // their stamp and the tool will not drag or delete them, so they must not
     // read as hand placements. One edited for its stamp takes the edited ink.
-    // Walked per stamp rather than per texel, like the hand placements, and
-    // rejected at the mark's reach for the same partial-rebuild reason.
-    private void DrawSceneEntityMarks(int x0, int z0, int x1, int z1, int grow, int reach, int clipY)
+    private void AddSceneEntityMarks(int grow, int clipY, float pixel)
     {
         SceneEntityTarget selected = ActiveTool.SelectedSceneEntity;
-        // Twice — marks, then lines — so a neighbour's grown mark cannot paint
-        // over a line, as for the hand placements.
-        for (int pass = 0; pass < 2; pass++)
+        _sceneLines.Clear();
+        foreach (SubscenePlacement stamp in _ctx.Placements.placements)
         {
-            foreach (SubscenePlacement stamp in _ctx.Placements.placements)
+            SubsceneState sub = _ctx.SubsceneFor(stamp);
+            if (sub == null)
             {
-                SubsceneState sub = _ctx.SubsceneFor(stamp);
-                if (sub == null)
+                continue;
+            }
+            int seatY = _ctx.SeatY(stamp);
+            foreach (SceneEntity entity in sub.Entities)
+            {
+                if (!_ctx.IsSceneEntityShown(stamp, sub, entity, seatY, clipY))
                 {
                     continue;
                 }
-                foreach (SceneEntity entity in sub.Entities)
-                {
-                    Vector2I at = _ctx.SceneEntityTexel(stamp, sub, entity);
-                    if (at.X + reach < x0 || at.X - reach >= x1
-                        || at.Y + reach < z0 || at.Y - reach >= z1
-                        || !_ctx.IsSceneEntityShown(stamp, sub, entity, clipY))
-                    {
-                        continue;
-                    }
-                    bool isSelected = selected != null && selected.Stamp == stamp && selected.Id == entity.Id;
-                    bool isHover = _hoverScene != null && _hoverScene.Stamp == stamp && _hoverScene.Id == entity.Id;
-                    int r = isSelected || isHover ? grow : 0;
-                    Color mark = isSelected ? ink.entitySelectedInk
-                        : stamp.OverrideFor(entity.Id)?.custom != null ? ink.sceneEntityEditedInk
-                        : ink.sceneEntityInk;
-                    if (pass == 1)
-                    {
-                        var dir = new Vector2(Mathf.Sin(entity.RotationY), Mathf.Cos(entity.RotationY));
-                        DrawFacingLine(dir, at, r, mark);
-                        continue;
-                    }
-                    for (int px = Mathf.Max(at.X - r, x0); px <= Mathf.Min(at.X + r, x1 - 1); px++)
-                    {
-                        for (int pz = Mathf.Max(at.Y - r, z0); pz <= Mathf.Min(at.Y + r, z1 - 1); pz++)
-                        {
-                            FillCell(px, pz, mark);
-                        }
-                    }
-                }
+                Vector2I at = _ctx.SceneEntityTexel(stamp, sub, entity);
+                bool isSelected = selected != null && selected.Stamp == stamp && selected.Id == entity.Id;
+                bool isHover = _hoverScene != null && _hoverScene.Stamp == stamp && _hoverScene.Id == entity.Id;
+                int r = isSelected || isHover ? grow : 0;
+                Color mark = isSelected ? ink.entitySelectedInk
+                    : stamp.OverrideFor(entity.Id)?.custom != null ? ink.sceneEntityEditedInk
+                    : ink.sceneEntityInk;
+                _marks.AddFill(new Rect2(at.X - r, at.Y - r, 2 * r + 1, 2 * r + 1), mark);
+                _sceneLines.Add((new Vector2(Mathf.Sin(entity.RotationY), Mathf.Cos(entity.RotationY)), at, r, mark));
             }
+        }
+        // Lines after every mark, so a neighbour's grown mark drawn later in the
+        // list cannot paint over one.
+        foreach ((Vector2 dir, Vector2I at, int r, Color mark) in _sceneLines)
+        {
+            AddFacingLine(dir, at, r, mark, pixel);
         }
     }
 
-    // Which way an entity is aimed, as a one-pixel line out of its mark. Drawn in
-    // display PIXELS rather than cells: a facing is a direction, and the diagonal
-    // half of the eight it can hold would come out as a staircase of metre
-    // blocks. Only for an entry that reads a facing, so a line on the map always
-    // means something the bake will honour.
-    //
-    // Stepped by a UNIT direction, which is what keeps a diagonal solid: each
-    // step moves at most one pixel on each axis, so consecutive samples are
-    // 8-connected and the repeats land on the pixel they already wrote. Opaque
-    // for the same reason — BlendPixel at alpha 1 is idempotent, and a partial
-    // rebuild over unchanged data has to reproduce a full one exactly.
+    private readonly List<(Vector2 dir, Vector2I at, int r, Color mark)> _sceneLines = new();
+
+    // Which way an entity is aimed, as a one-pixel line out of its mark. A facing
+    // is a direction, and the diagonal half of the eight it can hold would come
+    // out as a staircase of metre blocks, so it is a line rather than cells. Only
+    // for an entry that reads a facing, so a line on the map always means
+    // something the bake will honour.
     //
     // The line starts where it leaves the mark's (possibly grown) square, so its
     // full length always shows OUTSIDE the mark — from the centre, a highlighted
-    // mark swallowed nearly all of it in its own colour.
-    private void DrawFacingLine(Vector2 dir, Vector2I at, int grownBy, Color mark)
+    // mark swallowed nearly all of it in its own colour. Opaque, so where two
+    // overlap neither shows through the other.
+    private void AddFacingLine(Vector2 dir, Vector2I at, int grownBy, Color mark, float pixel)
     {
         if (ink.entityFacingLength <= 0f)
         {
             return;
         }
-        float x = at.X * pixelsPerMeter + pixelsPerMeter * 0.5f;
-        float z = at.Y * pixelsPerMeter + pixelsPerMeter * 0.5f;
+        var centre = new Vector2(at.X + 0.5f, at.Y + 0.5f);
         float axis = Mathf.Max(Mathf.Abs(dir.X), Mathf.Abs(dir.Y));
-        int first = Mathf.CeilToInt((grownBy + 0.5f) / axis * pixelsPerMeter);
-        int steps = Mathf.RoundToInt(ink.entityFacingLength * pixelsPerMeter);
-        var line = new Color(mark.R, mark.G, mark.B, 1f);
-        for (int i = first; i <= first + steps; i++)
-        {
-            BlendPixel(Mathf.FloorToInt(x + dir.X * i), Mathf.FloorToInt(z + dir.Y * i), line);
-        }
+        float first = (grownBy + 0.5f) / axis;
+        _marks.AddLine(centre + dir * first, centre + dir * (first + ink.entityFacingLength),
+            new Color(mark.R, mark.G, mark.B, 1f), pixel);
     }
 
-    // Per-cell cutaway answers for the rebuild in progress: the surface a BODY
-    // meets at each cell (the drawn floor, or a metre into any water standing on
-    // it — see SurfaceHeight), and whether it was found through rock. Map-sized
-    // and reused, so a rebuild allocates nothing; only the rect being rebuilt is
-    // written, and only the cells it wrote are read back.
-    private int[] _cutStand;
-    private bool[] _buried;
-
-    // One CutawayFloor per cell for the whole rebuild. Reaches one cell further
-    // out on EVERY side than the fill: the outline pass starts a cell back,
-    // because a cell's -X and -Z edges are owned by its left and upper
+    // Resolve what every cell in a rebuild's range shows. Reaches one cell
+    // further out on EVERY side than the fill: the outline pass starts a cell
+    // back, because a cell's -X and -Z edges are owned by its left and upper
     // neighbours, and it also asks its +X and +Z neighbours for their height.
     // Leave either margin out and the outline reads a cell this pass never
     // wrote, which inks the rebuilt rect's own border wrong — a partial-rebuild
     // artefact that only shows where two rebuilds meet.
-    private void ResolveCutaway(int x0, int z0, int x1, int z1, int clipY, bool waterVisible)
+    private void ResolveSamples(int x0, int z0, int x1, int z1, int clipY, bool waterVisible)
     {
         int w = data.ImageWidth;
-        if (_cutStand == null || _cutStand.Length != w * data.ImageHeight)
+        int n = w * data.ImageHeight;
+        if (_samples == null || _samples.Length != n)
         {
-            _cutStand = new int[w * data.ImageHeight];
-            _buried = new bool[w * data.ImageHeight];
+            _samples = new ColumnSample[n];
+            _stand = new int[n];
+            _spills = new byte[n];
+            _variesFrom = new int[n];
+            _variesTo = new int[n];
         }
         int ex1 = Mathf.Min(data.ImageWidth, x1 + 1);
         int ez1 = Mathf.Min(data.ImageHeight, z1 + 1);
-        for (int px = Mathf.Max(0, x0 - 1); px < ex1; px++)
+        for (int pz = Mathf.Max(0, z0 - 1); pz < ez1; pz++)
         {
-            for (int pz = Mathf.Max(0, z0 - 1); pz < ez1; pz++)
+            for (int px = Mathf.Max(0, x0 - 1); px < ex1; px++)
             {
-                int floor = _ctx.CutawayFloor(px, pz, clipY, out bool roofed);
                 int i = pz * w + px;
-                _buried[i] = roofed;
-                // Rock with no floor under it reads as ONE flat level above
-                // everything drawn, so only its edge inks and never a contour
-                // inside it. Water only where the cut is open to it: a floor
-                // seen through rock is not under the pool standing on that rock.
-                if (floor < data.WorldMinY)
-                {
-                    _cutStand[i] = clipY + 1;
-                    continue;
-                }
-                int water = waterVisible && !roofed
-                    ? Mathf.Min(_ctx.WaterTopOver(px, pz, floor), clipY)
-                    : int.MinValue;
-                _cutStand[i] = water > floor
-                    ? water - WorldMapState.WaterStandDrop
-                    : floor;
+                ColumnSample s = _ink.Sample(px, pz, clipY, waterVisible);
+                _samples[i] = s;
+                _stand[i] = StandOf(s, clipY);
+                _spills[i] = waterVisible ? SpillBits(px, pz) : (byte)0;
+                ResolveVaries(px, pz, i, waterVisible);
             }
         }
+    }
+
+    // The plane heights over which a column's sample can change, so a Q/E step
+    // that passes nowhere near them skips the column: constant below `from` and
+    // from `to` up. An unedited column is rock under its terrain top and its own
+    // floor at or above it, with the water on that floor clipped by the plane
+    // until the plane clears the water's top. An edited one is the plain height
+    // field under its lowest edit, so still rock below that and the terrain, and
+    // over its highest edit, its terrain and all its water nothing is left for
+    // the plane to cut.
+    private void ResolveVaries(int px, int pz, int i, bool waterVisible)
+    {
+        int top = _ctx.Edits.Top(px, pz);
+        if (top >= data.WorldMinY)
+        {
+            int terrain = _ctx.TerrainHeight(px, pz);
+            _variesFrom[i] = Mathf.Min(_ctx.Edits.Bottom(px, pz), terrain);
+            // One over the highest solid: a plane level with a solid voxel
+            // already sees the floor under it through rock.
+            int to = Mathf.Max(top, terrain);
+            _variesTo[i] = (waterVisible ? Mathf.Max(to, _ctx.Edits.WaterTop(px, pz)) : to) + 1;
+            return;
+        }
+        int th = _ctx.TerrainHeight(px, pz);
+        _variesFrom[i] = th;
+        _variesTo[i] = waterVisible ? Mathf.Max(th, _ctx.WaterTopOver(px, pz, th)) : th;
+    }
+
+    // The surface a BODY meets at a cell, which is what the outlines follow:
+    // the floor drawn, or WorldMapState.WaterStandDrop below the top of any
+    // water drawn on it. The buckets are a traversal legend, so they have to be
+    // measured from the level a body is held at; see WorldMapState.StandSurface.
+    // Rock with no floor under it reads as ONE flat level above everything
+    // drawn, so only its edge inks and never a contour inside it.
+    private int StandOf(in ColumnSample s, int clipY)
+    {
+        if (s.IsRock)
+        {
+            return clipY == int.MaxValue ? data.WorldMaxY + 1 : clipY + 1;
+        }
+        return s.Water > s.Floor ? s.Water - WorldMapState.WaterStandDrop : s.Floor;
     }
 
     private Vector3 LightVector()
@@ -1547,14 +1656,16 @@ public partial class WorldMapPainter : Node3D
 
     // The line goes on the HIGHER side of the boundary, so it reads as the rim
     // of the plateau rather than a fence between two cells.
-    private void DrawStepEdges(int px, int pz, bool showMinor, bool waterVisible, bool cut)
+    private void DrawStepEdges(int px, int pz, bool showMinor)
     {
-        int h = SurfaceHeight(px, pz, waterVisible, cut);
-        if (px + 1 < data.ImageWidth)
+        int mapW = data.ImageWidth;
+        int h = _stand[pz * mapW + px];
+        byte spills = _spills[pz * mapW + px];
+        if (px + 1 < mapW)
         {
-            int hn = SurfaceHeight(px + 1, pz, waterVisible, cut);
+            int hn = _stand[pz * mapW + px + 1];
             if (EdgeInk(h - hn, showMinor, IsRoutedWall(h, hn, px, pz, px + 1, pz),
-                Spills(waterVisible, px, pz, px + 1, pz), out Color ink, out int w))
+                (spills & SpillsPlusX) != 0, out Color ink, out int w))
             {
                 // Thickness grows INTO the higher cell, so a wider line never
                 // spills across the boundary onto the lower plateau.
@@ -1570,9 +1681,9 @@ public partial class WorldMapPainter : Node3D
         }
         if (pz + 1 < data.ImageHeight)
         {
-            int hn = SurfaceHeight(px, pz + 1, waterVisible, cut);
+            int hn = _stand[(pz + 1) * mapW + px];
             if (EdgeInk(h - hn, showMinor, IsRoutedWall(h, hn, px, pz, px, pz + 1),
-                Spills(waterVisible, px, pz, px, pz + 1), out Color ink, out int w))
+                (spills & SpillsPlusZ) != 0, out Color ink, out int w))
             {
                 int row = h > hn ? (pz + 1) * pixelsPerMeter - w : (pz + 1) * pixelsPerMeter;
                 for (int d = 0; d < w; d++)
@@ -1584,20 +1695,6 @@ public partial class WorldMapPainter : Node3D
                 }
             }
         }
-    }
-
-    // What the outlines follow — the surface a BODY meets, which off water is
-    // whatever the view drew and on water is WorldMapState.WaterStandDrop below
-    // it. The buckets are a traversal legend, so they have to be measured from
-    // the level a body is held at; see WorldMapState.StandSurface. Off a cutaway
-    // that is the top of the solid world with the edit layer included (a bridge
-    // deck stands above the height map, a carved roof below it); on one it is
-    // the per-cell answer ResolveCutaway already worked out.
-    private int SurfaceHeight(int px, int pz, bool waterVisible, bool cut)
-    {
-        return cut
-            ? _cutStand[pz * data.ImageWidth + px]
-            : _ctx.StandSurface(px, pz, waterVisible, int.MaxValue);
     }
 
     // Which authored ink an edge gets, by the size of its step: under 2m, exactly
@@ -1648,10 +1745,24 @@ public partial class WorldMapPainter : Node3D
     // Either side may be the pool, so the ordered rule is asked both ways. It is
     // the SAME rule the bake files waterfall entities from, so every edge inked
     // here is a cascade in the baked world.
-    private bool Spills(bool waterVisible, int px, int pz, int nx, int nz)
+    //
+    // Resolved per cell with the samples, since nothing about it moves with the
+    // plane, and SpillsOver's own first clause is whether its side is wet, so
+    // the edges of dry land cost two lookups each.
+    private byte SpillBits(int px, int pz)
     {
-        return waterVisible
-            && (_ctx.SpillsOver(px, pz, nx, nz) || _ctx.SpillsOver(nx, nz, px, pz));
+        byte bits = 0;
+        if (px + 1 < data.ImageWidth
+            && (_ctx.SpillsOver(px, pz, px + 1, pz) || _ctx.SpillsOver(px + 1, pz, px, pz)))
+        {
+            bits |= SpillsPlusX;
+        }
+        if (pz + 1 < data.ImageHeight
+            && (_ctx.SpillsOver(px, pz, px, pz + 1) || _ctx.SpillsOver(px, pz + 1, px, pz)))
+        {
+            bits |= SpillsPlusZ;
+        }
+        return bits;
     }
 
     // Does this edge carry a climbing route? Asked on EVERY view — a route is a
@@ -1779,28 +1890,41 @@ public partial class WorldMapPainter : Node3D
     // restarting every metre.
     private void FillCell(int px, int pz, Color c, bool dither = false)
     {
-        byte r = (byte)(c.R * 255f);
-        byte g = (byte)(c.G * 255f);
-        byte b = (byte)(c.B * 255f);
-        Color rock = ink.cutawayRockColor;
-        byte rr = (byte)(rock.R * 255f);
-        byte rg = (byte)(rock.G * 255f);
-        byte rb = (byte)(rock.B * 255f);
-        for (int dz = 0; dz < pixelsPerMeter; dz++)
+        // Written as whole RGBA8 words: this runs for every cell of every
+        // rebuild, and byte-at-a-time it cost a third of a full repaint.
+        int ppm = pixelsPerMeter;
+        Span<uint> words = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(_pixels);
+        uint fill = PackRgba(c);
+        int x0 = px * ppm;
+        int y0 = pz * ppm;
+        if (!dither)
         {
-            int y = pz * pixelsPerMeter + dz;
-            int row = y * DisplayWidth;
-            for (int dx = 0; dx < pixelsPerMeter; dx++)
+            for (int dz = 0; dz < ppm; dz++)
             {
-                int x = px * pixelsPerMeter + dx;
-                int i = (row + x) * 4;
-                bool ink = dither && ((x + y) & 1) == 0;
-                _pixels[i] = ink ? rr : r;
-                _pixels[i + 1] = ink ? rg : g;
-                _pixels[i + 2] = ink ? rb : b;
-                _pixels[i + 3] = 255;
+                words.Slice((y0 + dz) * DisplayWidth + x0, ppm).Fill(fill);
+            }
+            return;
+        }
+        uint rock = PackRgba(ink.cutawayRockColor);
+        for (int dz = 0; dz < ppm; dz++)
+        {
+            int y = y0 + dz;
+            int row = y * DisplayWidth;
+            for (int dx = 0; dx < ppm; dx++)
+            {
+                int x = x0 + dx;
+                words[row + x] = ((x + y) & 1) == 0 ? rock : fill;
             }
         }
+    }
+
+    // The buffer's byte order (R, G, B, A) as one little-endian word, opaque.
+    private static uint PackRgba(Color c)
+    {
+        return (byte)(c.R * 255f)
+            | ((uint)(byte)(c.G * 255f) << 8)
+            | ((uint)(byte)(c.B * 255f) << 16)
+            | 0xFF000000u;
     }
 
     // Pixel bounds of the rebuild in progress; ink outside them belongs to a
@@ -1833,6 +1957,12 @@ public partial class WorldMapPainter : Node3D
     public override void _Process(double delta)
     {
         TickBakeProgress(delta);
+        if (_marksDirty)
+        {
+            _marksDirty = false;
+            BuildMarks();
+            canvas.Refresh();
+        }
         if (!_displayDirty)
         {
             return;
@@ -1842,6 +1972,11 @@ public partial class WorldMapPainter : Node3D
         {
             _fullRebuildPending = false;
             RebuildDisplay(new Rect2I(0, 0, data.ImageWidth, data.ImageHeight));
+        }
+        if (_marksDirty)
+        {
+            _marksDirty = false;
+            BuildMarks();
         }
         _display.SetData(DisplayWidth, DisplayHeight, false, Image.Format.Rgba8, _pixels);
         _displayTex.Update(_display);

@@ -1,15 +1,23 @@
 key	value
-inscription_ilunas_rest	Iluna's Rest
-inscription_ilunas_way	Iluna's Way
+inscription_ihlanis_rest	Ihlani's Rest
+inscription_ihlanis_way	Ihlani's Way
 inscription_scritch1_title	A Little Alliteration
 inscription_scritch1	Big brown bugs brew bitter bean beer.
 inscription_scritch2_title	Hermit's Log, Entry 432
-inscription_scritch2	I've spent 13 years in my hermitage. Something prevents the mist from engulfing Iluna's rock. Shipwreck after shipwreck arrives here, and the survivors cross that cursed bridge to be swallowed up. I'll stay here.
+inscription_scritch2	I've spent 13 years in my hermitage. Something prevents the mist from engulfing Ihlani's rock. Shipwreck after shipwreck arrives here, and the survivors cross that cursed bridge to be swallowed up. I'll stay here.
 inscription_scritch3_title	Idle Thoughts
 inscription_scritch3	The Primes have abandoned us, but their misbegotten children still fill this miserable place. 7 Primes. Their stories wove the tapestry of our existence. They were a miserable bunch, and so it goes for the rest of us.
-inscription_scritch4_title	Iluna's Secrets
+inscription_scritch4_title	Ihlani's Secrets
 inscription_scritch4	Dig up her bones, you'll see. The runes etched there are like tattoos, memorials for what she created. Those slobbering goblins got the same.
 story_intro_antica_01	A faint mist escapes from your mouth as you rise from the mud.
 story_intro_antica_02	Memories of the ship running aground flood your mind. And then the rats came, biting at your wounds. A bright flash, and then you fell unconscious.
 story_intro_antica_03	As your wits return and your eyes adjust, a glowing face stares down upon you.
-inscription_southfork	Southfork
+inscription_southfork	West: Borthham  East: Ihlani's Gift, Arxfort
+inscription_river_delta_fork	North: Arxfort  East: Ihlani's Gift
+inscription_southfork_village	Welcome to Bortham
+inscription_bortham_book01_title	Notes on Arxfort
+inscription_bortham_book01	Arxfort used to be one of the most important defensive settlements in the land. Watching over Ihlani's Rock, it controlled the southern coast. Attacked time and time again, attackers dug tunnels into the hillside. Some still remain. The deepest can be accessed via a tunnel beneath the bridge. Old war implements can still be found inside.
+inscription_bortham_book02_title	Harvest Log
+inscription_bortham_book02	79: 18 bushels of carrots, 24 baskets of yellowcaps. 80: 15 bushels of carrots, 16 baskets of yellowcaps. 81: 7 bushels of carrots, 4 baskets of yellowcaps. 82: 2 bushels of carrots, ZERO yellowcaps. Worrisome.
+inscription_southfork_book01_title	Father Beem's Diary
+inscription_southfork_book01	Potie, NO PEEKING. THIS IS PRIVATE.  It was my fault the relics were lost. I can't stand defecating behind the tower. EVERYONE can hear me. So I brought the relics to Ihlani's Gift and pooped in the river. I wasn't being careful though and I dropped the relics. I'm pretty sure the rats really did get them, but now I'm too scared to venture out. I've been holding it in ever since.

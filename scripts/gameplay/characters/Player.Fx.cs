@@ -169,8 +169,8 @@ public partial class Player : CharacterBody3D
 		else
 		{
 			FootstepEmitter.Emit(_world, pos, ground, _footstepEffects);
-			float fpAlphaMul = _statusEffects?.FoldStat(EStat.FootprintAlpha, 1f) ?? 1f;
-			float fpDurMul = _statusEffects?.FoldStat(EStat.FootprintDuration, 1f) ?? 1f;
+			float fpAlphaMul = ComposeStat(EStat.FootprintAlpha);
+			float fpDurMul = ComposeStat(EStat.FootprintDuration);
 			FootprintEmitter.Emit(_world, pos, GlobalRotation.Y, ground, _footprintTexture, _footprintSize, fpAlphaMul, fpDurMul, gated: false);
 		}
 	}

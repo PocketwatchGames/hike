@@ -30,6 +30,11 @@ Two rules, both about making a map an author can actually READ and AIM:
   a lift within a band, a hue change across one — which a continuous hypsometric
   ramp cannot do: spread over dozens of levels, neighbours differ by a few
   percent and the map reads as a smudge.
+- **Below sea level is its own cycle, `belowSeaBandHues`**, counted down from the
+  waterline, in earth tones. **Neither cycle uses blue, cyan or violet** — blue
+  is water on every map, and a dry basin drawn in it reads as flooded. With one
+  cycle wrapping into negative heights, the bands just under sea level came out
+  teal, navy and purple.
 
 **Water is a toggleable overlay, not part of the height colouring** —
 `WorldMapView.ShowWater` (**W**, display-only, never saved) gates `WithWater`,

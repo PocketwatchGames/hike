@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="InscriptionData" format=3 uid="uid://q0cih6oy3j15"]
+
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="1_l1pps"]
+[ext_resource type="Script" uid="uid://csme1i3g5loqx" path="res://scripts/data/InscriptionData.cs" id="2_2f2po"]
+
+[resource]
+script = ExtResource("2_2f2po")
+textKey = &"inscription_southfork_village"
+titleKey = null
+language = ExtResource("1_l1pps")
+percent = 5.0

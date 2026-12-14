@@ -1,0 +1,222 @@
+[gd_resource type="Resource" script_class="HabitatData" format=3 uid="uid://cj53eojx64a16"]
+
+[ext_resource type="Script" uid="uid://bf8kas4isp4rx" path="res://scripts/data/items/StatusEffectDescriptor.cs" id="14_nbp0u"]
+[ext_resource type="Resource" uid="uid://d0i3ve58egun7" path="res://resources/data/items/keys/key.tres" id="26_bsl7t"]
+[ext_resource type="Resource" uid="uid://dq2wv8k7rmn3c" path="res://resources/data/items/loot/carrot.tres" id="bl_carrot"]
+[ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="bl_desc"]
+[ext_resource type="Resource" uid="uid://dgldn4p2qx8wt" path="res://resources/data/items/loot/gold.tres" id="bl_gold"]
+[ext_resource type="Resource" uid="uid://s2f2qpedbhfw" path="res://resources/data/items/loot/oil_droplet.tres" id="bl_oil_droplet"]
+[ext_resource type="Script" uid="uid://bbwa7igks862i" path="res://scripts/data/world/HabitatData.cs" id="habitat_script"]
+[ext_resource type="Resource" uid="uid://da4xu24a1otne" path="res://resources/data/items/shields/buckler.tres" id="it_buckler"]
+[ext_resource type="Resource" uid="uid://dxknbtj4qcfvy" path="res://resources/data/items/armor/cloth_armor.tres" id="it_cloth_armor"]
+[ext_resource type="Resource" uid="uid://d3xp3psvbwcie" path="res://resources/data/items/weapons/knife.tres" id="it_knife"]
+[ext_resource type="Resource" uid="uid://dyfigpb2rrs57" path="res://resources/data/items/armor/leather_armor.tres" id="it_leather_armor"]
+[ext_resource type="Resource" uid="uid://dibo02cdspray" path="res://resources/data/items/weapons/mace.tres" id="it_mace"]
+[ext_resource type="Resource" uid="uid://dyjnlthbn0rqb" path="res://resources/data/items/weapons/sling.tres" id="it_sling"]
+[ext_resource type="Resource" path="res://resources/data/loot/keys/common.tres" id="key_common"]
+[ext_resource type="Resource" path="res://resources/data/loot/keys/gear.tres" id="key_gear"]
+[ext_resource type="Resource" path="res://resources/data/loot/keys/treasure.tres" id="key_treasure"]
+[ext_resource type="Script" uid="uid://bip2j5v7x3lqr" path="res://scripts/data/loot/LootRow.cs" id="lt_row"]
+[ext_resource type="Script" uid="uid://cv1xdy81gud68" path="res://scripts/data/loot/LootTable.cs" id="lt_table"]
+[ext_resource type="Script" uid="uid://cvusilo0m28ms" path="res://scripts/data/loot/ItemUpgradeRow.cs" id="lt_upgrade"]
+[ext_resource type="Resource" uid="uid://cfsse4qqsj2c5" path="res://resources/data/night_spawns/standard.tres" id="night_spawn"]
+[ext_resource type="Resource" uid="uid://dq7xsx3nubrq1" path="res://resources/data/status_effects/items/downgrade_gear_brittle.tres" id="up_brittle"]
+[ext_resource type="Resource" uid="uid://bfu4srffr05eq" path="res://resources/data/status_effects/items/upgrade_ranged_extended_range.tres" id="up_far_shot"]
+[ext_resource type="Resource" uid="uid://x2ypc0w32g55" path="res://resources/data/status_effects/items/upgrade_melee_honed.tres" id="up_honed"]
+[ext_resource type="Resource" uid="uid://dip6luoqgngdn" path="res://resources/data/status_effects/items/upgrade_ranged_keen.tres" id="up_keen"]
+[ext_resource type="Resource" uid="uid://cg6vmcmpk47tx" path="res://resources/data/status_effects/items/downgrade_armor_low_quality.tres" id="up_low_quality"]
+[ext_resource type="Resource" uid="uid://dn7k3wravx2mb" path="res://resources/data/status_effects/items/upgrade_weapon_shocking.tres" id="up_shocking"]
+[ext_resource type="Resource" uid="uid://dh3b6y854xyjl" path="res://resources/data/status_effects/items/upgrade_weapon_speed.tres" id="up_speed"]
+[ext_resource type="Resource" uid="uid://0r5x646wjhwx" path="res://resources/data/status_effects/items/upgrade_armor_stealth.tres" id="up_stealth"]
+[ext_resource type="Resource" uid="uid://1hwxbas7wmc2" path="res://resources/data/status_effects/items/upgrade_gear_sturdy.tres" id="up_sturdy"]
+
+[sub_resource type="Resource" id="Up_speed"]
+script = ExtResource("lt_upgrade")
+effect = ExtResource("up_speed")
+
+[sub_resource type="Resource" id="Up_shocking"]
+script = ExtResource("lt_upgrade")
+effect = ExtResource("up_shocking")
+weight = 3
+
+[sub_resource type="Resource" id="Up_sturdy"]
+script = ExtResource("lt_upgrade")
+effect = ExtResource("up_sturdy")
+
+[sub_resource type="Resource" id="Up_far_shot"]
+script = ExtResource("lt_upgrade")
+effect = ExtResource("up_far_shot")
+weight = 8
+
+[sub_resource type="Resource" id="Up_brittle"]
+script = ExtResource("lt_upgrade")
+effect = ExtResource("up_brittle")
+weight = 8
+
+[sub_resource type="Resource" id="Up_low_quality"]
+script = ExtResource("lt_upgrade")
+effect = ExtResource("up_low_quality")
+weight = 8
+
+[sub_resource type="Resource" id="Up_stealth"]
+script = ExtResource("lt_upgrade")
+effect = ExtResource("up_stealth")
+weight = 0
+
+[sub_resource type="Resource" id="Up_honed"]
+script = ExtResource("lt_upgrade")
+effect = ExtResource("up_honed")
+weight = 0
+
+[sub_resource type="Resource" id="Up_keen"]
+script = ExtResource("lt_upgrade")
+effect = ExtResource("up_keen")
+weight = 0
+
+[sub_resource type="Resource" id="Desc_oil_droplet"]
+script = ExtResource("bl_desc")
+item = ExtResource("bl_oil_droplet")
+
+[sub_resource type="Resource" id="Common_oil_droplet"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_oil_droplet")
+
+[sub_resource type="Resource" id="Desc_gold"]
+script = ExtResource("bl_desc")
+item = ExtResource("bl_gold")
+
+[sub_resource type="Resource" id="Common_gold"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_gold")
+countRange = 2
+weight = 35
+
+[sub_resource type="Resource" id="Desc_carrot"]
+script = ExtResource("bl_desc")
+item = ExtResource("bl_carrot")
+
+[sub_resource type="Resource" id="Common_carrot"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_carrot")
+countRange = 1
+weight = 20
+
+[sub_resource type="Resource" id="Table_common"]
+script = ExtResource("lt_table")
+key = ExtResource("key_common")
+nothingWeight = 35
+rows = [SubResource("Common_oil_droplet"), SubResource("Common_gold"), SubResource("Common_carrot")]
+
+[sub_resource type="Resource" id="Desc_knife"]
+script = ExtResource("bl_desc")
+item = ExtResource("it_knife")
+
+[sub_resource type="Resource" id="Gear_knife"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_knife")
+weight = 6
+
+[sub_resource type="Resource" id="Desc_sling"]
+script = ExtResource("bl_desc")
+item = ExtResource("it_sling")
+
+[sub_resource type="Resource" id="Gear_sling"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_sling")
+weight = 6
+
+[sub_resource type="Resource" id="Desc_cloth_armor"]
+script = ExtResource("bl_desc")
+item = ExtResource("it_cloth_armor")
+
+[sub_resource type="Resource" id="Gear_cloth_armor"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_cloth_armor")
+weight = 4
+
+[sub_resource type="Resource" id="Desc_leather_armor"]
+script = ExtResource("bl_desc")
+item = ExtResource("it_leather_armor")
+
+[sub_resource type="Resource" id="Gear_leather_armor"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_leather_armor")
+weight = 3
+
+[sub_resource type="Resource" id="Desc_mace"]
+script = ExtResource("bl_desc")
+item = ExtResource("it_mace")
+
+[sub_resource type="Resource" id="Gear_mace"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_mace")
+weight = 3
+
+[sub_resource type="Resource" id="Desc_buckler"]
+script = ExtResource("bl_desc")
+item = ExtResource("it_buckler")
+
+[sub_resource type="Resource" id="Gear_buckler"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_buckler")
+weight = 3
+
+[sub_resource type="Resource" id="Resource_l47g7"]
+script = ExtResource("bl_desc")
+item = ExtResource("26_bsl7t")
+metadata/_custom_type_script = "uid://c2qx7n8rkmdt5"
+
+[sub_resource type="Resource" id="Resource_u05s3"]
+script = ExtResource("lt_row")
+item = SubResource("Resource_l47g7")
+weight = 4
+metadata/_custom_type_script = "uid://bip2j5v7x3lqr"
+
+[sub_resource type="Resource" id="Table_gear"]
+script = ExtResource("lt_table")
+key = ExtResource("key_gear")
+nothingWeight = 75
+rows = [SubResource("Gear_knife"), SubResource("Gear_sling"), SubResource("Gear_cloth_armor"), SubResource("Gear_leather_armor"), SubResource("Gear_mace"), SubResource("Gear_buckler"), SubResource("Resource_u05s3")]
+
+[sub_resource type="Resource" id="Treasure_gold"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_gold")
+count = 5
+countRange = 5
+weight = 40
+
+[sub_resource type="Resource" id="Treasure_knife"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_knife")
+
+[sub_resource type="Resource" id="Treasure_sling"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_sling")
+
+[sub_resource type="Resource" id="Treasure_cloth_armor"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_cloth_armor")
+
+[sub_resource type="Resource" id="Treasure_leather_armor"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_leather_armor")
+
+[sub_resource type="Resource" id="Treasure_mace"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_mace")
+
+[sub_resource type="Resource" id="Treasure_buckler"]
+script = ExtResource("lt_row")
+item = SubResource("Desc_buckler")
+
+[sub_resource type="Resource" id="Table_treasure"]
+script = ExtResource("lt_table")
+key = ExtResource("key_treasure")
+rows = [SubResource("Treasure_gold"), SubResource("Treasure_knife"), SubResource("Treasure_sling"), SubResource("Treasure_cloth_armor"), SubResource("Treasure_leather_armor"), SubResource("Treasure_mace"), SubResource("Treasure_buckler")]
+
+[resource]
+script = ExtResource("habitat_script")
+fairySpawnChance = 1.0
+nightSpawn = ExtResource("night_spawn")
+lootTables = [SubResource("Table_common"), SubResource("Table_gear"), SubResource("Table_treasure")]
+itemUpgrades = [SubResource("Up_speed"), SubResource("Up_shocking"), SubResource("Up_sturdy"), SubResource("Up_far_shot"), SubResource("Up_brittle"), SubResource("Up_low_quality"), SubResource("Up_stealth"), SubResource("Up_honed"), SubResource("Up_keen")]

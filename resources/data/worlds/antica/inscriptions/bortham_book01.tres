@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="InscriptionData" format=3 uid="uid://cfnr8wgw26hfj"]
+
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="1_weyrh"]
+[ext_resource type="Script" uid="uid://csme1i3g5loqx" path="res://scripts/data/InscriptionData.cs" id="2_v6ffb"]
+
+[resource]
+script = ExtResource("2_v6ffb")
+textKey = &"inscription_bortham_book01"
+titleKey = &"inscription_bortham_book01_title"
+language = ExtResource("1_weyrh")
+percent = 15.0

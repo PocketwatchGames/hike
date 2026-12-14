@@ -144,9 +144,10 @@ public class MobLevelTool : IWorldMapTool
 
     public Rect2I? TouchRect(WorldMapState ctx, Vector2I texel, bool erase) => null;
     public Rect2I? LastPaintRect => null;
-    public void AdjustLevel(WorldMapState ctx, int dir)
+    public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
         Level = Mathf.Clamp(Level + dir, 0, ctx.MobLevelCount - 1);
+        return null;
     }
 }
 
@@ -165,19 +166,16 @@ public class MobLevelView : IWorldMapView
     public bool CutsAway => true;
     public ESpawnPreview PreviewLayer => ESpawnPreview.None;
 
-    public Color ColorAt(WorldMapInk ink, int px, int pz)
+    public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s)
     {
         if (!ink.View.IsCutAway)
         {
-            return ink.WithWater(MobLevelTool.Shade(ink, ink.Map.MobLevelAt(px, pz)), px, pz);
+            return ink.WithWater(MobLevelTool.Shade(ink, ink.Map.MobLevelAt(px, pz)), px, pz, s);
         }
-        int clip = ink.View.CutawayY;
-        int floor = ink.Map.CutawayFloor(px, pz, clip, out bool buried);
-        if (floor < ink.Map.Data.WorldMinY)
+        if (s.IsRock)
         {
             return ink.Data.cutawayRockColor;
         }
-        Color shade = MobLevelTool.Shade(ink, ink.Map.MobLevelUnderCut(px, pz, clip));
-        return buried ? shade : ink.WithWaterOver(shade, px, pz, floor, clip);
+        return ink.WithWater(MobLevelTool.Shade(ink, ink.Map.MobLevelOnFloor(px, pz, s.Floor)), px, pz, s);
     }
 }

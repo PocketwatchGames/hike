@@ -15,13 +15,13 @@ public enum EBuildupBehavior
 }
 
 // How a (non-buildup-armed) effect's lifetime ends. Author one value; the
-// editor (_ValidateProperty) shows only the matching tunable.
-//   Timed      — expires `duration` seconds after apply (0 = no auto-expiry; the
-//                arming system or explicit Remove owns lifetime, e.g. Wet).
+// editor (_ValidateProperty) shows only the matching tunable. Ending at the
+// next sunrise is not a lifetime of its own but a cutoff on top of any of
+// these — see StatusEffectData.endsAtDawn / StatusEffectState.endsAtDawn.
+//   Timed      — expires `duration` seconds after apply. 0 only for an effect a
+//                buildup meter arms and releases (Wet) — ResourceCheck refuses it
+//                anywhere else; an effect nothing times out is Persistent.
 //   Persistent — never expires on its own; gameplay code calls Remove.
-//   UntilTimeOfDay — expires the next time the in-world clock reaches
-//                `expireAtTimeOfDay01` (0 = dawn), whenever it was applied —
-//                a fairy boon lasts until sunrise however late it was granted.
 //   Sustained  — kept alive by an ongoing external condition that pauses the
 //                timer while it holds (body temperature in a hot/cold zone).
 //                `duration` is the grace window the effect lingers AFTER the
@@ -29,13 +29,11 @@ public enum EBuildupBehavior
 //                on info panels but still shows the real grace countdown once
 //                released. Timer mechanics match Timed; the difference is that
 //                the seconds field is a post-source grace, not a fixed lifetime.
-// Timed is value 0 so existing effects authored before this field (no stored
-// durationType) keep their seconds-based behavior.
+// Written into .tres as ints; 2 is retired — don't reuse it.
 public enum EDurationType
 {
 	Timed = 0,
 	Persistent = 1,
-	UntilTimeOfDay = 2,
 	Sustained = 3,
 }
 
@@ -109,6 +107,8 @@ public partial class StatusEffectData : Resource
 	// chosen by the forge and stored per-instance on StatusEffectState.appliedUpgradeSlot
 	// — that's what drives exclusivity and weapon matching, not these flags. None = an
 	// ordinary status effect. See EUpgradeSlot. (Weapon-mod composition ignores this.)
+	// Also the kind of gear a habitat's loot may roll it onto (LootRoll.Fits);
+	// None there = any gear.
 	[Export, CompactFlags] public EUpgradeSlot upgradeSlot = EUpgradeSlot.None;
 
 	// ============================ Lifecycle ============================
@@ -142,22 +142,24 @@ public partial class StatusEffectData : Resource
 		}
 	}
 
-	// How this effect's lifetime ends (Timed / Persistent / UntilTimeOfDay / Sustained). See EDurationType.
+	// How this effect's lifetime ends (Timed / Persistent / Sustained). See EDurationType.
 	[Export] public EDurationType durationType = EDurationType.Timed;
-
-	// UntilTimeOfDay: the time of day it ends at, on the day clock (0 = sunrise,
-	// 0.25 = noon, 0.5 = sunset, 0.75 = midnight).
-	[Export(PropertyHint.Range, "0,1,0.0001")] public float expireAtTimeOfDay01;
 
 	// Timed / Sustained: seconds the effect lasts. For Timed, seconds after apply (0 =
 	// the arming system owns lifetime, e.g. Wet lives off the wetness meter). For
 	// Sustained, the grace window it lingers after the sustaining condition clears.
 	[Export] public float duration;
 
-	// Permanent, or gone at the next sunrise — the player HUD shows these in its
-	// Boons row rather than the combat status strip.
-	public bool LastsUntilDawn => durationType == EDurationType.Persistent
-		|| (durationType == EDurationType.UntilTimeOfDay && Mathf.IsZeroApprox(Mathf.PosMod(expireAtTimeOfDay01, 1f)));
+	// Every application of this effect also ends at the next sunrise (a meal, food
+	// poisoning, a fairy boon). An applier can impose the same cutoff on an effect
+	// that doesn't carry it — a forge grants its upgrade for the day, while the same
+	// file on an item is permanent. The instance holds the result
+	// (StatusEffectState.endsAtDawn).
+	[Export] public bool endsAtDawn;
+
+	// No countdown of its own — the player HUD shows these in its Boons row rather
+	// than the combat status strip.
+	public bool LastsUntilDawn => durationType == EDurationType.Persistent;
 
 	// Max simultaneous instances. A further Add refreshes the oldest instance's timer
 	// instead of stacking. 1 makes re-applying just extend the timer (consumables, Wet).

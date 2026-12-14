@@ -67,10 +67,12 @@ container is worse than a missing one: it invites tuning that does nothing.
   `context?.FacingY ?? Roll(rng)` out longhand, because the helper is a call and
   would consume a draw even when aimed; `StoneRingSpawnEntry` turns the ring's
   phase and leaves each stone its own random yaw.
-- **An entry stays embedded when it is genuinely one-of-a-kind**: the villagers in
-  a house list (`NpcSpawnEntry` — each carries its own conversation, outfit and
-  palette), a campfire fixture with authored text. Hoisting a single-use entry
-  into a shared file buys nothing.
+- **An entry stays embedded when it is genuinely one-of-a-kind** (a campfire
+  fixture with authored text). Hoisting a single-use entry into a shared file
+  buys nothing. A named NPC is the exception that proves it: its entry is
+  embedded, but WHO it is — look, conversation, stock — is an `NpcData` file
+  (`worlds/<world>/npcs/`) the entry names, so the individual is edited in the
+  Godot inspector and the painter only picks it.
 - **An ambient effect is placed like any entity** (`AmbientSoundSpawnEntry`: a
   looping `Fx` scene on the floor, played by `AmbientSound`, which suspends a
   continuous loop out of earshot). With `requireCeiling` it places nothing

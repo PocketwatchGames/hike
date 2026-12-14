@@ -71,6 +71,7 @@ Measured warm on this machine, so the choice is by cost rather than by feel:
 | `dotnet build hike.sln` (no-op or small edit, HK analyzers included) | ~9s |
 | Godot headless **boot floor** (`--quit-after 1`) | ~3.5s |
 | `block_check` / `shader_check` (boot included) | ~3s |
+| `subscene_check` (boot + every `.hikescene` read; fails a scene with nothing on its floor course y=-1, which would stamp a metre over the ground) | ~4s |
 | `spawn_check` (boot + every spawn list resolved) | ~4s |
 | `resource_check` (boot + all 776 `.tres` loaded) | ~7s |
 | `font_check` (boot + UI font + every language's glyph block) | ~3s |
@@ -116,6 +117,7 @@ automated:
 | `tp <poi>` / `tp <x> <y> <z>` | move the living party; `tp ?` lists the world's points of interest |
 | `spawn_mob <species> [count] [level]` | ring of **transient** mobs around the player; `spawn_mob ?` lists species |
 | `spawn_loot <item> [count]` | drop an item at the player's feet; `spawn_loot ?` lists items |
+| `give <item> [count]` | straight into the inventory, equipped where it has a slot (usables belted); skips the pickup path |
 | `setup <name>` | run an authored scenario's command list; `setup ?` lists them |
 
 - **The listing argument is `?`, never a bare verb.** `CVarRegistry.ProcessCommand`
@@ -395,8 +397,8 @@ selected.
 
 | Tree | Holds | Test |
 |---|---|---|
-| `worlds/<name>/` | ONE world, whichever producer builds it — its `WorldGenData` **or** its painted `map/`, plus that world's own `WorldStartData` / `WorldScriptData` and `items/` (an item only this world hands out — `map_city_center`). (`WorldFinishData` is NOT one of these — the finish passes are tuned once for the game, in `world_authoring/world_finish_data.tres`, and every world points at it.) A painted world links its start content through `WorldMapData.startContent` / `.finish`; the bake records the `WorldStartData`'s path in the `.hike` header and `WorldFileChunkSource` re-resolves it on load | is this world the only thing that wants it? |
-| `worlds/shared/` | the GAME's fiction, used by every world: `npcs/` (conversations, appearances), `party/`, `quests/`, `script_variables/`, `regions/`, `languages/`, and the spawn entries / lists / groups that NAME a character, language or story beat | a proper noun, but not one world's |
+| `worlds/<name>/` | ONE world, whichever producer builds it — its `WorldGenData` **or** its painted `map/`, plus that world's own `WorldStartData` / `WorldScriptData`, `npcs/` (its `NpcData` individuals) and `items/` (an item only this world hands out — `map_city_center`). (`WorldFinishData` is NOT one of these — the finish passes are tuned once for the game, in `world_authoring/world_finish_data.tres`, and every world points at it.) A painted world links its start content through `WorldMapData.startContent` / `.finish`; the bake records the `WorldStartData`'s path in the `.hike` header and `WorldFileChunkSource` re-resolves it on load | is this world the only thing that wants it? |
+| `worlds/shared/` | the GAME's fiction, used by every world: `npcs/appearances/`, `party/`, `quests/`, `script_variables/`, `regions/`, `languages/`, and the spawn entries / lists / groups that NAME a character, language or story beat | a proper noun, but not one world's |
 | `world_authoring/` | the reusable kit the AUTHORING TOOLS offer: `terrain/` (a `TerrainData` per material, plus its `details/`), `terrain_kits/` (the four-material `TerrainKitData` the painter paints per column), `zones/`, `presets/`, `props/` (the `PropListData` a painted region is filled from), `spawn_entries/`, `spawn_scatters/`, `subscenes/`, `editor/`, and the shared single `world_finish_data.tres` | a type, kit or style — no proper nouns — **that the painter or the world editor reads** |
 | `world_gen/` | the generator's reusable vocabulary: `TerrainGenData`, `zone_gen/`, `region_gen/`, `foliage_gen/` (`FoliageGenData` — what grows in a zone), `spawn_groups/`, the `surface_` / `cave_` / `water_entities_*` lists in `spawn_lists/`, and `spawn_entries/` (complete leaves only those lists name — the loot chests; the painter places a `chest` and fills it per placement) | nothing but the generator reads it |
 
@@ -451,14 +453,36 @@ not.
 
 **`HabitatData` is what LIVES in a place** — its fairy chance, its after-dark
 threat (`nightSpawn`, a shared `NightSpawnData` in `resources/data/night_spawns/`:
-`standard` or `none`) and the loot breakables and creatures give up
-(`resources/data/habitats/`). It is a third
+`standard` or `none`) and the loot breakables, creatures and chests give up
+(`resources/data/worlds/shared/habitats/`). It is a third
 per-chunk channel (`ChunkState.HabitatIndex`, `WorldState.HabitatAt`), kept off
 `ZoneData` so one look can host different wildlife and loot. The painter paints
 it on its own layer; a generated world takes `ZoneGenData.habitat`. A chunk with
 none falls back to `SimData.defaultHabitat` (inside `WorldState.HabitatAt`, so
 every reader gets it); with that unset too, it has no fairies, no night spawns and
 no habitat loot.
+
+**Loot is two axes: the CARRIER says how much and how good, the HABITAT says
+what** (`scripts/data/loot/`). A habitat files a weighted `LootTable` (with a
+`nothingWeight`) under each `LootTableKey` — a file in
+`resources/data/loot/keys/` (`common`, `gear`, `treasure`), so a key can't be
+mistyped and a new one is a new file. A carrier lists `LootDraw`s: a key, how
+many picks, and how many upgrades each piece of gear rolls from the habitat's
+`itemUpgrades`. Carriers are `MobData.lootDraws` (+ `eliteLootDraws` when
+spawned elite — on the creature, so an elite stays in character),
+`Destructible._lootDraws` and `ChestSpawnEntry.lootDraws`; all roll through
+`LootRoll`. A key or upgrade pool a habitat leaves out falls back to
+`SimData.defaultHabitat`'s.
+- **Don't list an item twice to make a "better" one.** Quality is the draw's
+  upgrade count, not a row. A mod fits gear by its `upgradeSlot` (None = any
+  gear; shields take only those) and a weapon mod's `requiredDelivery`.
+- **An upgrade must WORK on an item.** Only a `weaponMod` payload and the
+  item-read stats (`DurabilityWear`, `MaxArmorMultiplier`) act from an item's
+  own controller; a plain wearer modifier (Stealthy's noise, Honed's
+  `OutgoingDamage`, Keen Eye's vision) sits there inert. Those three are in the
+  forest pool at weight 0 until equipped gear's own mods reach the wearer.
+- **Mobs and breakables roll at death / break, so a habitat retune needs no
+  rebake; a chest rolls at spawn and does.**
 
 Three rules, each of which was a real bug:
 
@@ -574,10 +598,11 @@ adds what THIS container says about it. Two rules reach beyond the subsystem:
   per list — the mountain goblin is night-only on the surface and any-time in a
   cave. Authored the other way round, every list had to embed its own copy of every
   entry and one well was re-authored in three files.
-- **An entry stays embedded only when it is genuinely one-of-a-kind** (a house
-  list's villagers, each with their own conversation and palette). Hoisting a
+- **An entry stays embedded only when it is genuinely one-of-a-kind.** Hoisting a
   single-use entry into a shared file buys nothing; forking a shared one to vary it
-  costs an author a silent duplicate.
+  costs an author a silent duplicate. A named NPC is an `NpcSpawnEntry` naming an
+  `NpcData` file (`worlds/<world>/npcs/`) — the individual is a document, edited in
+  the Godot inspector; the painter placement is its name and that one pick.
 
 Row types, the `spawnConditions` plumbing and `spawn_check`:
 see [scripts/data/spawn/CLAUDE.md](scripts/data/spawn/CLAUDE.md).
@@ -595,7 +620,7 @@ screen. Death wakes and the Ruby Rosaries go to the same home. So
 **nothing a rest resets is saved** (health, transient effects, mobs, dropped loot,
 weather): the load re-derives it the way a real wake does.
 A rest revives every dead mob EXCEPT one whose spawn entry has
-`respawnsOnRest` off (`NpcSpawnEntry`'s default): an individual stays dead,
+`respawnsOnRest` off (always so for an `NpcSpawnEntry`): an individual stays dead,
 and the save carries that through the entity diff like any other change.
 A mob killed in play leaves no node once its chunk unloads; one PLACED dead
 (`MobSpawnEntry.dead` → `MobSimState.PlacedDead`) is a body that re-spawns as a
@@ -657,8 +682,9 @@ Two events, and the split is the design:
   happens on lying down (lanterns go out) or on a rest belongs there, never
   beside one caller.
 - **`DayNumber` times nothing.** Every in-world deadline is an absolute
-  `WorldClockDays` value: an `UntilTimeOfDay` effect (`expireAtTimeOfDay01`,
-  0 = dawn — fairy boons), each spoil cohort, the regrow deadline of berry trees,
+  `WorldClockDays` value: a status effect's sunrise cutoff
+  (`StatusEffectState.endsAtDawn` — from the effect's own `endsAtDawn`, or
+  imposed by its source: a forge grants for the day), each spoil cohort, the regrow deadline of berry trees,
   forges, fountains and forage. The only reads of `DayNumber` are RNG seeds.
 - **Nothing a rest or a campfire does refills oil.** Oil lives on the member
   (`Player._oil`, out of `PlayerData.oilCapacity`; any belted lantern burns it)
@@ -710,7 +736,7 @@ Runtime configuration variables with an in-game console. Add new CVars as `publi
 - **Anything only a developer uses is `debug_<subsystem>_<what>`** — visualizers, logs, probes, dumps, bisection kill switches, live look-tuning knobs. The word `debug` never appears anywhere but the front (`debug_mob_path`, not `mob_debug_path` or `nav_grid_debug`), and the field is named to match (`CVars.debugMobPath`).
 - **A state word goes LAST**: `_enabled`, `_disabled`, `_visible`, `_force` (`debug_water_foam_disabled`, `weather_snow_force`). Never `disable_x` or `no_x`.
 - **Player options keep plain names** (`volume_music`, `mouse_sensitivity`, `sneak_hold`) — they are what a settings menu binds to.
-- **Things you put into the world are `spawn_*`** (`spawn_mob`, `spawn_loot`, `spawn_lightning`). The other console verbs keep short names (`tp`, `setup`, `setvar`, `exec`, `quit`), as do headless checks (`*_check`), authoring tools (`worldmap_*`, `subscene_*`, `world_*`, `autostart`), and cheats (`invisible`, `reveal_map`, …). Read values via `.Value` (e.g., `CVars.language.Value`). Set via in-game console, `cvars.txt` config file (project root, runs at startup), or `.Value =` / `.Set()` in code. Action CVars (type `None`) take a callback instead of storing a value.
+- **Things you put into the world are `spawn_*`** (`spawn_mob`, `spawn_loot`, `spawn_lightning`). The other console verbs keep short names (`tp`, `setup`, `setvar`, `exec`, `quit`), as do headless checks (`*_check`), authoring tools (`worldmap_*`, `subscene_*`, `world_*`, `autostart`), and cheats (`invisible`, `reveal_map`, `learn_language`, …). Read values via `.Value` (e.g., `CVars.language.Value`). Set via in-game console, `cvars.txt` config file (project root, runs at startup), or `.Value =` / `.Set()` in code. Action CVars (type `None`) take a callback instead of storing a value.
 
 ### Localization (`scripts/localization/`, `resources/localization/`)
 
@@ -762,6 +788,11 @@ intro_dying_01	[lang:common]Sanctuary[/lang]... you must find it. My family, …
   whether a row is BOUND on each device only the running game knows, and it
   logs an error where it renders. Resolved when the line is rendered, so a
   bubble already on screen keeps the glyph of the device it opened on.
+- **The player's name is `[player_name]`** — the controlled member's
+  `characterName`, a token like `[input:]` (never scrambled or scored), drawn
+  plain. A conversation renders each paragraph as it BEGINS, not the whole
+  branch up front, so a paragraph after the one whose `on complete` runs
+  `name_player` already reads the new name.
 - **Spoken and inscribed text appear in a `SpeechBubble` over the source's
   `hudPosition`**, never a screen-anchored box — NPC lines, and knowledge
   stones through `Hud.ShowReadable` (a one-line, response-less run
@@ -1033,6 +1064,34 @@ wants falls straight out of it:
 
 Per-mob hierarchical state machine driven by polymorphic Resource data — `BrainData` holds `BehaviorNode`s (a `BehaviorData` tuning subclass + gated transitions), and `BehaviorBase` runtime instances tick at 60Hz against perception slots in `MobSimState`. See [scripts/gameplay/behaviors/CLAUDE.md](scripts/gameplay/behaviors/CLAUDE.md).
 
+### Strays and Nests (`Sim.EntityStreaming.cs`, `Sim.SpawnLifecycle.cs`, `Mob.Nest.cs`)
+
+**A mob's node lives and dies with its HOME chunk's list — the one it was filed
+in — not the chunk it stands in.** Two rules follow:
+
+- **A mob dragged out of range is a STRAY, not a pop.** When its home chunk
+  unloads while its encounter is still warm, the node moves to `Sim._strayMobs`
+  and its state stays filed at home. It goes once `Mob.IsEncounterCold` holds
+  (the player has lost it AND it has calmed: perception relaxed, no search, no
+  pursuit) — the same test `CleanupOffConditionMobs` uses — and is put back at
+  its spawn post (`Mob.DespawnHome`). A home chunk that reloads first takes the
+  live node back (`AdoptStray`). A rest and the scene editor never make strays.
+- **A nest is a Mob whose species has a `NestData`.** Its brood is a COUNT on
+  its state (`NestState.BroodCount` + `NextSpawnMs`, saved), never a set of
+  saved mobs: the bodies are transient, linked back by a plain reference
+  (`MobSimState.BroodOf` — sim states outlive streaming, and nothing about a
+  brood is saved), and filed in the NEST's chunk list (`Sim.SpawnBrood`) so they
+  stream with it. Only a death lowers the count; a body that unloads alive went
+  home. The deadline is on the sim clock, so a nest refills while unloaded and
+  catches up when it loads, placing missing bodies in a ring away from the
+  player; later ones come out in a tighter ring beside it — never AT the nest,
+  because **a body's spawn point is its home**: it rests in
+  `NestData.broodBehavior` (Wander) around that spot. `setup rat_nest`.
+- **A brain transition to its `idleBehavior` lands in the mob's RESTING
+  behaviour** (`Mob.ResolveTransitionDestination`: `initialBehavior`, else
+  `MobData.defaultBehavior`, else idle), so a wanderer resumes wandering after a
+  fight. `ForceBehavior` (scripts) stays literal.
+
 ### Action System: Weapons, Consumables, Interactives (`scripts/data/actions/`, `scripts/gameplay/actions/`)
 
 A single per-actor `ActionRunner` drives all timeline-based player and mob actions from two authored shapes — `ItemActionProfile` (charge-tier actions for weapons / consumables / mob attacks) and `InteractiveAction` (chests / doors / torches / loot) — both consuming `ItemEvent` timelines flagged by an `EItemEventType` bitmask. See [scripts/gameplay/actions/CLAUDE.md](scripts/gameplay/actions/CLAUDE.md).
@@ -1187,15 +1246,13 @@ past the component:
   Every `PropSimState` carries one, so every path that places props (prop
   library, painter prop lists, foliage scatter, stamped scenes) gets breakables
   free.
-- **Loot = the scene's own rows + `HabitatData.loot`**, both
-  `ItemCountRange` (item, count range, chance), rolled AT THE BREAK from the
-  chunk's habitat and the day's seed. Nothing is stored, so retuning a habitat
-  needs no rebake, and a stamped scene reused in three habitats holds three
-  habitats' loot. **A breakable never holds a one-off item** — it comes back;
-  that is a chest. The same table drops from a dying creature whose
-  `MobData.carriesHabitatLoot`
-  is set (goblins, trolls, drakes, spiders) — a trait of the creature, not the
-  variant, and authored because nothing else about a mob implies it.
+- **Loot = the scene's own rows (`_drops`, `ItemCountRange`) + its
+  `_lootDraws` on the habitat's tables** (see `HabitatData` above), rolled AT
+  THE BREAK from the chunk's habitat and the day's seed. Nothing is stored, so
+  retuning a habitat needs no rebake, and a stamped scene reused in three
+  habitats holds three habitats' loot. Every crate, barrel, pot and bone pile
+  draws `common ×1`. **A breakable never holds a one-off item** — it comes
+  back; that is a chest.
 - **Nothing looks breakable that isn't, and nothing breakable has a
   non-breakable twin.** Every crate, barrel and pot breaks; breakable rocks wear
   `rock_cracked_lit`; debris props (`barrel_broken`, `barrel_staves`) read as
@@ -1290,7 +1347,14 @@ Run `dotnet run --project tools/validate_uids` to scan for missing `.cs.uid` sid
   - **Godot engine properties and methods on nodes/resources** — `GlobalPosition`, `Visible`, `LinearVelocity`, `AnimationPlayer.HasAnimation()`. Resolve once per tick into a local and reuse; don't let two call sites each walk the same transform.
   - **NOT plain `[Export]` fields on your own C# `Node`/`Resource` subclasses.** `[Export] public float visionRange` is an ordinary managed field — `[Export]` only affects the editor and serializer. Reading it is free, and the `[Export]`-everything conventions above stand unchanged.
 - **A read that costs something is a method, not a property.** A C# property reads like a field at the call site, so anything doing real work behind one — folding modifier lists, resolving a node transform, a line-of-sight query — gets sprinkled into per-tick code with no visible cost. Give those a verb name (`ComposeStat()`, `ShowsHudFeedbackAt()`) and reserve properties for genuine field forwarding (`health`, `alive`, `Level`). Related: **C# evaluates arguments eagerly**, so a cheap-looking call whose callee early-outs still pays for building its arguments — when the callee usually bails, expose the bail condition as a predicate the caller checks first (`DotHudAccumulator.WantsTick`).
-- **Per-mob work picks a tick band.** `Mob._PhysicsProcess` runs at 60 Hz for *every* resident mob, so anything added there is multiplied by the whole population (139 at spawn in the default world) and again by the physics-steps-per-rendered-frame ratio (3–4× at low fps). Adding a subsystem means choosing a band, not defaulting into the hot one: **hot** for anything that must stay frame-accurate or is visible at range (animation, steering, perception, the action runner); **cold** — inside the `if (runCold)` gate — for rate-based upkeep that only has to integrate correctly (wetness, sunburn, status/DoT timers, terrain speed). Cold subsystems receive `coldDt`, the accumulated delta since that mob's last cold tick, so totals are unchanged and only granularity coarsens; the gate is distance-based (`SimData.mobColdTickDistance`) with a per-mob phase offset so the work spreads across frames. `debug_mob_cold_tick 0` disables it for A/B. Self-throttling accumulators (`PerceptionTickInterval`, `LightSampleInterval`) and the `SuspendAITimeMs` AI LOD are the same idea applied per-subsystem — either is fine, silently running at full rate for all mobs is not.
+- **Per-mob work picks a tick band.** `Mob._PhysicsProcess` runs at 60 Hz for *every* resident mob, so anything added there is multiplied by the whole population (139 at spawn in the default world) and again by the physics-steps-per-rendered-frame ratio (3–4× at low fps). Adding a subsystem means choosing a band, not defaulting into the hot one: **hot** for anything that must stay frame-accurate or is visible at range (animation, steering, perception, the action runner); **cold** — inside the `if (runCold)` gate — for rate-based upkeep that only has to integrate correctly (wetness, sunburn, status/DoT timers, terrain speed). Cold subsystems receive `coldDt`, the accumulated delta since that mob's last cold tick, so totals are unchanged and only granularity coarsens; the gate is distance-based (`SimData.mobColdTickDistance`) with a per-mob phase offset so the work spreads across frames. `debug_mob_cold_tick 0` disables it for A/B. **A settled mob goes DORMANT**
+(`Mob.CanGoDormant`): frozen, AI suspended, untriggered, nothing running — it
+turns off its own `_PhysicsProcess` / `_Process` and Sim ticks the same tick
+body at the perception rate (10 Hz). The engine callbacks were most of an idle
+mob's cost (~a third of the frame at the river delta). Hits and impulses wake it
+at once, anything else within one dormant tick — so **anything that needs frame
+rate on a settled mob must fail `CanGoDormant`**, or it silently runs at 10 Hz.
+`debug_mob_dormant 0` for A/B. Self-throttling accumulators (`PerceptionTickInterval`, `LightSampleInterval`) and the `SuspendAITimeMs` AI LOD are the same idea applied per-subsystem — either is fine, silently running at full rate for all mobs is not.
 - **Resident node count is a budget, and it is invisible to the C# Profiler.** Godot walks the tree to dispatch notifications and walks every `VisualInstance3D` to cull it (once per camera — this project runs several `SubViewport` passes), all *outside* any `Profiler.Sample` scope, so it lands in `unaccounted_ms_avg` and no section-level tuning touches it. **`debug_node_census` in the console** (or `debug_node_census_delay <sec>` for a headless run) dumps the whole tree bucketed by subtree / source scene / class, with the columns that actually cost: nodes in the process lists, `VisualInstance3D`s, and `CollisionObject3D`s. Read it before optimizing anything scene-shaped — a bucket with a big `total` and zeroes across those columns is cheap; a small bucket with a big `proc` is not. Two recurring shapes to avoid:
   - **Authoring-data nodes must not outlive their bake.** A `Node3D` that only carries `[Export]`s for a build step (`FoliageCluster`) is inert once consumed — free it at runtime (editor-gated, since that's where it's authored). It was 2545 nodes.
   - **`IsProcessing()` is not the whole story — check `intl`.** Godot runs `AnimationPlayer`, `Skeleton3D`, `AudioStreamPlayer3D`, `GpuParticles3D` and friends on a separate *internal* process channel that `IsProcessing()` does not report and no `Profiler.Sample` can wrap (there is no C# frame to wrap). That work lands in `process_ms` as pure `unaccounted_ms_avg`. The census's `intl` column is the only way to see it, and the only way to SIZE it is to switch it off and read the delta — hence the `debug_fx_audio` / `debug_fx_particles` / `debug_skeleton_internal` bisection cvars. Don't conclude a class is free because `proc` is 0.

@@ -248,28 +248,7 @@ public class WalkabilityGrid
         {
             _cells = new WalkabilityCell[total];
         }
-
-        // Pull the requested 33×33 window out of the shared cache. The
-        // cache stores enlarged windows aligned to a coarse quantum so
-        // multiple mobs of the same profile within the quantum share a
-        // single sample. On a fresh quantum the cache populates itself
-        // by calling SampleColumn for every cell of the enlarged window;
-        // every later mob in the quantum just memcpy's a sub-window into
-        // its own _cells. Net win at swarm density: one full sample per
-        // quantum per profile per chunk eviction, instead of one per mob
-        // per repath.
-        SharedWalkabilityCache.Entry entry = SharedWalkabilityCache.GetOrSample(
-            ws, sim, profile, worldX, worldY, worldZ, half);
-        int offsetI = _originX - entry.OriginX;
-        int offsetJ = _originZ - entry.OriginZ;
-        int srcSize = entry.Size;
-        int rowCells = size * MaxColumnLayers;
-        for (int j = 0; j < size; j++)
-        {
-            int srcRow = ((offsetJ + j) * srcSize + offsetI) * MaxColumnLayers;
-            int dstRow = (j * size) * MaxColumnLayers;
-            System.Array.Copy(entry.Cells, srcRow, _cells, dstRow, rowCells);
-        }
+        SharedWalkabilityCache.CopyWindow(ws, sim, profile, _originX, _originZ, worldY, size, _cells);
     }
 
     // Number of walkable surfaces stacked in column (i,j). Layers are packed
@@ -406,7 +385,11 @@ public class WalkabilityGrid
                 // swim-depth column as a wall — it only ends up swimming when
                 // knocked in, so we never route it there.
                 bool deepBlocked = swimming && profile.AvoidsDeepWater;
-                if (profile.CanSwim && !deepBlocked && (found == 0 || lastSurfaceY - wy >= MinLayerSeparation)
+                // A water-bound mob's only footing is swim-depth water: wading
+                // depth is ground to it, which it cannot walk, so the shallows
+                // are as closed to it as the bank and it can't wedge in them.
+                bool shallowBlocked = !swimming && !profile.CanTraverseLand;
+                if (profile.CanSwim && !deepBlocked && !shallowBlocked && (found == 0 || lastSurfaceY - wy >= MinLayerSeparation)
                     && ColumnFits(ws, profile, wx, wy, wz, out float waterWallCost))
                 {
                     WalkabilityCell wc = default;
@@ -610,100 +593,126 @@ public class WalkabilityGrid
     }
 }
 
-// Process-wide cache of walkability samples shared across all mobs.
+// Process-wide cache of walkability samples, one TILE per chunk column per
+// height band per profile. A tile holds the exact SampleColumn result for each
+// of its 16x16 voxel columns, so a window assembled from tiles is identical to
+// sampling the window directly with the same anchor: tiling changes how much is
+// shared, never what a column reads.
 //
-// Why: WalkabilityGrid.Sample on a 33×33 window costs ~3 µs/cell × 1089 cells
-// ≈ 3.3 ms per mob per repath. At swarm density (40+ mobs repathing every
-// 0.4s) this dominates _PhysicsProcess. But the result is a deterministic
-// function of (ws, world, profile, anchor) — two mobs of the same species
-// in the same area compute the same cells. This cache exploits that.
+// Why tiles, not windows: SampleColumn costs ~6 us, and a window keyed on the
+// mob's position had to be resampled whole (~1500 columns) every few metres of
+// travel even though almost all of it overlapped a window already cached. A
+// tile is shared by every same-profile body whose window touches it, so a mob
+// walking into a new chunk usually finds its tiles already sampled.
 //
-// How: cache key quantizes the requested center to a coarse quantum
-// (Quantum voxels per axis). The cached entry is sized to cover the
-// quantum extent + the mob's halfExtent, so any mob whose anchor lands
-// inside the quantum can read its full window from a single shared
-// sample. On a hit, a mob's per-instance Sample() degenerates to a
-// strip-by-strip Array.Copy of ~33 cells per row × 33 rows — vastly
-// cheaper than re-running SampleColumn 1089 times.
-//
-// Ownership: entries live until evicted by TTL (keyed on last-use time,
-// swept opportunistically on insert) or dropped by InvalidateChunk, which
-// Sim.OnVoxelsChanged calls for every runtime voxel write — a door, a broken
-// bomb wall, an editor stroke.
+// Lifetime: tiles live until unused for TtlMs (SweepStale) or until something
+// a column reads changes: a voxel write in their chunk or a neighbour
+// (InvalidateChunk), or a path blocker, hazard or safe zone appearing or
+// leaving over one of their columns (InvalidateColumn / InvalidateDisc).
 public static class SharedWalkabilityCache
 {
-    // Voxels per axis per cache quantum. Larger = more sharing but each
-    // cache entry costs more to populate (Quantum² extra cells per axis
-    // beyond the bare halfExtent window). 4 picks a balance: any two mobs
-    // within 4 voxels XYZ of each other share, and the enlargement is
-    // modest (37×37 vs 33×33).
-    private const int Quantum = 4;
+    private const int TileSize = ChunkState.SIZE;
+    private const int TileShift = 4;
 
-    // How long an unused entry survives. Refreshed on every hit, so a
-    // chunk staying populated keeps its samples alive indefinitely; once
-    // the swarm migrates the entries drain naturally without invalidation.
+    // The scan anchor is quantized to bands this tall, and every column of a
+    // band is scanned from its centre. SampleColumn searches
+    // +/-SurfaceSearchRadius around the anchor, so a body anywhere in the band
+    // keeps its surface well inside the scan.
+    private const int BandHeight = 4;
+    private const int BandShift = 2;
+
     private const long TtlMs = 10_000;
 
-    // Hard cap to prevent unbounded growth as the player roams. Chosen
-    // generously — an entry is cacheSize² × MaxColumnLayers WalkabilityCells;
-    // realistic resident footprint (the few quanta around active mobs) is a
-    // small fraction of the cap. Eviction sweeps the oldest 25% when this
-    // trips so we don't thrash on the cap.
-    private const int MaxEntries = 2048;
+    // Hard cap against unbounded growth as the player roams; a tile is
+    // TileSize^2 x MaxColumnLayers cells (8 KB). Eviction drops the oldest
+    // quarter when it trips.
+    private const int MaxEntries = 4096;
 
-    public sealed class Entry
+    private sealed class Tile
     {
-        public WalkabilityCell[] Cells;
-        public int OriginX;
-        public int OriginY;
-        public int OriginZ;
-        public int Size;
+        public readonly WalkabilityCell[] Cells = new WalkabilityCell[TileSize * TileSize * WalkabilityGrid.MaxColumnLayers];
         public ulong LastUsedMs;
     }
 
-    private struct Key : System.IEquatable<Key>
+    private readonly struct Key : System.IEquatable<Key>
     {
-        public int Qx;
-        public int Qy;
-        public int Qz;
-        // Requested half-extent MUST be part of the key: an entry sized for a
-        // small request (a mob's 16-cell window) cannot serve a larger one (the
-        // spawner's 24+), and Sample would copy a wider sub-window than the source
-        // holds — negative source index / garbage. Different extents get their own
-        // entries; same-extent callers still share.
-        public int Half;
-        public TraversalProfile Profile;
-        public bool Equals(Key o) => Qx == o.Qx && Qy == o.Qy && Qz == o.Qz && Half == o.Half && Profile.Equals(o.Profile);
+        public readonly int Tx;
+        public readonly int Tz;
+        public readonly int Band;
+        public readonly TraversalProfile Profile;
+
+        public Key(int tx, int tz, int band, in TraversalProfile profile)
+        {
+            Tx = tx;
+            Tz = tz;
+            Band = band;
+            Profile = profile;
+        }
+
+        public bool Equals(Key o) => Tx == o.Tx && Tz == o.Tz && Band == o.Band && Profile.Equals(o.Profile);
         public override bool Equals(object obj) => obj is Key k && Equals(k);
         public override int GetHashCode()
         {
             unchecked
             {
-                int h = Qx * 73856093;
-                h ^= Qy * 19349663;
-                h ^= Qz * 83492791;
-                h ^= Half * 26183;
+                int h = Tx * 73856093;
+                h ^= Tz * 83492791;
+                h ^= Band * 19349663;
                 h ^= Profile.GetHashCode();
                 return h;
             }
         }
     }
 
-    private static readonly System.Collections.Generic.Dictionary<Key, Entry> _cache = new();
+    private static readonly System.Collections.Generic.Dictionary<Key, Tile> _cache = new();
+    private static readonly System.Collections.Generic.List<Key> _scratchKeys = new();
+    // Tiles whose entity-derived flags changed, dropped in one pass before the
+    // next read: a chunk's props register hundreds of blocker cells as they
+    // stream in, and a cache scan per cell would cost more than the samples.
+    private static readonly System.Collections.Generic.HashSet<Godot.Vector2I> _staleTiles = new();
     public static int EntryCount => _cache.Count;
 
-    public static Entry GetOrSample(WorldState ws, Sim sim, in TraversalProfile profile,
-        int centerX, int centerY, int centerZ, int requestedHalfExtent)
+    // Bumped by every invalidation, so a memo kept outside this cache
+    // (PlayerWalkField) can tell its samples may be stale.
+    public static int Epoch { get; private set; }
+
+    // Fill dst (size x size columns, MaxColumnLayers each, row-major from
+    // (originX, originZ)) from the tiles it overlaps, sampling any tile missing.
+    public static void CopyWindow(WorldState ws, Sim sim, in TraversalProfile profile,
+        int originX, int originZ, int anchorWorldY, int size, WalkabilityCell[] dst)
     {
-        // Quantize using arithmetic shift (handles negative coords correctly).
-        // C#'s >> on int is arithmetic, so (-1) >> 2 = -1 not 0x3FFF_FFFF —
-        // good for world coords that may go negative.
-        int qx = centerX >> 2;
-        int qy = centerY >> 2;
-        int qz = centerZ >> 2;
-        var key = new Key { Qx = qx, Qy = qy, Qz = qz, Half = requestedHalfExtent, Profile = profile };
+        const int L = WalkabilityGrid.MaxColumnLayers;
+        DropStaleTiles();
+        int band = anchorWorldY >> BandShift;
         ulong now = Godot.Time.GetTicksMsec();
-        if (_cache.TryGetValue(key, out Entry hit))
+        int endX = originX + size;
+        int endZ = originZ + size;
+        for (int tz = originZ >> TileShift; tz <= (endZ - 1) >> TileShift; tz++)
+        {
+            int tileZ0 = tz << TileShift;
+            int z0 = System.Math.Max(originZ, tileZ0);
+            int z1 = System.Math.Min(endZ, tileZ0 + TileSize);
+            for (int tx = originX >> TileShift; tx <= (endX - 1) >> TileShift; tx++)
+            {
+                int tileX0 = tx << TileShift;
+                int x0 = System.Math.Max(originX, tileX0);
+                int x1 = System.Math.Min(endX, tileX0 + TileSize);
+                Tile tile = GetOrSample(ws, sim, profile, tx, tz, band, now);
+                int run = (x1 - x0) * L;
+                for (int z = z0; z < z1; z++)
+                {
+                    int src = ((z - tileZ0) * TileSize + (x0 - tileX0)) * L;
+                    int dstIdx = ((z - originZ) * size + (x0 - originX)) * L;
+                    System.Array.Copy(tile.Cells, src, dst, dstIdx, run);
+                }
+            }
+        }
+    }
+
+    private static Tile GetOrSample(WorldState ws, Sim sim, in TraversalProfile profile, int tx, int tz, int band, ulong now)
+    {
+        var key = new Key(tx, tz, band, profile);
+        if (_cache.TryGetValue(key, out Tile hit))
         {
             hit.LastUsedMs = now;
             Profiler.IncrementCounter("walkability_cache_hits");
@@ -711,58 +720,30 @@ public static class SharedWalkabilityCache
         }
         Profiler.IncrementCounter("walkability_cache_misses");
 
-        // Compute the enlarged window that satisfies any mob within the
-        // quantum. The quantum's XZ extent is [qx*Quantum .. qx*Quantum+Quantum),
-        // so the worst-case mob position is one of the corners; we need
-        // the mob's full halfExtent visible from there.
-        int qOriginXz = qx * Quantum;
-        int qOriginY = qy * Quantum;
-        int qOriginZ = qz * Quantum;
-        int cacheHalfExtent = requestedHalfExtent + Quantum - 1;
-        int cacheSize = cacheHalfExtent * 2 + 1;
-        Entry entry = new Entry
+        var tile = new Tile { LastUsedMs = now };
+        int anchorY = (band << BandShift) + BandHeight / 2;
+        int tileX0 = tx << TileShift;
+        int tileZ0 = tz << TileShift;
+        for (int j = 0; j < TileSize; j++)
         {
-            Cells = new WalkabilityCell[cacheSize * cacheSize * WalkabilityGrid.MaxColumnLayers],
-            // Center the cache on the quantum center so the worst-case
-            // mob (at the quantum's far corner) still has halfExtent on
-            // every side.
-            OriginX = qOriginXz + Quantum / 2 - cacheHalfExtent,
-            OriginY = qOriginY + Quantum / 2,
-            OriginZ = qOriginZ + Quantum / 2 - cacheHalfExtent,
-            Size = cacheSize,
-            LastUsedMs = now,
-        };
-        // Anchor Y for the column scan: the quantum's center Y. Mobs
-        // within the quantum can be up to Quantum/2 voxels from this
-        // anchor, so the scan's ±SurfaceSearchRadius window still
-        // comfortably covers them.
-        int anchorY = entry.OriginY;
-        for (int j = 0; j < cacheSize; j++)
-        {
-            for (int i = 0; i < cacheSize; i++)
+            for (int i = 0; i < TileSize; i++)
             {
-                int wx = entry.OriginX + i;
-                int wz = entry.OriginZ + j;
-                WalkabilityGrid.SampleColumn(ws, sim, profile, wx, anchorY, wz,
-                    entry.Cells, (j * cacheSize + i) * WalkabilityGrid.MaxColumnLayers);
+                WalkabilityGrid.SampleColumn(ws, sim, profile, tileX0 + i, anchorY, tileZ0 + j,
+                    tile.Cells, (j * TileSize + i) * WalkabilityGrid.MaxColumnLayers);
             }
         }
-        _cache[key] = entry;
+        _cache[key] = tile;
         if (_cache.Count > MaxEntries)
         {
-            EvictOldest(now);
+            EvictOldest();
         }
-        return entry;
+        return tile;
     }
 
-    // Drop the oldest 25% of entries. Cheaper than per-insert TTL sweep
-    // and only fires when the cap trips — at steady state the cache
-    // tends to either stay under the cap or churn at the eviction
-    // boundary, which is fine.
-    private static void EvictOldest(ulong now)
+    private static void EvictOldest()
     {
         int target = MaxEntries * 3 / 4;
-        var entries = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<Key, Entry>>(_cache);
+        var entries = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<Key, Tile>>(_cache);
         entries.Sort((a, b) => a.Value.LastUsedMs.CompareTo(b.Value.LastUsedMs));
         int toRemove = _cache.Count - target;
         for (int i = 0; i < toRemove; i++)
@@ -771,53 +752,91 @@ public static class SharedWalkabilityCache
         }
     }
 
-    // Bumped by every invalidation, so a memo kept outside this cache
-    // (PlayerWalkField) can tell its samples may be stale.
-    public static int Epoch { get; private set; }
+    // A blocker, hazard or safe-zone cell changed over this voxel column. These
+    // are read only at the column itself (never by a neighbour's ColumnFits), so
+    // only its own tile goes stale.
+    public static void InvalidateColumn(int wx, int wz)
+    {
+        _staleTiles.Add(new Godot.Vector2I(wx >> TileShift, wz >> TileShift));
+        Epoch++;
+    }
 
-    // Drops every entry whose enlarged XZ window touches the chunk at
-    // chunkCoord (chunk coordinates, not voxel coordinates).
+    // Every tile a safe-zone disc can touch.
+    public static void InvalidateDisc(float cx, float cz, float radius)
+    {
+        int tx0 = Godot.Mathf.FloorToInt(cx - radius) >> TileShift;
+        int tx1 = Godot.Mathf.FloorToInt(cx + radius) >> TileShift;
+        int tz0 = Godot.Mathf.FloorToInt(cz - radius) >> TileShift;
+        int tz1 = Godot.Mathf.FloorToInt(cz + radius) >> TileShift;
+        for (int tz = tz0; tz <= tz1; tz++)
+        {
+            for (int tx = tx0; tx <= tx1; tx++)
+            {
+                _staleTiles.Add(new Godot.Vector2I(tx, tz));
+            }
+        }
+        Epoch++;
+    }
+
+    private static void DropStaleTiles()
+    {
+        if (_staleTiles.Count == 0)
+        {
+            return;
+        }
+        _scratchKeys.Clear();
+        foreach (Key key in _cache.Keys)
+        {
+            if (_staleTiles.Contains(new Godot.Vector2I(key.Tx, key.Tz)))
+            {
+                _scratchKeys.Add(key);
+            }
+        }
+        for (int i = 0; i < _scratchKeys.Count; i++)
+        {
+            _cache.Remove(_scratchKeys[i]);
+        }
+        _staleTiles.Clear();
+    }
+
+    // Drops every tile in the chunk column at chunkCoord and its eight
+    // neighbours: ColumnFits reads past a column's own voxels, so a write at a
+    // chunk's edge changes columns in the tile beside it. Every band goes,
+    // since a column's +/-SurfaceSearchRadius scan crosses chunk layers.
     public static void InvalidateChunk(Godot.Vector3I chunkCoord)
     {
         Epoch++;
-        const int ChunkSize = 16;
-        int chunkMinX = chunkCoord.X * ChunkSize;
-        int chunkMinZ = chunkCoord.Z * ChunkSize;
-        int chunkMaxX = chunkMinX + ChunkSize - 1;
-        int chunkMaxZ = chunkMinZ + ChunkSize - 1;
-        var toRemove = new System.Collections.Generic.List<Key>();
-        foreach (var kv in _cache)
+        _scratchKeys.Clear();
+        foreach (Key key in _cache.Keys)
         {
-            Entry e = kv.Value;
-            int eMaxX = e.OriginX + e.Size - 1;
-            int eMaxZ = e.OriginZ + e.Size - 1;
-            if (eMaxX < chunkMinX || e.OriginX > chunkMaxX) continue;
-            if (eMaxZ < chunkMinZ || e.OriginZ > chunkMaxZ) continue;
-            toRemove.Add(kv.Key);
+            if (System.Math.Abs(key.Tx - chunkCoord.X) <= 1 && System.Math.Abs(key.Tz - chunkCoord.Z) <= 1)
+            {
+                _scratchKeys.Add(key);
+            }
         }
-        for (int i = 0; i < toRemove.Count; i++)
+        for (int i = 0; i < _scratchKeys.Count; i++)
         {
-            _cache.Remove(toRemove[i]);
+            _cache.Remove(_scratchKeys[i]);
         }
     }
 
-    // Drop entries that haven't been touched in a while. Driven from Sim.Tick
+    // Drop tiles that haven't been touched in a while. Driven from Sim.Tick
     // on the spawn-cleanup interval — must stay on a real gameplay tick, NOT a
     // diagnostics path, or it silently stops running in shipping builds.
     public static void SweepStale()
     {
         ulong now = Godot.Time.GetTicksMsec();
-        var toRemove = new System.Collections.Generic.List<Key>();
+        _scratchKeys.Clear();
         foreach (var kv in _cache)
         {
             if (now - kv.Value.LastUsedMs > (ulong)TtlMs)
             {
-                toRemove.Add(kv.Key);
+                _scratchKeys.Add(kv.Key);
             }
         }
-        for (int i = 0; i < toRemove.Count; i++)
+        for (int i = 0; i < _scratchKeys.Count; i++)
         {
-            _cache.Remove(toRemove[i]);
+            _cache.Remove(_scratchKeys[i]);
         }
     }
 }

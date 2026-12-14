@@ -3,23 +3,15 @@ using System.Collections.Generic;
 using Godot;
 
 // Edits the controlled member's look — body type, skin tone, hair colour and
-// hair style — beside a full-body preview of them idling with their name under
-// it. Opened by a conversation (ChangeAppearanceAction), which waits on it.
-// Every pick writes straight to the member and redresses the preview; Done
-// redresses the live model (Player.RefreshModel), ui_cancel puts the look back.
-//
-// The preview is the member's own model package in a SubViewport with its own
-// world, dressed by Player.DressModel, so it wears the same armor the same way.
-// It is placed at the player's world position: the model shader lights itself
-// from the world's light map there, so it reads as the player does right now.
+// hair style — beside a PlayerPreview of them. Opened by a conversation
+// (ChangeAppearanceAction), which waits on it. Every pick writes straight to the
+// member and redresses the preview; Done redresses the live model
+// (Player.RefreshModel), ui_cancel puts the look back.
 [GlobalClass]
 public partial class AppearanceScreen : Control
 {
 	[Export] public GameClient gameClient;
-	// Parent of the preview model, in the preview SubViewport's world; the
-	// preview camera and key light are its children, so they follow it.
-	[Export] Node3D _previewRoot;
-	[Export] Label _nameLabel;
+	[Export] PlayerPreview _preview;
 	[Export] Label _genderTitle;
 	[Export] Label _skinToneTitle;
 	[Export] Label _hairColorTitle;
@@ -37,7 +29,6 @@ public partial class AppearanceScreen : Control
 	Player _player;
 	PlayerState _member;
 	Action _onClose;
-	PlayerModelPackage _previewModel;
 	// The look as it was on Open, restored by a cancel.
 	EGender _originalGender;
 	int _originalSkinTone;
@@ -124,16 +115,9 @@ public partial class AppearanceScreen : Control
 		_mouseModeOnOpen = Input.MouseMode;
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 
-		if (_nameLabel != null)
-		{
-			_nameLabel.Text = _player.PlayerName;
-		}
-		if (_previewRoot != null)
-		{
-			_previewRoot.GlobalPosition = _player.GlobalPosition;
-		}
 		Visible = true;
-		RebuildPreviewModel();
+		_preview?.Bind(_player, _member);
+		ClampHairStyle();
 		BuildGenderRow();
 		BuildSwatchRow(_skinToneOptions, _player.data.skinTones, PickSkinTone);
 		BuildSwatchRow(_hairColorOptions, _player.data.hairColors, PickHairColor);
@@ -166,7 +150,7 @@ public partial class AppearanceScreen : Control
 	// Hair styles belong to the rig, so the row is rebuilt with the body type.
 	void BuildHairStyleRow()
 	{
-		int count = _previewModel?.animator?.hairStyleMeshNames?.Length ?? 0;
+		int count = _preview?.HairStyleCount ?? 0;
 		var labels = new string[count];
 		for (int i = 0; i < count; i++)
 		{
@@ -272,7 +256,8 @@ public partial class AppearanceScreen : Control
 		if (gender != _member.gender)
 		{
 			_member.gender = gender;
-			RebuildPreviewModel();
+			_preview?.Rebuild();
+			ClampHairStyle();
 			BuildHairStyleRow();
 		}
 		UpdateSelection();
@@ -298,44 +283,22 @@ public partial class AppearanceScreen : Control
 
 	// ---- Preview -----------------------------------------------------------
 
-	void RebuildPreviewModel()
+	// The new rig may offer fewer styles than the old one did.
+	void ClampHairStyle()
 	{
-		FreePreviewModel();
-		PackedScene package = _player?.ResolveGenderPackage(_member.gender);
-		if (package == null || _previewRoot == null)
+		int styles = _preview?.HairStyleCount ?? 0;
+		int clamped = styles > 0 ? Mathf.Clamp(_member.hairStyle, 0, styles - 1) : 0;
+		if (clamped != _member.hairStyle)
 		{
-			return;
+			_member.hairStyle = clamped;
+			_preview.Redress();
 		}
-		_previewModel = package.Instantiate<PlayerModelPackage>();
-		_previewRoot.AddChild(_previewModel);
-		ModelAnimator animator = _previewModel.animator;
-		if (animator == null)
-		{
-			return;
-		}
-		// The new rig may offer fewer styles than the old one did.
-		int styles = animator.hairStyleMeshNames?.Length ?? 0;
-		_member.hairStyle = styles > 0 ? Mathf.Clamp(_member.hairStyle, 0, styles - 1) : 0;
-		animator.SetActive(true);
-		animator.Play(_player.data.GetAnimationName(EAnimation.Idle));
-		_player.DressModel(animator, _member);
 	}
 
 	void RedressPreview()
 	{
-		_player?.DressModel(_previewModel?.animator, _member);
+		_preview?.Redress();
 		UpdateSelection();
-	}
-
-	void FreePreviewModel()
-	{
-		if (_previewModel == null)
-		{
-			return;
-		}
-		_previewModel.GetParent()?.RemoveChild(_previewModel);
-		_previewModel.QueueFree();
-		_previewModel = null;
 	}
 
 	// ---- Close -------------------------------------------------------------
@@ -365,7 +328,7 @@ public partial class AppearanceScreen : Control
 	void Finish()
 	{
 		Visible = false;
-		FreePreviewModel();
+		_preview?.Bind(null, null);
 		if (_suppressedInput && gameClient != null)
 		{
 			gameClient.InputSuppressed = false;

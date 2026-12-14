@@ -13,26 +13,28 @@ public class PathBlockerGrid
 {
     private readonly Dictionary<Vector3I, int> _cells = new();
 
-    public void Add(Vector3I cell)
+    // Both return true when the cell's blocked state flipped — the only time a
+    // cached walkability sample of it goes stale.
+    public bool Add(Vector3I cell)
     {
         _cells.TryGetValue(cell, out int count);
         _cells[cell] = count + 1;
+        return count == 0;
     }
 
-    public void Remove(Vector3I cell)
+    public bool Remove(Vector3I cell)
     {
         if (!_cells.TryGetValue(cell, out int count))
         {
-            return;
+            return false;
         }
         if (count <= 1)
         {
             _cells.Remove(cell);
+            return true;
         }
-        else
-        {
-            _cells[cell] = count - 1;
-        }
+        _cells[cell] = count - 1;
+        return false;
     }
 
     public bool IsBlocked(int wx, int wy, int wz)

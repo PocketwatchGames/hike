@@ -96,8 +96,9 @@ public class HabitatTool : IWorldMapTool
     public Rect2I? TouchRect(WorldMapState ctx, Vector2I texel, bool erase) => null;
     public Rect2I? LastPaintRect => null;
 
-    public void AdjustLevel(WorldMapState ctx, int dir)
+    public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
+        return null;
     }
 }
 
@@ -109,7 +110,7 @@ public class HabitatView : IWorldMapView
     public bool ShowsAllSteps => true;
     public bool DrawsWater => true;
 
-    public Color ColorAt(WorldMapInk ink, int px, int pz)
+    public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s)
     {
         int idx = ink.Map.HabitatIndexAt(ink.Map.Data.ColumnTexelToChunkTexel(px, pz));
         Color c = idx < 0 ? WorldMapInk.UnpaintedChunkColor : WorldMapInk.HabitatColor(idx);

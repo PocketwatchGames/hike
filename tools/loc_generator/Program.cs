@@ -142,6 +142,8 @@ class Program
 	const string NarrateClose = "[/narrate]";
 	// Mirrors LanguageText's [input:<control id>] token.
 	const string InputOpen = "[input:";
+	// Mirrors LanguageText's [player_name] token.
+	const string PlayerNameToken = "[player_name]";
 	// Mirrors LanguageText.CommonId - the reserved span id meaning "no
 	// language", so it is never registered as a LanguageData.
 	const string CommonId = "common";
@@ -316,6 +318,15 @@ class Program
 				}
 				i = end + 1;
 				continue;
+			}
+			if (StartsAt(value, i, PlayerNameToken))
+			{
+				i += PlayerNameToken.Length;
+				continue;
+			}
+			if (StartsAt(value, i, "[player"))
+			{
+				Warn(key, $"unknown token starting '[player' - the player's name is '{PlayerNameToken}'", ref warnings);
 			}
 			if (StartsAt(value, i, NarrateOpen))
 			{

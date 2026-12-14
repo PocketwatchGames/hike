@@ -78,6 +78,15 @@ public partial class Sim
         }
     }
 
+    // A named mob accepted items in the merchant screen (MerchantScreen.ReportGiven).
+    public void DispatchItemsGiven(string mob, System.Collections.Generic.IReadOnlyList<ItemData> items)
+    {
+        if (_scriptApi != null && !string.IsNullOrEmpty(mob) && items != null && items.Count > 0)
+        {
+            _worldState?.ScriptData?.OnItemsGiven(_scriptApi, mob, items);
+        }
+    }
+
     public void ScheduleScriptDelay(double seconds, System.Action<WorldScriptApi> then)
     {
         _scriptDelays.Add((GameTimeMs + (ulong)(System.Math.Max(0.0, seconds) * 1000.0), then));

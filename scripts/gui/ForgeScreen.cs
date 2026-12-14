@@ -35,7 +35,7 @@ public partial class ForgeScreen : Control
 
         if (_offeredPanel != null && offered != null)
         {
-            _offeredPanel.SetStatusEffect(offered, 1, 0f, false, 0f, level, slot);
+            _offeredPanel.SetStatusEffect(offered, 1, 0f, false, 0f, level, slot, endsAtDawn: true);
         }
 
         bool hasReplacing = replacing != null;
@@ -44,7 +44,7 @@ public partial class ForgeScreen : Control
             _replacingPanel.Visible = hasReplacing;
             if (hasReplacing)
             {
-                _replacingPanel.SetStatusEffect(replacing, 1, 0f, false, 0f, replacingLevel, slot);
+                _replacingPanel.SetStatusEffect(replacing, 1, 0f, false, 0f, replacingLevel, slot, endsAtDawn: true);
             }
         }
         if (_replacingEmptyLabel != null)

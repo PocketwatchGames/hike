@@ -479,24 +479,29 @@ public partial class MobData : Resource
     [Export] public BloodData blood;
 
     [ExportGroup("Loot & Death")]
-    // The one piece of meat every death drops on top of the variant's loot
-    // (SpeciesData.loot) — a trait of the body, shared by every variant. Author
-    // it with maxStack 1: each is one animal's worth, and what it is cut into
-    // is the meat's salvage. Null = no meat (a slime, a fairy, a
-    // pet, a person).
+    // The one piece of the body every death drops — meat for most, the fairy's
+    // corpse. Author it with maxStack 1: each is one animal's worth, and what it
+    // is cut into is its salvage. Null = nothing (a slime, a pet, a person).
     [Export] public ItemData meat;
     //
-    // Whether this creature goes about carrying things, and so also drops the
-    // loot of the habitat it dies in (HabitatData.loot). A trait of the creature
-    // rather than of any one variant — goblins and trolls carry things, a
-    // sparrow or a fish never does — and not derivable from anything else
-    // about it, so it is authored.
-    [Export] public bool carriesHabitatLoot = false;
+    // What every body of this kind gives up besides its meat, wherever it dies
+    // (the lantern oil a goblin carries). Each row rolls its own chance. What
+    // varies by PLACE is lootDraws, not this.
+    [Export] public ItemCountRange[] drops = System.Array.Empty<ItemCountRange>();
+    //
+    // What this creature carries, drawn from the tables of the habitat it dies
+    // in (LootRoll). A trait of the creature rather than of any one variant —
+    // goblins carry gear, a rat never does, a sparrow carries nothing. Empty =
+    // carries nothing.
+    [Export] public LootDraw[] lootDraws = System.Array.Empty<LootDraw>();
+    // Drawn on top of lootDraws when the creature was spawned elite — where an
+    // elite's better loot comes from, so it stays in character (an elite
+    // goblin's gear, never an elite rat's).
+    [Export] public LootDraw[] eliteLootDraws = System.Array.Empty<LootDraw>();
     // When true the mob leaves no corpse: once it dies (loot ejected, death
-    // fx fired) the body fades out in place over deathDespawnSeconds and is
-    // removed permanently (node + sim state). For ethereal creatures like the
-    // fairy, whose "body" is a glowing orb that should wink out rather than
-    // litter the ground. Reuses the escape-vanish path with zero ascent.
+    // fx fired) it loses all collision, its scene's vanish visual (IVanishFade —
+    // the fairy orb's fade, a nest's CrumbleFade) plays over deathDespawnSeconds,
+    // and the node is freed. The sim state stays dead, so a rest revives it.
     [Export] public bool despawnOnDeath = false;
     [Export] public float deathDespawnSeconds = 0.5f;
 
@@ -517,7 +522,6 @@ public partial class MobData : Resource
     public bool FliesSolid => movement.HasFlag(EMovementFlags.FliesSolid);
     public bool CanClimb => movement.HasFlag(EMovementFlags.CanClimb);
     public bool CanTraverseLand => movement.HasFlag(EMovementFlags.CanTraverseLand);
-    public bool SubmergedWhileSwimming => movement.HasFlag(EMovementFlags.SubmergedWhileSwimming);
     // Effective "treats deep water as a wall". A water-bound mob (no
     // CanTraverseLand) never avoids deep water regardless of the flag, so it
     // can't wall itself out of its own habitat.
@@ -661,10 +665,6 @@ public partial class MobData : Resource
     [Export] public float flightLookAhead = 6f;
 
     [ExportSubgroup("Water / Swim")]
-    // Target depth (voxels) below the water surface an underwaterPhysics mob
-    // holds. Larger = lurks deeper. Only consulted when underwaterPhysics is
-    // true; surface swimmers use waterSurfaceOffset instead.
-    [Export] public float submergedDepth = 1.5f;
     // Pathfinder cost multiplier for water cells. 1 = neutral. Higher values
     // mean the mob will detour around water if there's a dry path within
     // cost*distance — so 5 means "swim only if dry path is 5x longer".
@@ -693,10 +693,15 @@ public partial class MobData : Resource
     [Export] public float buoyancyAcceleration = 15f;
     [Export] public float waterDrag = 5f;
     [Export] public float waterSinkSpeed = 2f;
-    [Export] public float waterSurfaceOffset = 1f;
+    // Metres below the water surface the mob's origin holds at while
+    // swimming. About 1 floats a body at the surface; deeper lurks under it
+    // (buoyancy pushes it back down if it breaches).
+    [Export] public float swimDepth = 1f;
     // Rate (per second) at which the swimming mob's horizontal velocity is
     // dragged toward the local water current. High = the river carries
-    // the mob; low = it mostly swims under its own power.
+    // the mob; low = it mostly swims under its own power. A water-bound mob
+    // (no CanTraverseLand) is never carried: idle, this is the rate it comes
+    // to rest at instead.
     [Export] public float waterCurrentDrag = 2f;
 
     // Look up the animation clip name for an EAnimation slot. Returns

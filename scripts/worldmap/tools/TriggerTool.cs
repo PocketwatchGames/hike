@@ -80,19 +80,21 @@ public class TriggerTool : BoxPlacementTool
     }
 
     // R/F: the selected box's height above its floor.
-    public override void AdjustLevel(WorldMapState ctx, int dir)
+    public override Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
         if (WorldMapState.TriggerOf(Selected) == null)
         {
-            return;
+            return null;
         }
         var t = (TriggerSpawnEntry)Selected.EditableEntry();
         t.heightAbove = Mathf.Max(1, t.heightAbove + dir);
+        return null;
     }
 
     // Shift+R/F: how far it reaches below its floor.
-    public override bool AdjustSecondaryLevel(WorldMapState ctx, int dir)
+    public override bool AdjustSecondaryLevel(WorldMapState ctx, int dir, out Rect2I? repaint)
     {
+        repaint = null;
         if (WorldMapState.TriggerOf(Selected) == null)
         {
             return true;

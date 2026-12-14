@@ -66,6 +66,9 @@ public partial class ConversationController : Control
 	LanguageData _npcLanguage;
 	LanguageData _playerLanguage;
 
+	// A branch's paragraphs as authored, each rendered only as it begins so it
+	// reflects whatever an earlier paragraph's actions changed ([player_name]
+	// after name_player). An inscription's single entry is already rendered.
 	readonly List<string> _lines = new();
 	// The ConversationLine behind each entry of _lines, for its actions. Null
 	// for an inscription, which has none.
@@ -258,7 +261,7 @@ public partial class ConversationController : Control
 		ClearResponseButtons();
 		ShowSpeaker(npcSpeaking: true);
 		RefreshNameBox();
-		ResolveAndScrambleLines(branch, _ctx);
+		CollectLines(branch);
 		_lineIndex = 0;
 		_state = EState.Typing;
 		if (_lines.Count == 0)
@@ -267,7 +270,7 @@ public partial class ConversationController : Control
 			ShowResponseChooser();
 			return;
 		}
-		BeginLine(_lines[0]);
+		BeginLine(RenderLine(0));
 		FireActions(_lineData[0]?.startActions, _ctx);
 	}
 
@@ -485,7 +488,7 @@ public partial class ConversationController : Control
 			// plainly whatever the tongue. Comprehension still gates it:
 			// ConversationVisibility scores the same text and hides the
 			// options the party couldn't follow.
-			label = LanguageText.Strip(Loc.Get(key));
+			label = LanguageText.Strip(Loc.Get(key), _ctx.player);
 		}
 		if (debugSuffix != null)
 		{
@@ -606,7 +609,7 @@ public partial class ConversationController : Control
 			ShowResponseChooser();
 			return;
 		}
-		BeginLine(_lines[_lineIndex]);
+		BeginLine(RenderLine(_lineIndex));
 		FireActions(_lineData[_lineIndex]?.startActions, _ctx);
 	}
 
@@ -708,7 +711,7 @@ public partial class ConversationController : Control
 		return name is null || name.IsEmpty;
 	}
 
-	void ResolveAndScrambleLines(ConversationBranch branch, ConversationContext ctx)
+	void CollectLines(ConversationBranch branch)
 	{
 		_lines.Clear();
 		_lineData.Clear();
@@ -716,7 +719,6 @@ public partial class ConversationController : Control
 		{
 			return;
 		}
-		LanguageData lang = _npcLanguage;
 		int count = branch.lines.Count;
 		for (int i = 0; i < count; i++)
 		{
@@ -726,8 +728,19 @@ public partial class ConversationController : Control
 			{
 				continue;
 			}
-			_lines.Add(LanguageText.RenderBbcode(Loc.Get(key), lang, ctx.player));
+			_lines.Add(Loc.Get(key));
 			_lineData.Add(line);
 		}
+	}
+
+	// Paragraph `index` as it reads to the player now, in the NPC's tongue for
+	// this branch (only StartBranch changes it).
+	string RenderLine(int index)
+	{
+		if (_lineData[index] == null)
+		{
+			return _lines[index];
+		}
+		return LanguageText.RenderBbcode(_lines[index], _npcLanguage, _ctx.player);
 	}
 }

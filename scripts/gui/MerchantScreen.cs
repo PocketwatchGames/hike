@@ -637,7 +637,7 @@ public partial class MerchantScreen : Control
 		{
 			return;
 		}
-		if (!_merchant.HasReciprocableGift(_player))
+		if (!_merchant.HasReciprocableGift(_player) && !OffersWanted())
 		{
 			Say(ShopMoment.GiftNothingToReturn);
 			return;
@@ -665,6 +665,45 @@ public partial class MerchantScreen : Control
 			Say(ShopMoment.GiftThanks);
 		}
 		Refresh();
+		ReportGiven(accepted);
+	}
+
+	// A wanted item is taken even by a merchant with nothing left to give back.
+	bool OffersWanted()
+	{
+		foreach ((ItemState item, int _) in _give.Staged())
+		{
+			if (_merchant.Wants(item.data))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// Last thing a commit does: the world script may react by closing this
+	// screen and opening a conversation (WorldScriptApi.OpenConversation).
+	void ReportGiven(List<ItemState> accepted)
+	{
+		if (accepted == null || accepted.Count == 0 || _merchant == null)
+		{
+			return;
+		}
+		Sim sim = _player?.Sim;
+		string name = sim?.EntityName(_merchant);
+		if (string.IsNullOrEmpty(name))
+		{
+			return;
+		}
+		var items = new List<ItemData>();
+		foreach (ItemState state in accepted)
+		{
+			if (state?.data != null && !items.Contains(state.data))
+			{
+				items.Add(state.data);
+			}
+		}
+		sim.DispatchItemsGiven(name, items);
 	}
 
 	void CommitTrade()
@@ -703,6 +742,7 @@ public partial class MerchantScreen : Control
 		PopulateStock();
 		Say(awarded.Count > 0 ? ShopMoment.TradeDoneGift : ShopMoment.TradeDone);
 		Refresh();
+		ReportGiven(accepted);
 	}
 
 	float RequestedValue()
@@ -840,7 +880,7 @@ public partial class MerchantScreen : Control
 		}
 		foreach (ItemState taken in sold)
 		{
-			if (taken?.data == null || taken.stackCount <= 0)
+			if (taken?.data == null || taken.stackCount <= 0 || _merchant.Wants(taken.data))
 			{
 				continue;
 			}

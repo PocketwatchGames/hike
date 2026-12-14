@@ -127,19 +127,21 @@ public class BombWallTool : BoxPlacementTool
     }
 
     // R/F: the top face.
-    public override void AdjustLevel(WorldMapState ctx, int dir)
+    public override Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
         if (WorldMapState.BombWallOf(Selected) == null)
         {
-            return;
+            return null;
         }
         (Vector3I min, Vector3I size) = ctx.BombWallBox(Selected);
         WriteBox(ctx, Selected, FootprintOf(min, size), min.Y, Mathf.Max(1, size.Y + dir));
+        return null;
     }
 
     // Shift+R/F: the bottom face, R reaching further down.
-    public override bool AdjustSecondaryLevel(WorldMapState ctx, int dir)
+    public override bool AdjustSecondaryLevel(WorldMapState ctx, int dir, out Rect2I? repaint)
     {
+        repaint = null;
         if (WorldMapState.BombWallOf(Selected) == null)
         {
             return true;

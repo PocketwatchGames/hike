@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="StatusEffectData" format=3 uid="uid://cg6vmcmpk47tx"]
+
+[ext_resource type="Script" uid="uid://bovyciaikopwb" path="res://scripts/data/combat/StatModifier.cs" id="1_x7hkr"]
+[ext_resource type="Script" uid="uid://uqgkmpiv30t5" path="res://scripts/data/effects/StatusEffectData.cs" id="2_kscmt"]
+[ext_resource type="Script" uid="uid://fwmd5k3q8x2n" path="res://scripts/data/effects/payloads/WeaponModData.cs" id="3_jgfwo"]
+
+[sub_resource type="Resource" id="mod_wear"]
+script = ExtResource("1_x7hkr")
+stat = 25
+value = 0.5
+metadata/_custom_type_script = "uid://bovyciaikopwb"
+
+[sub_resource type="Resource" id="weaponMod"]
+script = ExtResource("3_jgfwo")
+onHitBuildups = []
+metadata/_custom_type_script = "uid://fwmd5k3q8x2n"
+
+[resource]
+script = ExtResource("2_kscmt")
+displayName = &"Low Quality"
+upgradeSlot = 4
+category = 0
+durationType = 1
+maxStack = 1
+removesOnApply = []
+modifiers = [SubResource("mod_wear")]
+conditionalModifiers = []
+weaponMod = SubResource("weaponMod")

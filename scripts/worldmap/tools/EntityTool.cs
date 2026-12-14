@@ -441,12 +441,13 @@ public class EntityTool : IWorldMapTool
     // way they turn the selected stamp in the scene tool. One eighth turn a
     // press, matching what an aiming drag can express, so the two agree about
     // what the authorable facings are.
-    public void AdjustLevel(WorldMapState ctx, int dir)
+    public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
         if (Selected == null || WorldMapState.BombWallOf(Selected) != null)
         {
-            return;
+            return null;
         }
         Selected.facing = (EEntityFacing)(((int)Selected.facing + dir) & 7);
+        return null;
     }
 }

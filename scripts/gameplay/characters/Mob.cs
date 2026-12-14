@@ -847,8 +847,8 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
                 SkyController.Current?.EmitWaterRipple(new Vector2(pos.X, pos.Z), _puddleFootstepRippleStrength);
             }
         }
-        float fpAlphaMul = _statusEffects?.FoldStat(EStat.FootprintAlpha, 1f) ?? 1f;
-        float fpDurMul = _statusEffects?.FoldStat(EStat.FootprintDuration, 1f) ?? 1f;
+        float fpAlphaMul = ComposeStat(EStat.FootprintAlpha);
+        float fpDurMul = ComposeStat(EStat.FootprintDuration);
         bool perceivedAtEmit = _simState.PlayerPerception > 0f || _simState.MemoryTimeMs > _world.GameTimeMs;
         FootprintEmitter.Emit(_world, pos, GlobalRotation.Y, ground, _footprintTexture, _footprintSize, fpAlphaMul, fpDurMul, gated: !perceivedAtEmit);
     }
@@ -884,6 +884,11 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         TreeExiting += () =>
         {
             SyncToSimState();
+            if (_dormant)
+            {
+                _dormant = false;
+                sim.RemoveDormantMob(this);
+            }
             sim.MobSpatialHash.Remove(this);
             sim.UnregisterCorpse(this);
             if (IsCompanion)
@@ -1313,10 +1318,10 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
     public bool IsSwimming => _swimming;
     public bool HasDamagingStatusEffect => _statusEffects?.HasDamagingEffect ?? false;
 
-    // Status-effect outgoing scale only. The Level damage factor moved to
+    // Composed outgoing scale (MobData, species, status effects). The Level damage factor moved to
     // OutgoingLevelScale (the shared per-level curve applied in ResolveHit /
     // Projectile), so a mob and the player scale outgoing damage identically.
-    public float OutgoingDamageMultiplier => _statusEffects?.FoldStat(EStat.OutgoingDamage, 1f) ?? 1f;
+    public float OutgoingDamageMultiplier => ComposeStat(EStat.OutgoingDamage);
     // IActionActor — mobs have no strength stat; melee scale is neutral.
     public float MeleeDamageMultiplier => 1f;
 
@@ -1737,7 +1742,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         {
             return 0;
         }
-        if (PerUnitValue(item) <= 0)
+        if (PerUnitValue(item) <= 0 && !Wants(item))
         {
             return 0;
         }
@@ -1775,6 +1780,12 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
 
     // Any gift with an item left in the mob's reserve. Drives the "nothing of
     // value to give back" rejection case at the merchant screen.
+    // NpcData.wantedItems: taken whenever offered, whatever its value, and kept.
+    public bool Wants(ItemData item)
+    {
+        return item != null && _simState != null && _simState.WantedItems.Contains(item);
+    }
+
     public bool HasReciprocableGift(Player player)
     {
         if (_simState == null) { return false; }
@@ -2100,7 +2111,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
             // its footstep events slow down or speed up with it. Floored so a very
             // slow surface still reads as walking, not a freeze.
             float moveAnimSpeed = Mathf.Clamp(_terrainSpeed, MinMoveAnimSpeed, MaxMoveAnimSpeed);
-            _animator.effectSpeedMultiplier = (_statusEffects?.FoldStat(EStat.AnimSpeed, 1f) ?? 1f) * moveAnimSpeed;
+            _animator.effectSpeedMultiplier = ComposeStat(EStat.AnimSpeed) * moveAnimSpeed;
         }
 
         // Drive the anim-audio loop off the same loopAnim. Burrowing mobs
@@ -2397,12 +2408,112 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         health = Mathf.Min(maxHealth, health + rate * maxHealth * dt * CVars.timeScale.Value);
     }
 
+    // ---- Dormancy ------------------------------------------------------------
+    // A settled mob with nothing to react to hands its _PhysicsProcess and
+    // _Process back to the engine and is ticked by Sim instead, at the
+    // perception rate, with the time accumulated since its last tick. It is the
+    // SAME tick, so nothing about what the mob does changes — only how often.
+    // The engine callbacks themselves were most of what an idle mob cost.
+    // Anything that needs frame rate on a settled mob must fail CanGoDormant,
+    // or it will quietly run at 10 Hz. Hits and impulses Wake() at once; any
+    // other change is caught by the next dormant tick (≤ 0.1 s).
+    private bool _dormant;
+    private bool _fullTickRan;
+    private bool _turnedThisTick;
+    private bool _visibilitySettled;
+    // Owned by Sim's dormant list.
+    public float DormantAccumulator;
+    public int DormantIndex = -1;
+
+    public bool IsDormant => _dormant;
+
+    private bool CanGoDormant()
+    {
+        if (!CVars.debugMobDormant.Value || !_fullTickRan || !alive || !Freeze)
+        {
+            return false;
+        }
+        if (Mantling || burrowing || burrowed || _vanishing || _reappearing
+            || _turnedThisTick || !_visibilitySettled)
+        {
+            return false;
+        }
+        if (_simState.KnockbackTime > 0f || _simState.MotionTime > 0f || _simState.HitstunTime > 0f)
+        {
+            return false;
+        }
+        if ((_runner != null && _runner.IsBusy) || IsEngaging
+            || IsScriptMoving || IsScriptFollowing || _holdAt.HasValue)
+        {
+            return false;
+        }
+        // The brain is between decisions; an expired suspend means it wants to
+        // act now.
+        if (_simState.SuspendAITimeMs <= _world.GameTimeMs)
+        {
+            return false;
+        }
+        // Status timers would integrate fine at 10 Hz, but their loop fx and
+        // DoT feedback are frame-rate presentation.
+        if (_statusEffects != null && _statusEffects.StatusEffects.Count > 0)
+        {
+            return false;
+        }
+        PerceptionState[] targets = _simState.PerceptionTargets;
+        for (int i = 0; i < targets.Length; i++)
+        {
+            if (targets[i].triggered)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void GoDormant()
+    {
+        _dormant = true;
+        SetPhysicsProcess(false);
+        SetProcess(false);
+        _world.AddDormantMob(this);
+    }
+
+    public void Wake()
+    {
+        if (!_dormant)
+        {
+            return;
+        }
+        _dormant = false;
+        SetPhysicsProcess(true);
+        SetProcess(true);
+        _world.RemoveDormantMob(this);
+    }
+
+    // Called by Sim for a dormant mob, `delta` being the time since its last tick.
+    public void TickDormant(double delta)
+    {
+        TickPhysics(delta);
+        TickVisuals(delta);
+        if (!CanGoDormant())
+        {
+            Wake();
+        }
+    }
+
+    // A water-bound mob is at home in water: the current never carries it. Idle,
+    // it holds station; swimming, it holds its course and the current only
+    // changes its progress (see the swim steering). Anything that can walk is
+    // a visitor and drifts with the current.
+    private bool HoldsStationInWater => !_simState.MobData.CanTraverseLand;
+
     // Mirrors Player.ApplyWaterPhysics but applies forces as impulses
     // because Mob is a RigidBody3D. Buoyancy + a vertical drag damp the
-    // mob to the water surface; SampleWaterCurrent drags horizontal
-    // velocity toward the local current. The sink-speed clamp is a
-    // direct LinearVelocity write — that path only triggers above the
-    // auto-freeze threshold so it doesn't fight the idle freeze.
+    // mob to the water surface; horizontal velocity is dragged toward the
+    // local current, or toward rest for a mob that HoldsStationInWater.
+    // The sink-speed clamp is a direct LinearVelocity write — that path only
+    // triggers above the auto-freeze threshold so it doesn't fight the idle
+    // freeze.
     private void ApplyWaterPhysics(float dt)
     {
         MobData md = _simState.MobData;
@@ -2417,13 +2528,10 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         // drag still applies so the exit reads as moving through water.
         if (!_exitingWater)
         {
-            // Underwater mobs hold at submergedDepth below the surface (a
-            // lurking ambusher), surface swimmers float to waterSurfaceOffset.
-            // Either way it's a symmetric spring toward targetY: below it the
-            // mob is pushed up, above it pushed back down, so an underwater mob
+            // A symmetric spring toward swimDepth below the surface: below it
+            // the mob is pushed up, above it pushed back down, so a deep swimmer
             // never breaches.
-            float surfaceOffset = md.SubmergedWhileSwimming ? md.submergedDepth : md.waterSurfaceOffset;
-            float targetY = _waterSurfaceY - surfaceOffset;
+            float targetY = _waterSurfaceY - md.swimDepth;
             float depthBelowSurface = targetY - pos.Y;
             if (depthBelowSurface > 0f)
             {
@@ -2437,11 +2545,24 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
             deltaVel.Y -= vel.Y * md.waterDrag * dt;
         }
 
-        Vector3 current = _world.WorldState.SampleWaterCurrent(pos);
-        deltaVel.X += (current.X - vel.X) * md.waterCurrentDrag * dt;
-        deltaVel.Z += (current.Z - vel.Z) * md.waterCurrentDrag * dt;
+        // Swimming under power, the steering has already set the horizontal
+        // velocity, current included.
+        bool holdsStation = HoldsStationInWater;
+        if (!(holdsStation && _groundSteering))
+        {
+            Vector3 drift = holdsStation ? Vector3.Zero : _world.WorldState.SampleWaterCurrent(pos);
+            deltaVel.X += (drift.X - vel.X) * md.waterCurrentDrag * dt;
+            deltaVel.Z += (drift.Z - vel.Z) * md.waterCurrentDrag * dt;
+        }
 
-        ApplyImpulse(deltaVel * Mass);
+        // The water's own push, like gravity, is not a disturbance: it goes
+        // straight to the body rather than through ApplyImpulse, which would
+        // mark the tick as pushed and keep a floating mob from ever settling.
+        // The caller skips this while frozen, so there is nothing to unfreeze.
+        if (deltaVel != Vector3.Zero)
+        {
+            ApplyCentralImpulse(deltaVel * Mass);
+        }
 
         if (!_exitingWater && LinearVelocity.Y < -md.waterSinkSpeed)
         {
@@ -2818,6 +2939,39 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         _syncSuppressed = true;
     }
 
+    // The encounter is over on both sides, so the mob may leave the world without
+    // anyone seeing it go: the player has lost track of it, it has calmed down
+    // (perception relaxed to nothing, no search, no pursuit stance), and it is at
+    // least `minDistance` away. Shared by every "quietly remove a live mob" rule
+    // (Sim.CleanupOffConditionMobs, Sim.SweepStrayMobs).
+    public bool IsEncounterCold(Vector3 playerPosition, float minDistance)
+    {
+        if (playerPerceptionState != EPlayerPerceptionState.Hidden)
+        {
+            return false;
+        }
+        if (triggered || investigation != null || IsEngaging)
+        {
+            return false;
+        }
+        return (GlobalPosition - playerPosition).LengthSquared() >= minDistance * minDistance;
+    }
+
+    // Frees a stray (see Sim.SweepStrayMobs) as if it had walked home: its state
+    // is left at its spawn post, not where it was last seen — that spot can lie
+    // far outside the home chunk that will next materialize it, past the
+    // collision sphere.
+    public void DespawnHome()
+    {
+        if (_simState != null)
+        {
+            _simState.WorldPosition = _simState.SpawnPosition;
+            _simState.RotationY = _simState.SpawnRotationY;
+        }
+        _syncSuppressed = true;
+        QueueFree();
+    }
+
     // Writes the node's current transform back into the persistent sim state so
     // that when this Mob is freed (chunk unload, save), the saved position is
     // current rather than the original spawn position.
@@ -2835,7 +2989,13 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
     public override void _Process(double delta)
     {
         base._Process(delta);
+        TickVisuals(delta);
+    }
+
+    private void TickVisuals(double delta)
+    {
         using var _profProcess = Profiler.Sample("Mob.Process");
+        _visibilitySettled = false;
         // While vanishing, the fairy orb's own fade owns its visuals; freeze
         // the discovery/HUD visibility updates so they don't fight it.
         if (_vanishing)
@@ -2905,6 +3065,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         float step = (float)delta / VisibilityFadeTime;
         _visibility = Mathf.MoveToward(_visibility, targetVisibility, step);
         _silhouette = Mathf.MoveToward(_silhouette, targetSilhouette, step);
+        _visibilitySettled = _visibility == targetVisibility && _silhouette == targetSilhouette;
 
         bool meshVisibleTarget = _visibility > 0f && CVars.debugMobVisible.Value;
         bool hudVisibleTarget = CVars.debugMobHud.Value;
@@ -3064,7 +3225,18 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
     override public void _PhysicsProcess(double delta)
     {
         base._PhysicsProcess(delta);
+        TickPhysics(delta);
+        if (CanGoDormant())
+        {
+            GoDormant();
+        }
+    }
+
+    private void TickPhysics(double delta)
+    {
         using var _profPhys = Profiler.Sample("Mob.PhysicsProcess");
+        _fullTickRan = false;
+        _turnedThisTick = false;
 
         // Escape vanish (fairy getaway): a scripted rise + fade + permanent
         // despawn. Runs ahead of all normal physics/AI and short-circuits the
@@ -3273,6 +3445,13 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
                     TickSunburn(coldDt);
                     TickSafeZoneHeal(coldDt);
                 }
+                if (_simState.Nest != null)
+                {
+                    using (Profiler.Sample("Mob.TickNest"))
+                    {
+                        TickNest();
+                    }
+                }
             }
             _exitingWater = false;
             // Engine gravity is owned by ApplyWaterPhysics while swimming —
@@ -3394,7 +3573,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
             // Otherwise, if we're walking toward a path target, face that direction.
             float? targetYaw = aiOutput.yaw;
 
-            float statusMoveMul = _statusEffects?.FoldStat(EStat.MoveSpeed, 1f) ?? 1f;
+            float statusMoveMul = ComposeStat(EStat.MoveSpeed) * Mathf.Clamp(ComposeStat(EStat.Slowed), 0f, 1f);
             // Anim retiming is gated to movement-loop anims only — see
             // UpdateAnimation, which writes effectSpeedMultiplier per-frame
             // based on the currently-picked loopAnim. Attack / hitstun / die
@@ -3488,6 +3667,16 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
                     _groundSteering = true;
                     float maxSpd = _swimming ? _simState.MobData.swimSpeed : _simState.MobData.maxSpeed;
                     Vector3 desiredVelocity = moveDir * maxSpd * aiOutput.speed * _terrainSpeed * speedScale * statusMoveMul;
+                    if (_swimming && HoldsStationInWater)
+                    {
+                        // Only the current's component along the heading counts:
+                        // a tailwater speeds the swimmer up, a headwater slows it
+                        // to a standstill at worst, and nothing pushes it sideways
+                        // off its course (the same rule as a flier in wind).
+                        float along = dir.Dot(_world.WorldState.SampleWaterCurrent(GlobalPosition));
+                        float ownSpeed = desiredVelocity.Length();
+                        desiredVelocity += dir * Mathf.Max(along, -ownSpeed);
+                    }
                     Vector3 currentVel = LinearVelocity;
                     Vector3 velocityChange = desiredVelocity - new Vector3(currentVel.X, 0f, currentVel.Z);
                     ApplyImpulse(new Vector3(velocityChange.X, 0f, velocityChange.Z) * Mass);
@@ -3504,9 +3693,8 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
                     {
                         if (_swimming)
                         {
-                            // Submerged mobs are bound to the water and never
-                            // haul out onto a bank.
-                            if (!_simState.MobData.SubmergedWhileSwimming)
+                            // A water-bound mob never hauls out onto a bank.
+                            if (_simState.MobData.CanTraverseLand)
                             {
                                 TryWaterExit(dir);
                             }
@@ -3587,7 +3775,10 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
                 _lastGravityScale = gravityScaleTarget;
             }
 
-            if (_swimming && !inBurrow)
+            // A frozen swimmer has settled (see the auto-freeze below); its
+            // buoyancy impulse would unfreeze it every tick. Anything that moves
+            // it on purpose — steering, a hit — unfreezes it through ApplyImpulse.
+            if (_swimming && !inBurrow && !Freeze)
             {
                 ApplyWaterPhysics((float)delta);
             }
@@ -3622,6 +3813,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
                 if (step != 0f)
                 {
                     Rotation = new Vector3(currentRot.X, currentRot.Y + step, currentRot.Z);
+                    _turnedThisTick = true;
                 }
 
                 if (CVars.debugMobYaw.Value)
@@ -3760,31 +3952,34 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         // (e.g. the tick it's spawned/placed, when LinearVelocity is still 0)
         // and strands it mid-air. So gate the freeze on being grounded, and
         // unfreeze any body that's lost its footing so gravity carries it down.
-        // Water mobs are exempt: they drift on the current and swim
-        // continuously, so being in water never counts as "settled" — they
-        // stay simulated rather than freeze in place (a frozen swimmer wouldn't
-        // drift). The feet sit at the origin; probe just below them for solid
-        // ground (a small margin absorbs the resting collision gap).
+        // Water is not footing, with one exception: a living swimmer that
+        // HoldsStationInWater is supported by the water itself, so once it is
+        // at rest it settles like a mob on the ground. Everything else in
+        // water drifts on the current and stays simulated. The feet sit at
+        // the origin; probe just below them for solid ground (a small margin
+        // absorbs the resting collision gap).
         WorldState freezeWs = _world.WorldState;
         Vector3 freezePos = GlobalPosition;
         bool inWater = _swimming || IsInWater();
+        bool floating = alive && _swimming && HoldsStationInWater;
         // No world to sample (transient load states) → fall back to the old
         // location-agnostic behavior: allow the settle-freeze, never unfreeze.
-        bool grounded = freezeWs == null
+        bool supported = freezeWs == null
+            || floating
             || (!inWater && Blocks.IsSolid(freezeWs.GetBlockWorld(
                 Mathf.FloorToInt(freezePos.X),
                 Mathf.FloorToInt(freezePos.Y - GroundProbeDepth),
                 Mathf.FloorToInt(freezePos.Z))));
         // A mantle pins the body deliberately and is mid-air by definition —
         // leave both the unfreeze and the settle-freeze to it for the duration.
-        if (!grounded && Freeze && !Mantling)
+        if (!supported && Freeze && !Mantling)
         {
             Freeze = false;
         }
         bool wantsFreeze = !Freeze
             && !Mantling
             && !_impulseApplied
-            && grounded
+            && supported
             && LinearVelocity.LengthSquared() < 0.01f
             && (!alive || _simState.SuspendAITimeMs > _world.GameTimeMs);
         if (wantsFreeze)
@@ -3812,6 +4007,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         {
             UpdateAnimation();
         }
+        _fullTickRan = true;
     }
 
     // Whether the mob had footing last tick, and the surface it was standing on.
@@ -4432,7 +4628,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
     //
     // The crucial difference from TryStepUp is the reference frame: probes are
     // measured from the WATER SURFACE, not the mob's floating feet (which sit
-    // waterSurfaceOffset below it). That matches exactly how the pathfinder
+    // swimDepth below it). That matches exactly how the pathfinder
     // priced the exit — WalkabilityGrid stores a water cell's surface at the top
     // water voxel and lets A* route onto any dry cell within maxStepHeight of
     // it — so every bank A* steered the mob toward clears here too, and the
@@ -4523,6 +4719,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
 
     public void ApplyImpulse(Vector3 impulse)
     {
+        Wake();
         // Burrowed mobs are pinned — the per-tick Freeze + zero-velocity
         // block in _PhysicsProcess holds them put, and the inner
         // ApplyCentralImpulse below would also flip Freeze off as a side
@@ -4585,6 +4782,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
 
     public void Hit(HitInfo hit)
     {
+        Wake();
         if (!alive || burrowed)
         {
             return;
@@ -4763,6 +4961,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
 
     public void Damage(HitInfo hit)
     {
+        Wake();
         // A plot-protected individual shrugs off every hit, payload and
         // statuses included.
         if (IsInvulnerable)
@@ -5403,6 +5602,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         }
 
         alive = false;
+        NotifyNestOfDeath();
         EnterCorpseBody();
         // Fire the death event before the despawn / fx cascade below so
         // subscribers see a consistent snapshot (mob still in the world,
@@ -5451,13 +5651,13 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         // attack behavior nor TreeExiting would take it off its encircle ring.
         _world?.EncircleAllocator.Leave(this);
 
-        // Corpse-less species (the fairy orb): loot has been ejected and the
-        // death fx fired above; now fade the body out in place and remove it
-        // for good rather than leaving a resting corpse. Zero ascent so it
-        // winks out where it died instead of rising like the escape vanish.
+        // Corpse-less species (the fairy orb, a nest): loot has been ejected and
+        // the death fx fired above; now fade the body out in place (intangible
+        // from this tick) instead of leaving a resting corpse. Zero ascent so it
+        // goes where it died instead of rising like the escape vanish.
         if (mobData != null && mobData.despawnOnDeath)
         {
-            BeginVanish(0f, mobData.deathDespawnSeconds);
+            StartVanish(0f, mobData.deathDespawnSeconds, EVanishEnd.FreeNode);
         }
     }
 
@@ -5526,15 +5726,15 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
     }
 
     // Eject an authored item list from this mob while it's still alive — a
-    // conversation handing over a reward, a scripted stash drop. Species loot is
-    // untouched: this mob still drops it when it dies.
+    // conversation handing over a reward, a scripted stash drop. Its death drops are
+    // untouched: this mob still drops them when it dies.
     public void EjectItems(Godot.Collections.Array<ItemCount> items)
     {
         _world?.EjectLoot(items, GlobalPosition + Vector3.Up);
     }
 
-    // The body's meat, the species loot rolled now, plus what this individual
-    // carried and the elite trophy.
+    // The body's meat and drops and the habitat's draws, rolled now, plus what
+    // this individual carried and the elite trophy.
     private void EjectLoot()
     {
         if (_world == null)
@@ -5546,10 +5746,10 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         {
             _world.EjectLoot(new List<ItemState> { mobData.meat.CreateState() }, origin);
         }
-        if (_simState?.Species != null)
+        if (mobData?.drops is { Length: > 0 })
         {
             var rolled = new List<ItemState>();
-            _simState.Species.RollLoot(System.Random.Shared, rolled);
+            ItemCountRange.ResolveAll(mobData.drops, System.Random.Shared, rolled);
             _world.EjectLoot(rolled, origin);
         }
         // The states BECOME the ejected piles, so the body lets go of them.
@@ -5558,17 +5758,18 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         {
             _simState.Loot = null;
         }
-        if (_simState?.Species?.mob?.carriesHabitatLoot == true)
+        LootDraw[] draws = mobData?.lootDraws;
+        LootDraw[] eliteDraws = IsElite ? mobData?.eliteLootDraws : null;
+        if (draws is { Length: > 0 } || eliteDraws is { Length: > 0 })
         {
-            ItemCountRange[] habitatLoot = _world.WorldState?.HabitatAt(GlobalPosition)?.loot;
-            if (habitatLoot != null && habitatLoot.Length > 0)
-            {
-                var carried = new List<ItemState>();
-                ItemCountRange.ResolveAll(habitatLoot, System.Random.Shared, carried);
-                _world.EjectLoot(carried, origin);
-            }
+            HabitatData habitat = _world.WorldState?.HabitatAt(GlobalPosition);
+            HabitatData fallback = _world.SimData?.defaultHabitat;
+            var carried = new List<ItemState>();
+            LootRoll.Resolve(draws, habitat, fallback, System.Random.Shared, carried);
+            LootRoll.Resolve(eliteDraws, habitat, fallback, System.Random.Shared, carried);
+            _world.EjectLoot(carried, origin);
         }
-        // Elites drop the shared crown trophy on top of their species loot —
+        // Elites drop the shared crown trophy on top of their other loot —
         // the same halo (SimData.EliteCrownScene) that marked them alive, now a
         // collectible. Authored once on SimData so it's species-agnostic, and
         // dropped even by an elite of a mob type with no authored loot.

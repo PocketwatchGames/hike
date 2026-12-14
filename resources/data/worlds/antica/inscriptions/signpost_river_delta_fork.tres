@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="InscriptionData" format=3 uid="uid://cym4eiadougly"]
+
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="1_p74xu"]
+[ext_resource type="Script" uid="uid://csme1i3g5loqx" path="res://scripts/data/InscriptionData.cs" id="2_7dh8n"]
+
+[resource]
+script = ExtResource("2_7dh8n")
+textKey = &"inscription_river_delta_fork"
+titleKey = null
+language = ExtResource("1_p74xu")
+percent = 5.0

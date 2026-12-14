@@ -9,6 +9,9 @@
 [ext_resource type="Resource" uid="uid://b2yvplv8eksd2" path="res://resources/data/actions/mob_mantle_up_action.tres" id="11_mantleup"]
 [ext_resource type="Resource" uid="uid://dlvthyxyi2q6u" path="res://resources/data/actions/mob_mantle_down_action.tres" id="12_mantledown"]
 [ext_resource type="Resource" uid="uid://b714nsn8vs3x7" path="res://resources/data/blood/red_blood_small.tres" id="blood_1"]
+[ext_resource type="Script" uid="uid://dyappshgp56j5" path="res://scripts/data/loot/LootDraw.cs" id="ld_draw"]
+[ext_resource type="Resource" path="res://resources/data/loot/keys/common.tres" id="ld_key_common"]
+[ext_resource type="Resource" path="res://resources/data/loot/keys/gear.tres" id="ld_key_gear"]
 [ext_resource type="Resource" uid="uid://bn4mhxmvci5uo" path="res://resources/data/items/loot/rat_meat.tres" id="meat"]
 
 [sub_resource type="Resource" id="Resource_anim_attack"]
@@ -73,6 +76,26 @@ script = ExtResource("4_animdata")
 name = &"dodge_right"
 metadata/_custom_type_script = "uid://jqeoac08u010"
 
+[sub_resource type="Resource" id="LootDraw_eliteLootDraws_0"]
+script = ExtResource("ld_draw")
+table = ExtResource("ld_key_common")
+picks = 2
+
+[sub_resource type="Resource" id="LootDraw_eliteLootDraws_1"]
+script = ExtResource("ld_draw")
+table = ExtResource("ld_key_gear")
+chance = 0.5
+maxUpgrades = 1
+
+[sub_resource type="Resource" id="LootDraw_lootDraws_0"]
+script = ExtResource("ld_draw")
+table = ExtResource("ld_key_common")
+
+[sub_resource type="Resource" id="LootDraw_lootDraws_1"]
+script = ExtResource("ld_draw")
+table = ExtResource("ld_key_gear")
+chance = 0.2
+
 [resource]
 script = ExtResource("1_mobdata")
 displayName = &"Rat"
@@ -109,7 +132,8 @@ mobScene = ExtResource("3_scene")
 alignPitchToGroundNormal = 0.75
 blood = ExtResource("blood_1")
 meat = ExtResource("meat")
-carriesHabitatLoot = true
+lootDraws = [SubResource("LootDraw_lootDraws_0"), SubResource("LootDraw_lootDraws_1")]
+eliteLootDraws = [SubResource("LootDraw_eliteLootDraws_0"), SubResource("LootDraw_eliteLootDraws_1")]
 maxStepHeight = 2
 mantleUpAction = ExtResource("11_mantleup")
 mantleDownAction = ExtResource("12_mantledown")

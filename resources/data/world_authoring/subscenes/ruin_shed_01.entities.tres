@@ -1,0 +1,77 @@
+[gd_resource type="Resource" script_class="SubsceneEntities" format=3]
+
+[ext_resource type="Script" uid="uid://x2lwcbq1u8tta" path="res://scripts/data/SceneEntityPlacement.cs" id="1_wih3e"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/door.tres" id="2_yrvr1"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/dart_trap.tres" id="3_j35xb"]
+[ext_resource type="Resource" uid="uid://xko125hcxayg" path="res://resources/data/world_authoring/spawn_entries/forge.tres" id="4_nokxo"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/other/windowframe_timber.tres" id="5_hjrk5"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/crate_5.tres" id="6_tgwrq"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/sack_stack_1.tres" id="7_ee0wh"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/barrel_4.tres" id="8_k451m"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/shelf_1.tres" id="9_a8sl2"]
+[ext_resource type="Script" uid="uid://gdg3bigklxmsu" path="res://scripts/data/SubsceneEntities.cs" id="10_ahah4"]
+
+[sub_resource type="Resource" id="Resource_wenbt"]
+script = ExtResource("1_wih3e")
+id = 1
+position = Vector3(9.5, 1, 3.5)
+rotationY = 1.5707964
+seed = 1172073278
+source = ExtResource("2_yrvr1")
+
+[sub_resource type="Resource" id="Resource_ef2xw"]
+script = ExtResource("1_wih3e")
+id = 2
+position = Vector3(0.5, 3, 3.5)
+seed = -1606965867
+source = ExtResource("3_j35xb")
+
+[sub_resource type="Resource" id="Resource_yctfg"]
+script = ExtResource("1_wih3e")
+id = 3
+position = Vector3(1, 3.5, 2.5)
+rotationY = 1.5707964
+seed = 779815446
+source = ExtResource("4_nokxo")
+
+[sub_resource type="Resource" id="Resource_ndykv"]
+script = ExtResource("1_wih3e")
+id = 4
+position = Vector3(0.5, 3, 3.5)
+rotationY = -1.5707964
+seed = -559670465
+source = ExtResource("5_hjrk5")
+
+[sub_resource type="Resource" id="Resource_0e7pm"]
+script = ExtResource("1_wih3e")
+id = 5
+position = Vector3(8.5, 1, 1.5)
+rotationY = -1.5707964
+seed = 1733130825
+source = ExtResource("6_tgwrq")
+
+[sub_resource type="Resource" id="Resource_pop11"]
+script = ExtResource("1_wih3e")
+id = 6
+position = Vector3(1.5, 1, 5.5)
+seed = -1683828171
+source = ExtResource("7_ee0wh")
+
+[sub_resource type="Resource" id="Resource_ke53h"]
+script = ExtResource("1_wih3e")
+id = 7
+position = Vector3(1.5, 1, 4.5)
+seed = 274734812
+source = ExtResource("8_k451m")
+
+[sub_resource type="Resource" id="Resource_3f5gt"]
+script = ExtResource("1_wih3e")
+id = 8
+position = Vector3(6.5, 1, 1.5)
+seed = -1501128166
+source = ExtResource("9_a8sl2")
+
+[resource]
+script = ExtResource("10_ahah4")
+placements = [SubResource("Resource_wenbt"), SubResource("Resource_ef2xw"), SubResource("Resource_yctfg"), SubResource("Resource_ndykv"), SubResource("Resource_0e7pm"), SubResource("Resource_pop11"), SubResource("Resource_ke53h"), SubResource("Resource_3f5gt")]
+nextId = 9

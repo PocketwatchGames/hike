@@ -238,6 +238,16 @@ public partial class WorldMapData : Resource
         {
             GD.PushError($"[bake] {broken} name reference(s) point at nothing in this world - see the ERROR lines above");
         }
+        // A dead palette slot IS fatal: unlike a name, it silently bakes every
+        // column painted with it as unpainted.
+        var palettes = new System.Text.StringBuilder();
+        int dead = WorldMapCheck.ReportDeadPaletteSlots(state, palettes);
+        if (dead > 0)
+        {
+            GD.Print(palettes.ToString().TrimEnd());
+            GD.PushError($"[bake] refused: {dead} palette slot(s) name a file that is not there - see the ERROR lines above");
+            return false;
+        }
         return new WorldMapBake(state, outputPath).Bake(progress);
     }
 

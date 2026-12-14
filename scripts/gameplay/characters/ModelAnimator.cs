@@ -102,6 +102,9 @@ public partial class ModelAnimator : Node
     private bool _active;
     // Accumulated real time waiting to be spent in discrete quantized steps.
     private double _stepAccum;
+    // False until the first clip has posed the skeleton; before that it sits
+    // in its bind pose.
+    private bool _posed;
     // Playback rate for the CURRENT clip only, from Play's `animDuration` — how a
     // one-shot is stretched (or compressed) to fill an authored window, e.g. a
     // mob's attack clip made to span its action's Active phase. Every Play that
@@ -684,7 +687,15 @@ public partial class ModelAnimator : Node
             // Pause auto-advance — _Process drives the position in discrete
             // steps via Advance(); Godot still handles loop wrap inside Advance.
             player.Pause();
+            // A fresh rig would otherwise hold its bind pose until the first
+            // step lands; pose the clip's first frame now. Only the first play:
+            // later clips hold the previous clip's pose for that step instead.
+            if (!_posed)
+            {
+                player.Advance(0.0);
+            }
         }
+        _posed = true;
     }
 
     public override void _Process(double delta)

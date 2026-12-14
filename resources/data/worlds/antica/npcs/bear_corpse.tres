@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
+[ext_resource type="Script" uid="uid://rgsn3i1pdqkv" path="res://scripts/data/items/ItemCount.cs" id="1_a5xhh"]
+[ext_resource type="Resource" uid="uid://bq0mcgi2vutk4" path="res://resources/data/worlds/shared/npcs/appearances/villager_plain_m.tres" id="10_tme81"]
+[ext_resource type="Resource" uid="uid://bn24251j6okt0" path="res://resources/data/worlds/swamp_world/conversations/swamp_villager01_conversation.tres" id="18_aarnj"]
+[ext_resource type="Resource" uid="uid://bqacqg8xqu3ik" path="res://resources/data/items/weapons/pistol_simple.tres" id="19_61vef"]
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="19_esoxi"]
+[ext_resource type="Script" uid="uid://bf8kas4isp4rx" path="res://scripts/data/items/StatusEffectDescriptor.cs" id="21_8gal1"]
+[ext_resource type="Resource" uid="uid://dq7xsx3nubrq1" path="res://resources/data/status_effects/items/downgrade_gear_brittle.tres" id="22_hcgh4"]
+[ext_resource type="Resource" uid="uid://bukfpnhl656fs" path="res://resources/data/items/ammo/lead_ball.tres" id="28_mgj0k"]
+[ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="itemdesc_mig"]
+
+[sub_resource type="Resource" id="Resource_opxsq"]
+script = ExtResource("21_8gal1")
+effect = ExtResource("22_hcgh4")
+
+[sub_resource type="Resource" id="Resource_mea0d"]
+script = ExtResource("itemdesc_mig")
+item = ExtResource("19_61vef")
+statusEffects = Array[ExtResource("21_8gal1")]([SubResource("Resource_opxsq")])
+
+[sub_resource type="Resource" id="Resource_q4cjd"]
+script = ExtResource("1_a5xhh")
+descriptor = SubResource("Resource_mea0d")
+
+[sub_resource type="Resource" id="Resource_c6uuj"]
+script = ExtResource("itemdesc_mig")
+item = ExtResource("28_mgj0k")
+
+[sub_resource type="Resource" id="Resource_ar4ge"]
+script = ExtResource("1_a5xhh")
+descriptor = SubResource("Resource_c6uuj")
+count = 7
+
+[resource]
+script = ExtResource("1_npcdata")
+language = ExtResource("19_esoxi")
+conversation = ExtResource("18_aarnj")
+appearance = ExtResource("10_tme81")
+carriedLoot = Array[ExtResource("1_a5xhh")]([SubResource("Resource_q4cjd"), SubResource("Resource_ar4ge")])
+dead = true
+metadata/_custom_type_script = "uid://byjf6k4auvxok"

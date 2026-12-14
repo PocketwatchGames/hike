@@ -18,9 +18,19 @@ public partial class Mob
     private float _vanishDuration;
     private float _vanishAscent;
     private Vector3 _vanishStartPosition;
-    // The vanish ends HIDDEN (MobSimState.Hidden) rather than removing the mob,
-    // so a script can bring it back (Reappear).
-    private bool _vanishHides;
+    private EVanishEnd _vanishEnd;
+
+    // What is left of the mob once the vanish completes.
+    private enum EVanishEnd
+    {
+        // Node AND sim state: gone for good, never revived (an escaped fairy).
+        Remove,
+        // MobSimState.Hidden, so a script can bring it back (Reappear).
+        Hide,
+        // The node only. Its sim state stays a dead record, so a corpse-less
+        // death (MobData.despawnOnDeath) still revives on rest like any mob.
+        FreeNode,
+    }
 
     public bool IsVanishing => _vanishing;
 
@@ -29,12 +39,17 @@ public partial class Mob
     // vanishing is ignored.
     public void BeginVanish(float ascentHeight, float durationSeconds, bool hide = false)
     {
+        StartVanish(ascentHeight, durationSeconds, hide ? EVanishEnd.Hide : EVanishEnd.Remove);
+    }
+
+    private void StartVanish(float ascentHeight, float durationSeconds, EVanishEnd end)
+    {
         if (_vanishing)
         {
             return;
         }
         _vanishing = true;
-        _vanishHides = hide;
+        _vanishEnd = end;
         _vanishElapsed = 0f;
         _vanishAscent = ascentHeight;
         _vanishDuration = Mathf.Max(0.01f, durationSeconds);
@@ -78,17 +93,23 @@ public partial class Mob
 
         if (t >= 1f)
         {
-            if (_vanishHides)
+            switch (_vanishEnd)
             {
-                _vanishing = false;
-                _vanishHides = false;
-                _simState.WorldPosition = _vanishStartPosition;
-                EnterHidden();
-                return true;
+                case EVanishEnd.Hide:
+                    _vanishing = false;
+                    _simState.WorldPosition = _vanishStartPosition;
+                    EnterHidden();
+                    break;
+                case EVanishEnd.FreeNode:
+                    _world?.RemoveEntity(this);
+                    QueueFree();
+                    break;
+                default:
+                    _world?.RemoveEntity(this);
+                    _world?.WorldState?.RemoveEntity(_simState);
+                    QueueFree();
+                    break;
             }
-            _world?.RemoveEntity(this);
-            _world?.WorldState?.RemoveEntity(_simState);
-            QueueFree();
         }
         return true;
     }

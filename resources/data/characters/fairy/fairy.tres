@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://hbuua0cpeohi" path="res://assets/textures/portraits/fairy.png" id="3_r2e8e"]
 [ext_resource type="PackedScene" uid="uid://bfryscene7k07" path="res://scenes/characters/fairy.tscn" id="3_scene"]
 [ext_resource type="Script" uid="uid://bxtvjnrohraru" path="res://scripts/data/items/ItemTagPreference.cs" id="6_7a7q4"]
+[ext_resource type="Resource" uid="uid://4vmr7jaq6thd" path="res://resources/data/items/consumables/fairy_corpse.tres" id="meat_corpse"]
 
 [resource]
 script = ExtResource("1_mobdata")
@@ -21,6 +22,7 @@ brain = ExtResource("2_brain")
 bestiaryPortrait = ExtResource("3_r2e8e")
 hudScale = 0.5
 mobScene = ExtResource("3_scene")
+meat = ExtResource("meat_corpse")
 despawnOnDeath = true
 movement = 23
 triggersTraps = false

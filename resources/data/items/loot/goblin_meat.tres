@@ -32,6 +32,7 @@ effects = Array[ExtResource("item_effect")]([SubResource("eat_poison")])
 useEffect = ExtResource("eat_gulp_fx")
 satiation = 0.15
 displayName = &"Goblin Meat"
+maxStack = 99
 spoilDays = 3
 inventorySprite = ExtResource("2_inv")
 typeTags = 129

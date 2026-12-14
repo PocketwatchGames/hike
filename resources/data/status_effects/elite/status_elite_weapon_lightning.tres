@@ -45,6 +45,7 @@ icon = ExtResource("2_icon")
 displayName = &"Lightning"
 description = "Each strike charges nearby foes; charged foes discharge and arc onward. Wet targets charge twice as fast."
 category = 4
+durationType = 1
 maxStack = 1
 removesOnApply = []
 modifiers = []

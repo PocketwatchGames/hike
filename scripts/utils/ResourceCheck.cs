@@ -531,6 +531,20 @@ public static class ResourceCheck
                     problems.Add($"{path}: '{s.displayName}' is Trait-category but {s.durationType} — "
                         + "a trait never ends, so make it Persistent, or drop the Trait category");
                 }
+                if ((s.category & EEffectCategory.Trait) != 0 && s.endsAtDawn)
+                {
+                    problems.Add($"{path}: '{s.displayName}' is Trait-category but ends at dawn — "
+                        + "a trait never ends, so clear endsAtDawn, or drop the Trait category");
+                }
+                // Timed at 0 seconds means "nothing times it out", which is only
+                // honest when a buildup meter arms and releases it (Wet). An
+                // instantaneous effect keeps no state, so it has no lifetime at all.
+                if (s.durationType == EDurationType.Timed && s.duration <= 0f && !s.instantaneous
+                    && s.buildupBehavior != EBuildupBehavior.ContinuousArm)
+                {
+                    problems.Add($"{path}: '{s.displayName}' is Timed with no duration — "
+                        + "an effect nothing times out is Persistent (Timed 0 is for a ContinuousArm meter's effect)");
+                }
                 if (!string.IsNullOrEmpty(s.displayName?.ToString()) && string.IsNullOrEmpty(s.description)
                     && StatList.NeedsDescription(s))
                 {
@@ -678,7 +692,7 @@ public static class ResourceCheck
         Collect(dir, paths, ".tres");
     }
 
-    private static void Collect(string dir, List<string> paths, string suffix)
+    internal static void Collect(string dir, List<string> paths, string suffix)
     {
         using DirAccess da = DirAccess.Open(dir);
         if (da == null)

@@ -4,6 +4,7 @@
 [ext_resource type="Resource" uid="uid://crudckd4dl15b" path="res://resources/data/characters/goblin/goblin_brain.tres" id="2_brain"]
 [ext_resource type="Texture2D" uid="uid://chgmwjkbru382" path="res://assets/textures/portraits/goblin.png" id="3_cqdkd"]
 [ext_resource type="PackedScene" uid="uid://dkt7yn4dv0rla" path="res://scenes/characters/goblin.tscn" id="4_scene"]
+[ext_resource type="Script" uid="uid://bf8kas4isp4rx" path="res://scripts/data/items/StatusEffectDescriptor.cs" id="7_4xubp"]
 [ext_resource type="Script" uid="uid://jqeoac08u010" path="res://scripts/data/AnimationData.cs" id="7_animdata"]
 [ext_resource type="Script" uid="uid://bxtvjnrohraru" path="res://scripts/data/items/ItemTagPreference.cs" id="8_ex488"]
 [ext_resource type="Script" uid="uid://c4f283lqo67wq" path="res://scripts/data/characters/MobRecolorEntry.cs" id="9_recolor"]
@@ -11,6 +12,13 @@
 [ext_resource type="Resource" uid="uid://b2yvplv8eksd2" path="res://resources/data/actions/mob_mantle_up_action.tres" id="11_mantleup"]
 [ext_resource type="Resource" uid="uid://dlvthyxyi2q6u" path="res://resources/data/actions/mob_mantle_down_action.tres" id="12_mantledown"]
 [ext_resource type="Resource" uid="uid://dbm53bqcpue8w" path="res://resources/data/blood/red_blood.tres" id="blood_1"]
+[ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="dr_desc"]
+[ext_resource type="Resource" uid="uid://s2f2qpedbhfw" path="res://resources/data/items/loot/oil_droplet.tres" id="dr_oil_droplet"]
+[ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="dr_range"]
+[ext_resource type="Script" uid="uid://dyappshgp56j5" path="res://scripts/data/loot/LootDraw.cs" id="ld_draw"]
+[ext_resource type="Resource" path="res://resources/data/loot/keys/common.tres" id="ld_key_common"]
+[ext_resource type="Resource" path="res://resources/data/loot/keys/gear.tres" id="ld_key_gear"]
+[ext_resource type="Resource" path="res://resources/data/loot/keys/treasure.tres" id="ld_key_treasure"]
 [ext_resource type="Resource" uid="uid://bgbn5p2k4q7wt" path="res://resources/data/items/loot/goblin_meat.tres" id="meat"]
 
 [sub_resource type="Resource" id="Resource_anim_attack"]
@@ -70,6 +78,35 @@ script = ExtResource("7_animdata")
 name = &"battlecry"
 metadata/_custom_type_script = "uid://jqeoac08u010"
 
+[sub_resource type="Resource" id="DropDesc_oil_droplet"]
+script = ExtResource("dr_desc")
+item = ExtResource("dr_oil_droplet")
+
+[sub_resource type="Resource" id="Drop_oil_droplet"]
+script = ExtResource("dr_range")
+item = SubResource("DropDesc_oil_droplet")
+count = 0
+countRange = 2
+
+[sub_resource type="Resource" id="LootDraw_eliteLootDraws_0"]
+script = ExtResource("ld_draw")
+table = ExtResource("ld_key_treasure")
+
+[sub_resource type="Resource" id="LootDraw_eliteLootDraws_1"]
+script = ExtResource("ld_draw")
+table = ExtResource("ld_key_gear")
+minUpgrades = 1
+maxUpgrades = 2
+
+[sub_resource type="Resource" id="LootDraw_lootDraws_0"]
+script = ExtResource("ld_draw")
+table = ExtResource("ld_key_common")
+
+[sub_resource type="Resource" id="LootDraw_lootDraws_1"]
+script = ExtResource("ld_draw")
+table = ExtResource("ld_key_gear")
+maxUpgrades = 1
+
 [sub_resource type="Resource" id="Resource_base_entry"]
 script = ExtResource("9_recolor")
 meshNames = PackedStringArray("SK_GoblinBody")
@@ -91,7 +128,7 @@ smellRange = 5.0
 smellRangePower = 2.0
 visibilityMovementPower = 1.0
 dangerous = true
-maxHealth = 70.0
+maxHealth = 250.0
 armorRechargeDelay = 8.0
 armorRecoverTime = 3.0
 modifiers = []
@@ -120,7 +157,9 @@ levelColorMeshNames = PackedStringArray("SK_ShoulderPad", "SM_ForearmArmorLeft",
 armorMeshNames = PackedStringArray("SK_ShoulderPad", "SM_ForearmArmorLeft", "SM_ForearmArmorRight", "SM_LegArmorLeft", "SM_LegArmorRight", "SM_Shield")
 blood = ExtResource("blood_1")
 meat = ExtResource("meat")
-carriesHabitatLoot = true
+drops = [SubResource("Drop_oil_droplet")]
+lootDraws = [SubResource("LootDraw_lootDraws_0"), SubResource("LootDraw_lootDraws_1")]
+eliteLootDraws = [SubResource("LootDraw_eliteLootDraws_0"), SubResource("LootDraw_eliteLootDraws_1")]
 maxStepHeight = 2
 mantleUpAction = ExtResource("11_mantleup")
 mantleDownAction = ExtResource("12_mantledown")

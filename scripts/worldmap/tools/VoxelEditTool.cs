@@ -267,13 +267,14 @@ public abstract class VoxelEditTool : IWorldMapTool
     public int? CutawayFor(int headroom) => Walls ? null : PaintY + headroom;
 
     // R/F moves the level, which a wall does not have.
-    public void AdjustLevel(WorldMapState ctx, int dir)
+    public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
         if (Walls)
         {
-            return;
+            return null;
         }
         PaintY = Mathf.Clamp(PaintY + dir, ctx.Data.WorldMinY, ctx.Data.WorldMaxY);
+        return null;
     }
 }
 
@@ -315,8 +316,8 @@ public class CutawayElevationView : IWorldMapView
     public bool DrawsWater => true;
     public bool CutsAway => true;
 
-    public Color ColorAt(WorldMapInk ink, int px, int pz)
+    public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s)
     {
-        return ink.CutawayColorAt(px, pz, ink.View.CutawayY, out _);
+        return ink.BuiltColor(px, pz, s);
     }
 }

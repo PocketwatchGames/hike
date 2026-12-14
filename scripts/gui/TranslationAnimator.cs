@@ -70,7 +70,7 @@ public sealed class TranslationAnimator
         LanguageCoverage end = Coverage(_to);
         foreach (LanguageText.Span span in LanguageText.Spans(raw, defaultLanguage, player))
         {
-            if (taught != null && span.Language == taught && !span.Narration && !span.Input)
+            if (taught != null && span.Language == taught && span.IsSpeech)
             {
                 _parts.Add(new AnimatedSpan(span, start, end, tuning));
             }

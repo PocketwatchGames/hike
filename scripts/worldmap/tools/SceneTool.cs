@@ -134,9 +134,12 @@ public class SceneTool : IWorldMapTool
         {
             return "";
         }
+        // Reported as the FLOOR the scene stands on, the number alt+click samples
+        // and every other tool names, not the seat (one above it).
+        int floor = SubscenePlacement.FloorUnderSeat(ctx.SeatY(Selected));
         string seat = Selected.IsFixed
-            ? $"pinned at Y={Selected.fixedY}"
-            : $"on ground{(Selected.yOffset == 0 ? "" : $" {Selected.yOffset:+#;-#}")}, seats at Y={ctx.SeatY(Selected)}";
+            ? $"pinned, floor at Y={floor}"
+            : $"on ground{(Selected.yOffset == 0 ? "" : $" {Selected.yOffset:+#;-#}")}, floor at Y={floor}";
         return $"Selected {(int)Selected.rotation * 90} deg, {seat}";
     }
 
@@ -182,19 +185,21 @@ public class SceneTool : IWorldMapTool
             return;
         }
         bool roofed = ctx.FloorForEntity(texel.X, texel.Y, view.CutawayY) != EntityPlacement.OnTheGround;
+        int seat = SubscenePlacement.SeatOverFloor(floor);
         if (target.IsFixed || roofed)
         {
-            target.fixedY = floor;
+            target.fixedY = seat;
         }
         else
         {
-            target.yOffset = floor - ctx.FootprintGroundY(target);
+            target.yOffset = seat - ctx.GroundSeatY(target);
         }
     }
 
     // Shift+R/F: a metre up or down, in whichever terms the stamp is seated.
-    public bool AdjustSecondaryLevel(WorldMapState ctx, int dir)
+    public bool AdjustSecondaryLevel(WorldMapState ctx, int dir, out Rect2I? repaint)
     {
+        repaint = null;
         if (Selected == null)
         {
             return true;
@@ -207,6 +212,8 @@ public class SceneTool : IWorldMapTool
         {
             Selected.yOffset += dir;
         }
+        // Its plan is sliced at its seat, so a cut map redraws the footprint.
+        repaint = ctx.FootprintOf(Selected);
         return true;
     }
 
@@ -222,7 +229,7 @@ public class SceneTool : IWorldMapTool
         }
         if (p.IsFixed)
         {
-            p.yOffset = p.fixedY - ctx.FootprintGroundY(p);
+            p.yOffset = p.fixedY - ctx.GroundSeatY(p);
             p.fixedY = SubscenePlacement.FollowsGround;
         }
         else
@@ -305,15 +312,16 @@ public class SceneTool : IWorldMapTool
     }
 
     // R/F turn the SELECTED stamp rather than stepping a tool parameter. The
-    // scene spins about its ANCHOR, so one anchored at a corner swings around it
-    // — the host rebuilds the whole map after this, which a footprint sweeping
-    // across the map needs anyway.
-    public void AdjustLevel(WorldMapState ctx, int dir)
+    // scene spins about its ANCHOR, so one anchored at a corner swings around it:
+    // the ground it left needs repainting as much as the ground it now covers.
+    public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
         if (Selected == null)
         {
-            return;
+            return null;
         }
+        Rect2I before = ctx.FootprintOf(Selected);
         Selected.rotation = (ESubsceneRotation)(((int)Selected.rotation + dir) & 3);
+        return before.Merge(ctx.FootprintOf(Selected));
     }
 }

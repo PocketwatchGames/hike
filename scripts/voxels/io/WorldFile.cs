@@ -278,7 +278,7 @@ public static class WorldFile
     // v69: a mob's outfit mesh-name list is replaced by its NpcAppearanceData
     //      ref.
     // v70: a lantern carries no subclass state — its oil is the carrier's.
-    // v71: a mob's stored loot is its carried loot alone — species loot is a
+    // v71: a mob's stored loot is its carried loot alone — the body's drops are a
     //      ranged roll made at death.
     // v72: every entity carries a trailing discovered flag (EntitySimState
     //      .Discovered), so a perceived Discoverable stays seen across streaming.
@@ -338,7 +338,10 @@ public static class WorldFile
     // v98: a chunk's RegionIndex is 1-based, 0 = no region.
     // v99: a Mob carries SeenByPlayer after Hidden.
     // v100: a Cookpot carries MealSatiation after MealGoneAtClock.
-    public const uint VERSION = 100;
+    // v101: a Mob ends with its nest state (flag, brood count, spawn deadline).
+    // v102: a Mob carries its WantedItems after RecruitTemplate.
+    // v103: a status-effect instance carries EndsAtDawn before its clock deadline.
+    public const uint VERSION = 103;
 
     public struct IndexEntry
     {

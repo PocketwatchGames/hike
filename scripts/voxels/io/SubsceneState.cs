@@ -29,9 +29,11 @@ public class SubsceneState
     // floor(Anchor) lands at (wx, wy, wz). Stored as Vector3 (not Vector3I)
     // so the anchor can sit between voxels (e.g. on a doorway center).
     //
-    // SubsceneBuilder puts Y on the authoring world's y=0 plane, so the anchor
-    // is generally INSIDE the bbox rather than at its floor — content authored
-    // below y=0 has a positive Anchor.Y and stamps below the destination ground.
+    // SubsceneBuilder puts Y on the authoring world's y=0 plane — the first air
+    // course, with the scene's floor at y=-1 (SubscenePlacement.SeatOverFloor) —
+    // so the anchor is INSIDE the bbox rather than at its floor: Anchor.Y is 1
+    // for a scene whose lowest course is its floor, more for a basement, and
+    // content below y=-1 stamps below the destination ground.
     // Anything deriving the bbox corner from a stamp position must subtract the
     // whole anchor (SubsceneStamper.ComputeWorldOrigin), never assume Y is 0.
     public Vector3 Anchor;

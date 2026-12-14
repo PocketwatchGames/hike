@@ -54,12 +54,11 @@ public partial class SpawnEntryData : Resource
     // and the palette-match highlight all still call it goblin_swamp.
     //
     // `scene` (a prop, a door) and `species` (a mob) are what the entry IS.
-    // `variants` (a lever's link tags) and `appearances` (who an NPC may be) are
-    // what a field MAY be set to — the file's to define, not a placement's.
+    // `variants` (a lever's link tags) is what a field MAY be set to — the
+    // file's to define, not a placement's.
     public static bool IsIdentityProperty(StringName name)
     {
-        return name == "variants" || name == "appearances"
-            || name == "scene" || name == "species";
+        return name == "variants" || name == "scene" || name == "species";
     }
 
     // Does this property get a row in a placement editor at all? Two independent
@@ -68,10 +67,9 @@ public partial class SpawnEntryData : Resource
     // it is implicit in the palette entry that was chosen (IsIdentityProperty).
     //
     // What is deliberately still SHOWN is the third case — a property that would
-    // vary per placement and simply has no editor yet (a chest's lootItems, an
-    // NPC's inventory / loyaltyGifts / itemPreferences, all of which need list
-    // editing). Those are marked as such rather than hidden, so the panel never
-    // implies an entry holds less than it does.
+    // vary per placement and simply has no editor yet (a chest's lootItems,
+    // which needs list editing). Those are marked as such rather than hidden, so
+    // the panel never implies an entry holds less than it does.
     public static bool ShowsInPlacementEditor(StringName name)
     {
         return IsHandPlacedProperty(name) && !IsIdentityProperty(name);

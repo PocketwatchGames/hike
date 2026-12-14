@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="9_errfs"]
+[ext_resource type="Resource" uid="uid://cbmftqk3rtsrb" path="res://resources/data/worlds/test_world/conversations/swamp_witch_conversation.tres" id="57_oxleg"]
+[ext_resource type="Resource" uid="uid://cwqakmqu2gkpc" path="res://resources/data/items/scrolls/scroll_invisibility.tres" id="73_tdxo6"]
+[ext_resource type="Resource" uid="uid://kogvearm5wi2" path="res://resources/data/items/scrolls/scroll_stew_spider_stealth.tres" id="74_l6wjl"]
+[ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="77_5av3f"]
+[ext_resource type="Resource" uid="uid://lj7votx3j4qt" path="res://resources/data/worlds/shared/npcs/appearances/villager_elder_m.tres" id="A_villager_elder_m"]
+[ext_resource type="Script" uid="uid://dkowx1ny0eu5e" path="res://scripts/data/characters/MobInventoryData.cs" id="M_5_r"]
+
+[sub_resource type="Resource" id="ItemDescriptor_mig1"]
+script = ExtResource("77_5av3f")
+item = ExtResource("73_tdxo6")
+
+[sub_resource type="Resource" id="Resource_2mx78"]
+script = ExtResource("M_5_r")
+item = SubResource("ItemDescriptor_mig1")
+loyaltyCost = 100.0
+
+[sub_resource type="Resource" id="ItemDescriptor_mig2"]
+script = ExtResource("77_5av3f")
+item = ExtResource("74_l6wjl")
+
+[sub_resource type="Resource" id="Resource_bev2f"]
+script = ExtResource("M_5_r")
+item = SubResource("ItemDescriptor_mig2")
+loyaltyCost = 100.0
+
+[resource]
+script = ExtResource("1_npcdata")
+language = ExtResource("9_errfs")
+conversation = ExtResource("57_oxleg")
+appearance = ExtResource("A_villager_elder_m")
+idleAnimation = &"idle_old_man"
+inventory = [SubResource("Resource_2mx78"), SubResource("Resource_bev2f")]
+metadata/_custom_type_script = "uid://byjf6k4auvxok"

@@ -1,0 +1,105 @@
+[gd_resource type="Resource" script_class="SpawnScatterData" format=3 uid="uid://drl82iylhsq8g"]
+
+[ext_resource type="Script" uid="uid://prsprptvme87" path="res://scripts/data/spawn/SpawnListRow.cs" id="1_4lh50"]
+[ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="2_emp6o"]
+[ext_resource type="Resource" uid="uid://es8noshldion" path="res://resources/data/world_authoring/spawn_entries/mobs/goblin/goblin_forest.tres" id="3_rceef"]
+[ext_resource type="Resource" uid="uid://buxj3mnoph6fj" path="res://resources/data/world_authoring/spawn_entries/mobs/goblin/goblin_forest_elite.tres" id="4_4acny"]
+[ext_resource type="Resource" uid="uid://sdqf2gqmiqr4" path="res://resources/data/world_authoring/spawn_entries/forage/mushroom_white.tres" id="8_an7o7"]
+[ext_resource type="Resource" uid="uid://cga3nuh5c6emy" path="res://resources/data/world_authoring/spawn_entries/berry_tree.tres" id="9_ub5xg"]
+[ext_resource type="Resource" uid="uid://dr30ospg7t22e" path="res://resources/data/world_authoring/spawn_entries/mobs/rat/rat_island.tres" id="12_4lh50"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/mobs/sparrow/sparrow_forest.tres" id="12_u1lch"]
+[ext_resource type="Resource" uid="uid://bvuoqc27e5b7x" path="res://resources/data/world_authoring/spawn_entries/mobs/rat/rat_island_elite.tres" id="13_emp6o"]
+[ext_resource type="Resource" uid="uid://da60frtjd2pyq" path="res://resources/data/world_authoring/spawn_entries/forage/buried_carrot.tres" id="14_573tr"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/nature/stump_1.tres" id="14_ahbrk"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/nature/stump_2.tres" id="15_baiij"]
+[ext_resource type="Resource" uid="uid://c6yy624vuprf0" path="res://resources/data/world_authoring/spawn_entries/mobs/lurker/lurker_ocean.tres" id="15_l4xoq"]
+[ext_resource type="Resource" uid="uid://bc2fbcfh1qjag" path="res://resources/data/world_authoring/spawn_entries/forage/shell.tres" id="16_cyg6x"]
+[ext_resource type="Script" uid="uid://dqlswysnuirjd" path="res://scripts/data/worldmap/SpawnScatterData.cs" id="17_yd45t"]
+
+[sub_resource type="Resource" id="Row_goblin_forest"]
+script = ExtResource("1_4lh50")
+squareMetersPerSpawn = 400.0
+entry = ExtResource("3_rceef")
+initialBehavior = &"Wander"
+initialBehaviorChance = 0.25
+
+[sub_resource type="Resource" id="Row_goblin_forest_elite"]
+script = ExtResource("1_4lh50")
+squareMetersPerSpawn = 1000.0
+entry = ExtResource("4_4acny")
+initialBehavior = &"Wander"
+initialBehaviorChance = 0.25
+
+[sub_resource type="Resource" id="Row_mushroom_white"]
+script = ExtResource("1_4lh50")
+squareMetersPerSpawn = 300.0
+entry = ExtResource("8_an7o7")
+initialBehavior = null
+
+[sub_resource type="Resource" id="Row_berry_tree"]
+script = ExtResource("1_4lh50")
+squareMetersPerSpawn = 300.0
+entry = ExtResource("9_ub5xg")
+initialBehavior = null
+
+[sub_resource type="Resource" id="Row_sparrow_forest"]
+script = ExtResource("1_4lh50")
+squareMetersPerSpawn = 500.0
+entry = ExtResource("12_u1lch")
+spawnConditions = 9
+initialBehavior = null
+
+[sub_resource type="Resource" id="Row_spider_forest"]
+script = ExtResource("1_4lh50")
+squareMetersPerSpawn = 300.0
+entry = ExtResource("12_4lh50")
+initialBehavior = &"Wander"
+initialBehaviorChance = 0.25
+
+[sub_resource type="Resource" id="Resource_rceef"]
+script = ExtResource("1_4lh50")
+squareMetersPerSpawn = 1000.0
+entry = ExtResource("13_emp6o")
+initialBehavior = &"Wander"
+initialBehaviorChance = 0.5
+metadata/_custom_type_script = "uid://prsprptvme87"
+
+[sub_resource type="Resource" id="Row_stump_1"]
+script = ExtResource("1_4lh50")
+squareMetersPerSpawn = 800.0
+entry = ExtResource("14_ahbrk")
+initialBehavior = null
+
+[sub_resource type="Resource" id="Row_stump_2"]
+script = ExtResource("1_4lh50")
+squareMetersPerSpawn = 800.0
+entry = ExtResource("15_baiij")
+initialBehavior = null
+
+[sub_resource type="Resource" id="Row_shell"]
+script = ExtResource("1_4lh50")
+squareMetersPerSpawn = 200.0
+bands = 2
+entry = ExtResource("16_cyg6x")
+initialBehavior = null
+
+[sub_resource type="Resource" id="Resource_l4xoq"]
+script = ExtResource("1_4lh50")
+squareMetersPerSpawn = 400.0
+entry = ExtResource("14_573tr")
+initialBehavior = null
+metadata/_custom_type_script = "uid://prsprptvme87"
+
+[sub_resource type="Resource" id="Resource_4lh50"]
+script = ExtResource("1_4lh50")
+squareMetersPerSpawn = 100.0
+bands = 4
+entry = ExtResource("15_l4xoq")
+initialBehavior = &"Wander"
+metadata/_custom_type_script = "uid://prsprptvme87"
+
+[resource]
+script = ExtResource("17_yd45t")
+displayName = "River Delta"
+mapColor = Color(0.8, 0.3, 0.3, 1)
+rows = Array[ExtResource("1_4lh50")]([SubResource("Row_goblin_forest"), SubResource("Row_goblin_forest_elite"), SubResource("Row_mushroom_white"), SubResource("Row_berry_tree"), SubResource("Row_sparrow_forest"), SubResource("Row_spider_forest"), SubResource("Resource_rceef"), SubResource("Row_stump_1"), SubResource("Row_stump_2"), SubResource("Row_shell"), SubResource("Resource_l4xoq"), SubResource("Resource_4lh50")])

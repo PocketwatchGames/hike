@@ -292,7 +292,7 @@ public partial class Mob
                 }
                 if (behaviorOutput.newBehavior != null)
                 {
-                    StartBehavior(behaviorOutput.newBehavior);
+                    StartBehavior(ResolveTransitionDestination(behaviorOutput.newBehavior));
                     if (behaviorOutput.result == EBehaviorResult.RunNewBehavior)
                     {
                         continue;
@@ -341,6 +341,20 @@ public partial class Mob
         if (Teams.AreAllied(ActorTeam, ETeam.Player)) { return; }
         bool attacking = (output.behaviorFlags & EBehaviorFlags.Attacking) != 0;
         GameClient.Current?.Combat?.Report(this, attacking, _world.GameTimeMs);
+    }
+
+    // A transition into the brain's resting node means "go back to resting", so it
+    // lands on THIS mob's resting behavior (defaultBehavior): a mob placed to rest
+    // in Wander resumes wandering after a fight instead of standing at its post.
+    // Scripted switches (ForceBehavior) are taken literally.
+    private StringName ResolveTransitionDestination(StringName destination)
+    {
+        StringName rest = defaultBehavior;
+        if (destination == Brain?.idleBehavior && rest != null && _behaviors.ContainsKey(rest))
+        {
+            return rest;
+        }
+        return destination;
     }
 
     // Scripted switch into a named node of this mob's brain (a conversation's

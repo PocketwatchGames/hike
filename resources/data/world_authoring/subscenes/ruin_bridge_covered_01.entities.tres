@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SubsceneEntities" format=3]
+
+[ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="1_4qpy1"]
+[ext_resource type="Script" uid="uid://41lo9qn3msvo8" path="res://scripts/data/spawn/RoofSpawnEntry.cs" id="2_fa4us"]
+[ext_resource type="Resource" uid="uid://bun2d7ceigicv" path="res://resources/data/roofs/roof_wood_shakes.tres" id="3_05q1g"]
+[ext_resource type="Script" uid="uid://x2lwcbq1u8tta" path="res://scripts/data/SceneEntityPlacement.cs" id="4_72b8f"]
+[ext_resource type="Script" uid="uid://gdg3bigklxmsu" path="res://scripts/data/SubsceneEntities.cs" id="5_gkxa3"]
+
+[sub_resource type="Resource" id="Resource_apogy"]
+script = ExtResource("2_fa4us")
+style = ExtResource("3_05q1g")
+sizeX = 5.0
+sizeZ = 14.0
+seamAxis = 1
+slopeDegrees = 31.0
+broken = 0.03
+
+[sub_resource type="Resource" id="Resource_6crg0"]
+script = ExtResource("4_72b8f")
+id = 1
+position = Vector3(2.5, 4, 7)
+seed = 1859620933
+custom = SubResource("Resource_apogy")
+
+[resource]
+script = ExtResource("5_gkxa3")
+placements = [SubResource("Resource_6crg0")]
+nextId = 2

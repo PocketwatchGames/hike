@@ -130,6 +130,14 @@ public partial class Main : Node
 			return;
 		}
 
+		// And for the scene files: which course each keeps its floor on, which
+		// decides whether a stamp sits on the ground, floats or is buried.
+		if (CVars.subsceneCheck.Value)
+		{
+			SubsceneCheck.RunAndQuit(GetTree());
+			return;
+		}
+
 		// And for the in-world scripts: checks the UI font can draw every
 		// language's glyph block, which only shows up as tofu at runtime.
 		if (CVars.fontCheck.Value)

@@ -224,8 +224,21 @@ self-quit, which is the trap the top of this file warns about.
 
 Each tool is an **`IWorldMapTool`** and carries its own variables (brush
 `Radius`, op, active elevation, cross-section, index...) and its own
-**`IWorldMapView`** (`ColorAt(ctx, px, pz)`). The active tool decides BOTH what a
+**`IWorldMapView`** (`ColorAt(ink, px, pz, in ColumnSample s)`). The active tool decides BOTH what a
 stroke does AND how the 2D map is coloured — switch tool, switch view.
+
+Two contracts keep Q/E and R/F from repainting the map (see
+[docs/drawing.md](docs/drawing.md)):
+
+- **A view sees the cutaway plane ONLY through its `ColumnSample`** (floor shown,
+  seen through rock, water on it) — never `ink.View.CutawayY` — and reads it only
+  through what `WorldMapInk.DrawsAlike` compares. Q/E diffs samples and repaints
+  only the tiles whose sample changed, so a view that reads the plane any other way
+  goes stale silently.
+- **`AdjustLevel` / `AdjustSecondaryLevel` return the map rect whose COLOUR
+  changed**, or null when R/F only moved a tool parameter or a placement drawn as
+  a mark. Entities, spawn, trigger and bomb-wall boxes are canvas marks
+  (`WorldMapMarks`), not raster, so they never need a rect.
 
 | Tool | Paints | Extra vars | View |
 |------|--------|-----------|------|
@@ -449,7 +462,7 @@ KIND of thing.
 |---|---|
 | Zones | `world_authoring/zones/` |
 | Regions | `worlds/shared/regions/` |
-| Habitats | `resources/data/habitats/` — runtime data, read by path from the baked world |
+| Habitats | `worlds/shared/habitats/` |
 | Ground | `world_authoring/terrain_kits/` |
 | Props | `world_authoring/props/` |
 | Mobs | `world_authoring/spawn_scatters/` |
@@ -458,7 +471,7 @@ KIND of thing.
 | Water | the block catalog, every block whose `render` is `Water` |
 | Blocks (paving AND block edits — one slot numbering, stored by both the `paving` layer and the voxel layer) | the block catalog, every solid block with a top surface |
 
-Four rules, three of which were real bugs:
+Five rules, four of which were real bugs:
 
 - **A palette whose index is painted is a WIRE FORMAT, and its slots live in a
   LEDGER.** The `zone`, `region`, `habitat`, `ground`, `props_blocking`, `mobs`
@@ -468,6 +481,15 @@ Four rules, three of which were real bugs:
   `WorldMapPalettes` (`map/palettes.tres`, beside `layers.bin`), never
   reorders, and a slot whose file is gone keeps its index as a named dead slot.
   Same rule and same reason as `TerrainPaletteData`.
+- **A bake refuses a document with a dead slot** (`WorldMapCheck.ReportDeadPaletteSlots`,
+  also in `worldmap_check`): a file gone or not the palette's type. The painter
+  still opens it, but every column painted with that slot would bake as unpainted
+  — a moved habitats folder once baked a whole world with no habitat, and so no
+  loot, with nothing but warnings. A moved file: repoint the slot's path in
+  `palettes.tres`, keeping its position. A file gone for good: blank the path,
+  which retires the slot (its columns bake as none, and nothing warns).
+  A painter started before the move rewrites the ledger from memory on its next
+  save — restart it first.
 - **A FREE palette has no ledger at all.** Nothing stores an index for entities
   (an `EntityPlacement` holds its entry by reference) or presets (a composite
   brush stroke that is never written down), so those are simply what is on disk

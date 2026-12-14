@@ -44,7 +44,7 @@ public partial class SpawnRow : Resource
     [Export] public StringName initialBehavior;
     [Export(PropertyHint.Range, "0,1,0.01")] public float initialBehaviorChance = 1f;
 
-    // Items this row's mobs carry on top of their species loot, each with the
+    // Items this row's mobs carry on top of their body's drops, each with the
     // FRACTION of them that carry it ("a quarter of these elites carry a key").
     // The container's to state for the same reason as initialBehavior: a
     // key-carrying swamp elite is the same creature as one elsewhere that carries

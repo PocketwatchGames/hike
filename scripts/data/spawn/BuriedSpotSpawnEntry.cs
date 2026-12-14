@@ -6,7 +6,7 @@ using Godot;
 // ground, the mound it leaves).
 //
 // The contents are on the ENTRY, not the style, because they are what varies
-// per spot: a hand-placed treasure forks this entry and picks its item in the
+// per spot: a hand-placed treasure forks this entry and picks its items in the
 // painter's property panel, and a scatter list names a shared one (a carrot
 // patch) once.
 //
@@ -26,14 +26,14 @@ public partial class BuriedSpotSpawnEntry : SpawnEntryData
 
     public override PackedScene PaletteScene => scene;
 
-    // The item sprayed out of the hole when it is dug, with any level and mods,
-    // `count` of it.
-    [Export] public ItemDescriptor item;
-    [Export(PropertyHint.Range, "1,99,1,or_greater")] public int count = 1;
+    // The items sprayed out of the hole when it is dug — the same rows a chest
+    // holds, rolled at spawn into the sim state, so a spot that rolled "3
+    // carrots" always yields 3.
+    [Export] public ItemCountRange[] contents = [];
 
     // An ENTITY buried here — a chest, a mob that bursts out — spawned through
     // the normal spawn path at dig time, so its contents stay sealed until then.
-    // May accompany `item`: both fire.
+    // May accompany `contents`: both fire.
     [Export] public SpawnEntryData payload;
 
     // How the spot reads and feels. Required — a spot with no style has no
@@ -49,7 +49,7 @@ public partial class BuriedSpotSpawnEntry : SpawnEntryData
 
     private static readonly StringName[] Order =
     {
-        PropertyName.item, PropertyName.count, PropertyName.payload, PropertyName.style,
+        PropertyName.contents, PropertyName.payload, PropertyName.style,
     };
 
     public override StringName[] PropertyOrder => Order;
@@ -62,25 +62,50 @@ public partial class BuriedSpotSpawnEntry : SpawnEntryData
         return name != PropertyName.requireFlat && base.ShowsProperty(name);
     }
 
-    // What is buried names the individual: "buried_spot: scroll_vyeshal_vocab2".
+    // What is buried names the individual: "buried_spot: scroll_vyeshal_vocab2",
+    // or "crown +2" for a spot holding three kinds of thing.
     public override string VariantName()
     {
-        if (item?.item != null && !string.IsNullOrEmpty(item.item.ResourcePath))
+        ItemData first = null;
+        int kinds = 0;
+        foreach (ItemCountRange row in contents ?? [])
         {
-            return item.item.ResourcePath.GetFile().GetBaseName();
+            if (row?.item?.item == null)
+            {
+                continue;
+            }
+            first ??= row.item.item;
+            kinds++;
+        }
+        if (first != null && !string.IsNullOrEmpty(first.ResourcePath))
+        {
+            string name = first.ResourcePath.GetFile().GetBaseName();
+            return kinds > 1 ? $"{name} +{kinds - 1}" : name;
         }
         return payload != null ? PaletteName(payload) : null;
     }
 
     public override string MissingPlacementValue()
     {
-        return item?.item == null && payload == null ? "nothing is buried — pick an item or a payload" : null;
+        return !HasContents() && payload == null ? "nothing is buried — add contents or a payload" : null;
+    }
+
+    private bool HasContents()
+    {
+        foreach (ItemCountRange row in contents ?? [])
+        {
+            if (row?.item?.item != null)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     // The items sprayed out of the hole when it is dug.
-    protected virtual void AppendContents(System.Collections.Generic.List<ItemState> into)
+    protected virtual void AppendContents(System.Collections.Generic.List<ItemState> into, Random rng)
     {
-        ItemCountRange.AppendStates(item, Math.Max(1, count), into);
+        ItemCountRange.ResolveAll(contents, rng, into);
     }
 
     protected override void SpawnEntities(WorldState ws, Vector3 position, Random rng, SpawnContext context)
@@ -100,7 +125,7 @@ public partial class BuriedSpotSpawnEntry : SpawnEntryData
         };
         if (!bare)
         {
-            AppendContents(state.Contents);
+            AppendContents(state.Contents, rng);
         }
         string name = context?.AuthoredName;
         if (!string.IsNullOrEmpty(name))

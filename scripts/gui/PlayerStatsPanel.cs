@@ -17,9 +17,8 @@ public partial class PlayerStatsPanel : Control
 	[Export] private Control _traitContainer;
 	[Export] private Control _statusEffectContainer;
 	[Export] private TextureRect _playerClassIcon;
-	// Off where a PlayerVitalsHud beside the panel already shows health, stamina
-	// and armor.
-	[Export] private bool _showPools = true;
+	// Off where a PlayerVitalsHud beside the panel already shows armor.
+	[Export] private bool _showArmor = true;
 
 	Player _player;
 
@@ -39,6 +38,8 @@ public partial class PlayerStatsPanel : Control
 	// show the level pips + level-scaling rows. Only meaningful for upgrade keys
 	// (slot != None); the level is immutable per instance, so set-once at creation.
 	readonly Dictionary<(StatusEffectData data, EUpgradeSlot slot), int> _levels = new();
+	// Keys with an instance that ends at sunrise, for the duration row.
+	readonly HashSet<(StatusEffectData data, EUpgradeSlot slot)> _endsAtDawn = new();
 	readonly Dictionary<(StatusEffectData data, EUpgradeSlot slot), StatusEffectInfoPanel> _panels = new();
 	readonly List<(StatusEffectData data, EUpgradeSlot slot)> _toRemove = new();
 	// Keys in the order first seen while scanning the player's effects this frame,
@@ -112,7 +113,7 @@ public partial class PlayerStatsPanel : Control
 
 	void RefreshStats()
 	{
-		RefreshStatSection(StatList.PlayerCharacter(_player, _showPools), _characterStatContainer, _characterStats);
+		RefreshStatSection(StatList.PlayerCharacter(_player, _showArmor), _characterStatContainer, _characterStats);
 		RefreshStatSection(StatList.PlayerGear(_player), _gearStatContainer, _gearStats);
 		_gearPanel.Visible = _gearStats.Count > 0;
 	}
@@ -154,6 +155,7 @@ public partial class PlayerStatsPanel : Control
 		_counts.Clear();
 		_minProgress.Clear();
 		_levels.Clear();
+		_endsAtDawn.Clear();
 		_seenOrder.Clear();
 		ulong now = Sim.Current?.GameTimeMs ?? 0;
 		IReadOnlyList<StatusEffectState> effects = _player.StatusEffects;
@@ -173,6 +175,10 @@ public partial class PlayerStatsPanel : Control
 			if (s.appliedUpgradeSlot != EUpgradeSlot.None)
 			{
 				_levels[key] = s.level;
+			}
+			if (s.endsAtDawn)
+			{
+				_endsAtDawn.Add(key);
 			}
 			if (s.ShowsCountdownBar)
 			{
@@ -227,7 +233,7 @@ public partial class PlayerStatsPanel : Control
 				container.AddChild(panel);
 				_panels[key] = panel;
 				_levels.TryGetValue(key, out int level);
-				panel.SetStatusEffect(data, count, progress, hasTimer, 0f, level, key.slot);
+				panel.SetStatusEffect(data, count, progress, hasTimer, 0f, level, key.slot, _endsAtDawn.Contains(key));
 			}
 			else
 			{

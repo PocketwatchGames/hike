@@ -10,7 +10,7 @@ using Godot;
 // one of these. Author a .tres when the gift carries ItemDescriptor mods or a
 // level, or bundles several items as one reusable named concept.
 //
-// The items are the ACTION's, not the mob's: the speaker's species loot is
+// The items are the ACTION's, not the mob's: the speaker's death drops are
 // untouched and still drops if it later dies. Requires ctx.speaker to be a Mob
 // — no-op otherwise, since a non-Mob speaker has no eject arc to fire along.
 //

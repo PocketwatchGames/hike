@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="InscriptionData" format=3 uid="uid://bo4flaeys6luu"]
+
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="1_bfnqg"]
+[ext_resource type="Script" uid="uid://csme1i3g5loqx" path="res://scripts/data/InscriptionData.cs" id="2_q7jb3"]
+
+[resource]
+script = ExtResource("2_q7jb3")
+textKey = &"inscription_southfork_book01"
+titleKey = &"inscription_southfork_book01_titleinscription_scritch4_title"
+language = ExtResource("1_bfnqg")
+percent = 15.0

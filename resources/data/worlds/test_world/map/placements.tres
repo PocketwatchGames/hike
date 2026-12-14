@@ -11,11 +11,9 @@
 [ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="6_eflh0"]
 [ext_resource type="Resource" uid="uid://xko125hcxayg" path="res://resources/data/world_authoring/spawn_entries/forge.tres" id="6_mm4s5"]
 [ext_resource type="PackedScene" uid="uid://4owmi6208pgj" path="res://scenes/interactives/chest.tscn" id="7_5uafj"]
-[ext_resource type="Script" uid="uid://bf8kas4isp4rx" path="res://scripts/data/items/StatusEffectDescriptor.cs" id="7_rhsyl"]
 [ext_resource type="Resource" uid="uid://ddt2aj3rb35g0" path="res://resources/data/world_authoring/spawn_entries/fountain_health.tres" id="7_xitar"]
 [ext_resource type="Script" uid="uid://bvw45khdp2pvo" path="res://scripts/data/spawn/ChestSpawnEntry.cs" id="8_f8a1f"]
 [ext_resource type="Resource" uid="uid://r0id550acv8t" path="res://resources/data/world_authoring/spawn_entries/fountain_mana.tres" id="8_m17nx"]
-[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="9_errfs"]
 [ext_resource type="Resource" uid="uid://bciqhmham0lk0" path="res://resources/data/items/consumables/invisibility.tres" id="9_ojfud"]
 [ext_resource type="Resource" uid="uid://dfyi1xtxy3qho" path="res://resources/data/items/scrolls/scroll_dog_treat.tres" id="10_4bsht"]
 [ext_resource type="PackedScene" uid="uid://csgnpsce4t7gb" path="res://scenes/interactives/signpost.tscn" id="10_m2c7i"]
@@ -31,23 +29,14 @@
 [ext_resource type="Resource" uid="uid://da4xu24a1otne" path="res://resources/data/items/shields/buckler.tres" id="16_c8824"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/signpost.tres" id="16_signpost"]
 [ext_resource type="Resource" uid="uid://b7hbh3p56as4r" path="res://resources/data/worlds/shared/spawn_entries/npcs/npc.tres" id="17_npc"]
-[ext_resource type="Resource" uid="uid://ofyxyq8xkkak" path="res://resources/data/worlds/test_world/conversations/intro_librarian_conversation.tres" id="28_1qnll"]
-[ext_resource type="Script" uid="uid://rgsn3i1pdqkv" path="res://scripts/data/items/ItemCount.cs" id="28_63fgg"]
-[ext_resource type="Script" uid="uid://bxtvjnrohraru" path="res://scripts/data/items/ItemTagPreference.cs" id="30_oaout"]
-[ext_resource type="Script" uid="uid://3h0g6cv5drq7" path="res://scripts/data/characters/LoyaltyGift.cs" id="31_xpmpx"]
 [ext_resource type="PackedScene" uid="uid://lw0oh276eams" path="res://scenes/interactives/shop_sign.tscn" id="39_4bnws"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/ladder_kit.tres" id="40_4bnws"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/shop_sign.tres" id="40_vdcb2"]
-[ext_resource type="Resource" uid="uid://bsm24ge7205j7" path="res://resources/data/worlds/shared/npcs/appearances/villager_fighter_f.tres" id="41_vdcb2"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/torch.tres" id="42_a1ou6"]
-[ext_resource type="Resource" uid="uid://droaqj3wwrej4" path="res://resources/data/worlds/test_world/conversations/intro_dying_conversation.tres" id="45_haao1"]
-[ext_resource type="Resource" uid="uid://cjoe4cbdtlm5p" path="res://resources/data/worlds/test_world/conversations/intro_wanderer_conversation.tres" id="49_l8e3m"]
-[ext_resource type="Resource" uid="uid://0bhjvvqlfw85" path="res://resources/data/worlds/test_world/conversations/intro_watchman_conversation.tres" id="51_4xkh0"]
 [ext_resource type="PackedScene" uid="uid://b8rq2dnk7vxce" path="res://scenes/interactives/buried_spot.tscn" id="53_oxleg"]
 [ext_resource type="Script" uid="uid://cruw4anaypwt" path="res://scripts/data/spawn/BuriedSpotSpawnEntry.cs" id="54_ce1ad"]
 [ext_resource type="Resource" uid="uid://b63n8861fjxfn" path="res://resources/data/buried/treasure.tres" id="55_yp151"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/buried_spot.tres" id="56_xigvu"]
-[ext_resource type="Resource" uid="uid://cbmftqk3rtsrb" path="res://resources/data/worlds/test_world/conversations/swamp_witch_conversation.tres" id="57_oxleg"]
 [ext_resource type="Resource" uid="uid://dhw1cvyfvkiul" path="res://resources/data/world_authoring/spawn_entries/spike_trap.tres" id="62_0mtyp"]
 [ext_resource type="Resource" uid="uid://c1da8npxio1b2" path="res://resources/data/items/consumables/shockwave.tres" id="67_cr071"]
 [ext_resource type="PackedScene" uid="uid://dhqqph0au8hrh" path="res://scenes/interactives/door_double.tscn" id="68_5we37"]
@@ -55,8 +44,6 @@
 [ext_resource type="Script" uid="uid://b5q1bmx8qdcrc" path="res://scripts/data/spawn/DoorSpawnEntry.cs" id="69_xefb8"]
 [ext_resource type="Resource" uid="uid://ckc6x7qdiy03e" path="res://resources/data/items/lights/torch.tres" id="71_7lrfi"]
 [ext_resource type="Resource" uid="uid://cuxcddhgxlojw" path="res://resources/data/items/ammo/arrow.tres" id="71_axgr2"]
-[ext_resource type="Resource" uid="uid://cwqakmqu2gkpc" path="res://resources/data/items/scrolls/scroll_invisibility.tres" id="73_tdxo6"]
-[ext_resource type="Resource" uid="uid://kogvearm5wi2" path="res://resources/data/items/scrolls/scroll_stew_spider_stealth.tres" id="74_l6wjl"]
 [ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="77_5av3f"]
 [ext_resource type="Script" uid="uid://drxhdnq6x2ttv" path="res://scripts/data/spawn/LootSpawnEntry.cs" id="79_cr071"]
 [ext_resource type="Resource" uid="uid://dxknbtj4qcfvy" path="res://resources/data/items/armor/cloth_armor.tres" id="80_bx82r"]
@@ -99,30 +86,26 @@
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/crafting_bench.tres" id="115_bx82r"]
 [ext_resource type="Resource" uid="uid://b2xagryodlpr5" path="res://resources/data/items/weapons/saber.tres" id="115_wjs4y"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/street_lamp.tres" id="116_7lrfi"]
-[ext_resource type="Resource" uid="uid://48v0d33pmbss" path="res://resources/data/worlds/shared/npcs/appearances/hermit.tres" id="A_hermit"]
-[ext_resource type="Resource" uid="uid://c3k6fj35xbekh" path="res://resources/data/worlds/shared/npcs/appearances/villager_archer_f.tres" id="A_villager_archer_f"]
-[ext_resource type="Resource" uid="uid://lj7votx3j4qt" path="res://resources/data/worlds/shared/npcs/appearances/villager_elder_m.tres" id="A_villager_elder_m"]
-[ext_resource type="Resource" uid="uid://b7agd43dx4f7y" path="res://resources/data/worlds/shared/npcs/appearances/villager_hunter_m.tres" id="A_villager_hunter_m"]
-[ext_resource type="Resource" uid="uid://bq0mcgi2vutk4" path="res://resources/data/worlds/shared/npcs/appearances/villager_plain_m.tres" id="A_villager_plain_m"]
-[ext_resource type="Resource" uid="uid://d4lwac8hs5jo" path="res://resources/data/worlds/shared/npcs/appearances/wanderer_talia.tres" id="A_wanderer_talia"]
 [ext_resource type="Resource" uid="uid://fk5luyhye2h5" path="res://resources/data/world_authoring/spawn_entries/mobs/spider/spider_swamp.tres" id="cv_0"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/rocks/crystal_cluster_large.tres" id="cv_1"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/rocks/crystal_cluster_medium.tres" id="cv_2"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/rocks/crystal_cluster_small.tres" id="cv_3"]
-[ext_resource type="Resource" uid="uid://b2q10suq78qsl" path="res://resources/data/worlds/default_world/conversations/wanderer_conversation.tres" id="C_wanderer_talia"]
 [ext_resource type="Resource" uid="uid://cssvillager01" path="res://resources/data/characters/human/standard_npc.tres" id="D_standard_npc"]
 [ext_resource type="Resource" path="res://resources/data/worlds/test_world/locks/whittlebone_gate_lock.tres" id="L_whittlebone_gate"]
-[ext_resource type="Script" uid="uid://dkowx1ny0eu5e" path="res://scripts/data/characters/MobInventoryData.cs" id="M_5_r"]
 [ext_resource type="Resource" uid="uid://dyfigpb2rrs57" path="res://resources/data/items/armor/leather_armor.tres" id="M_7_r"]
-[ext_resource type="Resource" uid="uid://dak5rph05g147" path="res://resources/data/worlds/shared/npcs/appearances/merchant_leather.tres" id="M_A_merchant_leather"]
 [ext_resource type="Script" uid="uid://hp1b1xye8rsv" path="res://scripts/data/spawn/NpcSpawnEntry.cs" id="NpcScript"]
-[ext_resource type="Resource" uid="uid://df3tkp1uue567" path="res://resources/data/worlds/shared/party/talia.tres" id="R_wanderer_talia"]
 [ext_resource type="Resource" uid="uid://dcvll5w7432nh" path="res://resources/data/worlds/test_world/inscriptions/welcome_to_whittlebone.tres" id="insc_0"]
 [ext_resource type="Resource" uid="uid://b2vvw44rbeseu" path="res://resources/data/worlds/test_world/inscriptions/fire_swamp_whittlebone.tres" id="insc_1"]
 [ext_resource type="Resource" uid="uid://bwssscodlhcj1" path="res://resources/data/worlds/test_world/inscriptions/the_road_goes_on.tres" id="insc_2"]
 [ext_resource type="Resource" uid="uid://ctfu0cd8rbgjy" path="res://resources/data/worlds/test_world/inscriptions/northern_forest_riverton.tres" id="insc_3"]
 [ext_resource type="Resource" uid="uid://2xp5uowjmq8o" path="res://resources/data/worlds/shared/inscriptions/scritch_difficult_to_read.tres" id="insc_4"]
 [ext_resource type="Resource" uid="uid://dmf6sp5603tyr" path="res://resources/data/worlds/test_world/inscriptions/library.tres" id="insc_5"]
+[ext_resource type="Resource" path="res://resources/data/worlds/test_world/npcs/librarian.tres" id="npc_librarian"]
+[ext_resource type="Resource" path="res://resources/data/worlds/test_world/npcs/wanderer_talia.tres" id="npc_wanderer_talia"]
+[ext_resource type="Resource" path="res://resources/data/worlds/test_world/npcs/intro_dying.tres" id="npc_intro_dying"]
+[ext_resource type="Resource" path="res://resources/data/worlds/test_world/npcs/intro_wanderer.tres" id="npc_intro_wanderer"]
+[ext_resource type="Resource" path="res://resources/data/worlds/test_world/npcs/intro_watchman.tres" id="npc_intro_watchman"]
+[ext_resource type="Resource" path="res://resources/data/worlds/test_world/npcs/swamp_witch.tres" id="npc_swamp_witch"]
 
 [sub_resource type="Resource" id="Resource_v1avn"]
 script = ExtResource("2_4i2sm")
@@ -807,13 +790,8 @@ facing = 6
 
 [sub_resource type="Resource" id="NpcFork_villager_plain_m"]
 script = ExtResource("NpcScript")
-language = ExtResource("9_errfs")
-conversation = ExtResource("28_1qnll")
-appearance = ExtResource("A_villager_plain_m")
-idleAnimation = &"idle_nervous"
 species = ExtResource("D_standard_npc")
-initialBehavior = &""
-respawnsOnRest = false
+npc = ExtResource("npc_librarian")
 
 [sub_resource type="Resource" id="Resource_hnnhv"]
 script = ExtResource("2_4i2sm")
@@ -824,14 +802,8 @@ name = "librarian"
 
 [sub_resource type="Resource" id="NpcFork_wanderer_talia"]
 script = ExtResource("NpcScript")
-language = ExtResource("9_errfs")
-conversation = ExtResource("C_wanderer_talia")
-appearance = ExtResource("A_wanderer_talia")
-idleAnimation = &"idle_neutral"
-recruitTemplate = ExtResource("R_wanderer_talia")
 species = ExtResource("D_standard_npc")
-initialBehavior = &""
-respawnsOnRest = false
+npc = ExtResource("npc_wanderer_talia")
 
 [sub_resource type="Resource" id="Resource_0sxfu"]
 script = ExtResource("2_4i2sm")
@@ -864,14 +836,8 @@ facing = 7
 
 [sub_resource type="Resource" id="Resource_1qnll"]
 script = ExtResource("NpcScript")
-language = ExtResource("9_errfs")
-conversation = ExtResource("45_haao1")
-appearance = ExtResource("A_hermit")
-appearances = [ExtResource("A_hermit"), ExtResource("M_A_merchant_leather"), ExtResource("A_villager_archer_f"), ExtResource("A_villager_elder_m"), ExtResource("41_vdcb2"), ExtResource("A_villager_hunter_m"), ExtResource("A_villager_plain_m"), ExtResource("A_wanderer_talia")]
-idleAnimation = &"dead"
 species = ExtResource("D_standard_npc")
-initialBehavior = &""
-respawnsOnRest = false
+npc = ExtResource("npc_intro_dying")
 metadata/_custom_type_script = "uid://hp1b1xye8rsv"
 
 [sub_resource type="Resource" id="Resource_0s8ee"]
@@ -895,14 +861,8 @@ facing = 4
 
 [sub_resource type="Resource" id="Resource_5uafj"]
 script = ExtResource("NpcScript")
-language = ExtResource("9_errfs")
-conversation = ExtResource("49_l8e3m")
-appearance = ExtResource("A_villager_plain_m")
-appearances = [ExtResource("A_hermit"), ExtResource("M_A_merchant_leather"), ExtResource("A_villager_archer_f"), ExtResource("A_villager_elder_m"), ExtResource("41_vdcb2"), ExtResource("A_villager_hunter_m"), ExtResource("A_villager_plain_m"), ExtResource("A_wanderer_talia")]
-idleAnimation = &""
 species = ExtResource("D_standard_npc")
-initialBehavior = &""
-respawnsOnRest = false
+npc = ExtResource("npc_intro_wanderer")
 metadata/_custom_type_script = "uid://hp1b1xye8rsv"
 
 [sub_resource type="Resource" id="Resource_ce1ad"]
@@ -914,14 +874,8 @@ facing = 2
 
 [sub_resource type="Resource" id="Resource_f8a1f"]
 script = ExtResource("NpcScript")
-language = ExtResource("9_errfs")
-conversation = ExtResource("51_4xkh0")
-appearance = ExtResource("A_villager_archer_f")
-appearances = [ExtResource("A_hermit"), ExtResource("M_A_merchant_leather"), ExtResource("A_villager_archer_f"), ExtResource("A_villager_elder_m"), ExtResource("41_vdcb2"), ExtResource("A_villager_hunter_m"), ExtResource("A_villager_plain_m"), ExtResource("A_wanderer_talia")]
-idleAnimation = &"bowsneakidle"
 species = ExtResource("D_standard_npc")
-initialBehavior = &""
-respawnsOnRest = false
+npc = ExtResource("npc_intro_watchman")
 metadata/_custom_type_script = "uid://hp1b1xye8rsv"
 
 [sub_resource type="Resource" id="Resource_1881d"]
@@ -943,35 +897,10 @@ anchorXZ = Vector2i(-73, 119)
 facing = 6
 name = "city_center"
 
-[sub_resource type="Resource" id="ItemDescriptor_mig1"]
-script = ExtResource("77_5av3f")
-item = ExtResource("73_tdxo6")
-
-[sub_resource type="Resource" id="Resource_2mx78"]
-script = ExtResource("M_5_r")
-item = SubResource("ItemDescriptor_mig1")
-loyaltyCost = 100.0
-
-[sub_resource type="Resource" id="ItemDescriptor_mig2"]
-script = ExtResource("77_5av3f")
-item = ExtResource("74_l6wjl")
-
-[sub_resource type="Resource" id="Resource_bev2f"]
-script = ExtResource("M_5_r")
-item = SubResource("ItemDescriptor_mig2")
-loyaltyCost = 100.0
-
 [sub_resource type="Resource" id="Resource_jwncb"]
 script = ExtResource("NpcScript")
-language = ExtResource("9_errfs")
-conversation = ExtResource("57_oxleg")
-appearance = ExtResource("A_villager_elder_m")
-appearances = [ExtResource("A_hermit"), ExtResource("M_A_merchant_leather"), ExtResource("A_villager_archer_f"), ExtResource("A_villager_elder_m"), ExtResource("41_vdcb2"), ExtResource("A_villager_hunter_m"), ExtResource("A_villager_plain_m"), ExtResource("A_wanderer_talia")]
-idleAnimation = &"idle_old_man"
-inventory = [SubResource("Resource_2mx78"), SubResource("Resource_bev2f")]
 species = ExtResource("D_standard_npc")
-initialBehavior = &""
-respawnsOnRest = false
+npc = ExtResource("npc_swamp_witch")
 metadata/_custom_type_script = "uid://hp1b1xye8rsv"
 
 [sub_resource type="Resource" id="Resource_3ss2w"]

@@ -705,6 +705,11 @@ public class StatusEffectController
 			// uses, so removesOnApply / maxStack / fx lifecycle all run.
 			if (entry.applyImmediately)
 			{
+				// No meter to scale, but a zero resistance is immunity and still holds.
+				if (_buildupResistance != null && _buildupResistance(entry.effect.tags) <= 0f)
+				{
+					continue;
+				}
 				Add(entry.effect, potency: hit.potency, hazard: hit.hazardProfile);
 				appliedAny = true;
 				continue;
@@ -1073,7 +1078,9 @@ public class StatusEffectController
 	// is the concrete slot a forge applies the upgrade to (None for ordinary effects
 	// and weapon mods) — it drives the swap-not-stack slot exclusivity and is stamped
 	// onto the instance for weapon-mod matching (see StatusEffectState.appliedUpgradeSlot).
-	public StatusEffectState Add(StatusEffectData data, int level = 0, EUpgradeSlot appliedSlot = EUpgradeSlot.None, float potency = 1f, HazardProfileData hazard = null)
+	// `endsAtDawn` imposes a sunrise cutoff the data may not carry itself (a forge
+	// grant); see StatusEffectState.endsAtDawn.
+	public StatusEffectState Add(StatusEffectData data, int level = 0, EUpgradeSlot appliedSlot = EUpgradeSlot.None, float potency = 1f, HazardProfileData hazard = null, bool endsAtDawn = false)
 	{
 		if (data == null || CannotIgnite(data))
 		{
@@ -1124,6 +1131,8 @@ public class StatusEffectController
 			}
 			if (count >= data.maxStack && oldest != null)
 			{
+				// The latest application decides the sunrise cutoff.
+				oldest.endsAtDawn = endsAtDawn || data.endsAtDawn;
 				oldest.ArmTimer(now, worldState);
 				if (!suppressFx)
 				{
@@ -1132,7 +1141,7 @@ public class StatusEffectController
 				return oldest;
 			}
 		}
-		var state = new StatusEffectState(data, now, worldState) { level = level, appliedUpgradeSlot = appliedSlot, potency = potency, hazardProfile = hazard };
+		var state = new StatusEffectState(data, now, worldState, endsAtDawn) { level = level, appliedUpgradeSlot = appliedSlot, potency = potency, hazardProfile = hazard };
 		_statusEffects.Add(state);
 		if (!suppressFx)
 		{

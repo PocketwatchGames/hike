@@ -205,6 +205,34 @@ public static class WorldMapCheck
         return count;
     }
 
+    // Every indexed palette slot whose file is gone or is the wrong type. Run by
+    // every bake (WorldMapData.BakeToWorldFile), which refuses the document
+    // while any is reported. Returns the number of ERRORs.
+    public static int ReportDeadPaletteSlots(WorldMapState ctx, StringBuilder sb)
+    {
+        int errors = 0;
+        foreach (AuthoringPaletteSource source in AuthoringPaletteSource.Table)
+        {
+            if (!source.Indexed)
+            {
+                continue;
+            }
+            string[] slots = ctx.Palettes.For(source.Id).slots ?? System.Array.Empty<string>();
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (source.IsDeadSlot(slots[i]))
+                {
+                    sb.AppendLine($"[worldmap_check] ERROR palette {source.Id} slot {i} names {slots[i]}, "
+                        + $"which is not a {source.Type.Name} on disk. If the file moved, repoint the slot in "
+                        + $"palettes.tres at its new path (keep the slot's position); if it is gone for good, "
+                        + $"blank the path to retire the slot (its columns bake as none).");
+                    errors++;
+                }
+            }
+        }
+        return errors;
+    }
+
     // Every NAME something aims at, held against the names this document gives
     // its placements: the world script's tagged constants (WorldScriptNames), the
     // `disable:` / `enable:` / `reappear:` targets in the world's conversations,
@@ -313,7 +341,7 @@ public static class WorldMapCheck
                     checkedNames++;
                     string speaker = keys[0].Speaker;
                     if (!entities.TryGetValue(speaker, out EntityPlacement placed)
-                        || placed.Entry is not NpcSpawnEntry { conversation: { } conversation })
+                        || placed.Entry is not NpcSpawnEntry { npc.conversation: { } conversation })
                     {
                         Error($"{where}: its speaker '{speaker}' is not a placed NPC with a conversation");
                     }
@@ -595,6 +623,9 @@ public static class WorldMapCheck
         int passageFloors = 0;
         int passageFloorsPainted = 0;
         int passageFloorsEligible = 0;
+        int refusalKinds = System.Enum.GetValues<WorldMapState.EPassageRefusal>().Length;
+        var passageRefused = new int[refusalKinds];
+        var passageRefusedBelowSea = new int[refusalKinds];
         int passageSpawns = 0;
         // The two prop layers, counted as PAINTED columns against the props that
         // will actually stand. Placement is one per column, so the gap between
@@ -741,9 +772,17 @@ public static class WorldMapCheck
                     if (ctx.PassageScatterAt(px, pz, floor + 1, out _) != null)
                     {
                         passageFloorsPainted++;
-                        if (ctx.PassageSpawnSetAt(px, pz, floor, out _) != null)
+                        var why = ctx.PassageSpawnRefusal(px, pz, floor, out _, out _);
+                        if (why == WorldMapState.EPassageRefusal.None)
                         {
                             passageFloorsEligible++;
+                        }
+                        else
+                        {
+                            passageRefused[(int)why]++;                            if (floor < data.seaLevel)
+                            {
+                                passageRefusedBelowSea[(int)why]++;
+                            }
                         }
                     }
                     if (ctx.PreviewPassageMobAt(px, pz, floor) >= 0)
@@ -818,6 +857,14 @@ public static class WorldMapCheck
         // a stamp) — the passage's version of a patchy barrier.
         sb.AppendLine($"[worldmap_check] passage floors: {passageFloors}, {passageFloorsPainted} with a scatter, "
             + $"{passageFloorsEligible} of those spawnable, {passageSpawns} previewing a spawn");
+        for (int i = 0; i < refusalKinds; i++)
+        {
+            if (passageRefused[i] > 0)
+            {
+                sb.AppendLine($"[worldmap_check]   refused {(WorldMapState.EPassageRefusal)i}: {passageRefused[i]} "
+                    + $"({passageRefusedBelowSea[i]} below sea level)");
+            }
+        }
 
         // Edges the MAP inks, not cascades the world builds: a fall is measured
         // off the baked voxels (WaterfallFinder), which this check has none of.
@@ -916,6 +963,7 @@ public static class WorldMapCheck
         ReportHooks(ctx, sb);
         ReportWaypoints(ctx, sb);
         ReportReferences(ctx, sb);
+        ReportDeadPaletteSlots(ctx, sb);
 
         ReportWater(ctx, sb);
         ReportCliffLedges(ctx, sb);
@@ -1196,7 +1244,7 @@ public static class WorldMapCheck
             var dead = new List<string>();
             for (int i = 0; i < slots.Length; i++)
             {
-                if (!ResourceLoader.Exists(slots[i]))
+                if (source.IsDeadSlot(slots[i]))
                 {
                     dead.Add($"{i}={slots[i].GetFile()}");
                 }
@@ -1205,7 +1253,8 @@ public static class WorldMapCheck
                 + (dead.Count > 0 ? $"  DEAD: {string.Join(", ", dead)}" : ""));
             for (int i = 0; i < slots.Length; i++)
             {
-                sb.AppendLine($"[worldmap_check]   {i,3}  {slots[i].GetFile().GetBaseName()}");
+                string label = string.IsNullOrEmpty(slots[i]) ? "(retired)" : slots[i].GetFile().GetBaseName();
+                sb.AppendLine($"[worldmap_check]   {i,3}  {label}");
             }
         }
     }

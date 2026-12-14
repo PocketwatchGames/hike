@@ -44,6 +44,11 @@ using Godot;
 //
 //   [input:camera] turns the view.
 //
+// [player_name] is the controlled party member's name (Player.PlayerName) —
+// also a token in no language, drawn plain. A line holding one must be rendered
+// after any rename it should reflect (NamePlayerAction): ConversationController
+// renders each paragraph as it begins for that reason.
+//
 // Every display path goes through Render rather than calling TextScrambler
 // directly, because the markup has to be stripped even when nothing is
 // scrambled — a fluent player, an unlanguaged sign, or no player at all.
@@ -54,28 +59,31 @@ public static class LanguageText
     const string NarrateOpen = "[narrate]";
     const string NarrateClose = "[/narrate]";
     const string InputOpen = "[input:";
+    const string PlayerNameToken = "[player_name]";
     // Reserved span id: resolves to SimData.commonTongue, which every player
     // knows in full, so nothing in it scrambles.
     const string CommonId = "common";
 
+    public enum ESpan { Speech, Narration, Input, PlayerName }
+
     // One run of a line: text in one language, a narration run, or a resolved
-    // [input:] glyph. Narration and input carry no language.
+    // token. Only Speech carries a language.
     public readonly struct Span
     {
         public readonly string Text;
         // Null = an unlanguaged line (nothing to scramble). The common tongue
         // is a real LanguageData now, and reads the same way.
         public readonly LanguageData Language;
-        public readonly bool Narration;
-        public readonly bool Input;
+        public readonly ESpan Kind;
 
-        public Span(string text, LanguageData language, bool narration, bool input = false)
+        public Span(string text, LanguageData language, ESpan kind)
         {
             Text = text;
             Language = language;
-            Narration = narration;
-            Input = input;
+            Kind = kind;
         }
+
+        public bool IsSpeech => Kind == ESpan.Speech;
     }
 
     // `raw` split into its runs, markup consumed — for a display that renders
@@ -101,15 +109,15 @@ public static class LanguageText
     // Wraps already-escaped run text in its run's style.
     public static string WrapSpanBbcode(Span span, string escaped)
     {
-        if (span.Input)
+        switch (span.Kind)
         {
-            return "[b]" + escaped + "[/b]";
+            case ESpan.Input:
+                return "[b]" + escaped + "[/b]";
+            case ESpan.Narration:
+                return "[i]" + escaped + "[/i]";
+            default:
+                return escaped;
         }
-        if (span.Narration)
-        {
-            return "[i]" + escaped + "[/i]";
-        }
-        return escaped;
     }
 
     // Display form of `raw` for `player`: markup removed, each span
@@ -127,7 +135,7 @@ public static class LanguageText
         }
         if (player == null)
         {
-            return Strip(raw);
+            return Strip(raw, null);
         }
 
         List<Span> spans = new List<Span>();
@@ -190,7 +198,7 @@ public static class LanguageText
         int totalWeight = 0;
         for (int i = 0; i < spans.Count; i++)
         {
-            if (spans[i].Narration || spans[i].Input)
+            if (!spans[i].IsSpeech)
             {
                 continue;
             }
@@ -203,9 +211,9 @@ public static class LanguageText
         return totalWeight > 0 ? weighted / totalWeight : 1f;
     }
 
-    // `raw` with every span tag removed and every [input:] token resolved — the
-    // line as it reads to someone fluent in everything.
-    public static string Strip(string raw)
+    // `raw` with every span tag removed and every token resolved for `player`
+    // — the line as it reads to someone fluent in everything.
+    public static string Strip(string raw, Player player)
     {
         if (string.IsNullOrEmpty(raw) || raw.IndexOf('[') < 0)
         {
@@ -226,6 +234,12 @@ public static class LanguageText
                         i = end + 1;
                         continue;
                     }
+                }
+                if (Matches(raw, i, PlayerNameToken))
+                {
+                    sb.Append(ResolvePlayerName(player));
+                    i += PlayerNameToken.Length;
+                    continue;
                 }
                 int skip = TagLengthAt(raw, i);
                 if (skip > 0)
@@ -333,8 +347,16 @@ public static class LanguageText
                 // resumes after it.
                 AddSpan(spans, raw, spanStart, i, current, open == ESpanKind.Narration);
                 string body = raw.Substring(i + InputOpen.Length, end - i - InputOpen.Length);
-                spans.Add(new Span(ResolveInput(body, raw), null, false, true));
+                spans.Add(new Span(ResolveInput(body, raw), null, ESpan.Input));
                 i = end + 1;
+                spanStart = i;
+                continue;
+            }
+            if (Matches(raw, i, PlayerNameToken))
+            {
+                AddSpan(spans, raw, spanStart, i, current, open == ESpanKind.Narration);
+                spans.Add(new Span(ResolvePlayerName(player), null, ESpan.PlayerName));
+                i += PlayerNameToken.Length;
                 spanStart = i;
                 continue;
             }
@@ -372,7 +394,9 @@ public static class LanguageText
     {
         if (end > start)
         {
-            spans.Add(new Span(raw.Substring(start, end - start), language, narration));
+            spans.Add(narration
+                ? new Span(raw.Substring(start, end - start), null, ESpan.Narration)
+                : new Span(raw.Substring(start, end - start), language, ESpan.Speech));
         }
     }
 
@@ -420,6 +444,11 @@ public static class LanguageText
             GD.PushError($"LanguageText: [input:{id}] has nothing bound on {device} in \"{raw}\".");
         }
         return Loc.Get(Loc.Keys.controls_unbound);
+    }
+
+    static string ResolvePlayerName(Player player)
+    {
+        return player != null ? player.PlayerName : Player.FALLBACK_NAME;
     }
 
     // One span's display form. No language, no player, or full fluency all

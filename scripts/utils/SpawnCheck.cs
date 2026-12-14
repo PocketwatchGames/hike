@@ -77,9 +77,12 @@ public static class SpawnCheck
         sb.AppendLine($"{indent}{index,2}  {entry.GetType().Name,-24} "
             + $"{Properties(entry, skip: SpawnGroupData.PropertyName.rows)} "
             + $"{Properties(row, skip: SpawnRow.PropertyName.entry)}".Trim());
+        if (entry is CreatureSpawnEntry creature)
+        {
+            CheckInitialBehavior(sb, indent, creature, row.initialBehavior);
+        }
         if (entry is MobSpawnEntry mob)
         {
-            CheckInitialBehavior(sb, indent, mob, row.initialBehavior);
             CheckInitialBehavior(sb, indent, mob, mob.initialBehavior);
         }
         int dumped = 1;
@@ -101,7 +104,7 @@ public static class SpawnCheck
     // completes, and then errors on every completion for the mob's lifetime.
     // Checked against the entry's species, and a node the
     // species' abilities prune counts as missing, as it does at runtime.
-    private static void CheckInitialBehavior(StringBuilder sb, string indent, MobSpawnEntry entry, StringName behavior)
+    private static void CheckInitialBehavior(StringBuilder sb, string indent, CreatureSpawnEntry entry, StringName behavior)
     {
         if (behavior is null || behavior.IsEmpty)
         {

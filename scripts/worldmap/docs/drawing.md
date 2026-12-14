@@ -80,44 +80,83 @@ flagged and done once per frame in `_Process`, not per motion event.
 
 ## What a display rebuild costs
 
+**A full rebuild is ~295k cells (antica), and everything resolved per cell is
+multiplied by that** — ~0.5-0.8 s in the Debug build the editor runs. So the two
+things an author presses REPEATEDLY, Q/E and R/F, never take a full rebuild.
+Numbers below are Debug, measured on antica; Release is several times faster.
 
-**A full rebuild is ~295k texels, and everything resolved per texel is multiplied
-by that.** It matters because **Q/E rebuilds the whole map** — the cutaway changes
-every cell — so scrubbing it is the worst case the painter has. Measured on the
-default document, a full rebuild was ~620 ms, which under key repeat queued
-faster than it could run and stopped the painter answering the keyboard at all.
-Four things were wrong, and each is a shape worth not reintroducing:
+### The sample is the cutaway's only way into a colour
 
-- **A string-keyed dictionary lookup in the texel loop.** Every texel rebuilt each
-  candidate stamp's footprint and hashed a `(path, rotation)` key to find its
-  cached plan: 277 ms, scaling with how many buildings the document holds.
-  `WorldMapState.StampPlan` (from `PlanStamps`) resolves footprints, plan colours,
-  per-column tops and seats ONCE per rebuild, so the per-texel cost is a rect test
-  and two array reads — **19 ms**.
+Every cell is resolved once per rebuild into a `ColumnSample` (`WorldMapInk.Sample`:
+the floor shown, whether it is seen through rock, the water standing on it, clipped
+by the plane) and `IWorldMapView.ColorAt` is handed THAT, never the plane. The
+outlines' heights (`_stand`) and spill edges (`_spills`) are resolved alongside it.
+That contract is what makes Q/E incremental: if the plane can only reach a colour
+through the sample, comparing samples finds every cell whose colour moved.
+**A view that reads the cutaway plane any other way breaks the incremental repaint
+silently** — and so does one that reads the sample through anything but the
+three things `WorldMapInk.DrawsAlike` compares (floor, buried, and the depth
+`WithWater` shades, which stops changing at `waterDeepAtVoxels`).
+
+### Q/E: diff, then repaint the tiles that changed
+
+`ApplyCutaway` → `RepaintChangedColumns`:
+
+- **Skip what cannot change.** Per cell, `ResolveVaries` stores the plane range
+  over which its sample can change at all: an unedited column only between its
+  terrain top and the top of the water on it; an edited one between its lowest
+  edit (or terrain) and one over its highest edit, terrain and water. Off the
+  surface band almost nothing is asked — at a plane above the land, nothing.
+- **Re-ink edges whose difference moved.** Rock stands one over the plane and
+  plane-clipped water drops with it, so a cell can draw alike and still move its
+  outline. Only the difference across an edge reaches the ink, so a sea dropping
+  as one sheet moves none of its own edges; an edge whose difference did change
+  is redrawn only if its ink class or side did (`EdgeClass`).
+- **Stamps are sliced at the plane**, so one the step passed through redraws its
+  footprint.
+- The changed 16x16 tiles rebuild in horizontal runs from the stored samples.
+
+~30 ms a step on average. The worst steps are ~200 ms, and only within
+`waterDeepAtVoxels` of a seabed, where the whole floor's depth shading really does
+change each step. The first step off the top of the world is still a full
+rebuild: crossing it switches several views between their surface colour and
+their floor colour, which is a different function, not a different sample.
+`IWorldMapView.CutsAway == false` views skip the repaint entirely.
+
+### R/F and selection: a rect, or nothing
+
+`IWorldMapTool.AdjustLevel` returns the map rect whose COLOUR changed (a rotated
+stamp's footprint before and after), or null for a tool parameter. Entities,
+spawn, trigger and bomb-wall boxes are not in the raster at all: they are
+`WorldMapMarks`, rebuilt from the placements and drawn over the texture by the
+canvas, so selecting, hovering, rotating or moving one repaints no cells. What
+stays in the raster is per-voxel colour — stamp plans and the selected stamp's
+lift, prop and mob dots. 7-18 ms a press, mostly the marks.
+
+### Shapes not to reintroduce
+
+- **A per-cell walk of a list.** `StampPlan` resolves footprints, plans, tops,
+  seats and a `Cover` (which stamp owns each cell) once per rebuild; the per-cell
+  cost is an array read. The old per-cell footprint walk was 52 ms of a full
+  rebuild; the string-keyed plan lookup before it, 277 ms.
 - **An argument computed to be multiplied by zero.** `Lerp(1, ReliefShade(…), 0)`
-  still ran the hillshade — four `Image.GetPixel` calls per cell — because C#
-  evaluates arguments eagerly. 120 ms for a feature that is off by default, plus
-  30 ms for the `IsSubmerged` test that only exists to gate it. Both are behind
-  `reliefStrength > 0` now.
-- **The same query asked four times per cell.** `CutawayFloor` ran once for the
-  colour and three times more as each cell's neighbours recomputed it for the
-  outlines. `ResolveCutaway` fills a map-sized scratch pair (`_cutSurface`,
-  `_buried`) once, which both passes then index. It must reach **one cell past
-  the fill on every side** — the outline pass starts a cell back AND asks its +X
-  and +Z neighbours — or the rebuilt rect's own border inks against a cell this
-  pass never wrote.
-- **No coalescing.** `RebuildFull` now only sets a flag; `_Process` does the work,
-  so several calls in one frame cost one rebuild.
+  ran the hillshade (four `GetPixel` per cell) because C# evaluates arguments
+  eagerly — 150 ms for a feature off by default. Gated on `reliefStrength > 0`.
+- **A per-cell query that does not depend on what changed.** Spill edges were
+  asked three cached lookups per side on every edge of every repaint; they do not
+  depend on the plane, so they are resolved with the samples.
+- **A per-entity walk.** `SeatY` walks a stamp's footprint; the marks resolve it
+  once per stamp, not per scene entity per pass.
+- **Ranges that differ per pass.** A rebuild's samples reach one cell past the
+  fill on every side (the outline pass starts a cell back and asks +X / +Z), or
+  the rebuilt rect's border inks against a cell this pass never wrote.
+- **No coalescing.** `RebuildFull` only sets a flag; `_Process` does the work.
 
-Two cheaper reads fell out of the same pass and are worth keeping: `ElevationColorAt`
-memoises its banding math over the document's signed range (the palette is
-authored and immutable at runtime), and `WithWaterOver` lets a caller that already
-knows the surface skip resolving it a second time.
-
-The rebuild is ~4x cheaper for it. If it needs to get cheaper again, the lever is
-rebuilding only the **visible** region rather than the whole map — the canvas
-draws unscaled with pan, so a window typically shows a small fraction of a large
-document — which needs dirty-tracking so panning rebuilds what it exposes.
+**Verifying a change here**: a partial rebuild must reproduce a full one, and a
+scrub of Q/E across the whole range must too — hash `_pixels` after each and
+compare to a full rebuild at that level. Both were wrong in ways that looked
+stable: the first incremental Q/E left every rock/floor edge inked at its old
+height, 38k pixels, invisible unless compared.
 
 ## The column gauge
 
@@ -125,7 +164,9 @@ A vertical strip pinned to the map's right edge (`WorldMapColumnGauge`, in `Worl
 shows the hovered column from the side: every voxel from `WorldMinY` to
 `WorldMaxY` in its elevation band (or built block's `minimapColor`), water by
 depth wherever the bake would put it (every empty voxel at or under the surface,
-carved passages included), a dashed line for water buried under ground, and
+carved passages included), a stripe down the edge of ground holding buried
+(latent) water — never a tint, since every voxel under the sea starts latent and
+a tint turned the whole underground blue — and
 labelled lines for sea level (`0`), the cutaway (when cutting; voxels above it
 are dimmed) and what the active tool would write. A tool answers
 `IWorldMapTool.PaintSpanAt` with a `PaintSpan` — the level it leaves, plus the

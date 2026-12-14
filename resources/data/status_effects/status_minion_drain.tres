@@ -12,6 +12,7 @@ script = ExtResource("1_data")
 displayName = &"Summoned"
 description = "Fades away over time."
 category = 0
+durationType = 1
 maxStack = 1
 removesOnApply = null
 modifiers = null

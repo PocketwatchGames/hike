@@ -8,7 +8,7 @@
 
 [sub_resource type="Resource" id="m_movespeed"]
 script = ExtResource("m_script")
-stat = 2
+stat = 37
 value = 0.65
 metadata/_custom_type_script = "uid://bovyciaikopwb"
 

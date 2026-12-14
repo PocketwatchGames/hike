@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="9_errfs"]
+[ext_resource type="Resource" uid="uid://ofyxyq8xkkak" path="res://resources/data/worlds/test_world/conversations/intro_librarian_conversation.tres" id="28_1qnll"]
+[ext_resource type="Resource" uid="uid://bq0mcgi2vutk4" path="res://resources/data/worlds/shared/npcs/appearances/villager_plain_m.tres" id="A_villager_plain_m"]
+
+[resource]
+script = ExtResource("1_npcdata")
+language = ExtResource("9_errfs")
+conversation = ExtResource("28_1qnll")
+appearance = ExtResource("A_villager_plain_m")
+idleAnimation = &"idle_nervous"
+metadata/_custom_type_script = "uid://byjf6k4auvxok"

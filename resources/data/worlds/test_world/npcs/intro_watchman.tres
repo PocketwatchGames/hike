@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="9_errfs"]
+[ext_resource type="Resource" uid="uid://0bhjvvqlfw85" path="res://resources/data/worlds/test_world/conversations/intro_watchman_conversation.tres" id="51_4xkh0"]
+[ext_resource type="Resource" uid="uid://c3k6fj35xbekh" path="res://resources/data/worlds/shared/npcs/appearances/villager_archer_f.tres" id="A_villager_archer_f"]
+
+[resource]
+script = ExtResource("1_npcdata")
+language = ExtResource("9_errfs")
+conversation = ExtResource("51_4xkh0")
+appearance = ExtResource("A_villager_archer_f")
+idleAnimation = &"bowsneakidle"
+metadata/_custom_type_script = "uid://byjf6k4auvxok"

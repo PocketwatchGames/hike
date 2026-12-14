@@ -19,7 +19,7 @@ public sealed class WorldGen
     // placement pass, etc. WorldGenCache rolls this into its fingerprint so
     // every bump invalidates all cached worlds. WorldGenData .tres edits are
     // detected automatically by content-hashing and don't require a bump.
-    public const int WORLDGEN_VERSION = 139;
+    public const int WORLDGEN_VERSION = 140;
 
     // Bitmask flags for the debug_worldgen_skip CVar — see CVars.debugWorldgenSkip.
     // Each category is checked independently inside GenerateProps; setting
@@ -1974,11 +1974,11 @@ public sealed class WorldGen
         public int PlateauY;
         public int PlateauLevelCount;
 
-        // The anchor's y=0 course replaces the plateau's top voxel rather than
-        // stacking on it — a scene carries its own floor. Everything the scene
-        // authored below y=0 goes under the ground from here.
+        // The scene's floor course (y=-1) replaces the plateau's top voxel
+        // rather than stacking on it — a scene carries its own floor. Everything
+        // the scene authored below its floor goes under the ground from here.
         public Vector3 Anchor => new Vector3(Placement.anchorXZ.X,
-            Placement.SeatOn(PlateauY), Placement.anchorXZ.Y);
+            Placement.SeatOn(SubscenePlacement.SeatOverFloor(PlateauY)), Placement.anchorXZ.Y);
     }
 
     // Turn every stamped scene's authored path hints into named points of
@@ -3793,7 +3793,7 @@ public sealed class WorldGen
                     foreach (SpawnListRow row in spawnZone.surfaceEntities.rows)
                     {
                         if (row?.entry == null || !row.SpawnsIn(band)) { continue; }
-                        bool isMob = row.entry is MobSpawnEntry;
+                        bool isMob = row.entry is CreatureSpawnEntry;
                         if (isMob ? skipMobs : skipInteractives) { continue; }
                         if (!row.RollAreaChance(rng)) { continue; }
                         row.TrySpawn(ws, pos, rng, surfaceContext);
@@ -3869,7 +3869,7 @@ public sealed class WorldGen
                     foreach (SpawnListRow row in spawnZone.surfaceEntities.rows)
                     {
                         if (row?.entry == null || !row.SpawnsIn(ESpawnBand.Submerged)) { continue; }
-                        bool isMob = row.entry is MobSpawnEntry;
+                        bool isMob = row.entry is CreatureSpawnEntry;
                         if (isMob ? skipMobs : skipInteractives) { continue; }
                         if (!row.RollAreaChance(rng)) { continue; }
                         row.TrySpawn(ws, pos, rng, waterContext);
@@ -3945,7 +3945,7 @@ public sealed class WorldGen
                         foreach (SpawnListRow row in waterZone.caveEntities.rows)
                         {
                             if (row?.entry == null || !row.SpawnsIn(ESpawnBand.Submerged)) { continue; }
-                            bool isWaterMob = row.entry is MobSpawnEntry;
+                            bool isWaterMob = row.entry is CreatureSpawnEntry;
                             if (isWaterMob ? skipMobs : skipInteractives) { continue; }
                             if (!row.RollAreaChance(rng)) { continue; }
                             row.TrySpawn(ws, waterPos, rng, caveContext);
@@ -3995,7 +3995,7 @@ public sealed class WorldGen
                     foreach (SpawnListRow row in rg.caveEntities.rows)
                     {
                         if (row?.entry == null || !row.SpawnsIn(ESpawnBand.Dry)) { continue; }
-                        bool isMob = row.entry is MobSpawnEntry;
+                        bool isMob = row.entry is CreatureSpawnEntry;
                         if (isMob ? skipMobs : skipInteractives) { continue; }
                         if (!row.RollAreaChance(rng)) { continue; }
                         row.TrySpawn(ws, pos, rng, caveContext);

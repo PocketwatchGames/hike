@@ -263,9 +263,10 @@ public class MobNavigator
         if (_repathTimer <= 0f)
         {
             _repathTimer = _repathInterval + (float)GD.RandRange(-RepathJitterSeconds, RepathJitterSeconds);
-            // RefreshGrid samples LocalGridSize² = 1089 voxel columns every
-            // 0.4s per mob — the hot spot at swarm density. Split out from
-            // WanderPick and ReplanPath so the profiler can attribute cost.
+            // RefreshGrid copies LocalGridSize² columns out of the shared
+            // tile cache every 0.4s per mob, sampling any tile not yet cached.
+            // Split out from WanderPick and ReplanPath so the profiler can
+            // attribute cost.
             using (Profiler.Sample("MobNavigator.RefreshGrid"))
             {
                 RefreshGrid();

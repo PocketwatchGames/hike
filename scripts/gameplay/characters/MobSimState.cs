@@ -110,6 +110,8 @@ public class MobSimState : EntitySimState
     // can't spam apples for unlimited loyalty. Persists across screen opens
     // — the cap is a property of the relationship, not the session.
     public Dictionary<ItemData, int> GiftCounts = new();
+    // NpcData.wantedItems: accepted whenever offered and kept out of the stock.
+    public List<ItemData> WantedItems = new();
     // Required circumstances for this mob's node to be created (see
     // ESpawnConditions). Authored at worldgen — e.g. Night for surface
     // goblins, Day | Clear for sparrows. The MobSimState persists in
@@ -205,6 +207,12 @@ public class MobSimState : EntitySimState
     public bool SeenByPlayer;
     // Takes no damage and is never a threat target (MobSpawnEntry.invulnerable).
     public bool Invulnerable;
+    // This mob is a nest (its species has a NestData): its brood count and spawn
+    // deadline. Null on every other mob. Saved.
+    public NestState Nest;
+    // The nest this mob is brood of, or null. A plain reference, not an id: sim
+    // states outlive chunk streaming, and brood are never saved. Runtime only.
+    public MobSimState BroodOf;
     // Whether a rest (Sim.ResetSpawns) brings this mob back once it is dead — a
     // population, as opposed to an individual who stays dead. Set from the spawn
     // entry (MobSpawnEntry.respawnsOnRest).
@@ -466,6 +474,10 @@ public class MobSimState : EntitySimState
         WorldPosition = SpawnPosition;
         RotationY = SpawnRotationY;
         Alive = true;
+        if (Nest != null && Species?.nest != null)
+        {
+            Nest.Reset(Species.nest);
+        }
         // Force the next spawn down the fresh-spawn path so it refills vitals to
         // the composed (level/elite-scaled) max rather than keeping the persisted
         // wounded pool.

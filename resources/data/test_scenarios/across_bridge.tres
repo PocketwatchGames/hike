@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TestScenarioData" format=3 uid="uid://p5uvvad4km0p"]
+
+[ext_resource type="Script" uid="uid://ctiaf4vfs0xoh" path="res://scripts/data/world/TestScenarioData.cs" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+scenarioName = "across_bridge"
+description = "Antica: at across_bridge, fluent in Scritch, with a lantern, a pistol, 7 lead balls and a simple mace equipped (the lantern and a shovel on the belt)."
+commands = "tp across_bridge
+learn_language scritch 100
+give lantern 1
+give pistol 1
+give lead_ball 7
+give mace_simple 1
+give shovel 1"
+metadata/_custom_type_script = "uid://ctiaf4vfszxoh"

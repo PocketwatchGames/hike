@@ -36,31 +36,57 @@ public class WorldMapInk
         BuildWaterTypeInk();
     }
 
-    // The colour a CUTAWAY view draws at a column: the elevation band of the
-    // highest floor under the cut, or the rock colour where the column is solid
-    // the whole way down with nothing hollow beneath.
-    //
-    // A floor found THROUGH rock keeps its exact band and reports `buried`; the
-    // painter dithers those cells against the rock colour rather than tinting
-    // them, because a tint would move the band into a shade some other height
-    // already owns — the one thing the palette exists to prevent. Water is
-    // composited only where the cut is open to it, since a floor seen through
-    // rock is not under the pool standing on that rock.
-    public Color CutawayColorAt(int px, int pz, int clipY, out bool buried)
+    // What the map shows at a column. `clipY` is the cut, or int.MaxValue for
+    // the world seen from above; `withWater` is whether this map draws water.
+    // The one place the plane is turned into a column's answer — every view
+    // colours from what this returns (see ColumnSample).
+    public ColumnSample Sample(int px, int pz, int clipY, bool withWater)
     {
-        int floor = Map.CutawayFloor(px, pz, clipY, out buried);
+        int floor;
+        bool buried = false;
+        if (clipY == int.MaxValue)
+        {
+            floor = Map.SurfaceBelow(px, pz, int.MaxValue);
+        }
+        else
+        {
+            floor = Map.CutawayFloor(px, pz, clipY, out buried);
+        }
         if (floor < Map.Data.WorldMinY)
+        {
+            return ColumnSample.Rock;
+        }
+        // The water standing on THIS floor, so a dry cave under a lake draws dry
+        // and a pool in a cave draws as a pool. Seen through rock too: the run
+        // stops at the passage's ceiling, so it is the passage's own water and
+        // never the pool on the rock above — and a passage carved below sea level
+        // opens the prefilled sea, which must show or it reads as dry ground.
+        int water = floor;
+        if (withWater)
+        {
+            water = Mathf.Max(floor, Mathf.Min(Map.WaterTopOver(px, pz, floor), clipY));
+        }
+        return new ColumnSample(floor, buried, water);
+    }
+
+    // The elevation band of the floor a column shows, with any paving laid on
+    // it or block built up to it drawn over the band — the same argument that
+    // puts them on every map drawn from above: a road or a wall is a fact about
+    // the ground you need while working beside it, and underground it is the one
+    // thing telling a corridor you have finished from one you have not.
+    //
+    // A floor found THROUGH rock keeps its exact band; the painter dithers it
+    // against the rock colour rather than tinting it, because a tint would move
+    // the band into a shade some other height already owns — the one thing the
+    // palette exists to prevent.
+    public Color BuiltColor(int px, int pz, in ColumnSample s)
+    {
+        if (s.IsRock)
         {
             return Data.cutawayRockColor;
         }
-        // Paving laid on THIS floor, or a block built up to it, draws over the
-        // band, the same argument that puts it on every map drawn from above: a
-        // road or a wall is a fact about the ground you need while working beside
-        // it, and underground it is the one thing telling a corridor you have
-        // finished from one you have not.
-        BlockData built = Map.BuiltBlockAtFloor(px, pz, floor);
-        Color band = built != null ? built.minimapColor : ElevationColorAt(floor - Map.SeaLevel);
-        return buried ? band : WithWaterOver(band, px, pz, floor, clipY);
+        BlockData built = Map.BuiltBlockAtFloor(px, pz, s.Floor);
+        return WithWater(built != null ? built.minimapColor : ElevationColorAt(s.Floor - Map.SeaLevel), px, pz, s);
     }
 
     private static readonly Color UNPAINTED_GROUND = new Color(0.30f, 0.29f, 0.27f);
@@ -74,29 +100,17 @@ public class WorldMapInk
     // views, so a road or a wall shows on every view that draws ground — you
     // cannot lay props or mobs sensibly along a road you cannot see. They win
     // over the ground set because they are what the surface is actually made of.
-    public Color GroundColorAt(int px, int pz)
+    // Under a cut it is the kit of the floor the cut exposes, which may be a kit
+    // painted on that floor alone.
+    public Color GroundColor(int px, int pz, in ColumnSample s)
     {
-        BlockData built = Map.SurfaceBuiltBlockAt(px, pz);
-        if (built != null)
-        {
-            return WithWater(built.minimapColor, px, pz);
-        }
-        return WithWater(KitColor(Map.FloorKitAt(px, pz, Map.SurfaceBelow(px, pz, int.MaxValue))), px, pz);
-    }
-
-    // The ground map, CUT AWAY: the kit (or paving, or built block) of the first
-    // floor under the plane, which may be a kit painted on that floor alone.
-    // `buried` as in CutawayColorAt.
-    public Color CutawayGroundColorAt(int px, int pz, int clipY, out bool buried)
-    {
-        int floor = Map.CutawayFloor(px, pz, clipY, out buried);
-        if (floor < Map.Data.WorldMinY)
+        if (s.IsRock)
         {
             return Data.cutawayRockColor;
         }
-        BlockData built = Map.BuiltBlockAtFloor(px, pz, floor);
-        Color c = built != null ? built.minimapColor : KitColor(Map.FloorKitAt(px, pz, floor));
-        return buried ? c : WithWaterOver(c, px, pz, floor, clipY);
+        BlockData built = Map.BuiltBlockAtFloor(px, pz, s.Floor);
+        Color c = built != null ? built.minimapColor : KitColor(Map.FloorKitAt(px, pz, s.Floor));
+        return WithWater(c, px, pz, s);
     }
 
     private Color KitColor(int idx)
@@ -166,29 +180,29 @@ public class WorldMapInk
         return Mathf.Max(n.Dot(light), 0f);
     }
 
-    // Standing water, honouring View.ShowWater. OPAQUE by design: the elevation band
+    // Standing water over a terrain colour. OPAQUE by design: the elevation band
     // underneath must not read through, or the map says "low ground" and
-    // "underwater" in the same colour language. Just two shades — the shallows
-    // you can wade, and everything below them.
-    public Color WithWater(Color terrain, int px, int pz, int clipY = int.MaxValue)
+    // "underwater" in the same colour language. Whether water is drawn at all,
+    // and where it is clipped, the sample has already settled.
+    // Do two samples of one column draw the same colour? The views read a
+    // sample only through its floor, whether it is buried, and the depth
+    // WithWater shades — which stops changing at waterDeepAtVoxels, so a sea the
+    // plane is descending through stays one colour once it is that deep. The
+    // incremental cutaway repaints on this answer, so a view that reads the
+    // sample any other way has to be added here.
+    public bool DrawsAlike(in ColumnSample a, in ColumnSample b)
     {
-        // Against the DISPLAYED surface, so a bridge built over a lake reads as
-        // the land it is rather than as the water it spans.
-        return WithWaterOver(terrain, px, pz, Map.SurfaceBelow(px, pz, clipY), clipY);
+        if (a.Floor != b.Floor || a.Buried != b.Buried)
+        {
+            return false;
+        }
+        int deep = Mathf.Max(1, Data.waterDeepAtVoxels);
+        return Mathf.Clamp(a.Depth, 0, deep) == Mathf.Clamp(b.Depth, 0, deep);
     }
 
-    // Same, for a caller that already knows the surface. Worth the overload: it
-    // is called per texel per rebuild, and resolving the surface a second time
-    // means a second walk down the column.
-    public Color WithWaterOver(Color terrain, int px, int pz, int surface, int clipY)
+    public Color WithWater(Color terrain, int px, int pz, in ColumnSample s)
     {
-        if (!View.ShowWater)
-        {
-            return terrain;
-        }
-        // The water standing on THIS floor, so a dry cave under a lake draws dry
-        // and a pool in a cave draws as a pool.
-        int depth = Mathf.Min(Map.WaterTopOver(px, pz, surface), clipY) - surface;
+        int depth = s.Depth;
         if (depth <= 0)
         {
             return terrain;
@@ -212,7 +226,7 @@ public class WorldMapInk
         // own water is applied per column by a noise field at bake time, so
         // drawing it here would show a pattern the bake does not reproduce —
         // the same reason latent water is deliberately invisible.
-        Color ink = WaterTypeInkAt(px, pz, surface + 1);
+        Color ink = WaterTypeInkAt(px, pz, s.Floor + 1);
         return ink.A > 0f ? water.Lerp(ink, Data.waterTypeTintStrength) : water;
     }
 
@@ -265,9 +279,9 @@ public class WorldMapInk
     // Reads the WEATHERED height, like the step outlines do. Colouring the raw
     // painted height instead left the bands saying one thing and the outlines
     // another, and the bands are the half an author reads a cliff's height from.
-    public Color ElevationColor(int px, int pz, int clipY = int.MaxValue)
+    public Color ElevationColor(in ColumnSample s)
     {
-        return ElevationColorAt(Map.SurfaceBelow(px, pz, clipY) - Map.SeaLevel);
+        return s.IsRock ? Data.cutawayRockColor : ElevationColorAt(s.Floor - Map.SeaLevel);
     }
 
     // Same palette, addressed by height rather than by column — the brush cursor
@@ -298,11 +312,6 @@ public class WorldMapInk
 
     private Color BandColor(int voxelsRelSea)
     {
-        Color[] hues = Data.elevationBandHues;
-        if (hues == null || hues.Length == 0)
-        {
-            return new Color(0.5f, 0.5f, 0.5f);
-        }
         int v = voxelsRelSea;
         int per = Mathf.Max(1, Data.metersPerBand);
 
@@ -310,6 +319,20 @@ public class WorldMapInk
         // waterline and -1 must land in the band BELOW zero, not in band 0.
         int band = v >= 0 ? v / per : ((v + 1) / per) - 1;
         int within = v - band * per;   // always 0..per-1
+
+        // Below sea level has its own cycle, counted DOWN from the waterline, so
+        // the main cycle never wraps around into it.
+        Color[] hues = Data.elevationBandHues;
+        int cycleIndex = band;
+        if (band < 0 && Data.belowSeaBandHues != null && Data.belowSeaBandHues.Length > 0)
+        {
+            hues = Data.belowSeaBandHues;
+            cycleIndex = -band - 1;
+        }
+        if (hues == null || hues.Length == 0)
+        {
+            return new Color(0.5f, 0.5f, 0.5f);
+        }
 
         // The authored colour is the band's BASE — its lowest metre — and each
         // metre above lifts every channel by a fraction of that channel's own
@@ -322,7 +345,7 @@ public class WorldMapInk
         // knob the band's whole contrast range. Note the top metre reaches it
         // exactly — dividing by `per` instead would spend part of the range on a
         // metre that belongs to the next band.
-        Color baseColor = hues[((band % hues.Length) + hues.Length) % hues.Length];
+        Color baseColor = hues[((cycleIndex % hues.Length) + hues.Length) % hues.Length];
         float lift = per > 1
             ? Data.elevationBandMaxBrightness * within / (per - 1)
             : 0f;

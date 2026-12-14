@@ -92,9 +92,6 @@ public sealed class AuthoringPaletteSource
 
     private const string AUTHORING = "res://resources/data/world_authoring/";
     private const string SHARED = "res://resources/data/worlds/shared/";
-    // Runtime data an authoring tool happens to offer (see "Where authored data
-    // lives" in the root CLAUDE.md): the baked world reads it by path.
-    private const string RUNTIME = "res://resources/data/";
 
     public const string Zones = "zones";
     public const string Regions = "regions";
@@ -118,7 +115,7 @@ public sealed class AuthoringPaletteSource
             roots: new[] { new PaletteRoot(SHARED + "regions/", "Regions") }),
 
         new(Habitats, "Habitats", typeof(HabitatData), indexed: true,
-            roots: new[] { new PaletteRoot(RUNTIME + "habitats/", "Habitats") }),
+            roots: new[] { new PaletteRoot(SHARED + "habitats/", "Habitats") }),
 
         new(TerrainKits, "Ground", typeof(TerrainKitData), indexed: true,
             roots: new[] { new PaletteRoot(AUTHORING + "terrain_kits/", "Ground") }),
@@ -286,6 +283,11 @@ public sealed class AuthoringPaletteSource
             // A serialized path table, not a hardcoded one: the ledger IS the
             // document's record of what slot i means, exactly as WorldFile's
             // ref table is for a baked world.
+            if (string.IsNullOrEmpty(paths[i]))
+            {
+                // A retired slot (see IsDeadSlot): its columns bake as none.
+                continue;
+            }
             resolved[i] = ResourceLoader.Exists(paths[i]) ? ResourceLoader.Load<Resource>(paths[i]) : null;
             if (resolved[i] == null)
             {
@@ -294,6 +296,25 @@ public sealed class AuthoringPaletteSource
             }
         }
         return resolved;
+    }
+
+    // A slot naming a file that is not there, or not this palette's type. The
+    // painter keeps the slot (its columns must not re-point) and still opens the
+    // document, but a bake refuses it: the columns painted with it would bake as
+    // if unpainted, which is how a moved habitats folder once switched off every
+    // loot table in a world without an error. Blanking the slot's path in
+    // palettes.tres retires it on purpose.
+    public bool IsDeadSlot(string path)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            return false;
+        }
+        if (!ResourceLoader.Exists(path))
+        {
+            return true;
+        }
+        return !Type.IsInstanceOfType(ResourceLoader.Load<Resource>(path));
     }
 
     // Resolve and narrow in one step. A slot that failed to load, or that loaded

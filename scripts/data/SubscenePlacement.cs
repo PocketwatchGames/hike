@@ -16,11 +16,15 @@ public enum ESubsceneRotation
 
 // Declarative placement of a subscene in WorldGenData. Path points at a
 // `.hikescene` file; AnchorXZ is the world XZ where the subscene's anchor
-// should land. Y (unless `fixedY` pins it) is TerrainMath.FootprintPlateauY — the dominant
-// plateau level across the footprint — so the cottage sits flush on the
-// terrace WorldGen built underneath it, and a cave that breached the ground
-// nearby can't drag it down. The scene's bottom layer lands ON that top
-// terrain voxel, replacing it: an authored scene brings its own floor.
+// should land. Y (unless `fixedY` pins it) is the air over
+// TerrainMath.FootprintPlateauY — the dominant plateau level across the
+// footprint — so the cottage sits flush on the terrace WorldGen built
+// underneath it, and a cave that breached the ground nearby can't drag it down.
+//
+// A scene's y=0 is the first AIR course, and its floor is y=-1 (see
+// SeatOverFloor): the scene editor's storeys are built that way, so the floor
+// course lands ON the top terrain voxel, replacing it — an authored scene brings
+// its own floor. `subscene_check` reports a scene built the other way.
 //
 // Placement is intentionally dumb: no slope check, no overlap test. Use it for
 // hand-curated landmarks where the authored XZ is known to land on reasonable
@@ -58,10 +62,25 @@ public partial class SubscenePlacement : Resource
     public bool IsFixed => fixedY != FollowsGround;
 
     // THE seat rule, shared by WorldGen and the painter's bake and map, given
-    // the footprint's ground level.
-    public int SeatOn(int groundY)
+    // the seat the footprint's ground offers (SeatOverFloor of its level).
+    public int SeatOn(int groundSeatY)
     {
-        return IsFixed ? fixedY : groundY + yOffset;
+        return IsFixed ? fixedY : groundSeatY + yOffset;
+    }
+
+    // The seat — the world Y a scene's y=0 lands on — that puts the scene's floor
+    // course (y=-1) on a floor whose top solid voxel is `floorY`. The one place
+    // the convention is stated; every producer and the painter's tools convert
+    // a floor to a seat through here.
+    public static int SeatOverFloor(int floorY)
+    {
+        return floorY + 1;
+    }
+
+    // The inverse: the top of the floor a scene seated at `seatY` stands on.
+    public static int FloorUnderSeat(int seatY)
+    {
+        return seatY - 1;
     }
 
     // What this stamp puts in the scene's marker pools (see SubsceneVariant).

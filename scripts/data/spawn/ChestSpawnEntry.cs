@@ -16,6 +16,10 @@ public partial class ChestSpawnEntry : SpawnEntryData
     // Contents — so a chest that rolled "4 mushrooms" always holds 4, with no
     // re-roll on open and no surprise between save/load.
     [Export] public ItemCountRange[] contents = [];
+    // Drawn from the tables of the habitat the chest stands in, rolled here at
+    // spawn with the contents (so a re-tuned habitat reaches chests only on a
+    // rebake). Where a chest's better-than-a-goblin loot comes from.
+    [Export] public LootDraw[] lootDraws = [];
 
     protected override void SpawnEntities(WorldState ws, Vector3 position, Random rng, SpawnContext context)
     {
@@ -35,6 +39,7 @@ public partial class ChestSpawnEntry : SpawnEntryData
         // forking the shared chest / spawn-group resources.
         ItemCountRange.ResolveAll(contents, rng, chest.Contents);
         ItemCountRange.ResolveAll(context?.ZonePerChestLoot, rng, chest.Contents);
+        LootRoll.Resolve(lootDraws, ws.HabitatAt(position), ws.SimData?.defaultHabitat, rng, chest.Contents);
         ws.AddEntity(chest);
     }
 }

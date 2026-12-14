@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://c1kr5p0lcavtg"]
+
+[ext_resource type="Texture2D" uid="uid://i23pwtawads0" path="res://assets/textures/items/Crown.png" id="1_squdu"]
+[ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="2_isffx"]
+[ext_resource type="Script" uid="uid://ct3276hu7bc1v" path="res://scripts/data/items/ItemData.cs" id="3_t7fq5"]
+[ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="4_62oon"]
+
+[resource]
+script = ExtResource("3_t7fq5")
+displayName = &"Relic"
+value = 100
+inventorySprite = ExtResource("1_squdu")
+typeTags = 512

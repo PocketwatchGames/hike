@@ -21,10 +21,32 @@ public partial class HabitatData : Resource
     // Null, or one with no mobs, = nothing spawns from night or darkness.
     [Export] public NightSpawnData nightSpawn;
 
-    // Rolled the moment a breakable that fills with habitat loot breaks
-    // (Destructible._fillWithHabitatLoot) or a creature that carries it dies
-    // (MobData.carriesHabitatLoot), on top of their own drops. Each row rolls
-    // its own chance. Breakables and mobs both come back, so nothing here
-    // should be a one-off — that belongs in a chest.
-    [Export] public ItemCountRange[] loot = System.Array.Empty<ItemCountRange>();
+    // What each LootTableKey holds here. A carrier (MobData, a Destructible, a
+    // ChestSpawnEntry) names keys in its LootDraws and rolls the table this
+    // habitat files under each one, at the moment it dies, breaks or spawns. A
+    // key with no table here falls back to SimData.defaultHabitat's. Mobs and
+    // breakables come back, so their tables should hold nothing one-off.
+    [Export] public LootTable[] lootTables = System.Array.Empty<LootTable>();
+
+    // The mods a piece of gear drawn here may roll, as many as its LootDraw
+    // asks for (LootRoll.Upgrade). A mod is a candidate only for gear it fits:
+    // its upgradeSlot names the kind of gear, and a weapon mod's
+    // requiredDelivery must be met. Empty = SimData.defaultHabitat's pool.
+    [Export] public ItemUpgradeRow[] itemUpgrades = System.Array.Empty<ItemUpgradeRow>();
+
+    public LootTable FindTable(LootTableKey key)
+    {
+        if (key == null || lootTables == null)
+        {
+            return null;
+        }
+        foreach (LootTable table in lootTables)
+        {
+            if (table?.key == key)
+            {
+                return table;
+            }
+        }
+        return null;
+    }
 }

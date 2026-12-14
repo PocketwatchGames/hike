@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="SubsceneEntities" format=3]
+
+[ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="1_sdn5a"]
+[ext_resource type="Resource" uid="uid://dq2wv8k7rmn3c" path="res://resources/data/items/loot/carrot.tres" id="2_lfdye"]
+[ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="3_5bsp6"]
+[ext_resource type="Script" uid="uid://bf8kas4isp4rx" path="res://scripts/data/items/StatusEffectDescriptor.cs" id="4_yomuw"]
+[ext_resource type="PackedScene" uid="uid://b8rq2dnk7vxce" path="res://scenes/interactives/buried_spot.tscn" id="5_n5d6w"]
+[ext_resource type="Script" uid="uid://cruw4anaypwt" path="res://scripts/data/spawn/BuriedSpotSpawnEntry.cs" id="6_05gar"]
+[ext_resource type="Resource" uid="uid://b63n8861fjxfn" path="res://resources/data/buried/treasure.tres" id="7_xatej"]
+[ext_resource type="Script" uid="uid://x2lwcbq1u8tta" path="res://scripts/data/SceneEntityPlacement.cs" id="8_ktfl7"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/buried_spot.tres" id="9_mhjsh"]
+[ext_resource type="Resource" uid="uid://da60frtjd2pyq" path="res://resources/data/world_authoring/spawn_entries/forage/buried_carrot.tres" id="10_lfdye"]
+[ext_resource type="Script" uid="uid://gdg3bigklxmsu" path="res://scripts/data/SubsceneEntities.cs" id="10_r1coi"]
+[ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="icr_buried"]
+
+[sub_resource type="Resource" id="Resource_5m2ge"]
+script = ExtResource("3_5bsp6")
+item = ExtResource("2_lfdye")
+
+[sub_resource type="Resource" id="ItemCountRange_buried0"]
+script = ExtResource("icr_buried")
+item = SubResource("Resource_5m2ge")
+
+[sub_resource type="Resource" id="Resource_phvkf"]
+script = ExtResource("6_05gar")
+scene = ExtResource("5_n5d6w")
+contents = [SubResource("ItemCountRange_buried0")]
+style = ExtResource("7_xatej")
+
+[sub_resource type="Resource" id="Resource_5bsp6"]
+script = ExtResource("8_ktfl7")
+id = 6
+position = Vector3(4.5, 1, 1.5)
+seed = -585560256
+source = ExtResource("9_mhjsh")
+custom = SubResource("Resource_phvkf")
+
+[sub_resource type="Resource" id="Resource_yomuw"]
+script = ExtResource("8_ktfl7")
+id = 7
+position = Vector3(2, 1, 1.5)
+seed = 274688298
+source = ExtResource("10_lfdye")
+
+[sub_resource type="Resource" id="Resource_n5d6w"]
+script = ExtResource("8_ktfl7")
+id = 8
+position = Vector3(4.5, 1, 1.5)
+seed = -185664007
+source = ExtResource("10_lfdye")
+
+[sub_resource type="Resource" id="Resource_05gar"]
+script = ExtResource("8_ktfl7")
+id = 9
+position = Vector3(7, 1, 1.5)
+seed = -886232079
+source = ExtResource("10_lfdye")
+
+[sub_resource type="Resource" id="Resource_xatej"]
+script = ExtResource("8_ktfl7")
+id = 10
+position = Vector3(9.5, 1, 1.5)
+seed = -1184182602
+source = ExtResource("10_lfdye")
+
+[resource]
+script = ExtResource("10_r1coi")
+placements = [SubResource("Resource_5bsp6"), SubResource("Resource_yomuw"), SubResource("Resource_n5d6w"), SubResource("Resource_05gar"), SubResource("Resource_xatej")]
+nextId = 11

@@ -7,11 +7,10 @@ using Godot;
 // there is a ledge in front worth climbing, and where it lands.
 //
 // Sampling goes through SampleColumn DIRECTLY rather than WalkabilityGrid.Sample,
-// for the same reason NavGridDebug does: Sample populates the process-wide
-// SharedWalkabilityCache, whose miss path runs SampleColumn across a ~37x37
-// window (~4ms). The player crosses a cache quantum every few metres, so
-// routing per-tick queries through it would buy a periodic frame hitch to
-// answer a question about nine columns. Here we memo a small window locally and
+// because Sample fills whole SharedWalkabilityCache tiles: a miss runs
+// SampleColumn over up to four 16x16 tiles (~1.5 ms each) to answer a
+// question about nine columns, and the player reaches fresh tiles every time
+// they walk into new ground. Here we memo a small window locally and
 // refresh it only when the player leaves it.
 public sealed class PlayerWalkField
 {

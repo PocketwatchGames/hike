@@ -49,23 +49,24 @@ public static class StatFormat
 		return Number(seconds) + "s";
 	}
 
-	// Player-facing lifetime string for a status effect, dispatched by its
-	// EDurationType: "10s" for a Timed effect, "Until sunrise" / "Until 18:00" for
-	// an UntilTimeOfDay effect, empty for Persistent or a Timed effect with no fixed
-	// duration (the arming system owns its lifetime — wet, etc.). Callers that
-	// emit a labeled row should skip it when this returns empty.
-	public static string Duration(StatusEffectData effect)
+	// Player-facing lifetime string for a status effect: "Until sunrise" when it
+	// ends at dawn (the effect's own endsAtDawn, or `endsAtDawn` imposed by its
+	// source — a forge offer, a live instance), else dispatched by its
+	// EDurationType: "10s" for a Timed effect, empty for Persistent or a Timed
+	// effect with no fixed duration (the arming system owns its lifetime — wet,
+	// etc.). Callers that emit a labeled row should skip it when this returns empty.
+	public static string Duration(StatusEffectData effect, bool endsAtDawn = false)
 	{
 		if (effect == null)
 		{
 			return string.Empty;
 		}
+		if (endsAtDawn || effect.endsAtDawn)
+		{
+			return Loc.Get(Loc.Keys.status_duration_until_sunrise);
+		}
 		switch (effect.durationType)
 		{
-			case EDurationType.UntilTimeOfDay:
-				return effect.LastsUntilDawn
-					? Loc.Get(Loc.Keys.status_duration_until_sunrise)
-					: Loc.Format(Loc.Keys.status_duration_until_time, ClockTime(effect.expireAtTimeOfDay01));
 			case EDurationType.Timed:
 				return effect.duration > 0f ? Seconds(effect.duration) : string.Empty;
 			// Sustained (hot/cold) treats `duration` as a post-source grace window, not a
@@ -75,19 +76,6 @@ public static class StatFormat
 			default:
 				return string.Empty;
 		}
-	}
-
-	// Hours of the 24h clock at day-clock 0 (sunrise is 06:00).
-	private const int SunriseHour = 6;
-	private const int HoursPerDay = 24;
-	private const int MinutesPerHour = 60;
-
-	// A day-clock position (0 = sunrise) as a 24-hour "HH:MM".
-	public static string ClockTime(float timeOfDay01)
-	{
-		int minutes = Mathf.RoundToInt(Mathf.PosMod(timeOfDay01, 1f) * HoursPerDay * MinutesPerHour);
-		int total = (SunriseHour * MinutesPerHour + minutes) % (HoursPerDay * MinutesPerHour);
-		return $"{total / MinutesPerHour:00}:{total % MinutesPerHour:00}";
 	}
 
 	// A chance, clamped to 0..100%.

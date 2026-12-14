@@ -237,10 +237,23 @@ shovel is a Digging tool.
 
 ## Meat (`MobData.meat`)
 
-**Every death drops exactly one piece of its body's meat** (`MobData.meat`), on
-top of the variant's `SpeciesData.loot` and any zone loot. It is a trait of the
-body, shared by every variant; null for a body with none (slimes, fairies, the
-dog, villagers). A corpse itself offers nothing.
+**Every death drops exactly one piece of its body's meat** (`MobData.meat`) — for
+the fairy, its corpse. It is a trait of the body, shared by every variant; null
+for a body with none (slimes, the dog, villagers). A corpse itself offers
+nothing.
+
+**A death drops from four places, and none of them is the species:**
+
+| What | Lives on | Varies by |
+|---|---|---|
+| meat | `MobData.meat` | body — exactly one |
+| drops (a goblin's lantern oil) | `MobData.drops` (`ItemCountRange`, own chance per row) | body |
+| habitat loot | `MobData.lootDraws` / `eliteLootDraws` on the habitat's tables | place, and elite or not |
+| carried | `MobSpawnEntry` / `SpawnRow.carriedLoot`, `NpcData.carriedLoot` | the spawn |
+
+Plus `SimData.eliteLoot`, the crown trophy every elite drops. `SpeciesData`
+had a `loot` list until every variant of every creature turned out to author the
+same row — a variant does not change what a body carries.
 
 - **Meat never stacks** (maxStack 1) — each piece is one animal's worth, and
   `resource_check` refuses a `MobData.meat` that stacks. It still spoils like

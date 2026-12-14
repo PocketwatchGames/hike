@@ -157,15 +157,25 @@ public partial class WorldMapInkData : Resource
     //
     // These are BASE colours, the darkest metre of their band, so they are
     // authored at part value: a fully saturated base has no headroom left to
-    // lift into and its four metres would be indistinguishable. The cycle is the
-    // six primaries/secondaries then the same wheel offset by half a step;
-    // append more to delay the repeat.
+    // lift into and its four metres would be indistinguishable. No blue, cyan or
+    // violet anywhere in either cycle: blue is WATER on every map, and ground
+    // drawn in it reads as flooded. Append more to delay the repeat.
+    //
+    // This cycle runs UP from sea level; ground below it takes belowSeaBandHues,
+    // counted down, so a dug basin never wraps into the top of this cycle.
     [Export] public Color[] elevationBandHues =
     {
-        new Color(0.4f, 0.4f, 0f), new Color(0f, 0.4f, 0f), new Color(0f, 0.4f, 0.4f),
-        new Color(0f, 0f, 0.4f), new Color(0.4f, 0f, 0.4f), new Color(0.4f, 0f, 0f),
-        new Color(0.2f, 0.4f, 0f), new Color(0f, 0.4f, 0.2f), new Color(0f, 0.2f, 0.4f),
-        new Color(0.2f, 0f, 0.4f), new Color(0.4f, 0f, 0.2f), new Color(0.4f, 0.2f, 0f),
+        new Color(0.5f, 0.5f, 0f), new Color(0f, 0.5f, 0f), new Color(0.5f, 0.25f, 0f),
+        new Color(0.5f, 0f, 0f), new Color(0.5f, 0f, 0.5f), new Color(0.25f, 0.5f, 0f),
+        new Color(0.5f, 0f, 0.25f), new Color(0.5f, 0.5f, 0.5f),
+    };
+
+    // Bands below sea level, the first just under the waterline. Earth tones, so
+    // dry ground dug under the sea reads as dug ground and not as water.
+    [Export] public Color[] belowSeaBandHues =
+    {
+        new Color(0.45f, 0.38f, 0.25f), new Color(0.38f, 0.25f, 0.12f),
+        new Color(0.3f, 0.3f, 0.28f), new Color(0.25f, 0.15f, 0.08f),
     };
 
     [Export(PropertyHint.Range, "1,16,1")] public int metersPerBand = 4;
@@ -231,8 +241,12 @@ public partial class WorldMapInkData : Resource
     [Export] public Color columnGaugePaintInk = new Color(1f, 0.95f, 0.3f, 1f);
     // Fill of the box a ranged tool (tunnel, block) covers; its outline is the paint ink.
     [Export] public Color columnGaugeRangeFill = new Color(1f, 0.95f, 0.3f, 0.25f);
-    // Tint over ground that holds buried (latent) water, see docs/water.md.
+    // A stripe down the edge of ground that holds buried (latent) water — what a
+    // carve there would flood (docs/water.md). A stripe, not a tint, so the ground
+    // keeps its own band colour: every voxel under the sea starts latent, and a
+    // tint turned the whole underground blue.
     [Export] public Color columnGaugeLatentWaterInk = new Color(0.4f, 0.7f, 1f, 1f);
+    [Export(PropertyHint.Range, "0,1,0.05")] public float columnGaugeLatentStripeFraction = 0.2f;
 
     // The swatch for a danger level, clamped so a colour list shorter than
     // WorldMapData.mobLevelCount still draws instead of throwing.

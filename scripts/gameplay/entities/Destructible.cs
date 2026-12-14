@@ -64,9 +64,9 @@ public partial class Destructible : Node3D
     // mud. Each row rolls its own chance.
     [Export] private ItemCountRange[] _drops;
 
-    // Also drop the habitat's loot (HabitatData.loot) — a crate, barrel or pot
-    // holds whatever such things hold where it stands.
-    [Export] private bool _fillWithHabitatLoot;
+    // What it holds from the habitat it stands in (LootRoll) — a crate, barrel
+    // or pot holds whatever such things hold there.
+    [Export] private LootDraw[] _lootDraws;
 
     // When it stands again, and after how many rests / sunrises.
     [Export] private ERestoreSchedule _restore = ERestoreSchedule.Rests;
@@ -212,15 +212,14 @@ public partial class Destructible : Node3D
         {
             return;
         }
-        ItemCountRange[] habitatLoot = _fillWithHabitatLoot ? sim.WorldState?.HabitatAt(origin)?.loot : null;
-        if ((_drops == null || _drops.Length == 0) && (habitatLoot == null || habitatLoot.Length == 0))
+        if ((_drops == null || _drops.Length == 0) && (_lootDraws == null || _lootDraws.Length == 0))
         {
             return;
         }
         Random rng = LootRandom(sim, origin);
         var items = new List<ItemState>();
         ItemCountRange.ResolveAll(_drops, rng, items);
-        ItemCountRange.ResolveAll(habitatLoot, rng, items);
+        LootRoll.Resolve(_lootDraws, sim.WorldState?.HabitatAt(origin), sim.SimData?.defaultHabitat, rng, items);
         sim.EjectLoot(items, origin);
     }
 

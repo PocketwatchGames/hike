@@ -97,8 +97,9 @@ public class RegionTool : IWorldMapTool
 
     public Rect2I? TouchRect(WorldMapState ctx, Vector2I texel, bool erase) => null;
     public Rect2I? LastPaintRect => null;
-    public void AdjustLevel(WorldMapState ctx, int dir)
+    public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
+        return null;
     }
 }
 
@@ -117,7 +118,7 @@ public class RegionView : IWorldMapView
     // that shows water.
     public bool DrawsWater => true;
 
-    public Color ColorAt(WorldMapInk ink, int px, int pz)
+    public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s)
     {
         int idx = ink.Map.RegionIndexAt(ink.Map.Data.ColumnTexelToChunkTexel(px, pz));
         Color c = idx < 0 ? WorldMapInk.UnpaintedChunkColor : WorldMapInk.RegionColor(idx);

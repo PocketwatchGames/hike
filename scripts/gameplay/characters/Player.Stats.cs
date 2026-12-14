@@ -274,6 +274,8 @@ public partial class Player : CharacterBody3D
 				float fortitude = MemberAttribute(EStat.AttributeFortitude);
 				return fortitude > 0f ? 1f / fortitude : 1f;
 			}
+			case EStat.MoveSpeed:
+				return MemberAttribute(EStat.AttributeSpeed);
 			default:
 				return 1f;
 		}
@@ -294,6 +296,7 @@ public partial class Player : CharacterBody3D
 			EStat.AttributePerception => m.perception,
 			EStat.AttributeStealth => m.stealth,
 			EStat.AttributeFortitude => m.fortitude,
+			EStat.AttributeSpeed => m.speed,
 			_ => 1f,
 		};
 		return Mathf.Max(0f, authored + ComposeStat(attribute));
@@ -364,6 +367,9 @@ public partial class Player : CharacterBody3D
 				return false;
 		}
 	}
+
+	// EStat.Slowed as applied: an impairment only, so a stray bonus can't speed anything up.
+	public float SlowedMultiplier() => Mathf.Clamp(ComposeStat(EStat.Slowed), 0f, 1f);
 
 	// Summed GearData.weight across every equipment slot.
 	public float EquippedWeight()

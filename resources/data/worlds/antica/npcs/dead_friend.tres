@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
+[ext_resource type="Script" uid="uid://rgsn3i1pdqkv" path="res://scripts/data/items/ItemCount.cs" id="1_a5xhh"]
+[ext_resource type="Resource" uid="uid://bsm24ge7205j7" path="res://resources/data/worlds/shared/npcs/appearances/villager_fighter_f.tres" id="15_8gal1"]
+[ext_resource type="Resource" uid="uid://xv8s26e5dtbw" path="res://resources/data/items/tools/shovel.tres" id="44_o3bvd"]
+[ext_resource type="Resource" uid="uid://ddd8x4t1fnf3y" path="res://resources/data/worlds/antica/items/map_tutorial_bridge_key.tres" id="55_kkc0b"]
+[ext_resource type="Resource" uid="uid://dgldn4p2qx8wt" path="res://resources/data/items/loot/gold.tres" id="94_y6bqp"]
+[ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="itemdesc_mig"]
+
+[sub_resource type="Resource" id="Resource_meffb"]
+script = ExtResource("itemdesc_mig")
+item = ExtResource("44_o3bvd")
+
+[sub_resource type="Resource" id="Resource_jbkyc"]
+script = ExtResource("1_a5xhh")
+descriptor = SubResource("Resource_meffb")
+
+[sub_resource type="Resource" id="Resource_s8npt"]
+script = ExtResource("itemdesc_mig")
+item = ExtResource("55_kkc0b")
+
+[sub_resource type="Resource" id="Resource_gv6mo"]
+script = ExtResource("1_a5xhh")
+descriptor = SubResource("Resource_s8npt")
+
+[sub_resource type="Resource" id="Resource_i2pla"]
+script = ExtResource("itemdesc_mig")
+item = ExtResource("94_y6bqp")
+
+[sub_resource type="Resource" id="Resource_eh4e3"]
+script = ExtResource("1_a5xhh")
+descriptor = SubResource("Resource_i2pla")
+count = 3
+
+[resource]
+script = ExtResource("1_npcdata")
+appearance = ExtResource("15_8gal1")
+carriedLoot = Array[ExtResource("1_a5xhh")]([SubResource("Resource_jbkyc"), SubResource("Resource_gv6mo"), SubResource("Resource_eh4e3")])
+dead = true
+metadata/_custom_type_script = "uid://byjf6k4auvxok"

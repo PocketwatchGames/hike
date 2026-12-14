@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ScrollData" format=3 uid="uid://bjecgwhmholxb"]
+
+[ext_resource type="Script" uid="uid://but61wdla5xal" path="res://scripts/data/teaching/TreasureMapTeachable.cs" id="1_j1vxy"]
+[ext_resource type="Texture2D" uid="uid://bpipsawp1f6tc" path="res://assets/textures/items/Scroll.png" id="2_k86gh"]
+[ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="3_f3ga3"]
+[ext_resource type="Script" uid="uid://b8udvxvx1n3ug" path="res://scripts/data/items/ScrollData.cs" id="4_2stfr"]
+[ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="5_xtey7"]
+
+[sub_resource type="Resource" id="Concept"]
+script = ExtResource("1_j1vxy")
+treasureName = "spellbook_potie"
+mapName = "Potie's Spellbook"
+rotationMode = 2
+rotationDegrees = 115.0
+viewRadiusMeters = 24.0
+revealRadiusMeters = 18.0
+revealNoiseMarginMeters = 4.0
+
+[resource]
+script = ExtResource("4_2stfr")
+concept = SubResource("Concept")
+unidentifiedDisplayName = &"Weathered Map"
+description = "A buried spellbook in Ihlani's Gift"
+value = 15
+inventorySprite = ExtResource("2_k86gh")
+typeTags = 256

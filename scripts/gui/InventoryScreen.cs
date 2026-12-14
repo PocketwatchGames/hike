@@ -23,6 +23,8 @@ public partial class InventoryScreen : Control
 {
 	[Export] private PlayerStatsPanel _statsPanel;
 	[Export] private PlayerVitalsHud _vitals;
+	// The member as they look now, redressed as armor goes on and off.
+	[Export] private PlayerPreview _preview;
 	[Export] private InventoryPanel _inventoryPanel;
 	[Export] private ItemSlotPanel _shieldPanel;
 	[Export] private ItemSlotPanel _armorBodyPanel;
@@ -142,6 +144,7 @@ public partial class InventoryScreen : Control
 			_player = _gameClient?.Player;
 			_statsPanel?.SetPlayer(_player);
 			_vitals?.Bind(_player);
+			_preview?.Bind(_player, _player?.Member);
 			if (_player?.Inventory != null)
 			{
 				_player.Inventory.onChanged += Refresh;
@@ -159,6 +162,7 @@ public partial class InventoryScreen : Control
 				_player.Inventory.onChanged -= Refresh;
 			}
 			_vitals?.Bind(null);
+			_preview?.Bind(null, null);
 			_selected = Slot.None;
 			_focused = Slot.None;
 			ResetDropHold();
@@ -428,6 +432,7 @@ public partial class InventoryScreen : Control
 			EquipPanel(equip)?.SetItem(inv?.GetEquipped(equip));
 		}
 		_beltPanel?.Refresh(inv?.BeltSlots);
+		_preview?.Redress();
 		if (_beltPanel != null)
 		{
 			foreach (ItemSlotPanel slot in _beltPanel.EnumerateSlots())

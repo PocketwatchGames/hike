@@ -53,15 +53,17 @@ public partial class PlayerState : Resource
 	//   stamina          — base max stamina in whole dash units (1 unit = 1 dash);
 	//                      replaces PlayerData.maxStamina for this member.
 	//   strength         — scales melee-swing damage only (ranged/thrown unaffected).
-	//   perception       — sharpens the player's own senses (Vision + Hearing).
+	//   perception       — how quickly the player notices enemies, traps and hidden things (folds into EStat.Vision + Hearing).
 	//   stealth          — quiets the player's emissions (Noise + Scent); higher = stealthier.
 	//   fortitude        — resists incoming combat status buildup (folds into EStat.FortitudeResistance); higher = more resistant.
+	//   speed            — scales movement speed (folds into EStat.MoveSpeed).
 	[Export] public float health = 1f;
 	[Export(PropertyHint.Range, "0,10,0.05")] public float stamina = 4f;
 	[Export] public float fortitude = 1f;
 	[Export] public float strength = 1f;
 	[Export] public float perception = 1f;
 	[Export] public float stealth = 1f;
+	[Export] public float speed = 1f;
 
 	// Passive stat modifications intrinsic to the character, folded into every
 	// stat compose alongside PlayerData, equipped-armor, and status-effect

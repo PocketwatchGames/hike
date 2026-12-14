@@ -1,7 +1,8 @@
 using Godot;
 
 // Per-column summaries of a document's voxel layer: the highest and lowest
-// edited voxel, and the highest voxel holding water.
+// edited voxel, the highest voxel holding water, and the runs of OPEN water
+// (water in a voxel that is not solid) up the column.
 //
 // It exists purely so a query does not have to scan a column to bedrock to learn
 // that nothing was ever carved into it — which is what every cutaway and surface
@@ -18,6 +19,19 @@ public class VoxelEditOverlay
     private int[,] _topEdit;
     private int[,] _botEdit;
     private int[,] _waterTop;
+
+    // Each column's runs of open water as (bottom, top) pairs in world Y, lowest
+    // first; index pz * ImageWidth + px, null until a query needs it. What
+    // OpenWaterTopOver reads instead of stepping up the column a voxel at a
+    // time — that walk ran for every cell of every display rebuild, and three
+    // times per cell for the outlines, which made it most of what one cost.
+    //
+    // Solidity also depends on the terrain height, which this is never told
+    // about (TerrainField has its own invalidation), so each column records the
+    // height it was built against and is rebuilt when that has moved.
+    private int[][] _wetRuns;
+    private int[] _wetBuiltAt;
+    private readonly System.Collections.Generic.List<int> _scratch = new();
 
     public VoxelEditOverlay(WorldMapState map)
     {
@@ -46,10 +60,88 @@ public class VoxelEditOverlay
         return _waterTop[px, pz];
     }
 
+    // The top of the open water standing on `floorY`: the last voxel of the run
+    // directly above it, or floorY where none stands there. Columns are already
+    // clamped to the map.
+    public int OpenWaterTopOver(int px, int pz, int floorY)
+    {
+        int[] runs = WetRuns(px, pz);
+        int y = floorY + 1;
+        for (int i = 0; i < runs.Length; i += 2)
+        {
+            if (y < runs[i])
+            {
+                break;
+            }
+            if (y <= runs[i + 1])
+            {
+                return runs[i + 1];
+            }
+        }
+        return floorY;
+    }
+
+    private int[] WetRuns(int px, int pz)
+    {
+        EnsureTopEdits();
+        int i = pz * Map.Data.ImageWidth + px;
+        int th = Map.TerrainHeight(px, pz);
+        int[] runs = _wetRuns[i];
+        if (runs != null && _wetBuiltAt[i] == th)
+        {
+            return runs;
+        }
+        runs = BuildWetRuns(px, pz, th);
+        _wetRuns[i] = runs;
+        _wetBuiltAt[i] = th;
+        return runs;
+    }
+
+    // SolidAt's rule read straight off the mask, over only the part of the
+    // column that can hold open water: nothing above its water top, and in a
+    // column nobody has edited, nothing at or under its terrain.
+    private int[] BuildWetRuns(int px, int pz, int th)
+    {
+        int minY = Map.Data.WorldMinY;
+        int top = _waterTop[px, pz];
+        bool edited = _topEdit[px, pz] >= minY;
+        int from = edited ? minY : Mathf.Max(minY, th + 1);
+        if (top < from)
+        {
+            return System.Array.Empty<int>();
+        }
+        _scratch.Clear();
+        int start = int.MinValue;
+        for (int wy = from; wy <= top; wy++)
+        {
+            uint cell = Map.Tunnels[px, wy - minY, pz];
+            byte edit = WorldMapState.EditOf(cell);
+            bool solid = edit == WorldMapState.EditAdd || (edit != WorldMapState.EditCarve && wy <= th);
+            bool wet = !solid && WorldMapState.HasWaterBits(cell);
+            if (wet && start == int.MinValue)
+            {
+                start = wy;
+            }
+            else if (!wet && start != int.MinValue)
+            {
+                _scratch.Add(start);
+                _scratch.Add(wy - 1);
+                start = int.MinValue;
+            }
+        }
+        if (start != int.MinValue)
+        {
+            _scratch.Add(start);
+            _scratch.Add(top);
+        }
+        return _scratch.Count == 0 ? System.Array.Empty<int>() : _scratch.ToArray();
+    }
+
     // Fold one just-written water flag into the summary.
     public void NoteWater(int px, int pz, int wy, bool hasWater)
     {
         EnsureTopEdits();
+        _wetRuns[pz * Map.Data.ImageWidth + px] = null;
         if (hasWater)
         {
             _waterTop[px, pz] = Mathf.Max(_waterTop[px, pz], wy);
@@ -75,6 +167,7 @@ public class VoxelEditOverlay
     public void Note(int px, int pz, int wy, byte edit)
     {
         EnsureTopEdits();
+        _wetRuns[pz * Map.Data.ImageWidth + px] = null;
         if (edit != WorldMapState.EditNone)
         {
             _topEdit[px, pz] = Mathf.Max(_topEdit[px, pz], wy);
@@ -117,6 +210,8 @@ public class VoxelEditOverlay
         _topEdit = new int[Map.Data.ImageWidth, Map.Data.ImageHeight];
         _botEdit = new int[Map.Data.ImageWidth, Map.Data.ImageHeight];
         _waterTop = new int[Map.Data.ImageWidth, Map.Data.ImageHeight];
+        _wetRuns = new int[Map.Data.ImageWidth * Map.Data.ImageHeight][];
+        _wetBuiltAt = new int[Map.Data.ImageWidth * Map.Data.ImageHeight];
         int floor = Map.Data.WorldMinY - 1;
         for (int px = 0; px < Map.Data.ImageWidth; px++)
         {

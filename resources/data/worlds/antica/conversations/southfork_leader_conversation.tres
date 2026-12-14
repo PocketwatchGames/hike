@@ -1,0 +1,156 @@
+[gd_resource type="Resource" script_class="ConversationData" format=3 uid="uid://dp2rmvbru7my3"]
+
+[ext_resource type="Script" uid="uid://cr2wgt6ot73qr" path="res://scripts/data/conversation/ConversationData.cs" id="Script_ConversationData"]
+[ext_resource type="Script" uid="uid://ce227yp5q1min" path="res://scripts/data/conversation/ConversationBranch.cs" id="Script_ConversationBranch"]
+[ext_resource type="Script" uid="uid://drrpmtebgfwg0" path="res://scripts/data/conversation/ConversationLine.cs" id="Script_ConversationLine"]
+[ext_resource type="Script" uid="uid://clcxqaw418g6o" path="res://scripts/data/conversation/ConversationEntry.cs" id="Script_ConversationEntry"]
+[ext_resource type="Script" uid="uid://yrv1dwid3oww" path="res://scripts/data/conversation/ConversationResponse.cs" id="Script_ConversationResponse"]
+[ext_resource type="Script" uid="uid://bh2srai2t6pst" path="res://scripts/data/conversation/ConversationResponseGroup.cs" id="Script_ConversationResponseGroup"]
+[ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="Script_ItemDescriptor"]
+[ext_resource type="Resource" uid="uid://bjecgwhmholxb" path="res://resources/data/worlds/antica/items/map_poties_spellbook.tres" id="Item_map_poties_spellbook"]
+[ext_resource type="Script" uid="uid://rgsn3i1pdqkv" path="res://scripts/data/items/ItemCount.cs" id="Script_ItemCount"]
+[ext_resource type="Script" uid="uid://bruxndva544k7" path="res://scripts/data/conversation/actions/DropLootAction.cs" id="Script_DropLootAction"]
+
+[sub_resource type="Resource" id="Inline_1"]
+script = ExtResource("Script_ItemDescriptor")
+item = ExtResource("Item_map_poties_spellbook")
+
+[sub_resource type="Resource" id="Inline_2"]
+script = ExtResource("Script_ItemCount")
+descriptor = SubResource("Inline_1")
+
+[sub_resource type="Resource" id="Inline_3"]
+script = ExtResource("Script_DropLootAction")
+loot = Array[ExtResource("Script_ItemCount")]([SubResource("Inline_2")])
+
+[sub_resource type="Resource" id="Entry_1"]
+script = ExtResource("Script_ConversationEntry")
+branch = &"greeting"
+
+[sub_resource type="Resource" id="Line_greeting_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_greeting_01"
+
+[sub_resource type="Resource" id="Branch_greeting"]
+script = ExtResource("Script_ConversationBranch")
+name = &"greeting"
+lines = [SubResource("Line_greeting_1")]
+exitGroup = &"where"
+isPrimaryGroupEntry = true
+
+[sub_resource type="Resource" id="Line_shipwrecked_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_shipwrecked_01"
+
+[sub_resource type="Resource" id="Branch_shipwrecked"]
+script = ExtResource("Script_ConversationBranch")
+name = &"shipwrecked"
+lines = [SubResource("Line_shipwrecked_1")]
+exitGroup = &"topics"
+isPrimaryGroupEntry = true
+
+[sub_resource type="Resource" id="Line_refuge_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_refuge_01"
+
+[sub_resource type="Resource" id="Branch_refuge"]
+script = ExtResource("Script_ConversationBranch")
+name = &"refuge"
+lines = [SubResource("Line_refuge_1")]
+exitGroup = &"topics"
+
+[sub_resource type="Resource" id="Line_rats_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_rats_01"
+
+[sub_resource type="Resource" id="Line_rats_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_rats_02"
+
+[sub_resource type="Resource" id="Branch_rats"]
+script = ExtResource("Script_ConversationBranch")
+name = &"rats"
+lines = [SubResource("Line_rats_1"), SubResource("Line_rats_2")]
+exitGroup = &"topics"
+
+[sub_resource type="Resource" id="Line_primes_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_primes_01"
+
+[sub_resource type="Resource" id="Line_primes_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_primes_02"
+
+[sub_resource type="Resource" id="Branch_primes"]
+script = ExtResource("Script_ConversationBranch")
+name = &"primes"
+lines = [SubResource("Line_primes_1"), SubResource("Line_primes_2")]
+exitGroup = &"topics"
+
+[sub_resource type="Resource" id="Line_reward_progress_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_reward_progress_01"
+
+[sub_resource type="Resource" id="Branch_reward_progress"]
+script = ExtResource("Script_ConversationBranch")
+name = &"reward_progress"
+lines = [SubResource("Line_reward_progress_1")]
+
+[sub_resource type="Resource" id="Line_reward_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_reward_01"
+
+[sub_resource type="Resource" id="Line_reward_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_reward_02"
+
+[sub_resource type="Resource" id="Line_reward_3"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_reward_03"
+
+[sub_resource type="Resource" id="Line_reward_4"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_reward_04"
+completeActions = Array[Object]([SubResource("Inline_3")])
+
+[sub_resource type="Resource" id="Branch_reward"]
+script = ExtResource("Script_ConversationBranch")
+name = &"reward"
+lines = [SubResource("Line_reward_1"), SubResource("Line_reward_2"), SubResource("Line_reward_3"), SubResource("Line_reward_4")]
+
+[sub_resource type="Resource" id="Resp_where_1"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"southfork_leader_where_shipwrecked"
+destination = &"shipwrecked"
+
+[sub_resource type="Resource" id="Resp_where_2"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"southfork_leader_where_refuge"
+destination = &"refuge"
+
+[sub_resource type="Resource" id="Group_where"]
+script = ExtResource("Script_ConversationResponseGroup")
+name = &"where"
+responses = [SubResource("Resp_where_1"), SubResource("Resp_where_2")]
+
+[sub_resource type="Resource" id="Resp_topics_1"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"southfork_leader_topics_rats"
+destination = &"rats"
+
+[sub_resource type="Resource" id="Resp_topics_2"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"southfork_leader_topics_primes"
+destination = &"primes"
+
+[sub_resource type="Resource" id="Group_topics"]
+script = ExtResource("Script_ConversationResponseGroup")
+name = &"topics"
+responses = [SubResource("Resp_topics_1"), SubResource("Resp_topics_2")]
+
+[resource]
+script = ExtResource("Script_ConversationData")
+entryBranches = [SubResource("Entry_1")]
+branches = [SubResource("Branch_greeting"), SubResource("Branch_shipwrecked"), SubResource("Branch_refuge"), SubResource("Branch_rats"), SubResource("Branch_primes"), SubResource("Branch_reward_progress"), SubResource("Branch_reward")]
+responseGroups = [SubResource("Group_where"), SubResource("Group_topics")]
+nameLocKey = &"southfork_leader_name"

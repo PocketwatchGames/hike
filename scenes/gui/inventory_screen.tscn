@@ -3,13 +3,14 @@
 [ext_resource type="Script" uid="uid://ch1bcra4yc4s3" path="res://scripts/gui/InventoryScreen.cs" id="1_7a5n3"]
 [ext_resource type="PackedScene" uid="uid://dhquaxn2wsyge" path="res://scenes/gui/player_stats_panel.tscn" id="3_aue6y"]
 [ext_resource type="PackedScene" uid="uid://b4jsgyw5h7jda" path="res://scenes/gui/inventory_panel.tscn" id="4_vc0ui"]
+[ext_resource type="PackedScene" uid="uid://b2ajnmyqnbisy" path="res://scenes/gui/player_preview.tscn" id="player_preview"]
 [ext_resource type="PackedScene" uid="uid://v4mo1ix03sv0" path="res://scenes/gui/button_hint.tscn" id="4_wawlv"]
 [ext_resource type="PackedScene" uid="uid://tts1sj10xs40" path="res://scenes/gui/item_info_panel.tscn" id="6_jm11f"]
 [ext_resource type="PackedScene" uid="uid://d24s8gbo4c7n5" path="res://scenes/gui/item_count_panel.tscn" id="7_count"]
 [ext_resource type="Script" uid="uid://dxbje8s6mp5rh" path="res://scripts/gui/FloatBesideFocus.cs" id="float_beside_focus"]
 [ext_resource type="PackedScene" uid="uid://obntj5em5frg" path="res://scenes/gui/player_vitals.tscn" id="vitals_scene"]
 
-[node name="InventoryScreen" type="Control" unique_id=1391817300 node_paths=PackedStringArray("_statsPanel", "_vitals", "_inventoryPanel", "_shieldPanel", "_armorBodyPanel", "_weaponLeftPanel", "_weaponRightPanel", "_ammoPanel", "_beltPanel", "_highlightPanel", "_countPanel")]
+[node name="InventoryScreen" type="Control" unique_id=1391817300 node_paths=PackedStringArray("_statsPanel", "_vitals", "_preview", "_inventoryPanel", "_highlightPanel", "_countPanel")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -19,13 +20,8 @@ grow_vertical = 2
 script = ExtResource("1_7a5n3")
 _statsPanel = NodePath("MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/PlayerStats")
 _vitals = NodePath("MarginContainer/UpperLeft/PlayerVitals")
+_preview = NodePath("MarginContainer/HBoxContainer/Appearance/PlayerPreview")
 _inventoryPanel = NodePath("MarginContainer/HBoxContainer/MarginContainer3/VBoxContainer/Inventory")
-_shieldPanel = NodePath("")
-_armorBodyPanel = NodePath("")
-_weaponLeftPanel = NodePath("")
-_weaponRightPanel = NodePath("")
-_ammoPanel = NodePath("")
-_beltPanel = NodePath("")
 _highlightPanel = NodePath("ItemInfoPanel")
 _countPanel = NodePath("MarginContainer/ItemCountPanel")
 
@@ -73,13 +69,21 @@ theme_override_constants/margin_bottom = 10
 [node name="PlayerVitals" parent="MarginContainer/UpperLeft" unique_id=1700000101 instance=ExtResource("vitals_scene")]
 layout_mode = 2
 size_flags_vertical = 0
-_showValues = true
 
 [node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer" unique_id=270012993]
 custom_minimum_size = Vector2(0, 600)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
+
+[node name="Appearance" type="MarginContainer" parent="MarginContainer/HBoxContainer" unique_id=2141221575]
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 0
+
+[node name="PlayerPreview" parent="MarginContainer/HBoxContainer/Appearance" unique_id=1713905862 instance=ExtResource("player_preview")]
+layout_mode = 2
 
 [node name="MarginContainer2" type="MarginContainer" parent="MarginContainer/HBoxContainer" unique_id=1380523122]
 custom_minimum_size = Vector2(500, 0)
@@ -92,7 +96,7 @@ layout_mode = 2
 
 [node name="PlayerStats" parent="MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer" unique_id=1646474992 instance=ExtResource("3_aue6y")]
 layout_mode = 2
-_showPools = false
+_showArmor = false
 
 [node name="MarginContainer3" type="MarginContainer" parent="MarginContainer/HBoxContainer" unique_id=1837419429]
 custom_minimum_size = Vector2(500, 0)

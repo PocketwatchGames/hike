@@ -358,7 +358,7 @@ public partial class Player : CharacterBody3D
 			// its footstep events slow down or speed up with it. Floored so a very
 			// slow surface still reads as walking, not a freeze.
 			float moveAnimSpeed = Mathf.Clamp(_terrainSpeed, MinMoveAnimSpeed, MaxMoveAnimSpeed);
-			_animator.effectSpeedMultiplier = (_statusEffects?.FoldStat(EStat.AnimSpeed, 1f) ?? 1f) * moveAnimSpeed;
+			_animator.effectSpeedMultiplier = ComposeStat(EStat.AnimSpeed) * moveAnimSpeed;
 		}
 
 		// Drive the anim-audio loop off the same loopAnim. Only idle / run /

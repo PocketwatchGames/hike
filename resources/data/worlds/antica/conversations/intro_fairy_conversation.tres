@@ -226,10 +226,15 @@ locKey = &"intro_fairy_bridge4_01"
 startActions = Array[Object]([ExtResource("Act_vocalize")])
 completeActions = Array[Object]([ExtResource("Act_name_player")])
 
+[sub_resource type="Resource" id="Line_bridge4_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_bridge4_02"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
+
 [sub_resource type="Resource" id="Branch_bridge4"]
 script = ExtResource("Script_ConversationBranch")
 name = &"bridge4"
-lines = [SubResource("Line_bridge4_1")]
+lines = [SubResource("Line_bridge4_1"), SubResource("Line_bridge4_2")]
 dismissable = false
 
 [sub_resource type="Resource" id="Line_bridge5_1"]

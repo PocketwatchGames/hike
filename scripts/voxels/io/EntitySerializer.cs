@@ -575,7 +575,7 @@ public static class EntitySerializer
                 // Per-elite crown scene override (EliteData.crownScene),
                 // scene ref, may be null (then SimData.EliteCrownScene is used).
                 WriteScene(w, mob.EliteCrownScene);
-                // Carried loot (MobSimState.Loot); species loot is rolled at
+                // Carried loot (MobSimState.Loot); the body's drops are rolled at
                 // death and not stored.
                 WriteItemList(w, (IReadOnlyList<ItemState>)mob.Loot ?? System.Array.Empty<ItemState>());
                 // Per-instance item-preference overrides (NpcSpawnEntry):
@@ -598,6 +598,12 @@ public static class EntitySerializer
                 // .recruitTemplate): a standalone PlayerState .tres, resource
                 // ref, may be null. Appended last so older world files still parse.
                 WriteResource(w, mob.RecruitTemplate);
+                int wantedCount = mob.WantedItems?.Count ?? 0;
+                w.Write(wantedCount);
+                for (int i = 0; i < wantedCount; i++)
+                {
+                    WriteResource(w, mob.WantedItems[i]);
+                }
                 // Difficulty tier (MobSpawnEntry.level + worldgen level field).
                 // Scales health/armor/damage by the per-level curve, so it must
                 // persist or a reloaded mob would revert to base stats. Appended last so older
@@ -609,6 +615,14 @@ public static class EntitySerializer
                 // writes true and the wounded pool is preserved. Without it the
                 // reader cannot tell the two apart.
                 w.Write(mob.VitalsFinalized);
+                // A nest's brood count and spawn deadline (NestState); the brood
+                // themselves are transient and never written.
+                w.Write(mob.Nest != null);
+                if (mob.Nest != null)
+                {
+                    w.Write(mob.Nest.BroodCount);
+                    w.Write(mob.Nest.NextSpawnMs);
+                }
                 break;
 
             case DoorSimState door:
@@ -1082,6 +1096,16 @@ public static class EntitySerializer
                 var appearance = ReadResource<NpcAppearanceData>(r);
                 string idleAnimation = r.ReadString();
                 var recruitTemplate = ReadResource<PlayerState>(r);
+                int wantedCount = r.ReadInt32();
+                var wantedItems = new List<ItemData>(wantedCount);
+                for (int i = 0; i < wantedCount; i++)
+                {
+                    ItemData wanted = ReadResource<ItemData>(r);
+                    if (wanted != null)
+                    {
+                        wantedItems.Add(wanted);
+                    }
+                }
 
                 // Live facing arrives in the common trailing field (ReadOne
                 // assigns it); only the authored spawn facing is in the payload.
@@ -1133,8 +1157,17 @@ public static class EntitySerializer
                     mob.IdleAnimation = idleAnimation;
                 }
                 mob.RecruitTemplate = recruitTemplate;
+                mob.WantedItems = wantedItems;
                 mob.Level = r.ReadInt32();
                 mob.VitalsFinalized = r.ReadBoolean();
+                if (r.ReadBoolean())
+                {
+                    mob.Nest = new NestState
+                    {
+                        BroodCount = r.ReadInt32(),
+                        NextSpawnMs = r.ReadUInt64(),
+                    };
+                }
                 return mob;
             }
             case Tag.Door:
@@ -1913,22 +1946,22 @@ public static class EntitySerializer
     }
 
     // One status-effect instance as the wire stores it: what Add needs to rebuild
-    // it, plus an UntilTimeOfDay effect's clock deadline. A millisecond timer is
+    // it, plus a sunrise cutoff and its clock deadline. A millisecond timer is
     // NOT stored - Add re-arms it from the load, so a Timed effect restarts its
     // full window - but a clock deadline is absolute and comes back exactly as
     // written.
     public readonly record struct StatusEffectRecord(StatusEffectData Data, int Level, EUpgradeSlot AppliedSlot,
-        float Potency, HazardProfileData Hazard, EWeaponModScope Scope, int ChargeIndex, double ExpireClockDays)
+        float Potency, HazardProfileData Hazard, EWeaponModScope Scope, int ChargeIndex, bool EndsAtDawn, double ExpireClockDays)
     {
         public static StatusEffectRecord From(StatusEffectState state)
         {
             return new StatusEffectRecord(state.data, state.level, state.appliedUpgradeSlot, state.potency,
-                state.hazardProfile, state.weaponModScope, state.weaponModChargeIndex, state.expireClockDays);
+                state.hazardProfile, state.weaponModScope, state.weaponModChargeIndex, state.endsAtDawn, state.expireClockDays);
         }
 
         public StatusEffectState AddTo(StatusEffectController controller)
         {
-            StatusEffectState state = controller.Add(Data, Level, AppliedSlot, Potency, Hazard);
+            StatusEffectState state = controller.Add(Data, Level, AppliedSlot, Potency, Hazard, EndsAtDawn);
             if (state != null)
             {
                 state.weaponModScope = Scope;
@@ -1964,6 +1997,7 @@ public static class EntitySerializer
             WriteResource(w, state.hazardProfile);
             w.Write((int)state.weaponModScope);
             w.Write(state.weaponModChargeIndex);
+            w.Write(state.endsAtDawn);
             w.Write(state.expireClockDays);
         }
     }
@@ -1981,10 +2015,11 @@ public static class EntitySerializer
             var hazard = ReadResource<HazardProfileData>(r);
             var scope = (EWeaponModScope)r.ReadInt32();
             int chargeIndex = r.ReadInt32();
+            bool endsAtDawn = r.ReadBoolean();
             double expireClockDays = r.ReadDouble();
             if (data != null)
             {
-                records.Add(new StatusEffectRecord(data, level, slot, potency, hazard, scope, chargeIndex, expireClockDays));
+                records.Add(new StatusEffectRecord(data, level, slot, potency, hazard, scope, chargeIndex, endsAtDawn, expireClockDays));
             }
         }
         return records;

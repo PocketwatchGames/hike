@@ -22,7 +22,7 @@ metadata/_custom_type_script = "uid://rgsn3i1pdqkv"
 
 [resource]
 script = ExtResource("2_entry")
-species = ExtResource("4_species")
 elite = ExtResource("6_elite")
 initialBehavior = null
 carriedLoot = Array[ExtResource("1_count")]([SubResource("Resource_oil_count")])
+species = ExtResource("4_species")

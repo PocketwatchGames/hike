@@ -32,6 +32,7 @@ metadata/_custom_type_script = "uid://11t1a8dvp0j6n"
 script = ExtResource("4_ruwv5")
 displayName = &""
 category = 0
+durationType = 1
 maxStack = 1
 removesOnApply = []
 modifiers = [SubResource("Resource_ki1mv"), SubResource("Resource_g20gd"), SubResource("Resource_lqeo4"), SubResource("Resource_bgspn")]

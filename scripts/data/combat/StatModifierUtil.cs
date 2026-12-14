@@ -77,6 +77,7 @@ public static class StatModifierUtil
 			case EStat.AttributePerception:
 			case EStat.AttributeStealth:
 			case EStat.AttributeFortitude:
+			case EStat.AttributeSpeed:
 				return true;
 			default:
 				return false;

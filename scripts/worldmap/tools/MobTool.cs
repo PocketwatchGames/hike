@@ -182,9 +182,10 @@ public class MobTool : IWorldMapTool
 
     public Rect2I? TouchRect(WorldMapState ctx, Vector2I texel, bool erase) => null;
     public Rect2I? LastPaintRect => null;
-    public void AdjustLevel(WorldMapState ctx, int dir)
+    public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
         Density = Mathf.Clamp(Density + dir * 0.1f, 0f, 1f);
+        return null;
     }
 }
 
@@ -202,10 +203,8 @@ public class MobView : IWorldMapView
     public bool CutsAway => true;
     public ESpawnPreview PreviewLayer => ESpawnPreview.Props | ESpawnPreview.Mobs;
 
-    public Color ColorAt(WorldMapInk ink, int px, int pz)
+    public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s)
     {
-        return ink.View.IsCutAway
-            ? ink.CutawayColorAt(px, pz, ink.View.CutawayY, out _)
-            : ink.GroundColorAt(px, pz);
+        return ink.View.IsCutAway ? ink.BuiltColor(px, pz, s) : ink.GroundColor(px, pz, s);
     }
 }

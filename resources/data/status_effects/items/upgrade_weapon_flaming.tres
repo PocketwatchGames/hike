@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="StatusEffectData" format=3 uid="uid://dq4mw8k2vx7nb"]
+
+[ext_resource type="Script" uid="uid://uqgkmpiv30t5" path="res://scripts/data/effects/StatusEffectData.cs" id="1_data"]
+[ext_resource type="Script" uid="uid://fwmd5k3q8x2n" path="res://scripts/data/effects/payloads/WeaponModData.cs" id="2_mod"]
+[ext_resource type="Resource" uid="uid://bw8mvjr4c6l5q" path="res://resources/data/status_effects/status_burning.tres" id="3_burning"]
+[ext_resource type="PackedScene" uid="uid://bf2lmtrlqawq3" path="res://scenes/fx/flame_trail_loop.tscn" id="4_flame"]
+[ext_resource type="Script" uid="uid://b5h7q3xk1an2m" path="res://scripts/data/effects/StatusEffectBuildup.cs" id="5_buildup"]
+[ext_resource type="Texture2D" uid="uid://c1xeeniw7uut1" path="res://assets/textures/status_effects/upgrade_flaming.png" id="icon_upgrade"]
+
+[sub_resource type="Resource" id="buildup_burning"]
+script = ExtResource("5_buildup")
+effect = ExtResource("3_burning")
+amount = 0.5
+
+[sub_resource type="Resource" id="weaponMod"]
+script = ExtResource("2_mod")
+onHitBuildups = Array[ExtResource("5_buildup")]([SubResource("buildup_burning")])
+idleFx = ExtResource("4_flame")
+projectileFx = ExtResource("4_flame")
+
+[resource]
+script = ExtResource("1_data")
+icon = ExtResource("icon_upgrade")
+displayName = &"Flaming"
+description = "Sets struck targets ablaze, dealing fire damage over time."
+upgradeSlot = 3
+category = 0
+durationType = 1
+maxStack = 1
+removesOnApply = []
+modifiers = []
+conditionalModifiers = []
+weaponMod = SubResource("weaponMod")

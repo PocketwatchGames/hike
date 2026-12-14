@@ -1,0 +1,99 @@
+[gd_resource type="Resource" script_class="SubsceneEntities" format=3]
+
+[ext_resource type="Script" uid="uid://x2lwcbq1u8tta" path="res://scripts/data/SceneEntityPlacement.cs" id="1_u5ibl"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/table_1.tres" id="2_0uwys"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/table_6.tres" id="3_xwpk4"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/sack_stack_1.tres" id="4_17jtc"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/sack_stack_2.tres" id="5_xfbw5"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/table_5.tres" id="6_mbdtp"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/bed_5.tres" id="7_gopln"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/barrel_broken.tres" id="8_sfgjf"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/crate_1.tres" id="9_qw8yb"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/crate_4.tres" id="10_arhft"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/door.tres" id="11_ejmv0"]
+[ext_resource type="Script" uid="uid://gdg3bigklxmsu" path="res://scripts/data/SubsceneEntities.cs" id="12_mw327"]
+
+[sub_resource type="Resource" id="Resource_iear4"]
+script = ExtResource("1_u5ibl")
+id = 1
+position = Vector3(6.5, 1, 14)
+rotationY = -0.7853982
+seed = 722642877
+source = ExtResource("2_0uwys")
+
+[sub_resource type="Resource" id="Resource_vehco"]
+script = ExtResource("1_u5ibl")
+id = 2
+position = Vector3(6.5, 1, 7.5)
+rotationY = -1.5707964
+seed = 1256932338
+source = ExtResource("3_xwpk4")
+
+[sub_resource type="Resource" id="Resource_w1qwd"]
+script = ExtResource("1_u5ibl")
+id = 3
+position = Vector3(10.5, 1, 16.5)
+seed = -1058760332
+source = ExtResource("4_17jtc")
+
+[sub_resource type="Resource" id="Resource_knkw3"]
+script = ExtResource("1_u5ibl")
+id = 4
+position = Vector3(11, 1.5, 6)
+rotationY = 3.1415927
+seed = 595618400
+source = ExtResource("4_17jtc")
+
+[sub_resource type="Resource" id="Resource_4yp20"]
+script = ExtResource("1_u5ibl")
+id = 5
+position = Vector3(11, 1.5, 1.5)
+seed = -90830076
+source = ExtResource("5_xfbw5")
+
+[sub_resource type="Resource" id="Resource_oyay4"]
+script = ExtResource("1_u5ibl")
+id = 6
+position = Vector3(11, 1.5, 3)
+seed = 984862940
+source = ExtResource("6_mbdtp")
+
+[sub_resource type="Resource" id="Resource_7u35w"]
+script = ExtResource("1_u5ibl")
+id = 7
+position = Vector3(2.5, 1, 16.5)
+seed = 1424375761
+source = ExtResource("7_gopln")
+
+[sub_resource type="Resource" id="Resource_b5bj7"]
+script = ExtResource("1_u5ibl")
+id = 8
+position = Vector3(6.5, 1, 1.5)
+seed = -391150908
+source = ExtResource("8_sfgjf")
+
+[sub_resource type="Resource" id="Resource_endej"]
+script = ExtResource("1_u5ibl")
+id = 9
+position = Vector3(4.5, 1, 6)
+seed = 1678553577
+source = ExtResource("9_qw8yb")
+
+[sub_resource type="Resource" id="Resource_3wojb"]
+script = ExtResource("1_u5ibl")
+id = 10
+position = Vector3(4.5, 1, 1)
+seed = 2112518469
+source = ExtResource("10_arhft")
+
+[sub_resource type="Resource" id="Resource_kvqfr"]
+script = ExtResource("1_u5ibl")
+id = 11
+position = Vector3(8.5, 1, 6.5)
+seed = 593274153
+source = ExtResource("11_ejmv0")
+
+[resource]
+script = ExtResource("12_mw327")
+placements = [SubResource("Resource_iear4"), SubResource("Resource_vehco"), SubResource("Resource_w1qwd"), SubResource("Resource_knkw3"), SubResource("Resource_4yp20"), SubResource("Resource_oyay4"), SubResource("Resource_7u35w"), SubResource("Resource_b5bj7"), SubResource("Resource_endej"), SubResource("Resource_3wojb"), SubResource("Resource_kvqfr")]
+nextId = 12

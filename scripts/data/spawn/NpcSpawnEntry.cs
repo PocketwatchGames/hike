@@ -1,261 +1,132 @@
 using System;
 using Godot;
-using Godot.Collections;
 
-// A named NPC: a single world entity spawned with the overrides that describe
-// THAT individual rather than its species — a branching Conversation, a spoken
-// Language, merchant Inventory, LoyaltyGifts (rewards) and taste rules. Kept as
-// its own entry type (not folded into MobSpawnEntry) so standard mobs aren't
-// cluttered with NPC-only fields, and kept off the shared SpeciesData so that
-// stays a reusable species template — every placement is its own entity with its
-// own dialogue and stock. See MobSimState's LoyaltyGifts / Inventory rationale.
+// A named NPC: one individual, described WHOLLY by its NpcData file — look,
+// conversation, language, stock, gifts, whether it is placed dead. The entry
+// holds only what the palette row decides (the species: villager or fairy) and
+// which individual this is, so a placement's panel is its name and the `npc`
+// pick, and the individual itself is edited in the Godot inspector.
 //
 // **An NPC always spawns chunk-streamed and untamed.** Becoming a companion is a
 // RUNTIME transition and owns both halves of itself: Mob.Tame flips
 // MobSimState.Tamed once loyalty crosses MobData.tameLoyalty, and
 // Sim.PromoteMobToPersistent moves the mob out of its chunk bucket into the
-// persistent store at that same moment. The spawn-time `tamed` / `persistent`
-// pair that used to short-circuit that was the starter companion, and nothing
-// authored either flag — reintroducing one would mean a second way in, which is
-// how the two halves come apart.
+// persistent store at that same moment.
 [GlobalClass]
-public partial class NpcSpawnEntry : MobSpawnEntry
+public partial class NpcSpawnEntry : CreatureSpawnEntry
 {
-    // Spoken language (scrambles dialogue until the player learns it). Null
-    // leaves MobData.language.
-    [Export] public LanguageData language;
-    // Branching conversation this NPC runs when talked to. Null = none (Talk
-    // does nothing).
-    [Export] public ConversationData conversation;
-
-    // --- Per-individual appearance (each NPC is one unique world entity) ---
-    // The look — rig, outfit, hair and skin as ONE authored choice (see
-    // NpcAppearanceData). Null = the species' scene in its authored default.
-    [Export] public NpcAppearanceData appearance;
-
-    // The appearances THIS entry may be given: one npc palette entry, with the
-    // villager picked per placement — an NPC is one unique individual, so who
-    // it is belongs to the placement. Empty leaves the row offering every
-    // authored appearance.
-    [Export] public NpcAppearanceData[] appearances = System.Array.Empty<NpcAppearanceData>();
-
-    // An NPC is one individual: once dead, a rest does not bring them back.
-    public NpcSpawnEntry()
-    {
-        respawnsOnRest = false;
-    }
+    // Who this is. Picked per placement; a shared palette entry leaves it null
+    // and refuses to place until one is picked.
+    [Export] public NpcData npc;
 
     // No PaletteScene: the rig's root is a Mob, which cannot run without a
     // MobSimState, so there is nothing safe to render an icon from.
-    public override Texture2D PaletteIcon => appearance?.portrait ?? base.PaletteIcon;
-    // Idle-pose override: a clip name (e.g. "idle_happy", "idle_nervous") that
-    // replaces the species' shared Idle animation for THIS individual, so
-    // villagers built from one MobData each rest differently. Must name a clip
-    // baked into the rig's animation library (polysplit/anims → human_anims.res).
-    // Empty = the species default idle.
-    [Export] public StringName idleAnimation;
+    public override Texture2D PaletteIcon => npc?.appearance?.portrait ?? base.PaletteIcon;
 
-    // Loyalty rewards this NPC hands back as the player gifts items.
-    [Export] public Array<LoyaltyGift> loyaltyGifts = new();
-    // Per-instance merchant stock.
-    [Export] public MobInventoryData[] inventory = System.Array.Empty<MobInventoryData>();
-    // Per-instance taste rules layered ON TOP of the species' base
-    // MobData.itemPreferences — author only the delta. Composes multiplicatively
-    // after the base list (ItemTagPreference.Fold), so e.g. one apothecary adds a
-    // Potion x2 rule without forking MobData. Each rule is a standalone .tres so
-    // it persists by path and reusable rules can be shared across merchants.
-    // Empty leaves the species defaults untouched.
-    [Export] public Array<ItemTagPreference> itemPreferences = new();
-    // Party-member identity for a recruitable NPC: the PlayerState this
-    // individual becomes when added to the party (via a RecruitToPartyAction in
-    // their conversation). Authored as a standalone .tres like the starting
-    // party; cloned into the roster on recruit while the NPC's mob despawns and
-    // the clone stands at the active campfire. Null = not recruitable.
-    [Export] public PlayerState recruitTemplate;
-
-    // The rig this individual is drawn with. Null = the species' model scene.
-    public PackedScene Rig => appearance?.scene;
-
-    // Which villager of its family this one is. The appearance is what a hand
-    // placement varies, so it names the individual; an entry without one falls
-    // back to its species.
+    // The individual names the variant: "npc: festering_man".
     public override string VariantName()
     {
-        if (appearance != null && !string.IsNullOrEmpty(appearance.ResourcePath))
+        if (npc != null && !string.IsNullOrEmpty(npc.ResourcePath))
         {
-            return appearance.ResourcePath.GetFile().GetBaseName();
+            return npc.ResourcePath.GetFile().GetBaseName();
         }
         return base.VariantName();
     }
 
-    // What an author actually sets on a villager, in the order they set it:
-    // who it looks like, whether it is alive, how it stands, what it says, what
-    // tongue it says it in, and whether it can join the party.
-    private static readonly StringName[] Order =
-    {
-        PropertyName.appearance, PropertyName.dead, PropertyName.idleAnimation,
-        PropertyName.conversation, PropertyName.language,
-        PropertyName.recruitTemplate,
-    };
-
-    public override StringName[] PropertyOrder => Order;
-
-    // Four rows an NPC does not want, each for its own reason:
-    //
-    // `species` — the two humanoid species resolve to the SAME MobData and
-    // differ only in a bestiary displayName, so picking one changes nothing an
-    // author can see. Which individual this is was already decided by the
-    // appearance and the conversation.
-    // `elite` — a villager wearing a crown and a lightning aura is not a thing
-    // the fiction has; elites are the fighting mobs the field was added for.
-    // `level` — a difficulty tier for a villager standing in a doorway is
-    // meaningless, for the same reason.
-    // `initialBehavior` — an NPC runs its conversation and its idle pose, not a
-    // combat brain's entry state.
+    // The placement's whole say is which individual it is; everything else is
+    // the NpcData's (edited in the Godot inspector) or the palette row's.
     public override bool ShowsProperty(StringName name)
     {
-        return name != PropertyName.species
-            && name != PropertyName.elite
-            && name != PropertyName.level
-            && name != PropertyName.initialBehavior
-            && base.ShowsProperty(name);
+        return name == PropertyName.npc;
     }
 
-    public override Resource[] ResourceCandidates(StringName property)
+    public override string MissingPlacementValue()
     {
-        if (property == PropertyName.appearance && appearances is { Length: > 0 })
-        {
-            return appearances;
-        }
-        return base.ResourceCandidates(property);
-    }
-
-    // The clips baked into the rig this individual is drawn with — its
-    // appearance's scene, else the species' model scene.
-    //
-    // Read off the PackedScene's STATE rather than by instantiating it: the
-    // rig names its AnimationLibrary as a plain ext_resource, so the clip list
-    // is reachable without building a node tree (and without running _Ready on
-    // scripts that expect a live Sim, which the painter has none of).
-    //
-    // Returns null — a free-text box — where the library is not reachable that
-    // way. A rig whose AnimationPlayer lives inside an INSTANCED sub-scene keeps
-    // its properties in that sub-scene's state, not this one's, so the walk
-    // below finds nothing and the author types the name as before.
-    public override string[] NameCandidates(StringName property)
-    {
-        if (property != PropertyName.idleAnimation)
-        {
-            return base.NameCandidates(property);
-        }
-        PackedScene rig = Rig ?? species?.mob?.mobScene;
-        SceneState state = rig?.GetState();
-        if (state == null)
-        {
-            return null;
-        }
-        var names = new System.Collections.Generic.List<string>();
-        int nodes = state.GetNodeCount();
-        for (int n = 0; n < nodes; n++)
-        {
-            int properties = state.GetNodePropertyCount(n);
-            for (int i = 0; i < properties; i++)
-            {
-                // "libraries/<key>" — the key is the animation-name prefix and
-                // is empty for the single-library rigs here, which is why the
-                // clips come back bare.
-                string name = state.GetNodePropertyName(n, i);
-                if (!name.StartsWith("libraries/", System.StringComparison.Ordinal))
-                {
-                    continue;
-                }
-                if (state.GetNodePropertyValue(n, i).As<AnimationLibrary>() is not AnimationLibrary library)
-                {
-                    continue;
-                }
-                string prefix = name["libraries/".Length..];
-                foreach (StringName clip in library.GetAnimationList())
-                {
-                    names.Add(prefix.Length > 0 ? $"{prefix}/{clip}" : clip.ToString());
-                }
-            }
-        }
-        if (names.Count == 0)
-        {
-            return null;
-        }
-        // Idle poses first, then everything else alphabetically. The rig carries
-        // ~55 clips and only a handful are rest poses, but the rest are not
-        // INVALID — a pose could reasonably be named "sit" or "lean" — so they
-        // are ordered down rather than filtered out. Hiding them would make the
-        // list a rule about naming that nothing else enforces.
-        names.Sort((a, b) =>
-        {
-            bool aIdle = a.StartsWith("idle", System.StringComparison.OrdinalIgnoreCase);
-            bool bIdle = b.StartsWith("idle", System.StringComparison.OrdinalIgnoreCase);
-            return aIdle == bIdle
-                ? string.CompareOrdinal(a, b)
-                : aIdle ? -1 : 1;
-        });
-        return names.ToArray();
+        return npc == null ? "no npc" : null;
     }
 
     protected override void SpawnEntities(WorldState ws, Vector3 position, Random rng, SpawnContext context)
     {
-        if (species == null)
+        if (species == null || !CheckPlaceable(position, context, out bool bare))
         {
             return;
         }
+        NpcData who = bare ? null : npc;
         // Lazy fallback, for MobSpawnEntry's reason. Which way a villager
         // standing in a doorway looks is the whole point of placing one by hand.
         float rotationY = context?.FacingY ?? (float)(rng.NextDouble() * Mathf.Pi * 2f);
-        MobSimState state = species.CreateState(position, rotationY, sceneOverride: Rig);
+        MobSimState state = species.CreateState(position, rotationY, sceneOverride: who?.appearance?.scene);
         if (state == null)
         {
             return;
         }
         state.SpawnConditions = context?.SpawnConditions ?? ESpawnConditions.None;
-        ApplyLifeState(state);
-        state.Appearance = appearance;
-        if (idleAnimation != null && (string)idleAnimation != "") { state.IdleAnimation = idleAnimation; }
-        StringName behavior = InitialBehaviorFor(rng, context);
+        // An individual: once dead, a rest does not bring them back.
+        ApplyLifeState(state, respawnsOnRest: false, who?.dead ?? false, who?.invulnerable ?? false);
+        StringName behavior = InitialBehaviorFor(null, rng, context);
         if (behavior != null)
         {
             state.InitialBehavior = behavior;
         }
-        AddCarriedLoot(state, rng, context);
-        if (language != null) { state.Language = language; }
-        if (conversation != null) { state.Conversation = conversation; }
-        if (loyaltyGifts != null)
+        AddCarriedLoot(state, who?.carriedLoot, rng, context);
+        if (who != null)
         {
-            foreach (LoyaltyGift gift in loyaltyGifts)
-            {
-                if (gift != null) { state.LoyaltyGifts.Add(gift.CreateState()); }
-            }
+            ApplyIndividual(state, who);
         }
-        if (inventory != null)
-        {
-            foreach (MobInventoryData entry in inventory)
-            {
-                ItemState itemState = entry?.item?.CreateState();
-                if (itemState == null) { continue; }
-                itemState.SetCount(Mathf.Max(1, entry.count));
-                state.Inventory.Add(new MobInventoryItem
-                {
-                    item = itemState,
-                    loyaltyCost = entry.loyaltyCost,
-                    secret = entry.secret,
-                });
-            }
-        }
-        if (itemPreferences != null)
-        {
-            foreach (ItemTagPreference pref in itemPreferences)
-            {
-                if (pref != null) { state.ItemPreferences.Add(pref); }
-            }
-        }
-        if (recruitTemplate != null) { state.RecruitTemplate = recruitTemplate; }
         ws.AddEntity(state);
+    }
+
+    private static void ApplyIndividual(MobSimState state, NpcData who)
+    {
+        state.Appearance = who.appearance;
+        if (who.idleAnimation is not null && !who.idleAnimation.IsEmpty)
+        {
+            state.IdleAnimation = who.idleAnimation;
+        }
+        if (who.language != null)
+        {
+            state.Language = who.language;
+        }
+        if (who.conversation != null)
+        {
+            state.Conversation = who.conversation;
+        }
+        foreach (LoyaltyGift gift in who.loyaltyGifts)
+        {
+            if (gift != null)
+            {
+                state.LoyaltyGifts.Add(gift.CreateState());
+            }
+        }
+        foreach (MobInventoryData entry in who.inventory)
+        {
+            ItemState itemState = entry?.item?.CreateState();
+            if (itemState == null)
+            {
+                continue;
+            }
+            itemState.SetCount(Mathf.Max(1, entry.count));
+            state.Inventory.Add(new MobInventoryItem
+            {
+                item = itemState,
+                loyaltyCost = entry.loyaltyCost,
+                secret = entry.secret,
+            });
+        }
+        foreach (ItemTagPreference pref in who.itemPreferences)
+        {
+            if (pref != null)
+            {
+                state.ItemPreferences.Add(pref);
+            }
+        }
+        foreach (ItemData wanted in who.wantedItems)
+        {
+            if (wanted != null)
+            {
+                state.WantedItems.Add(wanted);
+            }
+        }
+        state.RecruitTemplate = who.recruitTemplate;
     }
 }

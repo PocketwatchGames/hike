@@ -127,8 +127,9 @@ public class PropPaintTool : IWorldMapTool
 
     // Nothing to step: a painted column is furnished or it is not, and the only
     // thing a brush decides is which columns those are.
-    public void AdjustLevel(WorldMapState ctx, int dir)
+    public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
+        return null;
     }
 
     // The list whose regions are picked out on the map — the one about to be
@@ -152,5 +153,5 @@ public class PropView : IWorldMapView
     public bool DrawsWater => true;
     public ESpawnPreview PreviewLayer => ESpawnPreview.Props;
 
-    public Color ColorAt(WorldMapInk ink, int px, int pz) => ink.GroundColorAt(px, pz);
+    public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s) => ink.GroundColor(px, pz, s);
 }

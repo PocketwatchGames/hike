@@ -22,6 +22,7 @@ public enum EStatName
 	BreakChance,
 	Heal,
 	MoveSpeed,
+	Slowed,
 	MaxStamina,
 	ColdResist,
 	HeatResist,
@@ -57,6 +58,7 @@ public enum EStatName
 	Strength,
 	Perception,
 	Stealth,
+	Speed,
 	// Equipped gear's weight (GearData.weight).
 	Weight,
 	// Shield block counter-strike (ShieldData.blockCounter) context title.

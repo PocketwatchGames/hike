@@ -330,14 +330,16 @@ public static class StatList
 	// formatting; everything else (move speed, sense modifiers, temperature
 	// thresholds, type-tag damage scales) lives on `modifiers` and folds
 	// through the generalized renderer below.
-	public static IEnumerable<(string name, string value)> StatusEffectInfo(StatusEffectData effect)
+	// `endsAtDawn`: the source imposes a sunrise cutoff the effect may not carry
+	// itself (a forge offer, a live instance).
+	public static IEnumerable<(string name, string value)> StatusEffectInfo(StatusEffectData effect, bool endsAtDawn = false)
 	{
 		if (effect == null)
 		{
 			yield break;
 		}
 		Dictionary<EStatName, string> names = GameClient.Current.statNames;
-		string duration = StatFormat.Duration(effect);
+		string duration = StatFormat.Duration(effect, endsAtDawn);
 		if (!string.IsNullOrEmpty(duration))
 		{
 			yield return (names[EStatName.Duration], duration);
@@ -412,6 +414,7 @@ public static class StatList
 		{
 			EStat.OutgoingDamage => EStatName.OutgoingDamage,
 			EStat.MoveSpeed => EStatName.MoveSpeed,
+			EStat.Slowed => EStatName.Slowed,
 			EStat.AnimSpeed => EStatName.AnimSpeed,
 			EStat.Vision => EStatName.Vision,
 			EStat.NightVision => EStatName.NightVision,
@@ -442,6 +445,7 @@ public static class StatList
 			EStat.AttributePerception => EStatName.Perception,
 			EStat.AttributeStealth => EStatName.Stealth,
 			EStat.AttributeFortitude => EStatName.Fortitude,
+			EStat.AttributeSpeed => EStatName.Speed,
 			EStat.CookedSatiation => EStatName.CookedSatiation,
 			EStat.CraftTime => EStatName.CraftTime,
 			EStat.SleepHealRate => EStatName.SleepHealing,
@@ -507,7 +511,9 @@ public static class StatList
 	// comparable.
 	// `includePools` false drops the Health / Stamina / Armor rows for a screen
 	// that already shows them as bars (PlayerVitalsHud).
-	public static IEnumerable<(string name, string value)> PlayerCharacter(Player player, bool includePools)
+	// Health and stamina read current/max; the attributes as they stand, traits
+	// included (Player.MemberAttribute).
+	public static IEnumerable<(string name, string value)> PlayerCharacter(Player player, bool includeArmor)
 	{
 		if (player == null)
 		{
@@ -515,19 +521,20 @@ public static class StatList
 		}
 		Dictionary<EStatName, string> names = GameClient.Current.statNames;
 
-		if (includePools)
+		yield return (names[EStatName.Health], StatFormat.Whole(player.Health) + "/" + StatFormat.Whole(player.MaxHealth));
+		yield return (names[EStatName.MaxStamina], StatFormat.Number(Mathf.Floor(player.Stamina * 10f) / 10f) + "/" + StatFormat.Number(player.MaxStamina));
+		if (includeArmor)
 		{
-			yield return (names[EStatName.Health], StatFormat.Whole(player.MaxHealth));
-			yield return (names[EStatName.MaxStamina], StatFormat.Number(player.MaxStamina));
 			yield return (names[EStatName.Armor], StatFormat.Whole(player.MaxArmor));
 		}
 
-		if (player.Member is PlayerState member)
+		if (player.Member is PlayerState)
 		{
-			yield return (names[EStatName.Strength], StatFormat.Attribute(member.strength));
-			yield return (names[EStatName.Perception], StatFormat.Attribute(member.perception));
-			yield return (names[EStatName.Stealth], StatFormat.Attribute(member.stealth));
-			yield return (names[EStatName.Fortitude], StatFormat.Attribute(member.fortitude));
+			yield return (names[EStatName.Strength], StatFormat.Attribute(player.MemberAttribute(EStat.AttributeStrength)));
+			yield return (names[EStatName.Perception], StatFormat.Attribute(player.MemberAttribute(EStat.AttributePerception)));
+			yield return (names[EStatName.Stealth], StatFormat.Attribute(player.MemberAttribute(EStat.AttributeStealth)));
+			yield return (names[EStatName.Fortitude], StatFormat.Attribute(player.MemberAttribute(EStat.AttributeFortitude)));
+			yield return (names[EStatName.Speed], StatFormat.Attribute(player.MemberAttribute(EStat.AttributeSpeed)));
 		}
 	}
 
@@ -591,6 +598,7 @@ public static class StatList
 			case EStat.AttributePerception:
 			case EStat.AttributeStealth:
 			case EStat.AttributeFortitude:
+			case EStat.AttributeSpeed:
 				// On the sheet's points scale (StatFormat.Attribute): 0.1 is "+10".
 				return StatFormat.SignedNumber(value * 100f);
 		}

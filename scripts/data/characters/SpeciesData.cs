@@ -1,8 +1,9 @@
 using Godot;
 
 // A species: a base MobData paired with the per-variant recolor, intrinsic
-// status effects, weapons and loot that define one creature (a swamp goblin vs
-// a desert goblin). This is what a spawn source names, and CreateState builds
+// status effects and weapons that define one creature (a swamp goblin vs a
+// desert goblin). What it drops is not a variant trait: the body's is on
+// MobData, the place's on the habitat (MobData.lootDraws). This is what a spawn source names, and CreateState builds
 // the runtime MobSimState from it.
 //
 // It is the unit of bestiary identity: a runtime mob IS-A species
@@ -72,24 +73,9 @@ public partial class SpeciesData : Resource
     // row. Empty = a mob that never attacks.
     [Export] public Godot.Collections.Array<WeaponData> weapons = new();
 
-    // Loot ejected from the mob's body when it dies, per zone variant. Never the
-    // body's meat, which every variant drops alike (MobData.meat).
-    // Each row is rolled when the mob dies (Mob.EjectLoot) and fired outward on
-    // the same upward arc chests use. Empty = no drops.
-    [Export] public Godot.Collections.Array<ItemCountRange> loot = new();
-
-    // Roll this species' death loot into `into`.
-    public void RollLoot(System.Random rng, System.Collections.Generic.List<ItemState> into)
-    {
-        if (loot == null)
-        {
-            return;
-        }
-        foreach (ItemCountRange row in loot)
-        {
-            row?.Resolve(rng, into);
-        }
-    }
+    // Set on a nest (rat_nest): the brood it keeps alive around itself. Null on
+    // every ordinary creature.
+    [Export] public NestData nest;
 
     // This species' secret rune sequence, 3 to 5 long, unique across species
     // (resource_check enforces both). Runes may repeat. Empty = a species no
@@ -156,7 +142,7 @@ public partial class SpeciesData : Resource
         }
         var state = new MobSimState(worldPosition, rotationY, scene, mob, level, levelScalePerLevel);
         // The species is the mob's bestiary identity (discovery / kill-leveling
-        // key) as well as the source of its recolor / death loot / stat modifiers.
+        // key) as well as the source of its recolor / stat modifiers.
         state.Species = this;
         state.Palette = palette;
         if (weapons != null && weapons.Count > 0)
@@ -189,6 +175,10 @@ public partial class SpeciesData : Resource
         if (effects.Count > 0)
         {
             state.StatusEffects = effects;
+        }
+        if (nest != null)
+        {
+            state.Nest = new NestState { BroodCount = nest.PrespawnCount() };
         }
         return state;
     }

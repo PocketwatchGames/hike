@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="9_errfs"]
+[ext_resource type="Resource" uid="uid://droaqj3wwrej4" path="res://resources/data/worlds/test_world/conversations/intro_dying_conversation.tres" id="45_haao1"]
+[ext_resource type="Resource" uid="uid://48v0d33pmbss" path="res://resources/data/worlds/shared/npcs/appearances/hermit.tres" id="A_hermit"]
+
+[resource]
+script = ExtResource("1_npcdata")
+language = ExtResource("9_errfs")
+conversation = ExtResource("45_haao1")
+appearance = ExtResource("A_hermit")
+idleAnimation = &"dead"
+metadata/_custom_type_script = "uid://byjf6k4auvxok"

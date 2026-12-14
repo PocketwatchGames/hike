@@ -36,8 +36,8 @@ _statusContainer = NodePath("MarginContainer/StatusContainer")
 _durabilityWarning = NodePath("DurabilityWarning")
 _durabilityBroken = NodePath("DurabilityBroken")
 _equippedHighlight = NodePath("EquippedHighlight")
-_beltBadge = NodePath("BeltSlot")
-_beltBadgeLabel = NodePath("BeltSlot/BeltSlotPanel/BeltSlotLabel")
+_beltBadge = NodePath("")
+_beltBadgeLabel = NodePath("")
 _statusIconScene = ExtResource("2_fb484")
 
 [node name="EmptyTexture" type="TextureRect" parent="." unique_id=1680811436]
@@ -126,21 +126,3 @@ layout_mode = 2
 theme_type_variation = &"SmallLabel"
 text = "99"
 horizontal_alignment = 1
-
-[node name="BeltSlot" type="MarginContainer" parent="." unique_id=1076707434]
-visible = false
-layout_mode = 2
-theme_override_constants/margin_top = -10
-
-[node name="BeltSlotPanel" type="PanelContainer" parent="BeltSlot" unique_id=174885855]
-custom_minimum_size = Vector2(20, 0)
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 0
-
-[node name="BeltSlotLabel" type="Label" parent="BeltSlot/BeltSlotPanel" unique_id=1753361710]
-layout_mode = 2
-theme_type_variation = &"SmallLabel"
-text = "1"
-horizontal_alignment = 1
-vertical_alignment = 1

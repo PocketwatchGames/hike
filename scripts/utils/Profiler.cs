@@ -514,6 +514,10 @@ public static class Profiler
         return sb.ToString();
     }
 
+    private readonly record struct TableRow(string Name, int Calls, double TotalMs, double AvgUs, double MaxMs, double PerFrameMs);
+    // Reused by every table build; the overlay rebuilds one each refresh.
+    private static readonly List<TableRow> _rowScratch = new();
+
     public static void AppendTable(StringBuilder sb, View view)
     {
         long now = Stopwatch.GetTimestamp();
@@ -545,11 +549,14 @@ public static class Profiler
         sb.Append("  section                          calls   total_ms   avg_us  max_ms       ms_frame\n");
 
         // Overlay path filters out sections below the cutoff so the table
-        // stays scannable. Manual dump / hitch dump path (useLatched=false)
+        // stays scannable. Manual dump / hitch dump paths (any other view)
         // always shows everything — those are one-shot debug snapshots where
         // missing rows would be confusing.
         double minPerFrameMs = view == View.Latched ? CVars.debugProfileMinPerFrameMs.Value : 0.0;
 
+        // Most expensive first, so the top rows are the hot path. Sections are
+        // stored in first-hit order, which says nothing about cost.
+        _rowScratch.Clear();
         for (int i = 0; i < _sections.Count; i++)
         {
             Section s = _sections[i];
@@ -599,13 +606,19 @@ public static class Profiler
             {
                 continue;
             }
+            _rowScratch.Add(new TableRow(s.Name, calls, totalMs, avg, maxMs, perFrame));
+        }
+        _rowScratch.Sort(static (a, b) => b.PerFrameMs.CompareTo(a.PerFrameMs));
+        for (int i = 0; i < _rowScratch.Count; i++)
+        {
+            TableRow r = _rowScratch[i];
             sb.Append("  ")
-              .Append(s.Name.PadRight(32))
-              .Append(calls.ToString().PadLeft(6))
-              .Append(' ').Append(totalMs.ToString("F2").PadLeft(10))
-              .Append(' ').Append(avg.ToString("F2").PadLeft(8))
-              .Append(' ').Append(maxMs.ToString("F3").PadLeft(7))
-              .Append(' ').Append(perFrame.ToString("F3").PadLeft(13))
+              .Append(r.Name.PadRight(32))
+              .Append(r.Calls.ToString().PadLeft(6))
+              .Append(' ').Append(r.TotalMs.ToString("F2").PadLeft(10))
+              .Append(' ').Append(r.AvgUs.ToString("F2").PadLeft(8))
+              .Append(' ').Append(r.MaxMs.ToString("F3").PadLeft(7))
+              .Append(' ').Append(r.PerFrameMs.ToString("F3").PadLeft(13))
               .Append('\n');
         }
         AppendEngineMonitors(sb, view);

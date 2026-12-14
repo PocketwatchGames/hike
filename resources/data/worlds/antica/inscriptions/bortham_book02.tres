@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="InscriptionData" format=3 uid="uid://boa56o76djm07"]
+
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="1_6fv3r"]
+[ext_resource type="Script" uid="uid://csme1i3g5loqx" path="res://scripts/data/InscriptionData.cs" id="2_5furm"]
+
+[resource]
+script = ExtResource("2_5furm")
+textKey = &"inscription_scritch4"
+titleKey = &"inscription_scritch4_title"
+language = ExtResource("1_6fv3r")
+percent = 15.0

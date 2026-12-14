@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SpawnScatterData" format=3 uid="uid://cw2exve774og6"]
+
+[ext_resource type="Script" uid="uid://prsprptvme87" path="res://scripts/data/spawn/SpawnListRow.cs" id="1_86fa5"]
+[ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="2_dwjjh"]
+[ext_resource type="Resource" uid="uid://g5hl1rjf0upuk" path="res://resources/data/world_authoring/spawn_entries/ambient/cave_drips.tres" id="3_ic3wo"]
+[ext_resource type="Resource" uid="uid://fk5luyhye2h5" path="res://resources/data/world_authoring/spawn_entries/mobs/spider/spider_swamp.tres" id="8_38y4b"]
+[ext_resource type="Resource" uid="uid://byhnx6fl2qu77" path="res://resources/data/world_authoring/spawn_entries/forage/mushroom_blue.tres" id="9_wt7if"]
+[ext_resource type="Script" uid="uid://dqlswysnuirjd" path="res://scripts/data/worldmap/SpawnScatterData.cs" id="11_5q60x"]
+
+[sub_resource type="Resource" id="Row_cave_drips"]
+script = ExtResource("1_86fa5")
+squareMetersPerSpawn = 80.0
+entry = ExtResource("3_ic3wo")
+initialBehavior = null
+
+[sub_resource type="Resource" id="Row_spider_swamp"]
+script = ExtResource("1_86fa5")
+squareMetersPerSpawn = 500.0
+entry = ExtResource("8_38y4b")
+initialBehavior = null
+
+[sub_resource type="Resource" id="Row_mushroom_blue"]
+script = ExtResource("1_86fa5")
+squareMetersPerSpawn = 200.0
+entry = ExtResource("9_wt7if")
+initialBehavior = null
+
+[resource]
+script = ExtResource("11_5q60x")
+displayName = "Cave (Foothills)"
+mapColor = Color(0.58703744, 0.47616476, 0.31841612, 1)
+rows = Array[ExtResource("1_86fa5")]([SubResource("Row_cave_drips"), SubResource("Row_spider_swamp"), SubResource("Row_mushroom_blue")])

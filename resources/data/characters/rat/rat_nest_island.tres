@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SpeciesData" format=3 uid="uid://c0gggb18rtw0n"]
+
+[ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="1_polby"]
+[ext_resource type="Resource" uid="uid://bgs81kt28oyd5" path="res://resources/data/characters/rat/rat_nest.tres" id="2_o7en2"]
+[ext_resource type="Script" uid="uid://dart2hsjy0sug" path="res://scripts/data/combat/Modifier.cs" id="3_qw2wf"]
+[ext_resource type="Resource" uid="uid://cewbb2s8o2k2d" path="res://resources/data/characters/rat/rat_island.tres" id="4_c155v"]
+[ext_resource type="Script" uid="uid://m21vdwk676k4" path="res://scripts/data/characters/NestData.cs" id="5_pu03f"]
+[ext_resource type="Script" uid="uid://xjo84nfo22ei" path="res://scripts/data/characters/RuneData.cs" id="6_733wr"]
+[ext_resource type="Script" uid="uid://bo0x78pb2x4nh" path="res://scripts/data/characters/SpeciesData.cs" id="7_062e8"]
+[ext_resource type="Script" uid="uid://uqgkmpiv30t5" path="res://scripts/data/effects/StatusEffectData.cs" id="8_f2jbh"]
+[ext_resource type="Script" uid="uid://dfbdsehg1sfpm" path="res://scripts/data/items/WeaponData.cs" id="9_ourai"]
+
+[sub_resource type="Resource" id="Resource_nest"]
+script = ExtResource("5_pu03f")
+brood = ExtResource("4_c155v")
+metadata/_custom_type_script = "uid://p3pi8lllg1ol6"
+
+[resource]
+script = ExtResource("7_062e8")
+mob = ExtResource("2_o7en2")
+displayName = &"Island Rat Nest"
+nest = SubResource("Resource_nest")
+metadata/_custom_type_script = "uid://bo0x78pb2x4nh"

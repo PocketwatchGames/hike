@@ -23,7 +23,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	// The character's display name (stats panel, etc.): the hosted member's, which
 	// a conversation can rename mid-run (NamePlayerAction). Falls back to a
 	// placeholder so the UI always has something to show without spawn data.
-	const string FALLBACK_NAME = "Wyatt Anderson";
+	public const string FALLBACK_NAME = "Wyatt Anderson";
 	public string PlayerName => string.IsNullOrEmpty(Member?.characterName) ? FALLBACK_NAME : Member.characterName;
 
 	// The party member this Player node is hosting — its identity, appearance,
@@ -755,18 +755,28 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	// member's store, banked into the party pool when
 	// the player camps. Returns true only when this teaches something new — a
 	// source already read teaches nothing. Fires onLanguageLearned with the amount learned
-	// BEFORE, so a listener can show the change.
+	// BEFORE, so a listener can show the change — only when the amount rose.
 	public Action<LanguageData, float> onLanguageLearned;
 	public bool LearnLanguageLesson(LanguageData language, Resource source, float percent)
 	{
+		return LearnLanguageLesson(language, LessonSourceKey(source), percent);
+	}
+
+	// By lesson key directly, for a lesson with no authored source — only the
+	// `learn_language` cheat (DebugVerbs). Gameplay teaches through a Resource.
+	public bool LearnLanguageLesson(LanguageData language, string key, float percent)
+	{
 		if (language == null || percent <= 0f) { return false; }
-		string key = LessonSourceKey(source);
 		Knowledge store = ActiveKnowledge;
 		if (key == null || store == null) { return false; }
 		if (GetLessonPercent(language, key) >= percent) { return false; }
 		float before = ComputeLanguageLearned(language);
 		store.RecordLesson(language, key, percent);
-		onLanguageLearned?.Invoke(language, before);
+		// A lesson past the 100% cap is still recorded, but nothing was learned.
+		if (ComputeLanguageLearned(language) > before)
+		{
+			onLanguageLearned?.Invoke(language, before);
+		}
 		return true;
 	}
 	public ActionRunner Runner => _runner;
@@ -1023,16 +1033,17 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	// `level` stamps the created instance's upgrade tier (0 = none). Forge upgrades
 	// pass the forge's level and the concrete `appliedSlot` the forge grants into;
 	// the eviction of any same-slot occupant happens inside StatusEffectController.Add.
+	// `endsAtDawn` imposes a sunrise cutoff on this application (a forge grant).
 	//
 	// A trait this member did not already hold is announced (the trait card on
 	// the announcement banner). The member's own traits, put back at every
 	// spawn, go through AddStatusEffectSilently instead.
-	public StatusEffectState AddStatusEffect(StatusEffectData data, int level, EUpgradeSlot appliedSlot = EUpgradeSlot.None, float potency = 1f)
+	public StatusEffectState AddStatusEffect(StatusEffectData data, int level, EUpgradeSlot appliedSlot = EUpgradeSlot.None, float potency = 1f, bool endsAtDawn = false)
 	{
 		bool newTrait = data != null
 			&& (data.category & EEffectCategory.Trait) != 0
 			&& !_statusEffects.HasActive(data);
-		StatusEffectState state = AddStatusEffectSilently(data, level, appliedSlot, potency);
+		StatusEffectState state = AddStatusEffectSilently(data, level, appliedSlot, potency, endsAtDawn);
 		if (newTrait && state != null)
 		{
 			GameClient.Current?.AnnounceDiscovery(new Announcement
@@ -1044,7 +1055,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		return state;
 	}
 
-	private StatusEffectState AddStatusEffectSilently(StatusEffectData data, int level = 0, EUpgradeSlot appliedSlot = EUpgradeSlot.None, float potency = 1f)
+	private StatusEffectState AddStatusEffectSilently(StatusEffectData data, int level = 0, EUpgradeSlot appliedSlot = EUpgradeSlot.None, float potency = 1f, bool endsAtDawn = false)
 	{
 		if (data == null)
 		{
@@ -1058,7 +1069,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 			_statusEffects.ApplyRemovesOnApply(data);
 			return null;
 		}
-		return _statusEffects.Add(data, level, appliedSlot, potency);
+		return _statusEffects.Add(data, level, appliedSlot, potency, endsAtDawn: endsAtDawn);
 	}
 
 	// The status effect currently occupying the given forge upgrade slot, or null
@@ -2145,8 +2156,8 @@ public partial class Player : CharacterBody3D, IHudAnchored
 			// until they stop trying to move.
 			speed = exhausted ? data.tiredSwimSpeed : data.swimSpeed * WeightSpeedMultiplier();
 		}
-		float statusMoveMul = _statusEffects?.FoldStat(EStat.MoveSpeed, 1f) ?? 1f;
-		speed *= statusMoveMul;
+		// Every source: the member's Speed attribute, gear and status effects.
+		speed *= ComposeStat(EStat.MoveSpeed) * SlowedMultiplier();
 		// An in-flight action constrains movement per phase: the Active phase
 		// scales by its multiplier (drinking, dash, mob strike); the Charging
 		// phase instead caps speed at the tier's named gait (heavy club / ranged
@@ -2209,7 +2220,8 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		}
 		else if (_dashTimeRemaining > 0f)
 		{
-			float dashSpeedActual = _dashSpeed * _terrainSpeed * statusMoveMul;
+			// Slowed, never MoveSpeed: a speed bonus must not lengthen the dash.
+			float dashSpeedActual = _dashSpeed * _terrainSpeed * SlowedMultiplier();
 			if (_waterState == EWaterState.Swimming)
 			{
 				dashSpeedActual *= data.dashSwimSpeedScale;

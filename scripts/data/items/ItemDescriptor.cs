@@ -67,7 +67,7 @@ public partial class ItemDescriptor : Resource
 			{
 				continue;
 			}
-			if (!DeliveryAllows(desc.effect))
+			if (!DeliveryAllows(desc.effect, item))
 			{
 				GD.PushWarning($"ItemDescriptor: mod '{desc.effect.ResourcePath}' requires delivery " +
 					$"{desc.effect.weaponMod.requiredDelivery} but '{item.ResourcePath}' is " +
@@ -81,7 +81,7 @@ public partial class ItemDescriptor : Resource
 	// True unless the effect carries a weaponMod with a delivery requirement the
 	// target weapon doesn't satisfy. None requirement always passes; a mod with a
 	// requirement only attaches to a WeaponData sharing one of its delivery bits.
-	private bool DeliveryAllows(StatusEffectData effect)
+	public static bool DeliveryAllows(StatusEffectData effect, ItemData item)
 	{
 		EWeaponDelivery required = effect.weaponMod?.requiredDelivery ?? EWeaponDelivery.None;
 		if (required == EWeaponDelivery.None)

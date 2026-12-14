@@ -120,12 +120,14 @@ public enum EEditorBrushOperation
 
 // How the voxel brush turns a click into cells.
 //   Voxel  — the single targeted cell.
-//   Floor  — drag-fill an XZ rectangle, one cell thick, flat at the anchor's Y.
+//   Floor  — drag-fill an XZ rectangle, one cell thick, on the course UNDER the
+//            anchor: the anchor is the air you will stand in, so a Floor drawn
+//            on the drafting plane (or on the ground) is that storey's floor.
 //   Wall   — drag-fill a vertical slab along whichever of X / Z the drag ran
-//            further, also based at the anchor's Y.
-//   Fill   — Floor's footprint extruded to a full band's height.
-//   Room   — Floor's footprint plus a wall-height perimeter shell on top of it,
-//            hollow inside.
+//            further, standing on the anchor's Y.
+//   Fill   — the footprint extruded to a full band's height from the anchor.
+//   Room   — Floor plus a wall-height perimeter shell standing on it, hollow
+//            inside.
 //   Window — one cell a fixed height above the column's floor.
 //   Door   — a short column starting at the column's floor.
 // Window / Door are Y-relative to the floor rather than to the click so they
@@ -1947,9 +1949,12 @@ public partial class WorldEditor : Node3D
             {
                 return false;
             }
-            hitBlock = planeTarget;
+            // The plane is the top face of a storey's floor course, so it
+            // answers like a click on top of a block there: the open space is
+            // the plane's course, the "hit" the floor course under it.
+            hitBlock = planeTarget + Vector3I.Down;
             airTarget = planeTarget;
-            baseTarget = planeTarget;
+            baseTarget = overwriteHitBlock ? hitBlock : airTarget;
             return true;
         }
 
@@ -2110,7 +2115,9 @@ public partial class WorldEditor : Node3D
 
     // The drafting plane follows the cutaway, but lands on the FLOOR of the band
     // the cut reveals, not on the course directly under it: with the cut at 4 you
-    // are standing in the storey spanning 0..3, so that storey's floor is y=0.
+    // are standing in the storey spanning 0..3, so the plane is y=0 — the top
+    // face of that storey's floor course, y=-1, which is where a Floor drawn on
+    // it is laid.
     // Keeping it on the band grid also keeps it shape-independent — a Voxel stamp
     // and a snapped Floor drop onto the same plane, which is the one the ground
     // sheet draws.
@@ -2228,13 +2235,15 @@ public partial class WorldEditor : Node3D
         }
 
         // Floor, Fill and Room share one XZ footprint; only the extrusion differs.
-        // A Room hangs its floor slab one course BELOW the anchor so its walls
-        // and its interior fill exactly the cutaway band the anchor snapped to,
-        // the slab being the ceiling course of the band underneath — which is
-        // how storeys stack. Sitting the slab ON the anchor instead would leave
-        // the top course of the walls in the next band up, and the cutaway lops
-        // that course off while you're standing in the room.
-        int baseY = _brushShape == EEditorBrushShape.Room ? anchor.Y - 1 : anchor.Y;
+        // The anchor is the first AIR course of a storey, and the storey's floor
+        // is the course under it (SubscenePlacement.SeatOverFloor — the painter
+        // and worldgen seat a scene's y=0 on the air over the ground). So a Floor
+        // and a Room's slab are laid one course BELOW the anchor, the ceiling
+        // course of the band underneath, and walls and fills start on the anchor.
+        // Sitting the slab ON the anchor would leave the top course of the walls
+        // in the next band up, where the cutaway lops it off.
+        bool laysFloor = _brushShape == EEditorBrushShape.Room || _brushShape == EEditorBrushShape.Floor;
+        int baseY = laysFloor ? anchor.Y - 1 : anchor.Y;
         int height = _brushShape switch
         {
             EEditorBrushShape.Fill => fillHeight,

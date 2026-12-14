@@ -32,7 +32,7 @@ layout_mode = 2
 
 [node name="Label" type="Label" parent="HBoxContainer/MarginContainer/VBoxContainer" unique_id=338000962]
 layout_mode = 2
-text = "Sleep"
+text = "Sleep and Save Game"
 horizontal_alignment = 1
 
 [node name="Button4" type="Button" parent="HBoxContainer/MarginContainer/VBoxContainer" unique_id=148784379]

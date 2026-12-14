@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="NpcData" format=3 uid="uid://bia1kioxobtrv"]
+
+[ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
+[ext_resource type="Script" uid="uid://rgsn3i1pdqkv" path="res://scripts/data/items/ItemCount.cs" id="2_apy05"]
+[ext_resource type="Script" uid="uid://bxtvjnrohraru" path="res://scripts/data/items/ItemTagPreference.cs" id="4_hchlf"]
+[ext_resource type="Script" uid="uid://3h0g6cv5drq7" path="res://scripts/data/characters/LoyaltyGift.cs" id="6_lyx4j"]
+[ext_resource type="Resource" uid="uid://c3k6fj35xbekh" path="res://resources/data/worlds/shared/npcs/appearances/villager_archer_f.tres" id="13_slhei"]
+[ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="19_esoxi"]
+[ext_resource type="Resource" uid="uid://dp2rmvbru7my3" path="res://resources/data/worlds/antica/conversations/southfork_leader_conversation.tres" id="93_cvfvb"]
+[ext_resource type="Resource" uid="uid://c1kr5p0lcavtg" path="res://resources/data/items/loot/relic01.tres" id="20_relic1"]
+[ext_resource type="Resource" uid="uid://1sqc4l4arwqk" path="res://resources/data/items/loot/relic02.tres" id="21_relic2"]
+[ext_resource type="Resource" uid="uid://bnej870hjlf84" path="res://resources/data/items/loot/relic03.tres" id="22_relic3"]
+[ext_resource type="Script" uid="uid://ct3276hu7bc1v" path="res://scripts/data/items/ItemData.cs" id="23_itemdata"]
+
+[sub_resource type="Resource" id="Resource_nj7cn"]
+script = ExtResource("4_hchlf")
+tags = 69
+multiplier = 3.0
+metadata/_custom_type_script = "uid://bxtvjnrohraru"
+
+[sub_resource type="Resource" id="Resource_m4hin"]
+script = ExtResource("4_hchlf")
+tags = 522
+multiplier = 0.25
+metadata/_custom_type_script = "uid://bxtvjnrohraru"
+
+[resource]
+script = ExtResource("1_npcdata")
+appearance = ExtResource("13_slhei")
+idleAnimation = null
+conversation = ExtResource("93_cvfvb")
+language = ExtResource("19_esoxi")
+wantedItems = Array[ExtResource("23_itemdata")]([ExtResource("20_relic1"), ExtResource("21_relic2"), ExtResource("22_relic3")])
+itemPreferences = Array[ExtResource("4_hchlf")]([SubResource("Resource_nj7cn"), SubResource("Resource_m4hin")])
+metadata/_custom_type_script = "uid://byjf6k4auvxok"

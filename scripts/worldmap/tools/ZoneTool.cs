@@ -94,8 +94,9 @@ public class ZoneTool : IWorldMapTool
 
     public Rect2I? TouchRect(WorldMapState ctx, Vector2I texel, bool erase) => null;
     public Rect2I? LastPaintRect => null;
-    public void AdjustLevel(WorldMapState ctx, int dir)
+    public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
+        return null;
     }
 }
 
@@ -109,7 +110,7 @@ public class ZoneView : IWorldMapView
     public bool ShowsAllSteps => true;
     public bool DrawsWater => false;
 
-    public Color ColorAt(WorldMapInk ink, int px, int pz)
+    public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s)
     {
         Vector2I ct = ink.Map.Data.ColumnTexelToChunkTexel(px, pz);
         int idx = Mathf.RoundToInt(ink.Map.Zone.GetPixel(ct.X, ct.Y).R * 255f);

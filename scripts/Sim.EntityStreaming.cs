@@ -96,6 +96,13 @@ public partial class Sim
     // mobs, and so a runtime-tamed mob can be moved in via PromoteMobToPersistent.
     private readonly List<Node3D> _persistentEntityNodes = new();
 
+    // Live mobs whose home chunk unloaded while their encounter with the player
+    // was still warm (a rat chasing the party out of range). Their sim state
+    // stays filed in the home chunk; only the node outlives it, until
+    // SweepStrayMobs sends it home or the home chunk reloads and takes it back
+    // (DrainSpawnQueue).
+    private readonly List<Mob> _strayMobs = new();
+
     private readonly struct PendingSpawn
     {
         public readonly Vector3I ChunkCoord;
@@ -278,6 +285,13 @@ public partial class Sim
 
     private void OnChunkUnloaded(Vector3I coord)
     {
+        UnloadChunk(coord, allowStrays: true);
+    }
+
+    // `allowStrays` is the streaming unload only: a rest or the scene editor
+    // re-streams a chunk on purpose and wants every node gone.
+    private void UnloadChunk(Vector3I coord, bool allowStrays)
+    {
         // Drop any pending-spawn bookkeeping first so DrainSpawnQueue's
         // _activeEntities-presence check skips any of this chunk's still-in-
         // queue entities.
@@ -286,7 +300,7 @@ public partial class Sim
         {
             return;
         }
-        DespawnChunkEntities(coord, entities);
+        DespawnChunkEntities(coord, entities, allowStrays);
         _activeEntities.Remove(coord);
     }
 
@@ -297,16 +311,57 @@ public partial class Sim
     // so chunk eviction can never destroy the pet. Shared by both despawn paths:
     // the entity-radius shrink (UnloadEntitiesOutsideSet) and the chunk-mesh
     // unload (OnChunkUnloaded).
-    private void DespawnChunkEntities(Vector3I coord, List<Node3D> nodes)
+    //
+    // A live mob that has been dragged out of its home chunk and is still in a
+    // warm encounter becomes a stray instead of vanishing in front of the
+    // player (see _strayMobs).
+    private void DespawnChunkEntities(Vector3I coord, List<Node3D> nodes, bool allowStrays)
     {
         foreach (Node3D node in nodes)
         {
-            if (node is Mob mob && mob == _companion)
+            if (node is Mob mob)
             {
-                continue;
+                if (mob == _companion)
+                {
+                    continue;
+                }
+                if (allowStrays && ShouldStray(mob, coord))
+                {
+                    _strayMobs.Add(mob);
+                    continue;
+                }
             }
             node.QueueFree();
         }
+    }
+
+    private bool ShouldStray(Mob mob, Vector3I homeChunk)
+    {
+        if (_player == null || _editorMode || !mob.alive || mob.IsHidden || mob.IsQueuedForDeletion())
+        {
+            return false;
+        }
+        Vector3I standing = WorldToChunkCoord(mob.GlobalPosition);
+        if (standing == homeChunk || !_desiredEntityChunks.Contains(standing))
+        {
+            return false;
+        }
+        float distance = _worldState.SimData?.spawnCleanupDistance ?? 50f;
+        return !mob.IsEncounterCold(_player.GlobalPosition, distance);
+    }
+
+    // Frees every stray now, without sending it home — a rest resets the states
+    // itself (ResetSpawns).
+    private void FreeStrayMobs()
+    {
+        foreach (Mob mob in _strayMobs)
+        {
+            if (GodotObject.IsInstanceValid(mob))
+            {
+                mob.QueueFree();
+            }
+        }
+        _strayMobs.Clear();
     }
 
     // Accumulates delta and records the player's position into the companion
@@ -518,7 +573,7 @@ public partial class Sim
 
     public void UnloadChunkEntities(Vector3I coord)
     {
-        OnChunkUnloaded(coord);
+        UnloadChunk(coord, allowStrays: false);
     }
 
     public void LoadChunkEntities(Vector3I coord)
@@ -579,7 +634,9 @@ public partial class Sim
                 continue;
             }
             long createStart = SpawnCostProfile.Stamp();
-            Node3D entity = pending.State.CreateEntity(this);
+            // The home chunk came back while its stray was still out: take the
+            // live node back rather than materializing a second one.
+            Node3D entity = AdoptStray(pending.State, entities) ? null : pending.State.CreateEntity(this);
             long registerStart = SpawnCostProfile.Stamp();
             if (entity != null)
             {
@@ -609,6 +666,20 @@ public partial class Sim
                 }
             }
         }
+    }
+
+    private bool AdoptStray(EntitySimState state, List<Node3D> homeEntities)
+    {
+        if (state.RuntimeNode is not Mob mob || !_strayMobs.Remove(mob))
+        {
+            return false;
+        }
+        if (!GodotObject.IsInstanceValid(mob) || mob.IsQueuedForDeletion())
+        {
+            return false;
+        }
+        homeEntities.Add(mob);
+        return true;
     }
 
     private void RegisterEntity(Node3D entity, List<Node3D> entities, EntitySimState state = null)
@@ -720,6 +791,13 @@ public partial class Sim
         foreach (Node3D entity in _persistentEntityNodes)
         {
             if (entity is T t)
+            {
+                yield return t;
+            }
+        }
+        foreach (Mob mob in _strayMobs)
+        {
+            if (mob is T t && GodotObject.IsInstanceValid(mob))
             {
                 yield return t;
             }
@@ -1000,8 +1078,12 @@ public partial class Sim
         {
             if (entities.Remove(entity))
             {
-                break;
+                return;
             }
+        }
+        if (entity is Mob mob)
+        {
+            _strayMobs.Remove(mob);
         }
     }
 
@@ -1210,7 +1292,7 @@ public partial class Sim
         }
         foreach (Vector3I coord in toRemove)
         {
-            DespawnChunkEntities(coord, loaded[coord]);
+            DespawnChunkEntities(coord, loaded[coord], allowStrays: true);
             loaded.Remove(coord);
             // Pending-spawn bookkeeping shares the chunk-coord key; drop
             // it so DrainSpawnQueue ignores any queue entries still
@@ -1224,12 +1306,18 @@ public partial class Sim
     // RegisterEntity adds/removes as blocker entities spawn and leave the tree.
     public void AddPathBlocker(Vector3I cell)
     {
-        _pathBlockers.Add(cell);
+        if (_pathBlockers.Add(cell))
+        {
+            SharedWalkabilityCache.InvalidateColumn(cell.X, cell.Z);
+        }
     }
 
     public void RemovePathBlocker(Vector3I cell)
     {
-        _pathBlockers.Remove(cell);
+        if (_pathBlockers.Remove(cell))
+        {
+            SharedWalkabilityCache.InvalidateColumn(cell.X, cell.Z);
+        }
     }
 
     public bool IsPathBlocked(int wx, int wy, int wz)
@@ -1243,12 +1331,18 @@ public partial class Sim
     // wander/normal pathfinding routes around it (attack pathing walks in).
     public void AddHazard(Vector3I cell)
     {
-        _hazardCells.Add(cell);
+        if (_hazardCells.Add(cell))
+        {
+            SharedWalkabilityCache.InvalidateColumn(cell.X, cell.Z);
+        }
     }
 
     public void RemoveHazard(Vector3I cell)
     {
-        _hazardCells.Remove(cell);
+        if (_hazardCells.Remove(cell))
+        {
+            SharedWalkabilityCache.InvalidateColumn(cell.X, cell.Z);
+        }
     }
 
     public bool IsHazard(int wx, int wy, int wz)
@@ -1274,6 +1368,7 @@ public partial class Sim
         }
         UnregisterSafeZone(owner);
         _safeZones.Add((owner, center.X, center.Z, radius * radius));
+        SharedWalkabilityCache.InvalidateDisc(center.X, center.Z, radius);
     }
 
     public void UnregisterSafeZone(Node owner)
@@ -1282,7 +1377,9 @@ public partial class Sim
         {
             if (_safeZones[i].owner == owner)
             {
+                (_, float x, float z, float radiusSq) = _safeZones[i];
                 _safeZones.RemoveAt(i);
+                SharedWalkabilityCache.InvalidateDisc(x, z, Mathf.Sqrt(radiusSq));
             }
         }
     }

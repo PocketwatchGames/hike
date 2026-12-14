@@ -60,6 +60,11 @@ public partial class WorldScriptData : Resource
     // an entity an author NAMED in the painter. `name` is that placement name.
     public virtual void OnInteracted(WorldScriptApi api, string name) { }
 
+    // A NAMED mob accepted items from the player in the trade / gift screen
+    // (each kind once). The screen is still open; WorldScriptApi.OpenConversation
+    // closes it.
+    public virtual void OnItemsGiven(WorldScriptApi api, string mob, System.Collections.Generic.IReadOnlyList<ItemData> items) { }
+
     // A Bool script variable that holds every region banner until it is true —
     // an intro that must finish before the world names itself. Regions are
     // still discovered meanwhile; only the announcement waits. Unset = never held.

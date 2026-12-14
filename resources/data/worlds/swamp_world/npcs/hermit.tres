@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
+[ext_resource type="Resource" uid="uid://w5olwf3iq444" path="res://resources/data/worlds/swamp_world/conversations/hermit_conversation.tres" id="5_conv"]
+[ext_resource type="Resource" uid="uid://1td133j0mecv" path="res://resources/data/worlds/shared/languages/muddish.tres" id="9_lang"]
+[ext_resource type="Resource" uid="uid://b8sb4docghyjo" path="res://resources/data/worlds/shared/party/hermit.tres" id="10_recruit"]
+[ext_resource type="Resource" uid="uid://48v0d33pmbss" path="res://resources/data/worlds/shared/npcs/appearances/hermit.tres" id="A_hermit"]
+
+[resource]
+script = ExtResource("1_npcdata")
+language = ExtResource("9_lang")
+conversation = ExtResource("5_conv")
+appearance = ExtResource("A_hermit")
+idleAnimation = &"idle_old_man"
+recruitTemplate = ExtResource("10_recruit")
+metadata/_custom_type_script = "uid://byjf6k4auvxok"

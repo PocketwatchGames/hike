@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
+[ext_resource type="Resource" uid="uid://c7mvdath2u872" path="res://resources/data/worlds/antica/conversations/intro_fairy_conversation.tres" id="2_tf1ad"]
+
+[resource]
+script = ExtResource("1_npcdata")
+conversation = ExtResource("2_tf1ad")
+invulnerable = true
+metadata/_custom_type_script = "uid://byjf6k4auvxok"

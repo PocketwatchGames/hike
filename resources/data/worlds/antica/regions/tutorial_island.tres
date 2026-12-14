@@ -11,5 +11,5 @@ metadata/_custom_type_script = "uid://bhwvb8pkwqv8t"
 
 [resource]
 script = ExtResource("1_sdvqb")
-displayName = &"Iluna\'s Rock"
+displayName = &"Ihlani\'s Rock"
 music = SubResource("Resource_ff2bx")

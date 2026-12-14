@@ -220,9 +220,12 @@ distinction the erase refuses to act on.
 
 Step outlines follow the same floor, or they would contour one surface while the
 colours show another; rock with no floor reads as a single flat level so that
-only its edge inks and never a contour inside it. Water is composited only where
-the cut is open to it, since a floor seen through rock is not under the pool
-standing on top of that rock.
+only its edge inks and never a contour inside it. Water is the run standing on
+the floor SHOWN, so it composites on a floor seen through rock too — that run
+ends at the passage's ceiling, so it can never be the pool on the rock above.
+Hiding it there drew every passage carved below sea level dry while the
+prefilled sea it opened flooded it, and the passage spawn gate (rightly)
+refused it.
 
 **RMB reverts the tool's own edit inside the BOX** — the same box LMB would
 write, and only that tool's kind (a tunnel erase never removes a built block).

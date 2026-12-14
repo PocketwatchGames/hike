@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="SubsceneEntities" format=3]
+
+[ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="1_gbwlw"]
+[ext_resource type="Script" uid="uid://41lo9qn3msvo8" path="res://scripts/data/spawn/RoofSpawnEntry.cs" id="2_tcwcy"]
+[ext_resource type="Resource" uid="uid://bun2d7ceigicv" path="res://resources/data/roofs/roof_wood_shakes.tres" id="3_ub5d1"]
+[ext_resource type="Script" uid="uid://x2lwcbq1u8tta" path="res://scripts/data/SceneEntityPlacement.cs" id="4_qtmd6"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/door_double.tres" id="5_87p7a"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/barrel_plain_1.tres" id="6_6yljb"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/barrel_plain_3.tres" id="7_uc732"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/barrel_open.tres" id="8_7i2jd"]
+[ext_resource type="Script" uid="uid://gdg3bigklxmsu" path="res://scripts/data/SubsceneEntities.cs" id="9_q0pbj"]
+
+[sub_resource type="Resource" id="Resource_00quw"]
+script = ExtResource("2_tcwcy")
+style = ExtResource("3_ub5d1")
+sizeX = 10.0
+sizeZ = 10.0
+form = 1
+
+[sub_resource type="Resource" id="Resource_gbwlw"]
+script = ExtResource("4_qtmd6")
+id = 1
+position = Vector3(5, 13, 5)
+seed = 120350761
+custom = SubResource("Resource_00quw")
+
+[sub_resource type="Resource" id="Resource_tcwcy"]
+script = ExtResource("4_qtmd6")
+id = 2
+position = Vector3(5, 1, 0.5)
+seed = 135884428
+source = ExtResource("5_87p7a")
+
+[sub_resource type="Resource" id="Resource_ub5d1"]
+script = ExtResource("4_qtmd6")
+id = 3
+position = Vector3(8.5, 1, 8)
+seed = -586384809
+source = ExtResource("6_6yljb")
+
+[sub_resource type="Resource" id="Resource_qtmd6"]
+script = ExtResource("4_qtmd6")
+id = 4
+position = Vector3(7.5, 1, 8.5)
+seed = -544506646
+source = ExtResource("7_uc732")
+
+[sub_resource type="Resource" id="Resource_87p7a"]
+script = ExtResource("4_qtmd6")
+id = 5
+position = Vector3(8.5, 1, 1.5)
+seed = 576304796
+source = ExtResource("8_7i2jd")
+
+[resource]
+script = ExtResource("9_q0pbj")
+placements = [SubResource("Resource_gbwlw"), SubResource("Resource_tcwcy"), SubResource("Resource_ub5d1"), SubResource("Resource_qtmd6"), SubResource("Resource_87p7a")]
+nextId = 6
