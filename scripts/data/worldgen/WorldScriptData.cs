@@ -65,6 +65,13 @@ public partial class WorldScriptData : Resource
     // closes it.
     public virtual void OnItemsGiven(WorldScriptApi api, string mob, System.Collections.Generic.IReadOnlyList<ItemData> items) { }
 
+    // The player picked an item up off the ground (a scroll applied on pickup
+    // included). Not a gift, a purchase or a craft — only a world pickup.
+    public virtual void OnItemPickedUp(WorldScriptApi api, ItemData item) { }
+
+    // The player's combat ended (CombatTracker) — won, or got away.
+    public virtual void OnCombatEnded(WorldScriptApi api) { }
+
     // A Bool script variable that holds every region banner until it is true —
     // an intro that must finish before the world names itself. Regions are
     // still discovered meanwhile; only the announcement waits. Unset = never held.

@@ -11,7 +11,7 @@ using Godot;
 // preference is a rule whose multiplier is >1. Rules compose multiplicatively
 // in author order, so a species layers as many likes/dislikes as it needs.
 //   Dog:      { Meat, whenMissing=true, x0 }  -> anything that isn't meat is worthless.
-//   Villager: { Gross, x0.1 }, { Magic, x3 }, { Potion, x1.5 }, ... -> layered taste.
+//   Merchant: { Gross, x0.1 }, { Magic, x3 }, { Potion, x1.5 }, ... -> layered taste.
 // [Tool]: in the item closure (ItemEvent → ItemData) — see
 // the [Tool]-parent rule in the root CLAUDE.md.
 [Tool]
@@ -40,8 +40,8 @@ public partial class ItemTagPreference : Resource
     // Folds a rule list over a base value, multiplying by every rule whose tag
     // condition the item satisfies. Returns baseValue unchanged for a null/empty
     // list. Rules compose multiplicatively in order, so a per-instance override
-    // list folded after a species' base list stacks onto it (a merchant adds
-    // Potion x2 over the villager defaults) rather than replacing it.
+    // list folded after a species' base list stacks onto it (a pet that
+    // also loves Food, say) rather than replacing it.
     public static float Fold(float baseValue, EItemType itemTags, System.Collections.Generic.IEnumerable<ItemTagPreference> rules)
     {
         if (rules == null)

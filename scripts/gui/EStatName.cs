@@ -94,4 +94,7 @@ public enum EStatName
 	CraftTime,
 	// What sleeping heals (EStat.SleepHealRate).
 	SleepHealing,
+	// Carrying slots granted (EStat.BeltSlots / BackpackSlots).
+	BeltSlots,
+	BackpackSlots,
 }

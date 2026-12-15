@@ -351,12 +351,19 @@ public partial class MerchantScreen : Control
 		return pile != null && item != null && pile.CountOf(item) >= item.stackCount;
 	}
 
+	// Something the merchant wanted for themselves: on show in their stock, but
+	// not to be had at any price.
+	bool IsNotForSale(ESide side, ItemState item)
+	{
+		return side == ESide.Stock && item != null && _merchant != null && _merchant.Wants(item.data);
+	}
+
 	// How many units Send can move from the slot.
 	int SendableCount(Slot slot)
 	{
 		ItemState item = ItemAt(slot);
 		Pile pile = PileOf(slot.side);
-		if (item == null || pile == null)
+		if (item == null || pile == null || IsNotForSale(slot.side, item))
 		{
 			return 0;
 		}
@@ -506,7 +513,7 @@ public partial class MerchantScreen : Control
 			// The same comparison CommitTrade refuses on.
 			float giveValue = _merchant.CalculatePersonalValue(_give.Staged());
 			float getValue = RequestedValue();
-			if (getValue >= giveValue)
+			if (RefusesTrade(giveValue, getValue))
 			{
 				return ShopMoment.DealBad;
 			}
@@ -719,7 +726,7 @@ public partial class MerchantScreen : Control
 		}
 		float giveValue = _merchant.CalculatePersonalValue(_give.Staged());
 		float getValue = RequestedValue();
-		if (getValue >= giveValue)
+		if (RefusesTrade(giveValue, getValue))
 		{
 			Say(ShopMoment.TradeRefused);
 			return;
@@ -743,6 +750,13 @@ public partial class MerchantScreen : Control
 		Say(awarded.Count > 0 ? ShopMoment.TradeDoneGift : ShopMoment.TradeDone);
 		Refresh();
 		ReportGiven(accepted);
+	}
+
+	// An even trade is accepted. An offer worth nothing to the merchant never is,
+	// or stock they put no value on would be free.
+	static bool RefusesTrade(float giveValue, float getValue)
+	{
+		return giveValue <= 0f || getValue > giveValue;
 	}
 
 	float RequestedValue()
@@ -880,7 +894,7 @@ public partial class MerchantScreen : Control
 		}
 		foreach (ItemState taken in sold)
 		{
-			if (taken?.data == null || taken.stackCount <= 0 || _merchant.Wants(taken.data))
+			if (taken?.data == null || taken.stackCount <= 0)
 			{
 				continue;
 			}
@@ -947,6 +961,14 @@ public partial class MerchantScreen : Control
 	{
 		ApplySlotStates(_inventoryPanel?.GridPanel, _give);
 		ApplySlotStates(_stockGrid, _get);
+		if (_stockGrid == null)
+		{
+			return;
+		}
+		foreach (ItemSlotPanel slot in _stockGrid.EnumerateSlots())
+		{
+			slot.SetUnavailable(IsNotForSale(ESide.Stock, slot.Item));
+		}
 	}
 
 	static void ApplySlotStates(BackpackPanel panel, Pile pile)
@@ -979,7 +1001,7 @@ public partial class MerchantScreen : Control
 		}
 		else
 		{
-			label = ItemAt(_focused) != null ? SendVerb(_focused) : null;
+			label = SendableCount(_focused) > 0 ? SendVerb(_focused) : null;
 		}
 		ShowHint(_hintSend, SendAction, label);
 	}

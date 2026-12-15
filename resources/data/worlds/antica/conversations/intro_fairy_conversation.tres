@@ -249,6 +249,17 @@ name = &"bridge5"
 lines = [SubResource("Line_bridge5_1")]
 dismissable = false
 
+[sub_resource type="Resource" id="Line_charged_attack_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_charged_attack_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
+
+[sub_resource type="Resource" id="Branch_charged_attack"]
+script = ExtResource("Script_ConversationBranch")
+name = &"charged_attack"
+lines = [SubResource("Line_charged_attack_1")]
+dismissable = false
+
 [sub_resource type="Resource" id="Resp_trait1_1"]
 script = ExtResource("Script_ConversationResponse")
 textLocKey = &"intro_fairy_trait1_end"
@@ -292,6 +303,6 @@ responses = [SubResource("Resp_trait2_1"), SubResource("Resp_trait2_2"), SubReso
 [resource]
 script = ExtResource("Script_ConversationData")
 entryBranches = [SubResource("Entry_1")]
-branches = [SubResource("Branch_greeting"), SubResource("Branch_climb"), SubResource("Branch_guts"), SubResource("Branch_melee"), SubResource("Branch_sneak"), SubResource("Branch_ranged"), SubResource("Branch_this_way"), SubResource("Branch_this_way2"), SubResource("Branch_smell"), SubResource("Branch_gross_man"), SubResource("Branch_look"), SubResource("Branch_tasty"), SubResource("Branch_bridge"), SubResource("Branch_bridge2"), SubResource("Branch_bridge3"), SubResource("Branch_bridge4"), SubResource("Branch_bridge5")]
+branches = [SubResource("Branch_greeting"), SubResource("Branch_climb"), SubResource("Branch_guts"), SubResource("Branch_melee"), SubResource("Branch_sneak"), SubResource("Branch_ranged"), SubResource("Branch_this_way"), SubResource("Branch_this_way2"), SubResource("Branch_smell"), SubResource("Branch_gross_man"), SubResource("Branch_look"), SubResource("Branch_tasty"), SubResource("Branch_bridge"), SubResource("Branch_bridge2"), SubResource("Branch_bridge3"), SubResource("Branch_bridge4"), SubResource("Branch_bridge5"), SubResource("Branch_charged_attack")]
 responseGroups = [SubResource("Group_trait1"), SubResource("Group_trait2")]
 descriptionLocKey = &"intro_fairy_description"

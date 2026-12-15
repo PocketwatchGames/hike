@@ -26,6 +26,7 @@ intro_fairy_trait2_end_3	I was my ship's surgeon. I'm a healer with no one to he
 intro_fairy_bridge4_01	You don't have hair on your shoulders... does that mean you're bald? What's your name again?
 intro_fairy_bridge4_02	[player_name]! Nice to meet you! My name is Brackish.
 intro_fairy_bridge5_01	But here's the thing, I don't like how your face is. Do you want me to change it for you?
+intro_fairy_charged_attack_01	Oooh, that weapon has some zip! If you hold the attack button it will do some magic stuff!
 festering_man_description	The Festering Man
 festering_man_greeting_01	Another! The sea spat you out too, huh?
 festering_man_greeting_return_01	Ah, the sodden one returns.
@@ -75,6 +76,7 @@ southfork_leader_shipwrecked_01	Stumbled into purgatory then. The Primes won't h
 southfork_leader_refuge_01	Refuge! Ha! The Primes have long since abandoned us. All that is left is relics, and even those have been stolen by the rats.
 southfork_leader_topics_rats	Rats?
 southfork_leader_topics_primes	Primes?
+southfork_leader_topics_end	Trade?
 southfork_leader_rats_01	We're overrun, yes. It won't be long till we starve, but then at least we won't give the rats the satisfaction of a hearty supper.
 southfork_leader_rats_02	They took what mattered though. We had items from the reliquary. Objects of great spiritual value. Great protective value. If you see any of those relics in the rat's nests, please bring them.
 southfork_leader_primes_01	Ihlani? Mettex? Roon? You don't know of them? They made this place. They made YOU. But they've long since disappeared. And their world is crumbling.

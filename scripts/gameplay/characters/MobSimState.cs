@@ -110,7 +110,7 @@ public class MobSimState : EntitySimState
     // can't spam apples for unlimited loyalty. Persists across screen opens
     // — the cap is a property of the relationship, not the session.
     public Dictionary<ItemData, int> GiftCounts = new();
-    // NpcData.wantedItems: accepted whenever offered and kept out of the stock.
+    // NpcData.wantedItems: accepted whenever offered; shown in the stock but never sold.
     public List<ItemData> WantedItems = new();
     // Required circumstances for this mob's node to be created (see
     // ESpawnConditions). Authored at worldgen — e.g. Night for surface

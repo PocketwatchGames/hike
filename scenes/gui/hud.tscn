@@ -20,6 +20,7 @@
 [ext_resource type="PackedScene" uid="uid://blg3pgh6i7iea" path="res://scenes/gui/item_slot_panel.tscn" id="11_1hqqq"]
 [ext_resource type="PackedScene" uid="uid://6ccnnebatflu" path="res://scenes/gui/region_banner.tscn" id="13_is1ux"]
 [ext_resource type="PackedScene" uid="uid://2uhqrphkgsot" path="res://scenes/gui/quest_item.tscn" id="13_o8nis"]
+[ext_resource type="PackedScene" uid="uid://tts1sj10xs40" path="res://scenes/gui/item_info_panel.tscn" id="18_tdth5"]
 [ext_resource type="Texture2D" uid="uid://ddo1rj0ar8j0p" path="res://assets/textures/gui/hud_dash.png" id="99_dash_icon"]
 [ext_resource type="Texture2D" uid="uid://c5ogqm7cj0u3a" path="res://assets/textures/map_markers/question.png" id="mm_question"]
 [ext_resource type="PackedScene" uid="uid://obntj5em5frg" path="res://scenes/gui/player_vitals.tscn" id="vitals_scene"]
@@ -50,7 +51,7 @@ shader_parameter/fade_pixels = 28.0
 shader_parameter/noise_pixels = 24.0
 shader_parameter/softness = 0.12
 
-[node name="HUD" type="Control" unique_id=1776361746 node_paths=PackedStringArray("_weaponLeftSlot", "_weaponRightSlot", "_weaponLeftHint", "_weaponRightHint", "_shieldSlot", "_shieldHint", "_armorSlot", "_dashHint", "_hotbarSlots", "_hotbarCycleLeftHint", "_hotbarCycleRightHint", "_hotbarUseHints", "_statusEffectContainer", "_boonContainer", "_vitals", "_statusEffectNotificationAnchor", "_questContainer", "_dialoguePanel", "_bookPage", "_namePrompt", "_speechBubbles", "_gameplayWidgets", "_regionBanner", "_minimapFrame", "_minimapParchment", "_minimapTexture", "_minimapViewport", "_minimapSurface", "_minimapNorth", "_buttonHintTurnLeft", "_buttonHintTurnRight", "_buttonHintIndoors", "_buttonHintMap", "_weatherDay", "_weatherNight", "_weatherContainer", "_lightningFlashOverlay")]
+[node name="HUD" type="Control" unique_id=1776361746 node_paths=PackedStringArray("_weaponLeftSlot", "_weaponRightSlot", "_weaponLeftHint", "_weaponRightHint", "_shieldSlot", "_shieldHint", "_armorSlot", "_dashHint", "_hotbarSlots", "_hotbarCycleLeftHint", "_hotbarCycleRightHint", "_hotbarUseHints", "_statusEffectContainer", "_boonContainer", "_vitals", "_statusEffectNotificationAnchor", "_lootInfoPanel", "_questContainer", "_dialoguePanel", "_bookPage", "_namePrompt", "_speechBubbles", "_gameplayWidgets", "_regionBanner", "_minimapFrame", "_minimapParchment", "_minimapTexture", "_minimapViewport", "_minimapSurface", "_minimapNorth", "_buttonHintTurnLeft", "_buttonHintTurnRight", "_buttonHintIndoors", "_buttonHintMap", "_weatherDay", "_weatherNight", "_weatherContainer", "_lightningFlashOverlay")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -76,6 +77,7 @@ _statusEffectContainer = NodePath("ScreenMarginContainer/UpperRight/VBoxContaine
 _boonContainer = NodePath("ScreenMarginContainer/UpperLeft/VBoxContainer/Boons")
 _vitals = NodePath("ScreenMarginContainer/UpperLeft/VBoxContainer/PlayerVitals")
 _statusEffectNotificationAnchor = NodePath("StatusEffectNotificationAnchor")
+_lootInfoPanel = NodePath("ItemInfoPanel")
 _questContainer = NodePath("ScreenMarginContainer/UpperLeft/QuestContainer")
 _questItemScene = ExtResource("13_o8nis")
 _dialoguePanel = NodePath("DialoguePanel")
@@ -499,11 +501,6 @@ layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0
 
-[node name="StatusEffectNotificationAnchor" type="Control" parent="." unique_id=1924019998]
-layout_mode = 1
-anchors_preset = 0
-mouse_filter = 2
-
 [node name="LightningFlashOverlay" type="ColorRect" parent="." unique_id=1924019999]
 layout_mode = 1
 anchors_preset = 15
@@ -513,6 +510,21 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 1, 1, 0)
+
+[node name="StatusEffectNotificationAnchor" type="Control" parent="." unique_id=1924019998]
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="ItemInfoPanel" parent="." unique_id=1905391685 instance=ExtResource("18_tdth5")]
+visible = false
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_top = -110.5
+offset_bottom = 0.0
+grow_vertical = 2
 
 [node name="SpeechBubbles" type="Control" parent="." unique_id=857089876]
 layout_mode = 1

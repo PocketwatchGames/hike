@@ -429,7 +429,7 @@ public partial class PlayerData : Resource
 	[Export] public float waterCurrentDrag = 1f;
 
 	[ExportGroup("Inventory")]
-	// Base slot counts before worn armor (ArmorData.beltSlots / backpackSlots).
+	// Base slot counts before modifiers (EStat.BeltSlots / BackpackSlots).
 	// The inventory screens build their grids from the live counts.
 	[Export(PropertyHint.Range, "0,64,1")] public int backpackCapacity = 12;
 	// The belt is the HUD hotbar the player cycles through and uses from the
@@ -538,13 +538,17 @@ public partial class PlayerData : Resource
 	[Export(PropertyHint.Range, "1,240,0.5,or_greater")] public float fatigueHoursPerStage = 24f;
 	// Stages of EACH need one unit of stamina spent costs.
 	[Export(PropertyHint.Range, "0,0.1,0.0005")] public float needCostPerStamina = 0.005f;
-	// Hours of sleep that take one stage of fatigue away.
-	[Export(PropertyHint.Range, "0.25,24,0.01")] public float sleepHoursPerFatigueStage = 8f / 3f;
-	// The wake's "Sleep Quality" line: the lowest sleep heal multiplier
-	// (Player.SleepHealMultiplier; a surgeon can pass 1) that reads as each grade. Below Poor is Horrible.
-	[Export(PropertyHint.Range, "0,1,0.01")] public float sleepQualityPoorAt = 0.25f;
-	[Export(PropertyHint.Range, "0,1,0.01")] public float sleepQualityGoodAt = 0.6f;
-	[Export(PropertyHint.Range, "0,1,0.01")] public float sleepQualityRestorativeAt = 0.95f;
+	// Hours of sleep that clear fatigue from the bottom of each phase — white,
+	// yellow, and red, whose bottom is where exhaustion alone kills. Linear between
+	// (Player.FatigueSleepHours), and each must be more than the one before.
+	[Export(PropertyHint.Range, "0.25,24,0.05")] public float fatigueSleepHoursWhite = 6f;
+	[Export(PropertyHint.Range, "0.25,24,0.05")] public float fatigueSleepHoursYellow = 10f;
+	[Export(PropertyHint.Range, "0.25,24,0.05")] public float fatigueSleepHoursRed = 12f;
+	// Share of a sleep's heal each quality gives (Player.ComposeSleepQuality);
+	// Restorative gives all of it.
+	[Export(PropertyHint.Range, "0,1,0.01")] public float sleepHealGood = 0.75f;
+	[Export(PropertyHint.Range, "0,1,0.01")] public float sleepHealPoor = 0.35f;
+	[Export(PropertyHint.Range, "0,1,0.01")] public float sleepHealHorrible = 0f;
 	// Per need. The first phase is free. The second costs MaxStamina growing to
 	// needMiddleStaminaPenalty as it nears the third; the third keeps that and
 	// costs needLowestStaminaPenaltyPerStage of MaxStamina and

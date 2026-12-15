@@ -683,6 +683,7 @@ public partial class Player : CharacterBody3D
 		{
 			return;
 		}
+		_inventory.RefreshCapacity();
 		System.Collections.Generic.List<ItemState> expired = null;
 		foreach (ItemState item in _inventory.EnumerateAll())
 		{

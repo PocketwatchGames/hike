@@ -17,7 +17,8 @@ public readonly record struct WorldOrigin(string WorldFile, string GeneratorPath
 // plain wake in play.
 public readonly record struct RestSpot(Vector3 Position, bool AtCampfire);
 
-// A save is the party WAKING AT ITS REST SPOT AT SUNRISE. It is written at that
+// A save is the party WAKING AT ITS REST SPOT FROM A REST — at sunrise, or later
+// that day when they slept on until rested. It is written at that
 // moment (GameClient.AutosaveAtWake) and a load reproduces it, so everything a
 // rest resets — health, transient effects, mobs, dropped loot, summoned pets
 // — is never saved: the load re-derives it the way a real wake does.
@@ -33,7 +34,7 @@ public static class SaveGame
 {
 	// Anything that isn't exactly this version is rejected — pre-release saves
 	// are discarded, never upgraded (CLAUDE.md "Priorities").
-	private const int SAVE_VERSION = 77;
+	private const int SAVE_VERSION = 78;
 
 	public static string GlobalPath(string path) => ProjectSettings.GlobalizePath(path);
 
@@ -264,8 +265,7 @@ public sealed class SaveFile
 {
 	public readonly WorldOrigin Origin;
 	public readonly int RunSeed;
-	// The in-world clock at the wake — a whole number, since every wake is a
-	// sunrise.
+	// The in-world clock at the wake: a sunrise, or later that day.
 	public readonly double WorldClockDays;
 	public readonly ulong GameTimeMs;
 	// Where the party wakes. At a campfire home, that fire is lit.

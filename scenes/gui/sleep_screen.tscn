@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://ciy17kjchyh8v" path="res://scripts/gui/SleepScreen.cs" id="1_sleep"]
 
-[node name="SleepScreen" type="Control" unique_id=615977979 node_paths=PackedStringArray("_oneHourButton", "_untilSunButton")]
+[node name="SleepScreen" type="Control" unique_id=615977979 node_paths=PackedStringArray("_oneHourButton", "_untilSunButton", "_untilRestedButton")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,6 +12,7 @@ grow_vertical = 2
 script = ExtResource("1_sleep")
 _oneHourButton = NodePath("HBoxContainer/MarginContainer/VBoxContainer/Button")
 _untilSunButton = NodePath("HBoxContainer/MarginContainer/VBoxContainer/Button4")
+_untilRestedButton = NodePath("HBoxContainer/MarginContainer/VBoxContainer/UntilRestedButton")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=1209401613]
 layout_mode = 1
@@ -32,12 +33,16 @@ layout_mode = 2
 
 [node name="Label" type="Label" parent="HBoxContainer/MarginContainer/VBoxContainer" unique_id=338000962]
 layout_mode = 2
-text = "Sleep and Save Game"
+text = "Sleep"
 horizontal_alignment = 1
 
 [node name="Button4" type="Button" parent="HBoxContainer/MarginContainer/VBoxContainer" unique_id=148784379]
 layout_mode = 2
-text = "Sleep Until Sunrise"
+text = "Sleep Until Sunrise and Save"
+
+[node name="UntilRestedButton" type="Button" parent="HBoxContainer/MarginContainer/VBoxContainer" unique_id=1483920657]
+layout_mode = 2
+text = "Sleep Until Rested"
 
 [node name="Button" type="Button" parent="HBoxContainer/MarginContainer/VBoxContainer" unique_id=135189955]
 layout_mode = 2

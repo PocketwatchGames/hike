@@ -73,6 +73,7 @@ script = ExtResource("11_continuous")
 tags = 16
 healthDamage = 10.0
 buildups = Array[ExtResource("22_buildup")]([SubResource("Resource_campfire_burning_buildup")])
+deathCause = 4
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_q0pgg"]
 radius = 0.65

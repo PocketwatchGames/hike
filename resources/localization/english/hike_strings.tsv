@@ -7,6 +7,10 @@ stats_gear	Gear
 danger_nearby	Danger Nearby
 too_hurt_to_rest	Too Hurt to Rest
 game_saved	Game Saved
+sleep_until_rested	Sleep Until Rested
+sleep_until_rested_save	Sleep Until Rested and Save
+sleep_one_hour	Rest 1 Hour
+sleep_one_hour_save	Rest 1 Hour and Save
 sleep_quality	Sleep Quality: %0
 sleep_quality_horrible	Horrible
 sleep_quality_poor	Poor
@@ -28,9 +32,15 @@ death_title_bitten	Chomped
 death_title_poisoned	Rotten
 death_title_burned	Crispy
 death_title_starved	Nothing Left
+death_title_punctured	Punctured
+death_title_slimed	Slimed
+death_title_shocked	Bzzzzrt
+death_title_bonked	Bonked
+death_title_bled	Drippy
 combat_misfire	Misfire
 combat_out_of_ammo	Out of Ammo
 item_broken	%0 broken!
+item_durability_broken	Broken 0/%0
 quest_kunkun_hunt	Kunkun Hunt
 quest_return_to_camp	Return to Camp
 quest_learn_scritch	Learn Scritch
@@ -79,7 +89,7 @@ stash_drop	Drop
 item_drop_how_many	Drop how many?
 item_salvage_how_many	Salvage how many?
 item_salvage	Salvage
-item_makes_count	%0 x%1
+item_name_count	%0 x%1
 item_required	Required:
 item_repair_cost	Repair cost:
 item_salvages_into	Salvages into:

@@ -157,6 +157,22 @@ public partial class ItemActionProfile : Resource
 		return t;
 	}
 
+	// Does any tier need the press HELD to reach it — a charged attack? The same
+	// test WeaponModTier.charged makes of the tier that fired.
+	public bool HasChargedTier()
+	{
+		int count = chargedActions?.Count ?? 0;
+		for (int i = 1; i < count; i++)
+		{
+			ItemAction tier = chargedActions[i];
+			if (tier != null && GetTierStartTime(this, i, tier.comboIndex) > 0f)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// Earliest time-from-press at which the tier at `tierIndex` can fire: its
 	// start, plus its own chargeTime when the press can only commit at full
 	// charge (requireFullCharge on profile or tier, or commitOnPress).

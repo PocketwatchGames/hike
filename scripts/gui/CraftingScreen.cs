@@ -530,14 +530,14 @@ public partial class CraftingScreen : Control
 			ItemState made = _focusedRecipe.CreateState();
 			made.SetCount(_focusedRecipe.IsStackable ? recipe?.count ?? 1 : 1);
 			// The recipe is learned, so its output reads identified.
-			info.SetItem(made, forceIdentified: true, reagents: recipe?.inputs, hours: recipe != null ? MakerHours(recipe.hours) : -1.0, makes: recipe?.count ?? 1);
+			info.SetItem(made, forceIdentified: true, reagents: recipe?.inputs, hours: recipe != null ? MakerHours(recipe.hours) : -1.0, count: recipe?.count ?? 1);
 			return;
 		}
 		if (_focusedJob >= 0)
 		{
 			CraftJob job = FocusedJob();
 			info.SetItem(job?.Preview(), forceIdentified: job != null && !job.IsRepair, reagents: job != null ? PaidRows(job) : null, hours: job?.hours ?? -1.0,
-				makes: job != null && !job.IsRepair ? job.count : 0, repair: job != null && job.IsRepair);
+				count: job != null && !job.IsRepair ? job.count : 0, repair: job != null && job.IsRepair);
 			return;
 		}
 		ItemState item = FocusedItem();

@@ -449,6 +449,8 @@ public static class StatList
 			EStat.CookedSatiation => EStatName.CookedSatiation,
 			EStat.CraftTime => EStatName.CraftTime,
 			EStat.SleepHealRate => EStatName.SleepHealing,
+			EStat.BeltSlots => EStatName.BeltSlots,
+			EStat.BackpackSlots => EStatName.BackpackSlots,
 			_ => EStatName.Damage,
 		};
 	}

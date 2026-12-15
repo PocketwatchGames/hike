@@ -53,6 +53,7 @@ tags = 16
 hazardProfile = SubResource("Resource_hazard")
 armorPenetration = 0.4
 friendlyFire = true
+deathCause = 1
 
 [sub_resource type="Resource" id="Resource_cactus_data"]
 script = ExtResource("2_data")

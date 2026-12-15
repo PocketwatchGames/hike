@@ -91,6 +91,8 @@ public partial class GameClient : Node3D
 		{ EStatName.CookedSatiation, "Meal Satiety" },
 		{ EStatName.CraftTime, "Craft Time" },
 		{ EStatName.SleepHealing, "Sleep Healing" },
+		{ EStatName.BeltSlots, "Belt Slots" },
+		{ EStatName.BackpackSlots, "Backpack Slots" },
 	};
 
 	// Damage modifier trigger labels. Used as the header of the conditional
@@ -816,7 +818,11 @@ public partial class GameClient : Node3D
 		Combat = new CombatTracker(combatExitGraceSeconds);
 		// The next peaceful encounter again requires the player to choose the
 		// fight before a guard companion will attack (Player.CombatEngaged).
-		Combat.onCombatEnd = () => _player?.ResetCombatEngaged();
+		Combat.onCombatEnd = () =>
+		{
+			_player?.ResetCombatEngaged();
+			_world?.DispatchCombatEnded();
+		};
 		Combat.onCombatVictory = OnCombatVictory;
 		// Parented under worldHUD so the pooled HUDs inherit the same canvas and
 		// pause behaviour they had when each mob owned one outright.
@@ -1024,7 +1030,7 @@ public partial class GameClient : Node3D
 		}
 	}
 
-	// Every sunrise wake writes the save — there is no other save point. Called at
+	// Every wake from a rest writes the save — there is no other save point. Called at
 	// the end of each wake path (camp sleep, pray-home, death wake), after
 	// the whole wake has settled. A failure is reported, never fatal: the previous
 	// save is untouched (SaveGame.Save writes beside and moves over).
@@ -2613,6 +2619,7 @@ public partial class GameClient : Node3D
 			_interactHUD.QueueFree();
 			_interactHUD = null;
 		}
+		UpdateLootInfo(target as Loot);
 		if (target == null)
 		{
 			return;
@@ -2621,6 +2628,20 @@ public partial class GameClient : Node3D
 		{
 			_interactHUD = InteractHUD.Create(interactHudScene, camera, _player, target, worldHUD);
 		}
+	}
+
+	// The loot whose details the HUD panel shows, so a re-run with the same
+	// target doesn't rebuild the panel.
+	Loot _lootInfoTarget;
+
+	void UpdateLootInfo(Loot loot)
+	{
+		if (loot == _lootInfoTarget)
+		{
+			return;
+		}
+		_lootInfoTarget = loot;
+		hud?.ShowLootInfo(loot?.CreateDisplayItem());
 	}
 
 	// Spawn / free the let-go prompt from the player's climb-release preview.
@@ -3098,11 +3119,11 @@ public partial class GameClient : Node3D
 		ReleaseStationScreen();
 	}
 
-	void OnStationSleepChosen(double hours, double healFractionPerHour)
+	void OnStationSleepChosen(ESleepLength length, double healFractionPerHour)
 	{
 		sleepScreen?.Close();
 		Input.MouseMode = Input.MouseModeEnum.Captured;
-		StartSleep(hours, healFractionPerHour, onWake: null);
+		StartSleep(length, healFractionPerHour, onWake: null);
 	}
 
 	// Cookpot Cook: the cooking screen, with the HUD hidden. Cooking a meal or
@@ -3336,14 +3357,14 @@ public partial class GameClient : Node3D
 	// gate back to the caller (which stays open across the sleep) instead of
 	// releasing it. Cleared on a clean wake and on death-in-sleep.
 	Action _onSleepWake;
-	// The heal multiplier of the sleep in progress, announced as its quality on
+	// The quality of the sleep in progress, announced on
 	// the clean wake (EndSleep); null when no overlay sleep is pending.
-	float? _wakeSleepQuality;
+	ESleepQuality? _wakeSleepQuality;
 
 	// Camp-screen rest entry point. The camp modal stays open (just hidden) across
 	// the sleep and keeps input gated the whole time. onWake fires when the fade-in completes so
 	// the camp screen can re-show itself, still in camp state.
-	public void BeginSleepFromCamp(double hours, double healFractionPerHour, Action onWake)
+	public void BeginSleepFromCamp(ESleepLength length, double healFractionPerHour, Action onWake)
 	{
 		if (_player == null || sleepOverlay == null || sleepOverlay.Busy)
 		{
@@ -3355,24 +3376,24 @@ public partial class GameClient : Node3D
 		LitCampfireNode?.SetCampMusic(false);
 		MusicManager.Instance?.OnCampSleepStart();
 		_sleepingAt = null;
-		StartSleep(hours, healFractionPerHour, onWake);
+		StartSleep(length, healFractionPerHour, onWake);
 	}
 
 	// Every sleep's fade + skip — the overlay fades to black, the skip runs, then it
 	// fades back in (or hands off to the death sequence if a status effect proved
 	// lethal during the skip). A null onWake means EndSleep releases the input gate
 	// on a clean wake.
-	void StartSleep(double hours, double healFractionPerHour, Action onWake)
+	void StartSleep(ESleepLength length, double healFractionPerHour, Action onWake)
 	{
 		_onSleepWake = onWake;
 		InputSuppressed = true;
-		sleepOverlay.Show(this, hours, healFractionPerHour);
+		sleepOverlay.Show(this, length, healFractionPerHour);
 	}
 
 	// Called by SleepOverlay once the screen is fully black — the only moment
 	// the skip is visible-safe (so an integrated DoT death and its slow-mo
 	// death-cam happen behind the curtain).
-	public void PerformSleepAdvance(double hours, double healFractionPerHour)
+	public void PerformSleepAdvance(ESleepLength length, double healFractionPerHour)
 	{
 		RestSpot? sleepingAt = _sleepingAt;
 		_sleepingAt = null;
@@ -3380,8 +3401,8 @@ public partial class GameClient : Node3D
 		{
 			return;
 		}
-		bool rested = _world.Sleep(hours, healFractionPerHour, out float healMultiplier);
-		_wakeSleepQuality = healMultiplier;
+		bool rested = _world.Sleep(length, healFractionPerHour, out ESleepQuality quality);
+		_wakeSleepQuality = quality;
 		if (rested)
 		{
 			// A bed sleep that reached sunrise makes the bed home, before the wake's
@@ -3390,11 +3411,16 @@ public partial class GameClient : Node3D
 			{
 				_home = bed;
 			}
-			WakeFromRest();
+			// An effect can kill a sleeper after the sunrise they slept through;
+			// the death wake does this instead.
+			if (!_player.IsDead)
+			{
+				WakeFromRest();
+			}
 		}
 	}
 
-	// The client's half of every rest (a sleep that reached sunrise): autosave the
+	// The client's half of every rest (a sleep that reached or passed sunrise): autosave the
 	// wake, then hold the curtain while the world re-streams every resident entity
 	// (ResetSpawns) — the caller's overlay waits on WorldSettling.
 	void WakeFromRest()
@@ -3423,21 +3449,22 @@ public partial class GameClient : Node3D
 		}
 	}
 
-	// The wake's "Sleep Quality" floating text over the player, graded from the
-	// heal multiplier the sleep ran at (PlayerData.sleepQuality*At).
+	// The wake's "Sleep Quality" floating text over the player.
 	void AnnounceSleepQuality()
 	{
-		float? quality = _wakeSleepQuality;
+		ESleepQuality? pending = _wakeSleepQuality;
 		_wakeSleepQuality = null;
-		PlayerData data = _player?.data;
-		if (quality is not float m || data == null)
+		if (pending is not ESleepQuality quality || _player == null)
 		{
 			return;
 		}
-		Loc.Keys grade = m >= data.sleepQualityRestorativeAt ? Loc.Keys.sleep_quality_restorative
-			: m >= data.sleepQualityGoodAt ? Loc.Keys.sleep_quality_good
-			: m >= data.sleepQualityPoorAt ? Loc.Keys.sleep_quality_poor
-			: Loc.Keys.sleep_quality_horrible;
+		Loc.Keys grade = quality switch
+		{
+			ESleepQuality.Restorative => Loc.Keys.sleep_quality_restorative,
+			ESleepQuality.Good => Loc.Keys.sleep_quality_good,
+			ESleepQuality.Poor => Loc.Keys.sleep_quality_poor,
+			_ => Loc.Keys.sleep_quality_horrible,
+		};
 		string text = Loc.Format(Loc.Keys.sleep_quality, Loc.Get(grade));
 		// Pausable timer, so it waits out a pause rather than firing behind it.
 		GetTree().CreateTimer(sleepQualityTextDelay, processAlways: false).Timeout += () =>

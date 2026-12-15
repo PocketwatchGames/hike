@@ -4,7 +4,7 @@ using System;
 // (a roast is Meat | Food; a fairy corpse is Ingredient | Gross). Mobs read
 // these through their MobData.itemPreferences taste model to decide how much
 // they value an offered item (Mob.PerUnitValue / CalculatePersonalValue) — a
-// dog only values Meat, a villager has layered likes and dislikes.
+// dog only values Meat, an NPC has its own likes and dislikes.
 // Wire values are stable — append new bits, never reassign existing ones, so
 // existing item .tres files keep loading.
 [Flags]

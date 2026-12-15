@@ -50,6 +50,7 @@ tags = 16
 hazardProfile = SubResource("Resource_firetrap_hazard")
 armorPenetration = 0.75
 buildups = Array[ExtResource("3_buildup")]([SubResource("Resource_firetrap_burning_buildup")])
+deathCause = 4
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_firetrap_zone"]
 height = 3.0

@@ -801,7 +801,11 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	// time-skip (Sim.Doze) to integrate DoT, expire timed/time-of-day
 	// effects, and drain buildup meters over a skipped span. Identical to the
 	// per-frame path so there's no separate catch-up logic to drift.
-	public void TickStatusEffects(float dt) => _statusEffects?.Tick(dt);
+	public void TickStatusEffects(float dt)
+	{
+		_statusEffects?.Tick(dt);
+		_inventory?.RefreshCapacity();
+	}
 
 	// What a save carries for this member's node, inside a shared EntitySerializer
 	// table (SaveGame). Only what a sunrise keeps: the inventory, effects acquired
@@ -814,7 +818,6 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		w.Write(_bonusHealth);
 		WriteNeeds(w);
 		w.Write(_oil);
-		_inventory.Serialize(w);
 		EntitySerializer.WriteStatusEffects(w, EnumerateAcquiredEffects());
 		var buildups = new List<(StatusEffectData data, float amount)>();
 		foreach ((StatusEffectData data, float amount) in _statusEffects.EnumerateBuildupsForSave())
@@ -825,6 +828,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 			}
 		}
 		EntitySerializer.WriteBuildups(w, buildups);
+		_inventory.Serialize(w);
 	}
 
 	// The inverse, on a freshly spawned node (its traits / well-rested buff are
@@ -835,13 +839,14 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		_bonusHealth = Mathf.Clamp(r.ReadSingle(), 0f, MaxBonusHealth);
 		ReadNeeds(r);
 		_oil = Mathf.Clamp(r.ReadSingle(), 0f, data.oilCapacity);
-		_inventory.Restore(r);
 		List<EntitySerializer.StatusEffectRecord> effects = EntitySerializer.ReadStatusEffects(r);
 		_statusEffects.RestoreBuildups(EntitySerializer.ReadBuildups(r));
 		foreach (EntitySerializer.StatusEffectRecord effect in effects)
 		{
 			effect.AddTo(_statusEffects);
 		}
+		// After the effects: they can grant the slots it was saved with.
+		_inventory.Restore(r);
 		RecalculateMaxArmor();
 		_armor = MaxArmor;
 		_health = Mathf.Clamp(health, 1f, MaxHealth);
@@ -1069,7 +1074,9 @@ public partial class Player : CharacterBody3D, IHudAnchored
 			_statusEffects.ApplyRemovesOnApply(data);
 			return null;
 		}
-		return _statusEffects.Add(data, level, appliedSlot, potency, endsAtDawn: endsAtDawn);
+		StatusEffectState state = _statusEffects.Add(data, level, appliedSlot, potency, endsAtDawn: endsAtDawn);
+		_inventory?.RefreshCapacity();
+		return state;
 	}
 
 	// The status effect currently occupying the given forge upgrade slot, or null
@@ -1687,6 +1694,19 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		// gets their saved inventory instead (RestoreMemberSave).
 		if (member != null)
 		{
+			// Passive traits (perks / afflictions) intrinsic to this character,
+			// applied as status effects. Silently: they are who the member already
+			// is, so a recruit or a respawn announces nothing. Before the loadout, which
+			// may need the slots a trait grants.
+			if (member.traits != null)
+			{
+				foreach (StatusEffectData trait in member.traits)
+				{
+					if (trait == null) { continue; }
+					StatusEffectState applied = AddStatusEffectSilently(trait);
+					if (applied != null) { _traitEffects.Add(applied); }
+				}
+			}
 			if (!member.StartingLoadoutGranted && member.equippedInventory != null)
 			{
 				foreach (ItemCount ic in member.equippedInventory)
@@ -1719,18 +1739,6 @@ public partial class Player : CharacterBody3D, IHudAnchored
 						_inventory.TryAdd(state);
 						remaining -= n;
 					}
-				}
-			}
-			// Passive traits (perks / afflictions) intrinsic to this character,
-			// applied as status effects. Silently: they are who the member already
-			// is, so a recruit or a respawn announces nothing.
-			if (member.traits != null)
-			{
-				foreach (StatusEffectData trait in member.traits)
-				{
-					if (trait == null) { continue; }
-					StatusEffectState applied = AddStatusEffectSilently(trait);
-					if (applied != null) { _traitEffects.Add(applied); }
 				}
 			}
 			member.StartingLoadoutGranted = true;
@@ -2027,6 +2035,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		TickBloodDrain(dt);
 		TickHitstun(dt);
 		_statusEffects.Tick(dt);
+		_inventory.RefreshCapacity();
 		// Drop movement-trail hazards (e.g. the fairy-corpse buff's burning
 		// fairy-fire) while dashing. No-op unless an active effect authors a
 		// trailZoneScene.

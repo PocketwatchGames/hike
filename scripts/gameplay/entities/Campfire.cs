@@ -46,7 +46,7 @@ public partial class Campfire : Node3D, IInteractive, IWorldEntity, IMobWard
     [Export] private PackedScene _lightOffEffectScene;
     [Export] private PackedScene _lightLoopEffectScene;
     // Health restored per in-world hour slept while resting at this fire
-    // (fraction of max). The camp screen's Sleep tab reads it for every rest
+    // (fraction of max), before sleep quality. The camp screen's Sleep tab reads it for every rest
     // duration — a future bed could set a higher rate than a plain campfire.
     [Export(PropertyHint.Range, "0,1,0.01")] private float _healFractionPerHour = 0.1f;
     public float HealFractionPerHour => _healFractionPerHour;

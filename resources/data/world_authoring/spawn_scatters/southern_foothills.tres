@@ -4,12 +4,13 @@
 [ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="2_3g33b"]
 [ext_resource type="Resource" uid="uid://es8noshldion" path="res://resources/data/world_authoring/spawn_entries/mobs/goblin/goblin_forest.tres" id="3_07wnt"]
 [ext_resource type="Resource" uid="uid://buxj3mnoph6fj" path="res://resources/data/world_authoring/spawn_entries/mobs/goblin/goblin_forest_elite.tres" id="4_d0hhk"]
-[ext_resource type="Resource" uid="uid://bf5ua6b3nyare" path="res://resources/data/world_authoring/spawn_entries/forage/mushroom_red.tres" id="6_f7eq0"]
+[ext_resource type="Resource" uid="uid://sdqf2gqmiqr4" path="res://resources/data/world_authoring/spawn_entries/forage/mushroom_white.tres" id="5_mwkwj"]
 [ext_resource type="Resource" uid="uid://cga3nuh5c6emy" path="res://resources/data/world_authoring/spawn_entries/berry_tree.tres" id="8_qe71w"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/mobs/sparrow/sparrow_forest.tres" id="11_rdhsa"]
 [ext_resource type="Resource" uid="uid://c6yy624vuprf0" path="res://resources/data/world_authoring/spawn_entries/mobs/lurker/lurker_ocean.tres" id="12_er05r"]
 [ext_resource type="Resource" uid="uid://bd06s81tpqdqu" path="res://resources/data/world_authoring/spawn_entries/mobs/spider/spider_forest.tres" id="12_trabu"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/nature/stump_1.tres" id="13_jlyqc"]
+[ext_resource type="Resource" uid="uid://da60frtjd2pyq" path="res://resources/data/world_authoring/spawn_entries/forage/buried_carrot.tres" id="13_tdc7m"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/nature/stump_2.tres" id="14_4un5a"]
 [ext_resource type="Resource" uid="uid://bc2fbcfh1qjag" path="res://resources/data/world_authoring/spawn_entries/forage/shell.tres" id="15_ywhlx"]
 [ext_resource type="Script" uid="uid://dqlswysnuirjd" path="res://scripts/data/worldmap/SpawnScatterData.cs" id="16_gh8k3"]
@@ -31,7 +32,7 @@ initialBehaviorChance = 0.25
 [sub_resource type="Resource" id="Row_mushroom_red"]
 script = ExtResource("1_gxqwb")
 squareMetersPerSpawn = 300.0
-entry = ExtResource("6_f7eq0")
+entry = ExtResource("5_mwkwj")
 initialBehavior = null
 
 [sub_resource type="Resource" id="Row_berry_tree"]
@@ -81,8 +82,15 @@ initialBehavior = &"Wander"
 initialBehaviorChance = 0.5
 metadata/_custom_type_script = "uid://prsprptvme87"
 
+[sub_resource type="Resource" id="Resource_gxqwb"]
+script = ExtResource("1_gxqwb")
+squareMetersPerSpawn = 400.0
+entry = ExtResource("13_tdc7m")
+initialBehavior = null
+metadata/_custom_type_script = "uid://prsprptvme87"
+
 [resource]
 script = ExtResource("16_gh8k3")
 displayName = "Southern Foothills"
 mapColor = Color(0.8, 0.3, 0.3, 1)
-rows = Array[ExtResource("1_gxqwb")]([SubResource("Row_goblin_forest"), SubResource("Row_goblin_forest_elite"), SubResource("Row_mushroom_red"), SubResource("Row_berry_tree"), SubResource("Row_sparrow_forest"), SubResource("Row_spider_forest"), SubResource("Row_stump_1"), SubResource("Row_stump_2"), SubResource("Row_shell"), SubResource("Resource_mwkwj")])
+rows = Array[ExtResource("1_gxqwb")]([SubResource("Row_goblin_forest"), SubResource("Row_goblin_forest_elite"), SubResource("Row_mushroom_red"), SubResource("Row_berry_tree"), SubResource("Row_sparrow_forest"), SubResource("Row_spider_forest"), SubResource("Row_stump_1"), SubResource("Row_stump_2"), SubResource("Row_shell"), SubResource("Resource_mwkwj"), SubResource("Resource_gxqwb")])

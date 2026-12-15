@@ -1711,7 +1711,7 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
     // Subjective worth (to this mob) of a single unit of `item`. Starts from
     // the item's authored value and folds this species' taste model over it
     // (MobData.itemPreferences, keyed on ItemData.typeTags) — so a dog values
-    // only Meat and a villager has layered likes/dislikes without any per-mob
+    // only Meat and an NPC has its own likes/dislikes without any per-mob
     // code. Items whose authored value is 0, or whose preference-folded value
     // drops to 0, are uninteresting to the mob — CalculatePersonalValue and
     // AcceptableUnits short-circuit them to zero. Still virtual so a derived
@@ -1778,14 +1778,14 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         return gift?.item == null;
     }
 
-    // Any gift with an item left in the mob's reserve. Drives the "nothing of
-    // value to give back" rejection case at the merchant screen.
-    // NpcData.wantedItems: taken whenever offered, whatever its value, and kept.
+    // NpcData.wantedItems: taken whenever offered, even at no value, and never sold.
     public bool Wants(ItemData item)
     {
         return item != null && _simState != null && _simState.WantedItems.Contains(item);
     }
 
+    // Any gift with an item left in the mob's reserve. Drives the "nothing of
+    // value to give back" rejection case at the merchant screen.
     public bool HasReciprocableGift(Player player)
     {
         if (_simState == null) { return false; }
@@ -4397,12 +4397,16 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
     // deeper than it takes willingly — the same mechanism, and now the same
     // code path, that stops the player walking off a ledge.
     //
-    // Barriers apply only to a body WALKING. Airborne they would be walls in
-    // mid-air: catching a fall against the cliff it just left, arresting a
-    // knockback arc, or refusing the mantle meant to cross the very ledge they
-    // guard. So everything that legitimately leaves the ground masks out, and a
-    // climber or flier never masks in at all — their pathfinder lifts both caps,
-    // so a barrier would only wall them out of terrain they can cross.
+    // Barriers apply while the body is over ground it could walk on. Over a
+    // real drop they would be walls in mid-air, catching a fall against the
+    // cliff it just left, so the footing test releases them there; a mantle
+    // crosses the very ledge they guard, so it masks out. A climber or flier
+    // never masks in at all — their pathfinder lifts both caps, so a barrier
+    // would only wall them out of terrain they can cross.
+    //
+    // Knockback stays guarded, as it does for the player: a shove is level
+    // (Damage flattens its direction), so the wall stops the body at the lip
+    // instead of pitching it off a cliff it would never walk off.
     //
     // Every state that clears the bit by rewriting the whole mask (flight,
     // burrow, death) is a state this wants it off in anyway, so the cached flag
@@ -4419,7 +4423,6 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
             && !burrowed
             && !Mantling
             && !_swimming
-            && _simState.KnockbackTime <= 0f
             && TryFindFootingY(data.maxFallHeight, out _);
         if (want == _ledgeBarrierMaskOn)
         {
@@ -5058,13 +5061,10 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
             RefreshArmorRecharge(false);
         }
 
-        // Any hit wakes an incapacitated mob (the crit swap in Hit() has
-        // already amplified the damage payload before we got here). Generic
-        // over every effect that flags `incapacitates` — dizzy today, future
-        // frozen / knocked-down without touching this branch. A non-lethal
-        // fat-buildup hit can wake AND re-apply on the same swing (the buildup
-        // pass below still runs), which is consistent with the meter model.
-        _statusEffects.ClearIncapacitating();
+        // Any hit wakes an incapacitated mob — dizzy today, future frozen /
+        // knocked-down without touching this. Sampled here, woken after the
+        // buildup pass below, so the waking blow can't re-stun.
+        bool wasIncapacitated = incapacitated;
 
         // Buildup contributions — funnel into per-effect meters / immediate
         // applies and fold any crossed-threshold effect's applyTrigger (Dizzy
@@ -5093,6 +5093,10 @@ public partial class Mob : RigidBody3D, IWorldEntity, IActionActor, IInteractive
         else if (CVars.debugBuildup.Value && hit.buildups != null)
         {
             GD.Print($"[buildup] {Name}: lethal hit ({incoming:0.#} vs {health:0.#} hp), buildups skipped");
+        }
+        if (wasIncapacitated)
+        {
+            _statusEffects.ClearIncapacitating();
         }
 
         // Hitstun + knockback: stack on top of any buildup handling above so a

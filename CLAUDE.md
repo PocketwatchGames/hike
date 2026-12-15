@@ -609,13 +609,13 @@ see [scripts/data/spawn/CLAUDE.md](scripts/data/spawn/CLAUDE.md).
 
 ### Save/Load System (`scripts/SaveGame.cs`)
 
-**A save is the party waking at home at sunrise.** Home is a `RestSpot` —
+**A save is the party waking at home from a rest** — at sunrise, or later that day
+when they slept until rested. Home is a `RestSpot` —
 wherever the party last slept to sunrise: a campfire, or a `Bed` (beds and
-tents). It is written at every sunrise wake (`GameClient.AutosaveAtWake`: camp
+tents). It is written at every such wake (`GameClient.AutosaveAtWake`: camp
 or bed sleep, Ruby Rosaries return-home, death wake) — there is no manual save —
 and a load reproduces that wake: it starts the world the header names
-(`WorldState.Origin`), sets the clock to the saved `WorldClockDays` (always a
-whole number — a sunrise) and spawns the party at home in plain play — a load never opens the camp
+(`WorldState.Origin`), sets the clock to the saved `WorldClockDays` and spawns the party at home in plain play — a load never opens the camp
 screen. Death wakes and the Ruby Rosaries go to the same home. So
 **nothing a rest resets is saved** (health, transient effects, mobs, dropped loot,
 weather): the load re-derives it the way a real wake does.
@@ -675,9 +675,11 @@ Two events, and the split is the design:
 | `Sim.OnDawn` | the clock crosses a sunrise — in play, a nap, or a skip | the day's weather roll, the fairy daily budget, world-script `OnDawn` |
 | `Sim.OnRest` | the party sleeps to sunrise, returns home by the Ruby Rosaries, or wakes from a death | `ResetSpawns`, the well-rested draw, pet dismissal, "Return to Camp", world-script `OnRest` |
 
-- **Every sleep is `Sim.Sleep(hours)`, and it is a rest exactly when it reaches
-  the next sunrise** — the party then wakes AT that sunrise (skip, rolling that
-  dawn, then the rest work), which is why a save is still a sunrise wake. Camp,
+- **Every sleep is `Sim.Sleep(ESleepLength)`, and it is a rest exactly when it
+  reaches the next sunrise** (skip, rolling that dawn, then the rest work). The
+  party wakes AT that sunrise, except `UntilRested`, which dozes on into the day
+  until the controlled member's fatigue is gone. Every sleep heals per hour slept ×
+  sleep quality, at the bed's or fire's rate; the Ruby Rosaries heal nothing. Camp,
   tent, the Ruby Rosaries and the death wake all go through it; anything that
   happens on lying down (lanterns go out) or on a rest belongs there, never
   beside one caller.

@@ -72,6 +72,7 @@ knockbackDistance = 0.6
 knockbackTime = 0.15
 buildups = Array[ExtResource("8_buildup")]([SubResource("Resource_poison_buildup")])
 modifiers = []
+deathCause = 6
 
 [resource]
 script = ExtResource("1_weapon")

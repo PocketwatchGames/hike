@@ -39,6 +39,11 @@ using Godot;
 //                        `bridge5`) and opens that branch as a conversation;
 //                        when it closes, its box goes off. bridge3 also turns
 //                        off bridge_trigger and bridge2_trigger.
+//   weapon pickup     -> once bridge5_trigger has been crossed, the first
+//                        weapon picked up with a charged attack: once the
+//                        player is out of combat their controls go, she
+//                        appears over them and opens `charged_attack`; when
+//                        it closes she vanishes. Never again.
 //   relic handed to   -> he takes it (NpcData.wantedItems), the trade closes
 //   southfork_leader     and he says `reward_progress`; the one that completes
 //                        the set says `reward` instead.
@@ -56,6 +61,13 @@ public partial class WorldScriptAntica : WorldScriptData
 
     [ScriptVariableName] private const string GutsDone = "antica_guts_done";
     [ScriptVariableName] private const string DeadFriendFound = "antica_dead_friend_found";
+    [ScriptVariableName] private const string ChargedAttackStage = "antica_charged_attack";
+
+    // ChargedAttackStage's values.
+    private const long ChargedNotYet = 0;
+    private const long ChargedArmed = 1;
+    private const long ChargedPending = 2;
+    private const long ChargedDone = 3;
 
     // Where she appears: waypoints and named entities.
     [PlacementName] private const string BearBody = "bear_body";
@@ -111,6 +123,7 @@ public partial class WorldScriptAntica : WorldScriptData
     [ConversationKey(IntroFairy)] private const string TalkBridge3 = "bridge3";
     [ConversationKey(IntroFairy)] private const string TalkBridge4 = "bridge4";
     [ConversationKey(IntroFairy)] private const string TalkBridge5 = "bridge5";
+    [ConversationKey(IntroFairy)] private const string TalkChargedAttack = "charged_attack";
 
     [PlacementName] private const string SouthforkLeader = "southfork_leader";
     [ConversationKey(SouthforkLeader)] private const string TalkRelicProgress = "reward_progress";
@@ -124,6 +137,9 @@ public partial class WorldScriptAntica : WorldScriptData
     // How long she lingers after the player steps out of a box before she
     // vanishes. Stepping back in, or into another box, cancels it.
     [Export(PropertyHint.Range, "0,5,0.1")] public float leaveGraceSeconds = 1f;
+    // How long after the player is out of combat (or picks the weapon up, if
+    // they never were in it) before she appears for the charged-attack lesson.
+    [Export(PropertyHint.Range, "0,10,0.1")] public float chargedAttackDelaySeconds = 1.5f;
 
     // The party wakes to the fairy talking to them, with no HUD until she is done.
     public override void OnNewGame(WorldScriptApi api)
@@ -191,6 +207,10 @@ public partial class WorldScriptAntica : WorldScriptData
                 AppearAndTalk(api, Bridge4Spot, trigger, TalkBridge4);
                 break;
             case Bridge5Trigger:
+                if (api.GetInt(ChargedAttackStage) == ChargedNotYet)
+                {
+                    api.SetInt(ChargedAttackStage, ChargedArmed);
+                }
                 AppearAndTalk(api, Bridge5Spot, trigger, TalkBridge5);
                 break;
         }
@@ -235,6 +255,55 @@ public partial class WorldScriptAntica : WorldScriptData
             api.Disable(TalkTrigger, LookTrigger, SpadeTrigger);
             api.Vanish(IntroFairy);
         }
+    }
+
+    // Past the bridge, the first weapon picked up with a charged attack queues
+    // her lesson on it; it plays once the player is out of combat.
+    public override void OnItemPickedUp(WorldScriptApi api, ItemData item)
+    {
+        if (api.GetInt(ChargedAttackStage) != ChargedArmed
+            || item is not WeaponData weapon
+            || weapon.actionProfile == null
+            || !weapon.actionProfile.HasChargedTier())
+        {
+            return;
+        }
+        api.SetInt(ChargedAttackStage, ChargedPending);
+        TeachChargedAttackWhenCalm(api);
+    }
+
+    public override void OnCombatEnded(WorldScriptApi api)
+    {
+        TeachChargedAttackWhenCalm(api);
+    }
+
+    // A lesson still pending when the game was saved (picked up mid-fight, then
+    // a death wake) is given once play resumes.
+    public override void OnLoaded(WorldScriptApi api)
+    {
+        TeachChargedAttackWhenCalm(api);
+    }
+
+    // If the lesson is pending and the player is not fighting, she appears over
+    // them after a beat and opens it — checked again then, since a fight may
+    // have started meanwhile (its end comes back here).
+    private void TeachChargedAttackWhenCalm(WorldScriptApi api)
+    {
+        if (api.GetInt(ChargedAttackStage) != ChargedPending || api.IsInCombat())
+        {
+            return;
+        }
+        api.After(chargedAttackDelaySeconds, a =>
+        {
+            if (a.GetInt(ChargedAttackStage) != ChargedPending || a.IsInCombat())
+            {
+                return;
+            }
+            if (a.StartConversationAtPlayer(IntroFairy, TalkChargedAttack, b => b.Vanish(IntroFairy)))
+            {
+                a.SetInt(ChargedAttackStage, ChargedDone);
+            }
+        });
     }
 
     // Handing over a relic closes the trade and opens his reply. Only a hand-over

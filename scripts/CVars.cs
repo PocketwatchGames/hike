@@ -2668,10 +2668,11 @@ public static class CVars
 
     // `rest` — rest the party exactly as a camp sleep does (skip to sunrise, then
     // the spawn reset, well-rested pick, pet dismissal and OnRest) without
-    // the fade or the autosave.
+    // the fade or the autosave. Heals at the lit campfire's rate when it is loaded.
     public static CVar rest = new CVar("rest", (cvar) =>
     {
-        Sim.Current?.Sleep(Sim.SleepUntilDawn, 0.0, out _);
+        float healFractionPerHour = GameClient.Current?.LitCampfireNode?.HealFractionPerHour ?? 0f;
+        Sim.Current?.Sleep(ESleepLength.UntilSunrise, healFractionPerHour, out _);
     });
 
     // Headless data-integrity check: `--headless -- "resource_check 1"` reports

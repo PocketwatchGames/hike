@@ -10,6 +10,7 @@
 [ext_resource type="Resource" uid="uid://bjecgwhmholxb" path="res://resources/data/worlds/antica/items/map_poties_spellbook.tres" id="Item_map_poties_spellbook"]
 [ext_resource type="Script" uid="uid://rgsn3i1pdqkv" path="res://scripts/data/items/ItemCount.cs" id="Script_ItemCount"]
 [ext_resource type="Script" uid="uid://bruxndva544k7" path="res://scripts/data/conversation/actions/DropLootAction.cs" id="Script_DropLootAction"]
+[ext_resource type="Resource" path="res://resources/data/dialogue_scripts/actions/open_shop.tres" id="Act_open_shop"]
 
 [sub_resource type="Resource" id="Inline_1"]
 script = ExtResource("Script_ItemDescriptor")
@@ -143,10 +144,15 @@ script = ExtResource("Script_ConversationResponse")
 textLocKey = &"southfork_leader_topics_primes"
 destination = &"primes"
 
+[sub_resource type="Resource" id="Resp_topics_3"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"southfork_leader_topics_end"
+completeActions = Array[Object]([ExtResource("Act_open_shop")])
+
 [sub_resource type="Resource" id="Group_topics"]
 script = ExtResource("Script_ConversationResponseGroup")
 name = &"topics"
-responses = [SubResource("Resp_topics_1"), SubResource("Resp_topics_2")]
+responses = [SubResource("Resp_topics_1"), SubResource("Resp_topics_2"), SubResource("Resp_topics_3")]
 
 [resource]
 script = ExtResource("Script_ConversationData")

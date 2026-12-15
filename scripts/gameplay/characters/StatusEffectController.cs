@@ -507,7 +507,9 @@ public class StatusEffectController
 	// Drop every active state whose data flags `incapacitates`. Called from
 	// the hit pipeline as the generalized "any hit wakes a CC'd actor" rule.
 	// Their buildup meters are also zeroed so the very next hit doesn't
-	// immediately re-cross the threshold from residual charge.
+	// immediately re-cross the threshold from residual charge. Receivers call it
+	// AFTER the hit's buildup pass, and only if the actor was incapacitated before
+	// the hit, so the waking blow can't re-stun (Dizzy ignores buildup while active).
 	public void ClearIncapacitating()
 	{
 		for (int i = _statusEffects.Count - 1; i >= 0; i--)
@@ -700,6 +702,10 @@ public class StatusEffectController
 			{
 				continue;
 			}
+			if (IgnoresBuildupNow(entry.effect))
+			{
+				continue;
+			}
 			// Immediate apply: land the effect now (Burning, Poison), bypassing
 			// the meter, `amount`, and applyTrigger. Same Add path a meter cross
 			// uses, so removesOnApply / maxStack / fx lifecycle all run.
@@ -736,6 +742,13 @@ public class StatusEffectController
 			}
 		}
 		return appliedAny;
+	}
+
+	private bool IgnoresBuildupNow(StatusEffectData data)
+	{
+		return data.ignoresBuildupWhileActive
+			&& data.buildupBehavior == EBuildupBehavior.ThresholdCross
+			&& HasActive(data);
 	}
 
 	// Land one combat-delivered buildup contribution, folding the receiver's
@@ -809,7 +822,7 @@ public class StatusEffectController
 	// owns lifecycle.
 	public bool AddBuildup(StatusEffectData data, float amount, float potency = 1f, HazardProfileData hazard = null)
 	{
-		if (data == null || amount == 0f || CannotIgnite(data))
+		if (data == null || amount == 0f || CannotIgnite(data) || IgnoresBuildupNow(data))
 		{
 			return false;
 		}

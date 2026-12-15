@@ -22,6 +22,9 @@ public class WorldScriptApi
 
     public int DayNumber => _sim.DayNumber;
 
+    // Is the player in combat (CombatTracker)? OnCombatEnded fires when it ends.
+    public bool IsInCombat() => GameClient.Current?.InCombat ?? false;
+
     public bool GetBool(StringName id) => Vars?.GetBool(id) ?? false;
 
     public long GetInt(StringName id) => Vars?.GetInt(id) ?? 0;
@@ -139,7 +142,22 @@ public class WorldScriptApi
     // nothing opens. False, with an error, when no resident mob has the name.
     public bool StartConversationAt(string mob, string at, string key, System.Action<WorldScriptApi> then = null)
     {
-        Mob speaker = ResidentMob(mob, $"open '{key}' at '{at}'");
+        return StartConversationAfter(mob, key, $"'{at}'", landed => Reappear(mob, at, landed), then);
+    }
+
+    // StartConversationAt, landing over the controlled player wherever they are.
+    public bool StartConversationAtPlayer(string mob, string key, System.Action<WorldScriptApi> then = null)
+    {
+        return StartConversationAfter(mob, key, "the player", landed => ReappearAtPlayer(mob, landed), then);
+    }
+
+    // The body of both: `reappear` starts the move and runs its argument on
+    // landing; false means it could not start, and the branch opens where the
+    // mob is.
+    private bool StartConversationAfter(string mob, string key, string where,
+        System.Func<System.Action<WorldScriptApi>, bool> reappear, System.Action<WorldScriptApi> then)
+    {
+        Mob speaker = ResidentMob(mob, $"open '{key}' at {where}");
         if (speaker == null)
         {
             return false;
@@ -166,7 +184,7 @@ public class WorldScriptApi
             }
             client?.ReleaseControls();
         }
-        if (!Reappear(mob, at, _ => Settle(open: true)))
+        if (!reappear(_ => Settle(open: true)))
         {
             Settle(open: true);
             return true;
@@ -176,7 +194,7 @@ public class WorldScriptApi
         {
             if (!settled)
             {
-                GD.PushError($"World script: '{mob}' never landed at '{at}' to open '{key}'; giving the player back their controls.");
+                GD.PushError($"World script: '{mob}' never landed at {where} to open '{key}'; giving the player back their controls.");
                 Settle(open: false);
             }
         });

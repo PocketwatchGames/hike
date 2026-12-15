@@ -1,6 +1,5 @@
 [gd_resource type="Resource" script_class="SpeciesData" format=3 uid="uid://c0gggb18rtw0n"]
 
-[ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="1_polby"]
 [ext_resource type="Resource" uid="uid://bgs81kt28oyd5" path="res://resources/data/characters/rat/rat_nest.tres" id="2_o7en2"]
 [ext_resource type="Script" uid="uid://dart2hsjy0sug" path="res://scripts/data/combat/Modifier.cs" id="3_qw2wf"]
 [ext_resource type="Resource" uid="uid://cewbb2s8o2k2d" path="res://resources/data/characters/rat/rat_island.tres" id="4_c155v"]

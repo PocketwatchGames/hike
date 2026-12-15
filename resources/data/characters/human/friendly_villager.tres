@@ -22,36 +22,6 @@ script = ExtResource("4_animdata")
 name = &"idle"
 metadata/_custom_type_script = "uid://jqeoac08u010"
 
-[sub_resource type="Resource" id="Resource_pref_magic"]
-script = ExtResource("6_itempref")
-tags = 16
-multiplier = 3.0
-metadata/_custom_type_script = "uid://bxtvjnrohraru"
-
-[sub_resource type="Resource" id="Resource_pref_potion"]
-script = ExtResource("6_itempref")
-tags = 32
-multiplier = 1.5
-metadata/_custom_type_script = "uid://bxtvjnrohraru"
-
-[sub_resource type="Resource" id="Resource_pref_food"]
-script = ExtResource("6_itempref")
-tags = 4
-multiplier = 1.5
-metadata/_custom_type_script = "uid://bxtvjnrohraru"
-
-[sub_resource type="Resource" id="Resource_pref_weapon"]
-script = ExtResource("6_itempref")
-tags = 2
-multiplier = 0.5
-metadata/_custom_type_script = "uid://bxtvjnrohraru"
-
-[sub_resource type="Resource" id="Resource_pref_gross"]
-script = ExtResource("6_itempref")
-tags = 128
-multiplier = 0.1
-metadata/_custom_type_script = "uid://bxtvjnrohraru"
-
 [resource]
 script = ExtResource("1_mobdata")
 displayName = &"Villager"
@@ -59,7 +29,6 @@ team = 1
 canTriggerMobs = false
 visibilityMovementMin = 1.0
 prominence = 4.0
-itemPreferences = Array[ExtResource("6_itempref")]([SubResource("Resource_pref_magic"), SubResource("Resource_pref_potion"), SubResource("Resource_pref_food"), SubResource("Resource_pref_weapon"), SubResource("Resource_pref_gross")])
 modifiers = []
 defaultBehavior = &""
 brain = ExtResource("2_brain")

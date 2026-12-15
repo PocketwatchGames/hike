@@ -10,6 +10,11 @@
 [ext_resource type="Resource" uid="uid://d2memcvl5drkq" path="res://resources/data/items/materials/sinew.tres" id="repair_sinew"]
 [ext_resource type="Resource" path="res://resources/data/items/materials/leather.tres" id="salvage_leather"]
 
+[sub_resource type="Resource" id="m_belt_slots"]
+script = ExtResource("m_script")
+stat = 38
+metadata/_custom_type_script = "uid://bovyciaikopwb"
+
 [sub_resource type="Resource" id="m_cold"]
 script = ExtResource("m_script")
 stat = 12
@@ -57,8 +62,7 @@ item = ExtResource("repair_sinew")
 [resource]
 script = ExtResource("2_bvjtb")
 maxArmor = 600.0
-beltSlots = 1
-modifiers = Array[ExtResource("modifier_1")]([SubResource("m_cold"), SubResource("Resource_bvjtb"), SubResource("Resource_vsxjd")])
+modifiers = Array[ExtResource("modifier_1")]([SubResource("m_belt_slots"), SubResource("m_cold"), SubResource("Resource_bvjtb"), SubResource("Resource_vsxjd")])
 outfit = SubResource("outfit")
 weight = 0.5
 maxDurability = 6000

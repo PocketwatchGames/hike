@@ -213,11 +213,9 @@ public partial class Player : CharacterBody3D
 			RequestEndBirdsEye();
 		}
 		// A discrete hit wakes an incapacitated player (unconscious, stunned), as it
-		// does a mob; a DoT tick does not.
-		if (!hit.dot)
-		{
-			_statusEffects.ClearIncapacitating();
-		}
+		// does a mob; a DoT tick does not. Sampled here, woken after the buildup
+		// pass below, so the waking blow can't re-incapacitate.
+		bool wakes = !hit.dot && Incapacitated;
 		_sneaking = false;
 		// Layered damage resolution. Bypass-aware split first: a portion of
 		// `incomingDamage` skips armor entirely (discrete `ArmorPenetrated` =
@@ -364,6 +362,10 @@ public partial class Player : CharacterBody3D
 			{
 				_statusEffects?.RetaliateOnHit(hit, this);
 			}
+		}
+		if (wakes)
+		{
+			_statusEffects.ClearIncapacitating();
 		}
 
 		// Floating HUD feedback. A hit the charged weapon guard absorbed reads

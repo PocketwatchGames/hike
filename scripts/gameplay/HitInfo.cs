@@ -342,12 +342,13 @@ public struct HitInfo
 	}
 
 	// Scales what the hit DOES to the receiver: damage (and the armor chip and
-	// aggro derived from it), knockback, and every buildup it deposits — including
-	// ones a modifier appends afterwards, since the multiplier applies on receipt.
+	// aggro derived from it) and every buildup it deposits — including ones a
+	// modifier appends afterwards, since the multiplier applies on receipt.
+	// Knockback is NOT scaled: the authored distance is exact, and a weapon that
+	// should shove harder on a crit/backstab overrides it with a modifier.
 	private void ScaleImpact(float multiplier)
 	{
 		healthDamage *= multiplier;
-		knockbackDistance *= multiplier;
 		buildupAmountMultiplier *= multiplier;
 	}
 

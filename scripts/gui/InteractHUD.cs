@@ -12,6 +12,7 @@ using Godot.Collections;
 //   * While the runner is executing the picked action, _icon switches to
 //     that action's icon and _interactTimer fills with ClientInteractProgress.
 //   * Shows what is in a cookpot (_mealPanel) above the icon.
+//   * Shows how many items are in a loot pile (_countLabel).
 //
 // Lifecycle: spawned by GameClient when player highlights or starts an
 // interaction; freed when the player has neither a highlight nor a
@@ -21,6 +22,9 @@ public partial class InteractHUD : Node2D
 	[Export] private TextureProgressBar _interactTimer;
 	[Export] private ProgressBar _holdTimer;
 	[Export] private TextureRect _icon;
+	// The disc behind _icon, holding it and _interactTimer. Hidden for loot except
+	// while the options modal is open.
+	[Export] private Control _iconDisc;
 	[Export] private Control _holdContainer;
 	[Export] private Control _interactOptionsParent;
 	[Export] private Control _interactOptionsContainer;
@@ -47,6 +51,10 @@ public partial class InteractHUD : Node2D
 	// What is in a cookpot, anchored above the icon. Hidden for anything else.
 	[Export] private MealInfoPanel _mealPanel;
 	MealData _shownMeal;
+	// Number of items in a loot pile. Shown for any stackable item, a lone one
+	// included; hidden for unstackable loot and anything that isn't loot.
+	[Export] private Label _countLabel;
+	int _shownCount;
 
 	Camera3D _camera;
 	Player _player;
@@ -75,6 +83,11 @@ public partial class InteractHUD : Node2D
 	// offers it once there is more than one thing to pick.
 	bool HoldOpensMenu() => IsSelfMenu || MenuCount() > 1;
 
+	// Loot shows no icon, so its hold bar appears only once the hold has started
+	// rather than floating beside nothing.
+	bool ShowsHoldBar() => HoldOpensMenu() && _player.CurInteractive == null
+		&& (_interactive is not Loot || _player.InteractHoldProgress > 0f);
+
 	public IInteractive Interactive => _interactive;
 	public bool ModalOpen => _modalOpen;
 
@@ -99,6 +112,10 @@ public partial class InteractHUD : Node2D
 		if (_interactOptionsParent != null)
 		{
 			_interactOptionsParent.Visible = false;
+		}
+		if (_countLabel != null)
+		{
+			_countLabel.Visible = false;
 		}
 		RefreshActions();
 		SetupLevelPips();
@@ -175,7 +192,7 @@ public partial class InteractHUD : Node2D
 		_actions = _interactive.GetActions(_player);
 		if (_holdContainer != null)
 		{
-			_holdContainer.Visible = HoldOpensMenu() && _player.CurInteractive == null;
+			_holdContainer.Visible = ShowsHoldBar();
 		}
 		if (_holdTimer != null)
 		{
@@ -189,6 +206,10 @@ public partial class InteractHUD : Node2D
 		if (_icon == null)
 		{
 			return;
+		}
+		if (_iconDisc != null)
+		{
+			_iconDisc.Visible = _modalOpen || _interactive is not Loot;
 		}
 		InteractiveAction action = GetActiveAction();
 		_icon.Texture = action?.icon;
@@ -265,6 +286,7 @@ public partial class InteractHUD : Node2D
 		}
 
 		UpdateMealPanel();
+		UpdateCountLabel();
 
 		// The set of actions can change at runtime (e.g. campfire toggles
 		// between [Cook,Douse] and [Light] when lit/unlit). Refresh each
@@ -276,7 +298,7 @@ public partial class InteractHUD : Node2D
 			_actions = latest;
 			if (_holdContainer != null && !_modalOpen)
 			{
-				_holdContainer.Visible = HoldOpensMenu() && _player.CurInteractive == null;
+				_holdContainer.Visible = ShowsHoldBar();
 			}
 		}
 
@@ -298,7 +320,7 @@ public partial class InteractHUD : Node2D
 		{
 			if (_holdContainer != null)
 			{
-				_holdContainer.Visible = HoldOpensMenu() && _player.CurInteractive == null;
+				_holdContainer.Visible = ShowsHoldBar();
 			}
 			if (_holdTimer != null)
 			{
@@ -317,6 +339,18 @@ public partial class InteractHUD : Node2D
 		}
 		_shownMeal = meal;
 		_mealPanel?.SetMeal(meal);
+	}
+
+	void UpdateCountLabel()
+	{
+		int count = !_modalOpen && _interactive is Loot { IsStackable: true } loot ? loot.StackCount : 0;
+		if (count == _shownCount || _countLabel == null)
+		{
+			return;
+		}
+		_shownCount = count;
+		_countLabel.Visible = count > 0;
+		_countLabel.Text = count.ToString();
 	}
 
 	public override void _Process(double delta)
@@ -443,7 +477,7 @@ public partial class InteractHUD : Node2D
 		}
 		if (_holdContainer != null)
 		{
-			_holdContainer.Visible = HoldOpensMenu() && _player.CurInteractive == null;
+			_holdContainer.Visible = ShowsHoldBar();
 		}
 		_player?.CloseInteractMenu();
 		GameClient gc = GameClient.Current;

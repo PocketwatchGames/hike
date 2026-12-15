@@ -31,8 +31,8 @@ public partial class SimData : Resource
     // draws the item shows its warning, and the warning cue plays once on the way down.
     [Export(PropertyHint.Range, "0,1,0.01")] public float durabilityWarningFraction = 0.25f;
 
-    // Multiplier every crit applies to the hit's damage, knockback and buildups
-    // (HitInfo.ScaleImpact). A weapon's own OnCrit modifiers fold on top.
+    // Multiplier every crit applies to the hit's damage and buildups, never its
+    // knockback (HitInfo.ScaleImpact). A weapon's own OnCrit modifiers fold on top.
     [Export(PropertyHint.Range, "1,10,0.05")] public float critMultiplier = 2f;
     // The same for a MELEE backstab; a ranged hit gets none by default. A weapon's
     // own OnBackstab modifiers fold on top (the knife's bonus).
@@ -1232,12 +1232,17 @@ public partial class SimData : Resource
     [Export(PropertyHint.Range, "0,100,1")] public float spawnMinDistanceFromPlayer = 24f;
 
     [ExportGroup("Loot Eject")]
-    // Launch speed (m/s, 45° up, random heading) of loot popped out of a chest or
-    // dug spot, rolled per piece between these so a pile scatters instead of
-    // landing on a ring. With loot's gravity_scale 3 and the 1m launch height,
-    // 7 lands ~2.4m out and 9 ~3.4m.
-    [Export(PropertyHint.Range, "0,20,0.1")] public float lootEjectSpeedMin = 7f;
-    [Export(PropertyHint.Range, "0,20,0.1")] public float lootEjectSpeedMax = 9f;
+    // Ejected loot lands on a cell the PLAYER could walk to from the source
+    // within this many metres of walking (a cardinal flood of the nav grid, no
+    // drops past a mantle), so it never lands over a cliff or behind a wall.
+    [Export(PropertyHint.Range, "1,12,1")] public int lootLandingMaxPathMeters = 4;
+    // Straight-line floor on the landing distance, so a pile spreads out rather
+    // than landing back on its source. Cells closer than this are used only when
+    // nothing farther is reachable.
+    [Export(PropertyHint.Range, "0,6,0.1")] public float lootLandingMinDistance = 1f;
+    // Apex of the arc above the higher of its two ends, rolled per piece.
+    [Export(PropertyHint.Range, "0,6,0.05")] public float lootArcHeightMin = 1.2f;
+    [Export(PropertyHint.Range, "0,6,0.05")] public float lootArcHeightMax = 2f;
     // A stack of at most this many ejects as that many single pickups; a larger
     // one ejects as one pile. 0 never splits.
     [Export(PropertyHint.Range, "0,20,1")] public int lootEjectSplitMaxCount = 5;

@@ -11,6 +11,7 @@
 [ext_resource type="Resource" uid="uid://dyjnlthbn0rqb" path="res://resources/data/items/weapons/sling.tres" id="8_rtb3d"]
 [ext_resource type="Resource" uid="uid://dq2wv8k7rmn3c" path="res://resources/data/items/loot/carrot.tres" id="9_qe1ey"]
 [ext_resource type="Resource" uid="uid://dak5rph05g147" path="res://resources/data/worlds/shared/npcs/appearances/merchant_leather.tres" id="12_03j7x"]
+[ext_resource type="Script" uid="uid://ct3276hu7bc1v" path="res://scripts/data/items/ItemData.cs" id="14_ra5x7"]
 [ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="19_esoxi"]
 [ext_resource type="Resource" uid="uid://bbv66jhwjnd5l" path="res://resources/data/worlds/antica/conversations/southfork_merchant_conversation.tres" id="95_ud8eg"]
 
@@ -64,5 +65,6 @@ appearance = ExtResource("12_03j7x")
 idleAnimation = null
 conversation = ExtResource("95_ud8eg")
 language = ExtResource("19_esoxi")
+invulnerable = true
 inventory = [SubResource("Resource_3w6y3"), SubResource("Resource_ynfqg"), SubResource("Resource_x1n2v"), null]
 itemPreferences = Array[ExtResource("4_5oih7")]([SubResource("Resource_f647b"), SubResource("Resource_lu36y")])

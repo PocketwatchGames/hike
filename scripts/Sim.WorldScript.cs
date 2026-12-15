@@ -87,6 +87,24 @@ public partial class Sim
         }
     }
 
+    // The player took an item from a world pickup (Loot.TryDepositItem).
+    public void DispatchItemPickedUp(ItemData item)
+    {
+        if (_scriptApi != null && item != null)
+        {
+            _worldState?.ScriptData?.OnItemPickedUp(_scriptApi, item);
+        }
+    }
+
+    // The player's combat ended (GameClient, off CombatTracker.onCombatEnd).
+    public void DispatchCombatEnded()
+    {
+        if (_scriptApi != null)
+        {
+            _worldState?.ScriptData?.OnCombatEnded(_scriptApi);
+        }
+    }
+
     public void ScheduleScriptDelay(double seconds, System.Action<WorldScriptApi> then)
     {
         _scriptDelays.Add((GameTimeMs + (ulong)(System.Math.Max(0.0, seconds) * 1000.0), then));

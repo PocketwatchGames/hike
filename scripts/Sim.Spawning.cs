@@ -33,9 +33,10 @@ public partial class Sim
     }
 
     // Shared tail for the SpawnLoot overloads: instantiate the Loot scene, place
-    // it in the world entity bookkeeping, and register it. Returns null if no
-    // loot scene is configured.
-    private Loot FinishSpawnLoot(LootSimState simState, Vector3 position, Vector3 impulse)
+    // it in the world entity bookkeeping, and register it. A `landing` makes the
+    // pile arc there instead of taking `impulse`. Returns null if no loot scene
+    // is configured.
+    private Loot FinishSpawnLoot(LootSimState simState, Vector3 position, Vector3 impulse, Vector3? landing = null)
     {
         PackedScene scene = GameClient.Current?.lootScene;
         if (scene == null)
@@ -45,7 +46,7 @@ public partial class Sim
         ComposeFairyBoons(simState);
         simState.Dropped = true;
         _worldState.AddEntity(simState);
-        Loot loot = Loot.Create(this, simState, scene, impulse);
+        Loot loot = Loot.Create(this, simState, scene, impulse, landing);
 
         Vector3I coord = WorldToChunkCoord(position);
         if (!_activeEntities.TryGetValue(coord, out List<Node3D> entities))
@@ -134,8 +135,17 @@ public partial class Sim
 
     // --- Loot ejection ---------------------------------------------------------
     // Every "loot pops out of something" — a chest, a dug spot, a mob's death or
-    // handover, a smashed pot, a picked bush, a bare dig, a landed round — goes
-    // through here, so the arc and the stack splitting are tuned once on SimData.
+    // handover, a smashed pot, a picked bush, a bare dig, a landed round, a death
+    // sack — goes through here. Each piece ARCS to a landing cell chosen up front
+    // (Loot.BeginArc), never a physics launch: a launch bounces, and a bounce
+    // takes loot over a cliff edge or through a gap the player can't follow.
+    // Physics owns the pile only once it has landed.
+
+    // Scratch for one ejection's landing search; main thread only.
+    private readonly WalkabilityGrid _landingGrid = new();
+    private readonly List<Vector3> _landingCells = new();
+    private readonly List<Vector3> _landingBag = new();
+    private Vector3 _landingOrigin;
 
     public void EjectLoot(IEnumerable<ItemCount> items, Vector3 origin)
     {
@@ -143,11 +153,12 @@ public partial class Sim
         {
             return;
         }
+        BeginEjection(origin);
         foreach (ItemCount entry in items)
         {
             if (entry?.descriptor?.item != null)
             {
-                EjectLoot(entry.descriptor.CreateState, entry.count, origin);
+                EjectPieces(entry.descriptor.CreateState, entry.count, announce: true);
             }
         }
     }
@@ -163,6 +174,7 @@ public partial class Sim
         {
             return;
         }
+        BeginEjection(origin);
         int splitMax = SimData?.lootEjectSplitMaxCount ?? 0;
         for (int i = 0; i < items.Count; i++)
         {
@@ -176,10 +188,10 @@ public partial class Sim
             {
                 for (int k = 1; k < count; k++)
                 {
-                    SpawnLoot(origin, BuildEjectImpulse(), stack.SplitOff(1), announce);
+                    EjectPiece(stack.SplitOff(1), announce);
                 }
             }
-            SpawnLoot(origin, BuildEjectImpulse(), stack, announce);
+            EjectPiece(stack, announce);
         }
     }
 
@@ -187,7 +199,8 @@ public partial class Sim
     {
         if (descriptor?.item != null)
         {
-            EjectLoot(descriptor.CreateState, count, origin);
+            BeginEjection(origin);
+            EjectPieces(descriptor.CreateState, count, announce: true);
         }
     }
 
@@ -195,14 +208,15 @@ public partial class Sim
     {
         if (item != null)
         {
-            EjectLoot(item.CreateState, count, origin, announce);
+            BeginEjection(origin);
+            EjectPieces(item.CreateState, count, announce);
         }
     }
 
     // A small stack (SimData.lootEjectSplitMaxCount) scatters as single pickups,
     // each a fresh state from `createState` so every piece carries the
-    // descriptor's mods.
-    private void EjectLoot(Func<ItemState> createState, int count, Vector3 origin, bool announce = true)
+    // descriptor's mods. Lands on the cells BeginEjection found.
+    private void EjectPieces(Func<ItemState> createState, int count, bool announce)
     {
         if (count <= 0)
         {
@@ -212,15 +226,125 @@ public partial class Sim
         {
             for (int i = 0; i < count; i++)
             {
-                SpawnLoot(origin, BuildEjectImpulse(), createState(), announce);
+                EjectPiece(createState(), announce);
             }
         }
         else
         {
             ItemState stack = createState();
             stack.SetCount(count);
-            SpawnLoot(origin, BuildEjectImpulse(), stack, announce);
+            EjectPiece(stack, announce);
         }
+    }
+
+    private void EjectPiece(ItemState item, bool announce)
+    {
+        if (item?.data == null)
+        {
+            return;
+        }
+        var simState = new LootSimState(_landingOrigin, item.data) { Item = item, PlaySpawnEffects = announce };
+        LaunchEjected(simState);
+    }
+
+    // Arc to the next landing cell; with none at all (no player to measure
+    // reach for, or a source with no ground under it), drop where it is.
+    private Loot LaunchEjected(LootSimState simState)
+    {
+        if (TryNextLanding(out Vector3 landing))
+        {
+            return FinishSpawnLoot(simState, _landingOrigin, Vector3.Zero, landing);
+        }
+        return FinishSpawnLoot(simState, _landingOrigin, Vector3.Down);
+    }
+
+    // Find every cell the player could WALK to from `origin` within
+    // lootLandingMaxPathMeters — the nav flood at stride height, no drops and no
+    // mantles, so a cell over a cliff, across a gorge, behind a wall or up on a
+    // ledge is never a candidate however close it is. Cells
+    // nearer than lootLandingMinDistance are kept only when nothing farther is
+    // reachable (a chest in a one-cell alcove).
+    private void BeginEjection(Vector3 origin)
+    {
+        _landingOrigin = origin;
+        _landingCells.Clear();
+        _landingBag.Clear();
+        SimData simData = SimData;
+        if (_player == null || simData == null)
+        {
+            return;
+        }
+        int maxPath = Math.Max(1, simData.lootLandingMaxPathMeters);
+        NavigationGoals.CollectReachableStandableCells(this, _player.TraversalProfileForQuery(), _landingGrid,
+            origin, 0f, maxPath, maxPath, allowFalling: false, _landingCells, maxPath, allowMantle: false);
+
+        float minSq = simData.lootLandingMinDistance * simData.lootLandingMinDistance;
+        int far = 0;
+        for (int i = 0; i < _landingCells.Count; i++)
+        {
+            Vector3 cell = _landingCells[i];
+            float dx = cell.X - origin.X;
+            float dz = cell.Z - origin.Z;
+            if (dx * dx + dz * dz >= minSq)
+            {
+                _landingCells[far++] = cell;
+            }
+        }
+        if (far > 0)
+        {
+            _landingCells.RemoveRange(far, _landingCells.Count - far);
+        }
+    }
+
+    // A random landing cell, drawn without replacement so a pile spreads over
+    // the cells before any doubles up; jittered inside its cell and dropped onto
+    // the real ground, since the mesh is smoothed off the voxel grid.
+    private bool TryNextLanding(out Vector3 landing)
+    {
+        landing = default;
+        if (_landingCells.Count == 0)
+        {
+            return TryGroundBelow(_landingOrigin, WalkabilityGrid.SurfaceSearchRadius, out landing);
+        }
+        if (_landingBag.Count == 0)
+        {
+            _landingBag.AddRange(_landingCells);
+        }
+        int pick = Random.Shared.Next(_landingBag.Count);
+        Vector3 cell = _landingBag[pick];
+        _landingBag.RemoveAtSwap(pick);
+
+        const float CellJitter = 0.35f;
+        float jx = ((float)Random.Shared.NextDouble() * 2f - 1f) * CellJitter;
+        float jz = ((float)Random.Shared.NextDouble() * 2f - 1f) * CellJitter;
+        landing = new Vector3(cell.X + jx, cell.Y, cell.Z + jz);
+        // Surface Y is the air voxel the feet stand in; the mesh sits within a
+        // voxel of it either way.
+        if (TryGroundBelow(landing + Vector3.Up, 2f, out Vector3 ground))
+        {
+            landing = ground;
+        }
+        return true;
+    }
+
+    // First Solid surface within `depth` straight down from `from`.
+    private bool TryGroundBelow(Vector3 from, float depth, out Vector3 ground)
+    {
+        ground = from;
+        PhysicsDirectSpaceState3D space = GetWorld3D()?.DirectSpaceState;
+        if (space == null)
+        {
+            return false;
+        }
+        var query = PhysicsRayQueryParameters3D.Create(from, from + Vector3.Down * depth, (uint)ECollisionLayer.Solid);
+        query.CollideWithAreas = false;
+        Godot.Collections.Dictionary hit = space.IntersectRay(query);
+        if (hit.Count == 0)
+        {
+            return false;
+        }
+        ground = (Vector3)hit["position"];
+        return true;
     }
 
     // Where a fired round ends up once its shot resolves: broken (its break
@@ -266,21 +390,9 @@ public partial class Sim
         {
             return null;
         }
+        BeginEjection(origin);
         var simState = new LootSimState(origin, round) { FiredRound = true, Item = piece };
-        return FinishSpawnLoot(simState, origin, BuildEjectImpulse());
-    }
-
-    // 45° up on a random heading, at a speed rolled per piece so a pile scatters
-    // rather than landing on a ring.
-    private Vector3 BuildEjectImpulse()
-    {
-        float speedMin = SimData?.lootEjectSpeedMin ?? 0f;
-        float speedMax = SimData?.lootEjectSpeedMax ?? 0f;
-        float speed = Mathf.Lerp(speedMin, speedMax, (float)Random.Shared.NextDouble());
-        float horizontal = speed * Mathf.Cos(Mathf.Pi / 4f);
-        float vertical = speed * Mathf.Sin(Mathf.Pi / 4f);
-        float angle = (float)(Random.Shared.NextDouble() * Mathf.Tau);
-        return new Vector3(horizontal * Mathf.Cos(angle), vertical, horizontal * Mathf.Sin(angle));
+        return LaunchEjected(simState);
     }
 
     // Spawn a pickup carrying a specific ItemState (player-dropped item path).

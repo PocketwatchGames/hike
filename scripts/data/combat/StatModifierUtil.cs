@@ -78,6 +78,8 @@ public static class StatModifierUtil
 			case EStat.AttributeStealth:
 			case EStat.AttributeFortitude:
 			case EStat.AttributeSpeed:
+			case EStat.BeltSlots:
+			case EStat.BackpackSlots:
 				return true;
 			default:
 				return false;

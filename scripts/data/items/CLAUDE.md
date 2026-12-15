@@ -121,6 +121,12 @@ framed (`ItemSlotPanel.SetEquipped`) or wearing its hotbar number
   slot that holds an item outside the backpack.
 - **The hotbar is the belt** (`HotbarItemAt`). A lantern is a usable like a torch,
   with no slot of its own: either burns only while belted (`ReconcileLit`).
+- **Slot counts are stats** (`EStat.BeltSlots` / `BackpackSlots`, additive on
+  `PlayerData.beltCapacity` / `backpackCapacity`), so armor, traits and status
+  effects all grant them. An effect changes them without touching the inventory,
+  so `Inventory.RefreshCapacity` is polled wherever effects tick or expire. What
+  a shrunk backpack can't hold drops at the feet — or goes to the party stash
+  while the party sleeps, since a rest sweeps the ground (`OverflowToStash`).
 - **Worn armor sizes the backpack it sits in.** `Changed` settles the two
   together, and the save writes the backpack at its own size before the pointers
   (`ItemGrid.RestoreAtSavedSize`), each pointer as a top-level backpack index.
@@ -255,9 +261,8 @@ Plus `SimData.eliteLoot`, the crown trophy every elite drops. `SpeciesData`
 had a `loot` list until every variant of every creature turned out to author the
 same row — a variant does not change what a body carries.
 
-- **Meat never stacks** (maxStack 1) — each piece is one animal's worth, and
-  `resource_check` refuses a `MobData.meat` that stacks. It still spoils like
-  any perishable (one cohort per piece).
+- **Meat stacks** like any perishable, its pieces spoiling by cohort. One unit
+  is one animal's worth, and salvage takes it a unit at a time.
 - **Butchering is the meat's salvage** — its `salvage` list is the hide, bone,
   sinew, feather or silk the body yields. The meat is used up, so the player
   chooses between cooking a piece and cutting it up.

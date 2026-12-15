@@ -188,6 +188,8 @@ public static class NavigationGoals
     // (avoids clearing thousands of cells per call) + a reused BFS queue. Static —
     // navigation runs on the main thread only.
     private static int[] _reachGen;
+    // BFS depth of each visited cell, in cardinal steps (= metres walked).
+    private static int[] _reachDepth;
     private static int _reachGeneration;
     private static readonly Queue<int> _reachQueue = new();
 
@@ -202,8 +204,14 @@ public static class NavigationGoals
     // the plain radius CollectStandableCells only suits open ground where
     // everything at the query height is one connected surface. Cardinal 4-
     // connectivity (enough to decide reachability of a contiguous floor).
+    //
+    // `maxPathSteps` caps how far the flood WALKS, one cardinal step per metre,
+    // so a cell across a gorge stays out even when it is inside maxRadius.
+    // `allowMantle` false keeps it to stride-height steps: what a body reaches
+    // on foot, without climbing onto anything.
     public static void CollectReachableStandableCells(Sim sim, in TraversalProfile profile, WalkabilityGrid grid,
-        Vector3 center, float minRadius, float maxRadius, int maxWindowHalfExtent, bool allowFalling, List<Vector3> results)
+        Vector3 center, float minRadius, float maxRadius, int maxWindowHalfExtent, bool allowFalling, List<Vector3> results,
+        int maxPathSteps = int.MaxValue, bool allowMantle = true)
     {
         results.Clear();
         WorldState ws = sim?.WorldState;
@@ -219,7 +227,12 @@ public static class NavigationGoals
         int cz = Mathf.FloorToInt(center.Z);
         // StandingRow, not floor(Y): a body resting at Y=0.99999 would otherwise
         // sample from the solid voxel under it and the flood would find nothing.
-        grid.Sample(ws, sim, profile, cx, EntitySimState.StandingRow(ws, center), cz, size);
+        int standRow = EntitySimState.StandingRow(ws, center);
+        grid.Sample(ws, sim, profile, cx, standRow, cz, size);
+        // The ground under the center, which every seed must be a legal step
+        // from. `center` is often a metre up (an ejection origin), so its own Y
+        // is no reference: a 2 m wall top is one mantle above it.
+        float groundY = GroundRow(ws, cx, standRow, cz);
 
         int layers = WalkabilityGrid.MaxColumnLayers;
         int startI = cx - grid.OriginX;
@@ -232,13 +245,17 @@ public static class NavigationGoals
         if (_reachGen == null || _reachGen.Length < total)
         {
             _reachGen = new int[total];
+            _reachDepth = new int[total];
         }
         _reachGeneration++;
         _reachQueue.Clear();
 
-        // A center on a blocked cell (a nest tucked against a crate) has no
-        // surface of its own; seed from the ring of cells around it instead.
-        if (!SeedReach(grid, size, layers, startI, startJ, center.Y))
+        // A center on a blocked cell (a nest tucked against a crate, a chest) has
+        // no surface of its own; seed from the ring of cells around it instead.
+        // Each seed is held to the step rule from the ground: a neighbour that is
+        // a wall has only its TOP as a surface, and seeding that unchecked put
+        // the whole flood on top of the wall.
+        if (!SeedReach(profile, grid, size, layers, startI, startJ, groundY, 0, allowFalling, allowMantle))
         {
             for (int dj = -1; dj <= 1; dj++)
             {
@@ -246,7 +263,8 @@ public static class NavigationGoals
                 {
                     if (di != 0 || dj != 0)
                     {
-                        SeedReach(grid, size, layers, startI + di, startJ + dj, center.Y);
+                        SeedReach(profile, grid, size, layers, startI + di, startJ + dj, groundY, 1,
+                            allowFalling, allowMantle);
                     }
                 }
             }
@@ -275,6 +293,11 @@ public static class NavigationGoals
                 }
             }
 
+            int nDepth = _reachDepth[cur] + 1;
+            if (nDepth > maxPathSteps)
+            {
+                continue;
+            }
             // Cardinal neighbours; connect to every stacked surface the vertical
             // rules allow (step up onto a ledge, down onto the cave floor).
             for (int dir = 0; dir < 4; dir++)
@@ -293,25 +316,27 @@ public static class NavigationGoals
                     {
                         continue;
                     }
-                    if (!StepAllowed(profile, cc, grid.GetLayer(ni, nj, nLayer), allowFalling))
+                    if (!StepAllowed(profile, cc.surfaceY, grid.GetLayer(ni, nj, nLayer), allowFalling, allowMantle))
                     {
                         continue;
                     }
                     _reachGen[nIdx] = _reachGeneration;
+                    _reachDepth[nIdx] = nDepth;
                     _reachQueue.Enqueue(nIdx);
                 }
             }
         }
     }
 
-    private static bool SeedReach(WalkabilityGrid grid, int size, int layers, int i, int j, float y)
+    private static bool SeedReach(in TraversalProfile profile, WalkabilityGrid grid, int size, int layers,
+        int i, int j, float groundY, int depth, bool allowFalling, bool allowMantle)
     {
         if (i < 0 || i >= size || j < 0 || j >= size)
         {
             return false;
         }
-        int layer = grid.NearestLayer(i, j, y);
-        if (layer < 0)
+        int layer = grid.NearestLayer(i, j, groundY);
+        if (layer < 0 || !StepAllowed(profile, groundY, grid.GetLayer(i, j, layer), allowFalling, allowMantle))
         {
             return false;
         }
@@ -319,6 +344,7 @@ public static class NavigationGoals
         if (_reachGen[idx] != _reachGeneration)
         {
             _reachGen[idx] = _reachGeneration;
+            _reachDepth[idx] = depth;
             _reachQueue.Enqueue(idx);
         }
         return true;
@@ -328,13 +354,38 @@ public static class NavigationGoals
     // vertical rules: climbers/fliers move freely; otherwise up-step <= maxStep,
     // down-step <= maxStep (or <= maxFall when falling is allowed), water gated by
     // maxFall.
-    private static bool StepAllowed(in TraversalProfile profile, WalkabilityCell from, WalkabilityCell to, bool allowFalling)
+    private static bool StepAllowed(in TraversalProfile profile, float fromSurfaceY, WalkabilityCell to,
+        bool allowFalling, bool allowMantle)
     {
         if (to.IsWater)
         {
-            return TraversalRule.CanEnterWater(profile, from.surfaceY, to.surfaceY);
+            return TraversalRule.CanEnterWater(profile, fromSurfaceY, to.surfaceY);
         }
-        return TraversalRule.CanRoute(profile, from.surfaceY, to.surfaceY, allowFalling);
+        if (!allowMantle && TraversalRule.Classify(profile, fromSurfaceY, to.surfaceY) == EStepClass.Mantle)
+        {
+            return false;
+        }
+        return TraversalRule.CanRoute(profile, fromSurfaceY, to.surfaceY, allowFalling);
+    }
+
+    // The air voxel resting on the first solid at or below `startY` in column
+    // (x, z) — the WalkabilityGrid surface convention. `startY` itself when
+    // nothing is found within the surface search window.
+    private static float GroundRow(WorldState ws, int x, int startY, int z)
+    {
+        for (int k = 0; k <= WalkabilityGrid.SurfaceSearchRadius; k++)
+        {
+            int y = startY - k;
+            if (!ws.IsInBounds(x, y - 1, z))
+            {
+                break;
+            }
+            if (!Blocks.IsSolid(ws.GetBlockWorld(x, y, z)) && Blocks.IsSolid(ws.GetBlockWorld(x, y - 1, z)))
+            {
+                return y;
+            }
+        }
+        return startY;
     }
 
     // True if `worldPos` sits over a column with a standable surface within

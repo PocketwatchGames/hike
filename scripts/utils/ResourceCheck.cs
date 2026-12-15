@@ -35,8 +35,6 @@ using System.Text;
 //   the same at 0 and 1. The clock wraps from 1 straight to 0 at sunrise in
 //   plain sight, so a mismatch is an audible / visible jump every dawn.
 //
-//   Meat — a MobData.meat never stacks, being one animal's worth.
-//
 //   Enemy HUD — a hostile mob's hudScale is at least MinEnemyHudScale, so a
 //   small enemy's health bar still reads.
 //
@@ -230,7 +228,7 @@ public static class ResourceCheck
             loaded++;
             WalkForDamageTags(res, path, problems);
             CheckTimeOfDayCurves(res, path, problems);
-            CheckMeatAndTools(res, path, problems);
+            CheckPaletteHudAndTools(res, path, problems);
             CheckAmmo(res, path, standardAmmo, problems);
             CollectRuneOwners(res, path, runeOwners);
 
@@ -400,12 +398,8 @@ public static class ResourceCheck
         }
     }
 
-    private static void CheckMeatAndTools(Resource res, string path, List<string> problems)
+    private static void CheckPaletteHudAndTools(Resource res, string path, List<string> problems)
     {
-        if (res is MobData mob && mob.meat != null && mob.meat.IsStackable)
-        {
-            problems.Add($"{path}: meat {mob.meat.ResourcePath} must not stack (maxStack {mob.meat.maxStack})");
-        }
         CheckPalette((res as MobData)?.palette ?? (res as SpeciesData)?.palette, path, problems);
         CheckEnemyHudScale(res, path, problems);
         if (res is not ItemData item)

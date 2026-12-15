@@ -114,7 +114,7 @@ public partial class Player : CharacterBody3D
 	private void TickPositionOwnedUpkeep(float dt)
 	{
 		TickHitstun(dt);
-		_statusEffects?.Tick(dt);
+		TickStatusEffects(dt);
 		UpdateNightVisionShaderGlobal();
 		UpdateAnimation();
 	}

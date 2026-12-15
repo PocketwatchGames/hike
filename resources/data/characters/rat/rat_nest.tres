@@ -6,8 +6,13 @@
 [ext_resource type="Script" uid="uid://dart2hsjy0sug" path="res://scripts/data/combat/Modifier.cs" id="4_7og5i"]
 [ext_resource type="Script" uid="uid://duesqvuecsbm2" path="res://scripts/data/combat/TagModifier.cs" id="5_ckdgc"]
 [ext_resource type="Script" uid="uid://b1016kfgr80a5" path="res://scripts/data/characters/MobData.cs" id="6_4a1tf"]
-[ext_resource type="Script" uid="uid://9vjof8tg8r6ma" path="res://scripts/data/loot/LootDraw.cs" id="ld_draw"]
+[ext_resource type="Script" uid="uid://dyappshgp56j5" path="res://scripts/data/loot/LootDraw.cs" id="ld_draw"]
 [ext_resource type="Resource" path="res://resources/data/loot/keys/common.tres" id="ld_key_common"]
+
+[sub_resource type="Resource" id="LootDraw_lootDraws_0"]
+script = ExtResource("ld_draw")
+table = ExtResource("ld_key_common")
+picks = 2
 
 [sub_resource type="Resource" id="Resource_no_knockback"]
 script = ExtResource("5_ckdgc")
@@ -20,11 +25,6 @@ script = ExtResource("5_ckdgc")
 tag = 8
 value = 0.0
 metadata/_custom_type_script = "uid://duesqvuecsbm2"
-
-[sub_resource type="Resource" id="LootDraw_lootDraws_0"]
-script = ExtResource("ld_draw")
-table = ExtResource("ld_key_common")
-picks = 2
 
 [resource]
 script = ExtResource("6_4a1tf")

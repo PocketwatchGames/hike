@@ -8,11 +8,12 @@
 [ext_resource type="Texture2D" uid="uid://c724fln4nwxjb" path="res://assets/textures/gui/mob_hud_level_star.png" id="6_lvlstar"]
 [ext_resource type="PackedScene" path="res://scenes/gui/hud_meal_panel.tscn" id="7_meal"]
 
-[node name="InteractHUD" type="Node2D" unique_id=786428953 node_paths=PackedStringArray("_interactTimer", "_holdTimer", "_icon", "_holdContainer", "_interactOptionsParent", "_interactOptionsContainer", "_levelContainer", "_levelPips", "_previewDimmed", "_mealPanel")]
+[node name="InteractHUD" type="Node2D" unique_id=786428953 node_paths=PackedStringArray("_interactTimer", "_holdTimer", "_icon", "_iconDisc", "_holdContainer", "_interactOptionsParent", "_interactOptionsContainer", "_levelContainer", "_levelPips", "_previewDimmed", "_mealPanel", "_countLabel")]
 script = ExtResource("1_kuoe4")
 _interactTimer = NodePath("MarginContainer/HBoxContainer/MarginContainer/TextureRect/TextureProgressBar")
 _holdTimer = NodePath("MarginContainer/HBoxContainer/MarginContainer/MarginContainer/ProgressBar")
 _icon = NodePath("MarginContainer/HBoxContainer/MarginContainer/TextureRect/MarginContainer/InteractIcon")
+_iconDisc = NodePath("MarginContainer/HBoxContainer/MarginContainer/TextureRect")
 _holdContainer = NodePath("MarginContainer/HBoxContainer/MarginContainer/MarginContainer/ProgressBar")
 _interactOptionsParent = NodePath("MarginContainer/HBoxContainer/PanelContainer")
 _interactOptionsContainer = NodePath("MarginContainer/HBoxContainer/PanelContainer/MarginContainer/VBoxContainer")
@@ -21,6 +22,7 @@ _levelContainer = NodePath("Level")
 _levelPips = [NodePath("Level/Star1"), NodePath("Level/Star2"), NodePath("Level/Star3"), NodePath("Level/Star4"), NodePath("Level/Star5")]
 _previewDimmed = [NodePath("MarginContainer"), NodePath("Level")]
 _mealPanel = NodePath("MealAnchor/HudMealPanel")
+_countLabel = NodePath("CountLabel")
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=10288936]
 anchors_preset = 7
@@ -189,3 +191,16 @@ anchor_right = 0.5
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 0
+
+[node name="CountLabel" type="Label" parent="."]
+visible = false
+offset_left = -40.0
+offset_top = -40.0
+offset_right = 40.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+horizontal_alignment = 1
+vertical_alignment = 2

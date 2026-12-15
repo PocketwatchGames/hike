@@ -11,8 +11,9 @@ using Godot;
 // pointer (ReconcilePointers), so no path that takes an item out of the
 // backpack has to remember to unequip it. The hotbar is the belt; at most one
 // carried light burns (LitLight): a belted lantern or torch. The backpack's and the belt's sizes are
-// the PlayerData base plus whatever the worn armor adds, re-applied on every
-// change.
+// the PlayerData base plus the member's BeltSlots / BackpackSlots stats,
+// re-applied on every change and whenever an effect may have moved them
+// (RefreshCapacity).
 public class Inventory : IItemSource
 {
 	// One of the member's grids — the backpack or a carried sack — as an
@@ -821,28 +822,37 @@ public class Inventory : IItemSource
 
 	// ---- Capacity --------------------------------------------------------------
 
-	// The slot counts the base data and the worn armor add up to.
+	// Set while the party sleeps (Sim.Sleep): what a shrinking backpack can't hold
+	// goes to the party stash, because a rest sweeps anything dropped on the ground.
+	public bool OverflowToStash { get; set; }
+
+	// The slot counts the base data and every modifier source add up to.
 	private void ComposeCapacity(out int belt, out int backpack)
 	{
-		belt = _data?.beltCapacity ?? 0;
-		backpack = _data?.backpackCapacity ?? 0;
-		foreach (ArmorState armor in EnumerateEquippedArmor())
-		{
-			if (armor.data is ArmorData armorData)
-			{
-				belt += armorData.beltSlots;
-				backpack += armorData.backpackSlots;
-			}
-		}
-		belt = Math.Max(0, belt);
-		backpack = Math.Max(0, backpack);
+		belt = ComposeSlots(_data?.beltCapacity ?? 0, EStat.BeltSlots);
+		backpack = ComposeSlots(_data?.backpackCapacity ?? 0, EStat.BackpackSlots);
 	}
 
-	// Resize the belt and the backpack to what the worn armor allows. Run on every
+	private int ComposeSlots(int baseCount, EStat stat) =>
+		Math.Max(0, baseCount + Mathf.RoundToInt(_owner?.ComposeStat(stat) ?? 0f));
+
+	// Re-apply the slot counts after something other than an inventory change may
+	// have moved them: an effect starting or ending, a conditional modifier
+	// flipping. Cheap when nothing moved, so it is polled every tick.
+	public void RefreshCapacity()
+	{
+		ComposeCapacity(out int belt, out int backpack);
+		if (belt != _belt.Length || backpack != _backpackGrid.Capacity)
+		{
+			Changed();
+		}
+	}
+
+	// Resize the belt and the backpack to the composed slot counts. Run on every
 	// change, so no equip path has to remember it. A lost belt slot only loses its
 	// pointer. What sat in a lost backpack slot is repacked into free slots, and
-	// what doesn't fit is dropped at the member's feet. True when the backpack
-	// changed size.
+	// what doesn't fit is dropped at the member's feet (or stashed, see
+	// OverflowToStash). True when the backpack changed size.
 	private bool ApplyCapacity()
 	{
 		ComposeCapacity(out int belt, out int backpack);
@@ -861,6 +871,10 @@ public class Inventory : IItemSource
 		foreach (ItemState item in evicted)
 		{
 			ItemState leftover = AddPreferring(Backpack, item);
+			if (leftover != null && OverflowToStash)
+			{
+				leftover = PushToStash(leftover);
+			}
 			if (leftover == null)
 			{
 				continue;
@@ -1387,7 +1401,7 @@ public class Inventory : IItemSource
 	}
 
 	// Replaces everything carried with what the save holds. Changed() then sizes
-	// the backpack to the restored armor, repacking — or dropping with a warning
+	// the backpack to the restored armor and effects (restore those first), repacking — or dropping with a warning
 	// — what no longer has a slot.
 	public void Restore(BinaryReader r)
 	{

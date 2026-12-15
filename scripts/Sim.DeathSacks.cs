@@ -70,10 +70,7 @@ public partial class Sim
             return;
         }
         Vector3 origin = (node?.GlobalPosition ?? sack.WorldPosition) + Vector3.Up;
-        foreach (ItemState item in sack.Contents)
-        {
-            SpawnLoot(origin, BuildEjectImpulse(), item);
-        }
+        EjectLoot(sack.Contents, origin);
         sack.Contents.Clear();
         _deathSacks.Remove(sack);
         if (node != null)

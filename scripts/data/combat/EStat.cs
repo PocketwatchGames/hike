@@ -51,4 +51,8 @@ public enum EStat
 	SleepHealRate = 35,       // multiplicative — scale on what sleeping heals this character (Player.SleepHealMultiplier)
 	AttributeSpeed = 36,      // additive sheet offset, like the Attribute* rows above
 	Slowed = 37,              // multiplicative — an impairment on movement AND the dash (webs, caltrops, a root at 0). Clamped to at most 1 where read, so it can only slow
+	// Whole slots added to what the player carries (negative takes them away),
+	// on top of PlayerData.beltCapacity / backpackCapacity. See Inventory.ApplyCapacity.
+	BeltSlots = 38,           // additive. Player only
+	BackpackSlots = 39,       // additive. Player only
 }

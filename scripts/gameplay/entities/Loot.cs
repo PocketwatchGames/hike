@@ -35,6 +35,10 @@ public partial class Loot : RigidBody3D, IInteractive, IWorldEntity, ISyncsSimSt
 	// initial firing arc has cleared the shooter; loot that comes to rest
 	// before this elapses unlocks pickup at rest via Settle() instead.
 	[Export] private float _pickupReadyDelaySeconds = 0.6f;
+	// Clearance kept between the top of an arcing pile and a ceiling above its
+	// start, so a pile ejected in a low tunnel flattens its arc instead of
+	// passing through the roof.
+	[Export(PropertyHint.Range, "0,2,0.05")] private float _arcCeilingClearance = 0.6f;
 
 	// Longest-side pixel budget for an auto-derived world pickup sprite. When
 	// an item authors no worldSprite, its (full-res) inventory icon is
@@ -85,6 +89,17 @@ public partial class Loot : RigidBody3D, IInteractive, IWorldEntity, ISyncsSimSt
 	private bool _removed;
 	private Sim _world;
 	private Vector3 _initialImpulse;
+	// Ejected loot flies a scripted parabola to a landing chosen by Sim (a cell
+	// the player can walk to) and only becomes a physics body once it lands.
+	// Kinematic for the flight, so nothing it brushes can deflect it off course.
+	private Vector3? _arcLanding;
+	private bool _arcing;
+	private Vector3 _arcFrom;
+	private Vector3 _arcTo;
+	private float _arcLaunchSpeedY;
+	private float _arcGravity;
+	private float _arcDuration;
+	private ulong _arcStartMs;
 	private Player _picker;
 	private bool _playSpawnEffects;
 	// GameTimeMs stamp captured the first frame the pickup ticks, so its
@@ -148,6 +163,18 @@ public partial class Loot : RigidBody3D, IInteractive, IWorldEntity, ISyncsSimSt
 		(_simState?.Item?.data ?? _simState?.Data)?.timedEmergence;
 	private bool IsTimedEmergent => TimedEmergence != null;
 
+	// How many items are in this pile. World-spawned loot carries only Data and is
+	// always a single item.
+	public int StackCount => _simState?.Item?.stackCount ?? 1;
+	public bool IsStackable => (_simState?.Item?.data ?? _simState?.Data)?.IsStackable ?? false;
+
+	// The item this pile would hand over, for display (the HUD's info panel).
+	// World-spawned loot carries only Data, so this allocates a fresh state for it.
+	public ItemState CreateDisplayItem()
+	{
+		return _simState?.Item ?? _simState?.Data?.CreateState();
+	}
+
 	public Vector3 hudPosition => _hudNode != null ? _hudNode.GlobalPosition : GlobalPosition;
 
 	public override void _Ready()
@@ -163,7 +190,11 @@ public partial class Loot : RigidBody3D, IInteractive, IWorldEntity, ISyncsSimSt
 			_hurtBox.PredictHit = _ => new HitPrediction(EHitResult.Object, EDamageTriggerFlags.None);
 		}
 
-		if (_initialImpulse != Vector3.Zero)
+		if (_arcLanding.HasValue)
+		{
+			BeginArc(_arcLanding.Value);
+		}
+		else if (_initialImpulse != Vector3.Zero)
 		{
 			CanSleep = false;
 			ContactMonitor = true;
@@ -210,7 +241,7 @@ public partial class Loot : RigidBody3D, IInteractive, IWorldEntity, ISyncsSimSt
 		// freezing the body — pickup remains available even if the loot is
 		// still tumbling. Settle() (called from _IntegrateForces on rest)
 		// also sets Monitoring=true, so whichever path fires first wins.
-		else if (!_pickupReady
+		else if (!_pickupReady && !_arcing
 			&& _pickupReadyDelaySeconds > 0f && ageMs >= (ulong)(_pickupReadyDelaySeconds * 1000f))
 		{
 			_pickupReady = true;
@@ -313,6 +344,12 @@ public partial class Loot : RigidBody3D, IInteractive, IWorldEntity, ISyncsSimSt
 		{
 			_gravityScaleAuthored = GravityScale;
 			_gravityScaleCaptured = true;
+		}
+
+		if (_arcing)
+		{
+			UpdateArc();
+			return;
 		}
 
 		if (UpdateMagnet((float)delta))
@@ -577,6 +614,85 @@ public partial class Loot : RigidBody3D, IInteractive, IWorldEntity, ISyncsSimSt
 		return hit.Count == 0;
 	}
 
+	// --- Eject arc ----------------------------------------------------------
+	// A parabola under the body's own gravity (project gravity × GravityScale),
+	// so the flight reads the same as the fall physics gives it afterwards. The
+	// apex is a rolled height above the higher end, cut down to fit under a
+	// ceiling over the start. Timed on the sim clock.
+	private void BeginArc(Vector3 landing)
+	{
+		_arcing = true;
+		_arcFrom = GlobalPosition;
+		_arcTo = landing;
+		FreezeMode = FreezeModeEnum.Kinematic;
+		Freeze = true;
+		_animationPlayer?.Play("Idle");
+
+		float gravity = (float)ProjectSettings.GetSetting("physics/3d/default_gravity") * GravityScale;
+		_arcGravity = Mathf.Max(gravity, 0.01f);
+
+		SimData simData = _world?.SimData;
+		float heightMin = simData?.lootArcHeightMin ?? 0f;
+		float heightMax = simData?.lootArcHeightMax ?? 0f;
+		float floorY = Mathf.Max(_arcFrom.Y, _arcTo.Y);
+		float apexY = floorY + Mathf.Lerp(heightMin, heightMax, GD.Randf());
+		if (TryCeilingAbove(_arcFrom, apexY + _arcCeilingClearance, out float ceilingY))
+		{
+			apexY = Mathf.Max(floorY, Mathf.Min(apexY, ceilingY - _arcCeilingClearance));
+		}
+
+		_arcLaunchSpeedY = Mathf.Sqrt(2f * _arcGravity * (apexY - _arcFrom.Y));
+		float riseTime = _arcLaunchSpeedY / _arcGravity;
+		float fallTime = Mathf.Sqrt(2f * (apexY - _arcTo.Y) / _arcGravity);
+		_arcDuration = riseTime + fallTime;
+		_arcStartMs = _world?.GameTimeMs ?? 0;
+	}
+
+	private bool TryCeilingAbove(Vector3 from, float toY, out float ceilingY)
+	{
+		ceilingY = toY;
+		if (toY <= from.Y)
+		{
+			return false;
+		}
+		var query = PhysicsRayQueryParameters3D.Create(from + Vector3.Up * 0.1f, new Vector3(from.X, toY, from.Z),
+			(uint)ECollisionLayer.Solid);
+		query.CollideWithAreas = false;
+		Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+		if (hit.Count == 0)
+		{
+			return false;
+		}
+		ceilingY = ((Vector3)hit["position"]).Y;
+		return true;
+	}
+
+	private void UpdateArc()
+	{
+		float t = (_world.GameTimeMs - _arcStartMs) / 1000f;
+		if (t >= _arcDuration)
+		{
+			EndArc();
+			return;
+		}
+		float u = _arcDuration > 0f ? t / _arcDuration : 1f;
+		float y = _arcFrom.Y + _arcLaunchSpeedY * t - 0.5f * _arcGravity * t * t;
+		GlobalPosition = new Vector3(
+			Mathf.Lerp(_arcFrom.X, _arcTo.X, u),
+			y,
+			Mathf.Lerp(_arcFrom.Z, _arcTo.Z, u));
+	}
+
+	// Landed: from here on it is an ordinary settled pile, and anything that
+	// hits it (a blast) wakes it into physics.
+	private void EndArc()
+	{
+		_arcing = false;
+		GlobalPosition = _arcTo;
+		FreezeMode = FreezeModeEnum.Static;
+		Settle();
+	}
+
 	private void Settle()
 	{
 		Freeze = true;
@@ -792,7 +908,7 @@ public partial class Loot : RigidBody3D, IInteractive, IWorldEntity, ISyncsSimSt
 	{
 		// A continuous zone (a gas cloud) hits every physics tick; pushing on each
 		// one integrates into a launch that throws the item across the map.
-		if (_pickedUp || _removed || _seeking || hit.dot)
+		if (_pickedUp || _removed || _seeking || _arcing || hit.dot)
 		{
 			return;
 		}
@@ -866,10 +982,10 @@ public partial class Loot : RigidBody3D, IInteractive, IWorldEntity, ISyncsSimSt
 		return CollectsWithoutInteract(player);
 	}
 
-	public bool CanInteract() => !_pickedUp && (!IsTimedEmergent || _emergeState == EmergeState.Visible);
+	public bool CanInteract() => !_pickedUp && !_arcing && (!IsTimedEmergent || _emergeState == EmergeState.Visible);
 	public bool CanActorInteract(Player player)
 	{
-		if (_pickedUp || player?.Inventory == null)
+		if (_pickedUp || _arcing || player?.Inventory == null)
 		{
 			return false;
 		}
@@ -1050,12 +1166,14 @@ public partial class Loot : RigidBody3D, IInteractive, IWorldEntity, ISyncsSimSt
 		}
 		// Resolved before the take: a merge into an existing stack drains `toAdd`.
 		string line = announce ? FormatPickupLine(toAdd) : null;
+		ItemData taken = toAdd.data;
 		// Where the item lands is the player's decision, not the loot's. A refusal
 		// leaves the pile in the world.
 		if (!player.TakeItem(toAdd))
 		{
 			return false;
 		}
+		_world?.DispatchItemPickedUp(taken);
 		if (line != null)
 		{
 			GameClient.Current?.Announce(new Announcement
@@ -1089,13 +1207,17 @@ public partial class Loot : RigidBody3D, IInteractive, IWorldEntity, ISyncsSimSt
 		}
 	}
 
-	public static Loot Create(Sim sim, LootSimState data, PackedScene scene, Vector3 impulse = default)
+	// `arcTo` (world position of the resting body's origin) makes the pile fly
+	// there instead of taking `impulse`.
+	public static Loot Create(Sim sim, LootSimState data, PackedScene scene, Vector3 impulse = default,
+		Vector3? arcTo = null)
 	{
 		var instance = scene.Instantiate<Loot>();
 		data.SeatTransform(instance);
 		instance._simState = data;
 		instance._world = sim;
 		instance._initialImpulse = impulse;
+		instance._arcLanding = arcTo;
 		// Only the FIRST materialization of a given pile announces itself — see
 		// LootSimState.PlaySpawnEffects. Chunk streaming re-runs this factory
 		// for loot that has been lying there all along.
@@ -1193,7 +1315,9 @@ public partial class Loot : RigidBody3D, IInteractive, IWorldEntity, ISyncsSimSt
 	{
 		if (_simState != null && !_pickedUp)
 		{
-			_simState.WorldPosition = Position;
+			// Mid-flight, record where it is going: a pile saved or streamed out
+			// in the air would come back frozen there.
+			_simState.WorldPosition = _arcing ? _arcTo : Position;
 		}
 	}
 

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ScriptVariableData" format=3 uid="uid://c67kbllnssbpv"]
+
+[ext_resource type="Script" uid="uid://cq2svar0data8" path="res://scripts/data/scripting/ScriptVariableData.cs" id="1_svd"]
+
+[resource]
+script = ExtResource("1_svd")
+id = &"antica_charged_attack"
+type = 1
+description = "Antica: the fairy's charged-attack lesson (WorldScriptAntica). 0 = bridge5_trigger not yet crossed, 1 = crossed, 2 = a weapon with a charged attack was picked up and she is waiting for the player to be out of combat, 3 = opened, never again."

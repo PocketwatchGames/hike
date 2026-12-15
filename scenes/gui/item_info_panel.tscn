@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://cxvwydwbyuusq" path="res://scenes/gui/item_action_context_panel.tscn" id="7_prycx"]
 [ext_resource type="Texture2D" uid="uid://j7r3abx3q5nk" path="res://assets/textures/gui/parchment_large_square.png" id="7_r68dc"]
 [ext_resource type="Texture2D" uid="uid://uoa1k8dlpn78" path="res://assets/textures/gui/weight.png" id="9_r68dc"]
+[ext_resource type="Texture2D" uid="uid://l7q8l1ny2r7s" path="res://assets/textures/gui/item_durability_broken.png" id="10_durbroken"]
 
 [sub_resource type="StyleBox" id="StyleBox_xtd1x"]
 resource_local_to_scene = false
@@ -22,7 +23,7 @@ script = ExtResource("6_or18j")
 texture = ExtResource("7_r68dc")
 metadata/_custom_type_script = "uid://d2saxx464n8vt"
 
-[node name="ItemInfoPanel" type="Control" unique_id=1905391685 node_paths=PackedStringArray("_nameLabel", "_descriptionLabel", "_icon", "_durabilityBar", "_durabilityLabel", "_weightImage", "_weightLabel", "_actionPanelContainer", "_statContainer", "_statusContainer", "_reagentsRoot", "_reagentSlots", "_reagentsLabel", "_timeLabel", "_salvageRoot", "_salvageSlots", "_salvageLabel")]
+[node name="ItemInfoPanel" type="Control" unique_id=1905391685 node_paths=PackedStringArray("_nameLabel", "_descriptionLabel", "_icon", "_brokenOverlay", "_durabilityBar", "_durabilityLabel", "_weightImage", "_weightLabel", "_actionPanelContainer", "_statContainer", "_statusContainer", "_reagentsRoot", "_reagentSlots", "_reagentsLabel", "_timeLabel", "_salvageRoot", "_salvageSlots", "_salvageLabel")]
 custom_minimum_size = Vector2(500, 0)
 layout_mode = 3
 anchors_preset = 0
@@ -36,8 +37,9 @@ script = ExtResource("1_55ro3")
 _nameLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer/Name")
 _descriptionLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/Description")
 _icon = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer/Icon")
+_brokenOverlay = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer/Icon/Broken")
 _durabilityBar = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer2/DurabilityBar")
-_durabilityLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer2/DurabilityBar/Label")
+_durabilityLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer2/DurabilityBar/DurabilityLabel")
 _weightImage = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer2/WeightImage")
 _weightLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer2/WeightImage/WeightLabel")
 _actionPanel = ExtResource("2_p0emx")
@@ -86,6 +88,19 @@ texture = ExtResource("2_08k4j")
 expand_mode = 1
 stretch_mode = 5
 
+[node name="Broken" type="TextureRect" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer/Icon" unique_id=582359785]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("10_durbroken")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="Name" type="Label" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer" unique_id=635867394]
 custom_minimum_size = Vector2(330, 0)
 layout_mode = 2
@@ -113,7 +128,7 @@ max_value = 1.0
 step = 0.001
 show_percentage = false
 
-[node name="Label" type="Label" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer2/DurabilityBar" unique_id=1602310526]
+[node name="DurabilityLabel" type="Label" parent="VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/HBoxContainer2/DurabilityBar" unique_id=1602310526]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5

@@ -10,12 +10,18 @@ public enum EDeathCause
 	Poisoned = 3,
 	Burned = 4,
 	Starved = 5,
+	Punctured = 6,
+	Slimed = 7,
+	Shocked = 8,
+	Bonked = 9,
+	Bled = 10,
 }
 
 public static class DeathCauses
 {
 	// An authored cause wins; otherwise the hit's type families say it, so every
-	// fire or poison source (burn and poison ticks included) needs no authoring.
+	// fire, poison, lightning or bleeding source (status ticks included) needs no
+	// authoring.
 	public static EDeathCause Resolve(EDeathCause authored, EHitTag tags)
 	{
 		if (authored != EDeathCause.None)
@@ -29,6 +35,14 @@ public static class DeathCauses
 		if ((tags & EHitTag.Poison) != 0)
 		{
 			return EDeathCause.Poisoned;
+		}
+		if ((tags & EHitTag.Electrical) != 0)
+		{
+			return EDeathCause.Shocked;
+		}
+		if ((tags & EHitTag.Bleeding) != 0)
+		{
+			return EDeathCause.Bled;
 		}
 		return EDeathCause.None;
 	}
@@ -47,6 +61,16 @@ public static class DeathCauses
 				return Loc.Keys.death_title_burned;
 			case EDeathCause.Starved:
 				return Loc.Keys.death_title_starved;
+			case EDeathCause.Punctured:
+				return Loc.Keys.death_title_punctured;
+			case EDeathCause.Slimed:
+				return Loc.Keys.death_title_slimed;
+			case EDeathCause.Shocked:
+				return Loc.Keys.death_title_shocked;
+			case EDeathCause.Bonked:
+				return Loc.Keys.death_title_bonked;
+			case EDeathCause.Bled:
+				return Loc.Keys.death_title_bled;
 			default:
 				return Loc.Keys.death_title;
 		}

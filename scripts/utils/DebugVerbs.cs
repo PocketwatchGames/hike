@@ -18,9 +18,6 @@ public static class DebugVerbs
     private const float SpawnRingRadius = 4f;
     private const int MaxSpawnCount = 32;
 
-    // Dropped items pop up slightly so they settle rather than clipping the floor.
-    private static readonly Vector3 GiveImpulse = new(0f, 2.5f, 0f);
-
     // Argument that asks a verb to list what it accepts. A BARE verb cannot do
     // this: ProcessCommand answers a value-less cvar with its current value and
     // never runs the callback, so there has to be an argument.
@@ -265,13 +262,14 @@ public static class DebugVerbs
         {
             return;
         }
-        // Dropped at the player's feet rather than pushed into the backpack:
+        // Ejected beside the player rather than pushed into the backpack:
         // several item kinds (potions, scrolls, fairy corpses) do their real work
-        // in the world-pickup path. Dropping exercises what the player actually
-        // does; `give` is the shortcut for gear.
+        // in the world-pickup path, and the eject is the same arc a chest's loot
+        // takes. `give` is the shortcut for gear.
         int count = state.stackCount;
-        sim.SpawnLoot(player.GlobalPosition + Vector3.Up * 0.5f, GiveImpulse, state);
-        GD.Print($"{verb}: {count}x {state.data.ResourcePath.GetFile()} dropped at your feet");
+        string file = state.data.ResourcePath.GetFile();
+        sim.EjectLoot(new System.Collections.Generic.List<ItemState> { state }, player.GlobalPosition + Vector3.Up);
+        GD.Print($"{verb}: {count}x {file} ejected beside you");
     }
 
     // `give <item> [count]` — straight into the controlled member's inventory,

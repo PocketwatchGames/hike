@@ -194,6 +194,9 @@ public partial class StatusEffectData : Resource
 	// ThresholdCross: zero the meter on a threshold cross instead of subtracting 1
 	// (non-stacking states like Dizzy).
 	[Export] public bool clearBuildupOnApply = false;
+	// ThresholdCross: while the effect is active its meter takes nothing, so a hit
+	// can neither refresh it nor charge the next one (Dizzy).
+	[Export] public bool ignoresBuildupWhileActive = false;
 	// ThresholdCross: EDamageTrigger fired on the hit that crosses the threshold, letting
 	// weapons react to landing the effect. None = none.
 	[Export] public EDamageTrigger applyTrigger = EDamageTrigger.None;
@@ -314,6 +317,7 @@ public partial class StatusEffectData : Resource
 			nameof(buildupRemovalDelay) => isContinuous,
 			nameof(buildupRemovalSpeed) => isContinuous,
 			nameof(clearBuildupOnApply) => isContinuous,
+			nameof(ignoresBuildupWhileActive) => isContinuous,
 			nameof(applyTrigger) => isContinuous,
 			nameof(duration) => isContinuous || (durationType != EDurationType.Timed && durationType != EDurationType.Sustained),
 			nameof(armThreshold) => !isContinuous,

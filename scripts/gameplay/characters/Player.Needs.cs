@@ -1,5 +1,15 @@
 using Godot;
 
+// How well a sleep restores, from the hunger and thirst phases the member lies
+// down in (Player.ComposeSleepQuality).
+public enum ESleepQuality
+{
+	Horrible,
+	Poor,
+	Good,
+	Restorative,
+}
+
 // Hunger, thirst and fatigue: three DEPRIVATION values, in stages, that rise on
 // the in-world clock with no ceiling (0 = fed / watered / rested), so a nap or
 // the skip to sunrise raises them with no special case. One stage lasts
@@ -54,16 +64,38 @@ public partial class Player
 		return 1f - (stages - Mathf.Floor(stages));
 	}
 
-	// How much of a sleep's heal the body takes: hunger × thirst, each 1 when
-	// fed / watered and falling linearly to 0 as it reaches the last phase, times
-	// EStat.SleepHealRate — so above 1 for a fed surgeon. Read off the body, so
-	// carried water keeps thirst's factor at 1.
-	public float SleepHealMultiplier()
+	// Hunger and thirst both in the free phase is Restorative, neither in the last
+	// is Good, one in the last is Poor, both is Horrible. Fatigue doesn't count.
+	public ESleepQuality ComposeSleepQuality()
 	{
-		return NeedHealFactor(ENeed.Hunger) * NeedHealFactor(ENeed.Thirst) * ComposeStat(EStat.SleepHealRate);
+		int hunger = GetNeedPhase(ENeed.Hunger);
+		int thirst = GetNeedPhase(ENeed.Thirst);
+		if (hunger == 0 && thirst == 0)
+		{
+			return ESleepQuality.Restorative;
+		}
+		bool starving = hunger == NeedLastPhase;
+		bool parched = thirst == NeedLastPhase;
+		if (starving && parched)
+		{
+			return ESleepQuality.Horrible;
+		}
+		return starving || parched ? ESleepQuality.Poor : ESleepQuality.Good;
 	}
 
-	private float NeedHealFactor(ENeed need) => Mathf.Clamp(1f - _needs[(int)need] / NeedLastPhase, 0f, 1f);
+	// How much of a sleep's heal the body takes: the quality's share times
+	// EStat.SleepHealRate — so above 1 for a fed surgeon.
+	public float SleepHealMultiplier(ESleepQuality quality)
+	{
+		float share = quality switch
+		{
+			ESleepQuality.Restorative => 1f,
+			ESleepQuality.Good => data.sleepHealGood,
+			ESleepQuality.Poor => data.sleepHealPoor,
+			_ => data.sleepHealHorrible,
+		};
+		return share * ComposeStat(EStat.SleepHealRate);
+	}
 
 	// Fill every carried water flask (a well; the body is RestoreNeed's).
 	public void RefillWaterFlasks()
@@ -188,17 +220,65 @@ public partial class Player
 		}
 	}
 
+	// Hours of sleep that would clear all fatigue as of now.
+	public double ComposeHoursUntilRested()
+	{
+		SettleNeeds();
+		return data != null ? FatigueSleepHours(_needs[(int)ENeed.Fatigue]) : 0.0;
+	}
+
 	// Waking from `hours` of sleep (Sim.Sleep, which settled the values as the
-	// party lay down): the span deprived hunger and thirst but not fatigue, and
-	// every sleepHoursPerFatigueStage of it takes a stage of fatigue away.
+	// party lay down): the span deprived hunger and thirst but not fatigue, which
+	// moves `hours` down the recovery curve.
 	public void WakeFromSleep(double hours)
 	{
 		SettleNeeds(drainFatigue: false);
-		float hoursPerStage = data?.sleepHoursPerFatigueStage ?? 0f;
-		if (hoursPerStage > 0f)
+		if (data == null)
 		{
-			RestoreNeed(ENeed.Fatigue, (float)(hours / hoursPerStage));
+			return;
 		}
+		double remaining = System.Math.Max(0.0, FatigueSleepHours(_needs[(int)ENeed.Fatigue]) - hours);
+		_needs[(int)ENeed.Fatigue] = (float)FatigueStagesAt(remaining);
+	}
+
+	// The recovery curve: hours of sleep that clear `stages` of fatigue, linear
+	// within each phase (PlayerData.fatigueSleepHours*). FatigueStagesAt inverts it.
+	private double FatigueSleepHours(double stages)
+	{
+		double white = data.fatigueSleepHoursWhite;
+		double yellow = data.fatigueSleepHoursYellow;
+		if (stages <= 1.0)
+		{
+			return stages * white;
+		}
+		if (stages <= NeedLastPhase)
+		{
+			return white + (stages - 1.0) * (yellow - white);
+		}
+		return yellow + (stages - NeedLastPhase) * RedFatigueSleepHoursPerStage();
+	}
+
+	private double FatigueStagesAt(double sleepHours)
+	{
+		double white = data.fatigueSleepHoursWhite;
+		double yellow = data.fatigueSleepHoursYellow;
+		if (sleepHours <= white)
+		{
+			return sleepHours / white;
+		}
+		if (sleepHours <= yellow)
+		{
+			return 1.0 + (sleepHours - white) / (yellow - white);
+		}
+		return NeedLastPhase + (sleepHours - yellow) / RedFatigueSleepHoursPerStage();
+	}
+
+	// Red has no end of its own: its bottom is the stage at which its MaxHealth
+	// penalty alone has taken the species' whole base health.
+	private double RedFatigueSleepHoursPerStage()
+	{
+		double redStages = data.needMaxHealthPenaltyPerStage > 0f ? data.maxHealth / data.needMaxHealthPenaltyPerStage : 1.0;
+		return (data.fatigueSleepHoursRed - data.fatigueSleepHoursYellow) / redStages;
 	}
 
 	// A death wake: cap every value at needStagesAfterRespawn, so the sleep to

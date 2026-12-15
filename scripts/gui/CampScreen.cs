@@ -203,14 +203,14 @@ public partial class CampScreen : Control
 	// (concealed, SitIdle, camp music, input gated) through the sleep fade + skip.
 	// RestoreFromSleep re-shows the UI on a clean wake; OnPlayerDied tears it down if
 	// a DoT kills the player mid-skip.
-	void RequestSleep(double hours, double healFractionPerHour)
+	void RequestSleep(ESleepLength length, double healFractionPerHour)
 	{
-		if (hours <= 0.0 || !_open)
+		if (!_open)
 		{
 			return;
 		}
 		Visible = false;
-		_gameClient?.BeginSleepFromCamp(hours, healFractionPerHour, RestoreFromSleep);
+		_gameClient?.BeginSleepFromCamp(length, healFractionPerHour, RestoreFromSleep);
 	}
 
 	// Wake callback from GameClient.EndSleep: the input gate was handed back to us

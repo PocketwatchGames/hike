@@ -47,8 +47,10 @@ public partial class NpcData : Resource
 
     // Items this individual always takes when offered, one at a time, with or
     // without a loyalty gift to give back — a story hand-in (Father Beems's
-    // relics). Kept, never put up for sale. What a world script does on
-    // receiving one is its OnItemsGiven hook.
+    // relics). It then shows in their stock but can't be bought back. Author the
+    // item with no value to have nobody else take it and the hand-in earn no
+    // loyalty or trade credit. What a world script does on receiving one is its
+    // OnItemsGiven hook.
     [Export] public Array<ItemData> wantedItems = new();
 
     // Merchant stock.

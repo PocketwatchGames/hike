@@ -32,7 +32,8 @@ public partial class Hud : Control
 	[Export] ButtonHint _dashHint;
 	// The hotbar strip, in display order: widget i shows belt slot i, empty or
 	// not, and widgets past the hotbar's size are hidden, so wire as many as the
-	// largest belt armor can give (PlayerData.beltCapacity + ArmorData.beltSlots).
+	// largest belt a member can have (PlayerData.beltCapacity + EStat.BeltSlots
+	// from armor, traits and effects).
 	[Export] Godot.Collections.Array<WeaponHud> _hotbarSlots = new();
 	// Optional cycle hints beside the strip, shown on the pad only.
 	[Export] ButtonHint _hotbarCycleLeftHint;
@@ -52,6 +53,10 @@ public partial class Hud : Control
 	// icon floats above the character's head. Children (queued
 	// StatusEffectIcons) inherit the position automatically.
 	[Export] Control _statusEffectNotificationAnchor;
+	// Details of the loot pile the player has highlighted. Hidden with the
+	// gameplay widgets.
+	[Export] ItemInfoPanel _lootInfoPanel;
+	ItemState _lootInfoItem;
 	[Export] HudEventLog _eventLog;
 	// Lives on the AnnouncementCanvas beside the event log (above the camp screen).
 	[Export] HudAnnouncementBanner _announcementBanner;
@@ -483,6 +488,25 @@ public partial class Hud : Control
 		{
 			_statusEffectNotificationAnchor.Visible = false;
 		}
+		RefreshLootInfo();
+	}
+
+	// Null hides the panel.
+	public void ShowLootInfo(ItemState item)
+	{
+		_lootInfoItem = item;
+		RefreshLootInfo();
+	}
+
+	void RefreshLootInfo()
+	{
+		if (_lootInfoPanel == null)
+		{
+			return;
+		}
+		bool hidden = IsTextPanelOpen || _scriptHidden;
+		// SetItem shows the panel for any item and hides it for null.
+		_lootInfoPanel.SetItem(hidden ? null : _lootInfoItem, count: _lootInfoItem?.stackCount ?? 0);
 	}
 
 	public override void _ExitTree()

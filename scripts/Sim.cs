@@ -482,7 +482,7 @@ public partial class Sim : Node3D
     // cycle (sunrise → the next sunrise), so this is the whole day.
     public const double HoursPerDay = 24.0;
 
-    // Sleep's nap branch (always short of the next sunrise): fast-forwards
+    // The part of a Sleep that isn't a skip to sunrise: fast-forwards
     // `hours` in one-second steps, replaying the status-effect tick path so timed
     // effects expire and damage-over-time integrates over the skipped span. Steps
     // stop at the instant of a lethal DoT so the player wakes (or dies) then.
@@ -534,8 +534,7 @@ public partial class Sim : Node3D
         CleanupOffConditionMobs();
     }
 
-    // Jump the clock to exactly the next sunrise — a save is a wake at sunrise,
-    // and the load reproduces it from the whole number.
+    // Jump the clock to exactly the next sunrise.
     private void SkipToNextSunrise()
     {
         JumpClockTo(_worldState.NextClockAt(WorldState.SunriseTimeOfDay01));

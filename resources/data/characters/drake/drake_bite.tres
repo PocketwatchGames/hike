@@ -62,6 +62,7 @@ knockbackDistance = 1.0
 knockbackTime = 0.2
 buildups = []
 modifiers = []
+deathCause = 2
 
 [resource]
 script = ExtResource("1_weapon")

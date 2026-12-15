@@ -10,6 +10,10 @@ public partial class ItemInfoPanel : Control
 	[Export] private Label _nameLabel;
 	[Export] private Label _descriptionLabel;
 	[Export] private TextureRect _icon;
+	// Drawn over the icon while the piece is broken.
+	[Export] private CanvasItem _brokenOverlay;
+	// The name and durability text of a broken piece.
+	[Export] private Color _brokenColor = new Color(0.85f, 0.1f, 0.1f, 1f);
 	// Gear's remaining durability; hidden for anything that never wears.
 	[Export] private ProgressBar _durabilityBar;
 	[Export] private Label _durabilityLabel;
@@ -50,10 +54,11 @@ public partial class ItemInfoPanel : Control
 	// takes, shown with them.
 	//
 	// repair titles the reagents row as a repair's cost rather than a requirement.
-	// salvage, when supplied, is what one unit breaks down into. makes, when
-	// above 1, is how many one craft yields, appended to the name ("Beads x3").
+	// salvage, when supplied, is what one unit breaks down into. count, when
+	// above 1, is appended to the name ("Beads x3"): how many one craft yields, or
+	// how many are in a pile on the ground.
 	public void SetItem(ItemState item, bool forceIdentified = false, IReadOnlyList<MaterialCount> reagents = null, double hours = -1.0,
-		IReadOnlyList<MaterialCount> salvage = null, int makes = 0, bool repair = false)
+		IReadOnlyList<MaterialCount> salvage = null, int count = 0, bool repair = false)
 	{
 		ItemData data = item?.data;
 		if (data == null)
@@ -68,7 +73,7 @@ public partial class ItemInfoPanel : Control
 			string name = worldSim != null
 				? worldSim.GetItemDisplayName(item)
 				: WeaponNameGenerator.Compose(data.displayName.ToString(), item);
-			_nameLabel.Text = makes > 1 ? Loc.Format(Loc.Keys.item_makes_count, name, makes) : name;
+			_nameLabel.Text = count > 1 ? Loc.Format(Loc.Keys.item_name_count, name, count) : name;
 		}
 		if (_descriptionLabel != null)
 		{
@@ -82,6 +87,7 @@ public partial class ItemInfoPanel : Control
 		{
 			_icon.Texture = data.inventorySprite;
 		}
+		UpdateBroken(item);
 		UpdateDurability(item, identified);
 		UpdateWeight(data);
 		RebuildItemStats(item, identified);
@@ -230,6 +236,33 @@ public partial class ItemInfoPanel : Control
 		}
 	}
 
+	private void UpdateBroken(ItemState item)
+	{
+		bool broken = item is GearState { IsBroken: true };
+		if (_brokenOverlay != null)
+		{
+			_brokenOverlay.Visible = broken;
+		}
+		TintBroken(_nameLabel, broken);
+		TintBroken(_durabilityLabel, broken);
+	}
+
+	private void TintBroken(Label label, bool broken)
+	{
+		if (label == null)
+		{
+			return;
+		}
+		if (broken)
+		{
+			label.AddThemeColorOverride("font_color", _brokenColor);
+		}
+		else
+		{
+			label.RemoveThemeColorOverride("font_color");
+		}
+	}
+
 	// Uses left of the max, rounded up so a piece reads 0 only once it is broken.
 	private void UpdateDurability(ItemState item, bool identified)
 	{
@@ -248,7 +281,9 @@ public partial class ItemInfoPanel : Control
 		_durabilityBar.Value = Mathf.Clamp(gear.durability / max, 0f, 1f);
 		if (_durabilityLabel != null)
 		{
-			_durabilityLabel.Text = $"{GameClient.Current.statNames[EStatName.Durability]} {Mathf.CeilToInt(gear.durability)} / {max}";
+			_durabilityLabel.Text = gear.IsBroken
+				? Loc.Format(Loc.Keys.item_durability_broken, max)
+				: $"{GameClient.Current.statNames[EStatName.Durability]} {Mathf.CeilToInt(gear.durability)} / {max}";
 		}
 		_durabilityBar.Visible = true;
 	}

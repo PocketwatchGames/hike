@@ -2,6 +2,18 @@ using System;
 using System.Collections.Generic;
 using Godot;
 
+// How long a sleep lasts (Sim.Sleep).
+public enum ESleepLength
+{
+    // Wakes at the next sunrise.
+    UntilSunrise,
+    // Wakes when the controlled member's fatigue is gone, sleeping through a
+    // sunrise if it takes that long.
+    UntilRested,
+    // One hour, cut short by the sunrise.
+    Nap,
+}
+
 // Sim-side party & member lifecycle: the authoritative roster (recruit / active),
 // and the camp / rest / return-home / death time-skips that restore the controlled
 // member. The roster and every member-state mutation live here; GameClient owns
@@ -105,63 +117,105 @@ public partial class Sim
         }
     }
 
-    // Pass to Sleep to sleep until woken by the next sunrise.
-    public const double SleepUntilDawn = double.PositiveInfinity;
+    private const double NapHours = 1.0;
 
     // The ONE way the party sleeps — a camp or tent sleep, the Ruby Rosaries and
     // the death wake all come through here. A sleep that reaches the next sunrise
-    // wakes there and is a REST (RestToSunrise); a shorter one is a nap, which
-    // integrates the controlled member's effects over `hours` and heals a
-    // fraction. A surviving companion wakes at the player's side (one that died
-    // stays dead). Returns true when it was a rest; healMultiplier is the
-    // controlled member's Player.SleepHealMultiplier the heal was scaled by.
-    public bool Sleep(double hours, double healFractionPerHour, out float healMultiplier)
+    // is a REST (RestToSunrise) and wakes there, except UntilRested, which dozes on
+    // into the day. A shorter one is only a doze, which integrates the controlled
+    // member's effects over its hours. Every sleep heals
+    // `healFractionPerHour` of max health per hour slept, scaled by the sleep's
+    // quality. A surviving companion wakes at the player's side (one that died
+    // stays dead). Returns true when it was a rest; quality is the
+    // controlled member's, read as they lay down.
+    public bool Sleep(ESleepLength length, double healFractionPerHour, out ESleepQuality quality)
     {
-        healMultiplier = 1f;
-        if (_worldState == null || _player == null || hours <= 0.0)
+        quality = ESleepQuality.Restorative;
+        if (_worldState == null || _player == null)
         {
             return false;
         }
+        SetPartyOverflowToStash(true);
         PutOutPartyLanterns();
         // Settle the meters as the party lies down, so the sleep itself is
         // drained (and rested) as sleep.
         ForEachPartyNode(node => node.SettleNeeds());
         // Read as they lie down, so the heal is what the sleep screen was opened on.
-        healMultiplier = _player.SleepHealMultiplier();
-        double hoursToDawn = (_worldState.NextClockAt(WorldState.SunriseTimeOfDay01) - _worldState.WorldClockDays) * HoursPerDay;
+        quality = _player.ComposeSleepQuality();
+        double healPerHour = healFractionPerHour * _player.SleepHealMultiplier(quality);
+        double hoursToDawn = ComposeHoursToSunrise();
+        double hours = ComposeSleepHours(length, hoursToDawn);
         bool rest = hours >= hoursToDawn;
-        double slept;
+        double slept = 0.0;
         if (rest)
         {
-            RestToSunrise(healMultiplier);
+            RestToSunrise((float)(healPerHour * hoursToDawn));
             slept = hoursToDawn;
         }
-        else
+        if (hours > slept)
         {
-            // Heals AFTER the nap's status effects resolve, so a DoT that ran
+            // Heals AFTER the doze's status effects resolve, so a DoT that ran
             // during it lands first — and a player it killed isn't revived by the heal.
-            slept = Doze(hours);
+            double dozed = Doze(hours - slept);
+            slept += dozed;
             if (!_player.IsDead)
             {
-                _player.Heal((float)(_player.MaxHealth * healFractionPerHour * hours * healMultiplier));
+                _player.Heal((float)(_player.MaxHealth * healPerHour * dozed));
             }
         }
         ForEachPartyNode(node => node.WakeFromSleep(slept));
+        // Effects cleared or expired in the sleep can have taken slots with them.
+        ForEachPartyNode(node => node.Inventory?.RefreshCapacity());
+        SetPartyOverflowToStash(false);
         Companion?.RecallToPlayer(_player.GlobalPosition);
         return rest;
     }
 
+    // Whether a sleep of `length` started now would be a rest, and so save.
+    public bool ReachesSunrise(ESleepLength length)
+    {
+        if (_worldState == null || _player == null)
+        {
+            return false;
+        }
+        double hoursToDawn = ComposeHoursToSunrise();
+        return ComposeSleepHours(length, hoursToDawn) >= hoursToDawn;
+    }
+
+    private double ComposeHoursToSunrise()
+    {
+        return (_worldState.NextClockAt(WorldState.SunriseTimeOfDay01) - _worldState.WorldClockDays) * HoursPerDay;
+    }
+
+    private double ComposeSleepHours(ESleepLength length, double hoursToDawn) => length switch
+    {
+        ESleepLength.UntilRested => _player.ComposeHoursUntilRested(),
+        ESleepLength.Nap => System.Math.Min(NapHours, hoursToDawn),
+        _ => hoursToDawn,
+    };
+
+    private void SetPartyOverflowToStash(bool on)
+    {
+        ForEachPartyNode(node =>
+        {
+            if (node.Inventory != null)
+            {
+                node.Inventory.OverflowToStash = on;
+            }
+        });
+    }
+
     // Sleep's dawn branch: skip to sunrise (rolling that dawn), then everything a
-    // rest resets — the controlled member wakes healed by `healMultiplier` of
+    // rest resets — the controlled member wakes healed by `healFraction` of
     // their max with transient effects cleared (a DoT can't chip or kill them in
     // their sleep), the well-rested draw, summoned pets, and the world's encounters.
-    private void RestToSunrise(float healMultiplier)
+    private void RestToSunrise(float healFraction)
     {
         SkipToNextSunrise();
         if (_player != null && !_player.IsDead)
         {
             _player.ClearTransientStatusEffects();
-            _player.Heal(_player.MaxHealth * healMultiplier);
+            _player.Heal(_player.MaxHealth * healFraction);
         }
         // The whole party wakes dry, gear and stash included: an idle member's and
         // the stash's items never tick their own wetness.
@@ -216,7 +270,7 @@ public partial class Sim
     }
 
     // Teleport the controlled member to `pos` (their standing spot at the
-    // campfire — never the fire itself) and sleep there until dawn. Does NOT bank: the Ruby Rosaries bank first
+    // campfire — never the fire itself) and sleep there until dawn, healing nothing. Does NOT bank: the Ruby Rosaries bank first
     // (GameClient.ReturnHome), a death wake does not. The client keeps the
     // camera reframe, campfire relight, and camp screen.
     public void ReturnHomeToSunrise(Vector3 pos)
@@ -226,7 +280,7 @@ public partial class Sim
             return;
         }
         _player.TeleportTo(pos);
-        Sleep(SleepUntilDawn, 0.0, out _);
+        Sleep(ESleepLength.UntilSunrise, healFractionPerHour: 0.0, out _);
     }
 
     // The death wake: the controlled member stands back up at `pos` (their spot

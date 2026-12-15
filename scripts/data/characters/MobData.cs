@@ -261,8 +261,9 @@ public partial class MobData : Resource
     // this species places on it — see Mob.PerUnitValue / CalculatePersonalValue.
     // Empty = the species values everything at face value. A dog authors a
     // single whenMissing-Meat rule at multiplier 0 (anything that isn't meat is
-    // worthless); a villager layers several likes/dislikes. Each entry is an
-    // ItemTagPreference; rules compose multiplicatively in author order.
+    // worthless). Each entry is an ItemTagPreference; rules compose
+    // multiplicatively in author order. Only what is true of every member of the
+    // species belongs here — a person's tastes go on NpcData.itemPreferences.
     [Export] public Godot.Collections.Array<ItemTagPreference> itemPreferences = new();
     [Export] public bool dangerous = false;
     // This mob is afraid of a lit campfire (slimes). Interactive danger gates
@@ -480,8 +481,8 @@ public partial class MobData : Resource
 
     [ExportGroup("Loot & Death")]
     // The one piece of the body every death drops — meat for most, the fairy's
-    // corpse. Author it with maxStack 1: each is one animal's worth, and what it
-    // is cut into is its salvage. Null = nothing (a slime, a pet, a person).
+    // corpse. What one unit is cut into is its salvage. Null = nothing (a slime,
+    // a pet, a person).
     [Export] public ItemData meat;
     //
     // What every body of this kind gives up besides its meat, wherever it dies

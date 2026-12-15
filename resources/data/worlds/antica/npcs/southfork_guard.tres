@@ -5,23 +5,25 @@
 [ext_resource type="Resource" uid="uid://da4xu24a1otne" path="res://resources/data/items/shields/buckler.tres" id="3_7dmnv"]
 [ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="4_5euif"]
 [ext_resource type="Script" uid="uid://bf8kas4isp4rx" path="res://scripts/data/items/StatusEffectDescriptor.cs" id="5_nxhov"]
+[ext_resource type="Script" uid="uid://dkowx1ny0eu5e" path="res://scripts/data/characters/MobInventoryData.cs" id="7_5euif"]
 [ext_resource type="Script" uid="uid://bxtvjnrohraru" path="res://scripts/data/items/ItemTagPreference.cs" id="7_tx2uc"]
 [ext_resource type="Script" uid="uid://3h0g6cv5drq7" path="res://scripts/data/characters/LoyaltyGift.cs" id="9_vf4em"]
 [ext_resource type="Resource" uid="uid://d3xp3psvbwcie" path="res://resources/data/items/weapons/knife.tres" id="10_72wu8"]
 [ext_resource type="Resource" uid="uid://1hwxbas7wmc2" path="res://resources/data/status_effects/items/upgrade_gear_sturdy.tres" id="11_gjpmn"]
+[ext_resource type="Script" uid="uid://ct3276hu7bc1v" path="res://scripts/data/items/ItemData.cs" id="14_nxhov"]
 [ext_resource type="Resource" uid="uid://bsm24ge7205j7" path="res://resources/data/worlds/shared/npcs/appearances/villager_fighter_f.tres" id="15_8gal1"]
 [ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="19_esoxi"]
 [ext_resource type="Resource" uid="uid://wmbdgefv7hyb" path="res://resources/data/worlds/antica/conversations/southfork_guard_conversation.tres" id="94_88djj"]
 
-[sub_resource type="Resource" id="Resource_m1gj5"]
+[sub_resource type="Resource" id="Resource_tx2uc"]
 script = ExtResource("4_5euif")
 item = ExtResource("3_7dmnv")
 metadata/_custom_type_script = "uid://c2qx7n8rkmdt5"
 
-[sub_resource type="Resource" id="Resource_m0cth"]
-script = ExtResource("2_i0gdc")
-descriptor = SubResource("Resource_m1gj5")
-metadata/_custom_type_script = "uid://rgsn3i1pdqkv"
+[sub_resource type="Resource" id="Resource_vf4em"]
+script = ExtResource("7_5euif")
+item = SubResource("Resource_tx2uc")
+metadata/_custom_type_script = "uid://dkowx1ny0eu5e"
 
 [sub_resource type="Resource" id="Resource_ig1wa"]
 script = ExtResource("7_tx2uc")
@@ -58,7 +60,8 @@ appearance = ExtResource("15_8gal1")
 idleAnimation = null
 conversation = ExtResource("94_88djj")
 language = ExtResource("19_esoxi")
-carriedLoot = Array[ExtResource("2_i0gdc")]([SubResource("Resource_m0cth")])
+invulnerable = true
 loyaltyGifts = Array[ExtResource("9_vf4em")]([SubResource("Resource_h3pqe")])
+inventory = [SubResource("Resource_vf4em")]
 itemPreferences = Array[ExtResource("7_tx2uc")]([SubResource("Resource_ig1wa"), SubResource("Resource_ndibg")])
 metadata/_custom_type_script = "uid://byjf6k4auvxok"
