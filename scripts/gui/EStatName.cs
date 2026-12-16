@@ -90,7 +90,7 @@ public enum EStatName
 	FeltTemperature,
 	// How long a meal this character cooks keeps its eaters fed (EStat.CookedSatiation).
 	CookedSatiation,
-	// Hours a bench job this character queues takes (EStat.CraftTime).
+	// Hours a station job this character queues takes (EStat.CraftTime).
 	CraftTime,
 	// What sleeping heals (EStat.SleepHealRate).
 	SleepHealing,

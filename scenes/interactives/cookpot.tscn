@@ -24,6 +24,7 @@
 [ext_resource type="PackedScene" uid="uid://cetqhlokr0mrc" path="res://scenes/fx/campfire_loop.tscn" id="18_loop"]
 [ext_resource type="Material" path="res://resources/materials/cookpot_contents.tres" id="19_contents"]
 [ext_resource type="Script" uid="uid://bnwcak8yxdu2q" path="res://scripts/gameplay/WarmthZone.cs" id="20_warmth"]
+[ext_resource type="Script" uid="uid://wr5fvqayywibk" path="res://scripts/gameplay/entities/StationFire.cs" id="21_fire"]
 
 [sub_resource type="Resource" id="Resource_cookpot_event"]
 script = ExtResource("4_event")
@@ -68,19 +69,13 @@ size = Vector3(2.5, 2.5, 2.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_block"]
 size = Vector3(1.1, 1.25, 1.3)
 
-[node name="Cookpot" type="Node3D" unique_id=569663279 node_paths=PackedStringArray("_hudNode", "_light", "_warmthZone", "_glowModel", "_contents")]
+[node name="Cookpot" type="Node3D" unique_id=569663279 node_paths=PackedStringArray("_hudNode", "_fire", "_contents")]
 script = ExtResource("1_cookpot")
 _unlitActions = Array[ExtResource("3_action")]([SubResource("Resource_cookpot_action_light")])
 _emptyActions = Array[ExtResource("3_action")]([SubResource("Resource_cookpot_action_cook")])
 _mealActions = Array[ExtResource("3_action")]([SubResource("Resource_cookpot_action_eat"), SubResource("Resource_cookpot_action_cook")])
 _hudNode = NodePath("HUDNode")
-_light = NodePath("StationaryLight")
-_warmthZone = NodePath("WarmthZone")
-_glowModel = NodePath("Model/Logs")
-_litMaterial = ExtResource("15_lit")
-_dousedMaterial = ExtResource("16_doused")
-_lightOnEffectScene = ExtResource("17_lighton")
-_lightLoopEffectScene = ExtResource("18_loop")
+_fire = NodePath("StationFire")
 _contents = NodePath("Model/Contents")
 
 [node name="Model" type="Node3D" parent="." unique_id=1473368233]
@@ -101,7 +96,17 @@ cast_shadow = 0
 mesh = SubResource("CylinderMesh_contents")
 surface_material_override/0 = ExtResource("19_contents")
 
-[node name="StationaryLight" type="Node3D" parent="." unique_id=1555365032]
+[node name="StationFire" type="Node3D" parent="." node_paths=PackedStringArray("_light", "_warmthZone", "_glowModel")]
+script = ExtResource("21_fire")
+_light = NodePath("StationaryLight")
+_warmthZone = NodePath("WarmthZone")
+_glowModel = NodePath("../Model/Logs")
+_litMaterial = ExtResource("15_lit")
+_dousedMaterial = ExtResource("16_doused")
+_igniteEffectScene = ExtResource("17_lighton")
+_loopEffectScene = ExtResource("18_loop")
+
+[node name="StationaryLight" type="Node3D" parent="StationFire" unique_id=1555365032]
 script = ExtResource("12_light")
 _lightColor = Color(1, 0.5833334, 0, 1)
 _distance = 8.0
@@ -113,7 +118,7 @@ _flickerHz = 6.0
 _fadeInDuration = 1.0
 _fadeOutDuration = 0.25
 
-[node name="WarmthZone" type="Node3D" parent="." unique_id=1382957046]
+[node name="WarmthZone" type="Node3D" parent="StationFire" unique_id=1382957046]
 script = ExtResource("20_warmth")
 warmth = 50.0
 shimmer = 0.83

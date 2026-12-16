@@ -23,8 +23,10 @@ public partial class AlmanacScreen : Control
 	[Export] ButtonHint _tabLeftButtonHint;
 	[Export] ButtonHint _tabRightButtonHint;
 	// Contextual action hints along the bottom, driven by the tab on display: the
-	// inventory uses all four, the world map two. The other tabs show none.
+	// inventory uses all five, the world map two. The other tabs show none.
 	[Export] ButtonHint _buttonHintA;
+	// The hold on A.
+	[Export] ButtonHint _buttonHintBelt;
 	[Export] ButtonHint _buttonHintX;
 	[Export] ButtonHint _buttonHintUse;
 	[Export] ButtonHint _buttonHintDrop;
@@ -44,7 +46,7 @@ public partial class AlmanacScreen : Control
 		UpdateTab(_bestiaryScreen, _bestiaryTab, false);
 		UpdateTab(_spellScreen, _spellTab, false);
 
-		_inventoryScreen?.BindActionHints(_buttonHintA, _buttonHintX, _buttonHintUse, _buttonHintDrop);
+		_inventoryScreen?.BindActionHints(_buttonHintA, _buttonHintBelt, _buttonHintX, _buttonHintUse, _buttonHintDrop);
 		_worldMapScreen?.BindViewHints(_buttonHintA, _buttonHintX);
 		_tabLeftButtonHint?.SetHint("TabLeft", string.Empty);
 		_tabRightButtonHint?.SetHint("TabRight", string.Empty);
@@ -121,6 +123,7 @@ public partial class AlmanacScreen : Control
 	void HideActionHints()
 	{
 		if (_buttonHintA != null) { _buttonHintA.Visible = false; }
+		if (_buttonHintBelt != null) { _buttonHintBelt.Visible = false; }
 		if (_buttonHintX != null) { _buttonHintX.Visible = false; }
 		if (_buttonHintUse != null) { _buttonHintUse.Visible = false; }
 		if (_buttonHintDrop != null) { _buttonHintDrop.Visible = false; }

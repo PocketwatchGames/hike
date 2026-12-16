@@ -22,6 +22,12 @@ public partial class TestScenarioData : Resource
     // What this scenario is for, shown by a bare `setup`. One line.
     [Export] public string description = "";
 
+    // The main menu's Scenarios list (GuiMainMenu.scenarios) shows this name and
+    // starts this world. Both are unused by `setup`, which runs the commands in
+    // whatever world is already running.
+    [Export] public string menuName = "";
+    [Export(PropertyHint.File, "*.hike")] public string worldFile = "";
+
     // One console command per line; blank lines and `//` lines are skipped.
     // Ordering matters where a command depends on an earlier one (teleport
     // before spawning, so the mob lands on a resident chunk).

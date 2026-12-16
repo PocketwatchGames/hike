@@ -120,38 +120,35 @@ public static class ItemTransfer
 		return inventory.SetBelt(free, inventory.Backpack.At(index));
 	}
 
-	// Salvage up to `count` units of the stack at `from[fromIndex]`, with every
-	// yield going into `into` (a crafting bench fills the stash). All or nothing:
-	// false, changing nothing, when `into` hasn't room for every yield.
-	public static bool SalvageInto(IItemGrid from, int fromIndex, int count, Player player, ItemGrid into)
+	// Salvage up to `count` units of the stack at `from[fromIndex]` (fewer when the
+	// tool breaks partway). The yields go into the player's inventory, and whatever
+	// it has no room for is dropped at their feet. Returns true when any was dropped.
+	public static bool Salvage(IItemGrid from, int fromIndex, int count, Player player)
 	{
 		ItemState source = from?.At(fromIndex);
-		if (into == null || count <= 0 || !CanSalvage(source, player))
+		if (count <= 0 || !CanSalvage(source, player))
 		{
 			return false;
 		}
 		ItemData data = source.data;
 		count = Math.Min(count, source.stackCount);
 		var yields = new System.Collections.Generic.List<ItemState>();
-		for (int i = 0; i < count; i++)
-		{
-			data.SalvageYields(yields);
-		}
-		if (!into.CanFullyAddAll(yields))
-		{
-			return false;
-		}
-		yields.Clear();
 		for (int i = 0; i < count && CanSalvage(source, player); i++)
 		{
 			from.Take(fromIndex, 1);
 			data.Salvage(player, yields);
 		}
+		bool dropped = false;
 		foreach (ItemState state in yields)
 		{
-			into.Add(state);
+			int wanted = state.stackCount;
+			if (player.Inventory.TryAdd(state) < wanted)
+			{
+				player.DropAtFeet(state);
+				dropped = true;
+			}
 		}
-		return true;
+		return dropped;
 	}
 
 	// What can be salvaged is the item's say (ItemData.CanSalvage). A filled sack

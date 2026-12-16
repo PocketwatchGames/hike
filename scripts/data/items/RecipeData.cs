@@ -2,7 +2,7 @@ using Godot;
 using Godot.Collections;
 
 // A recipe: the ingredients that make something. Embedded on what it makes — an
-// item crafted at a bench (ItemData.recipe) or a meal cooked in a pot
+// item crafted at a station (ItemData.recipe) or a meal cooked in a pot
 // (MealData.recipe) — and matched by Recipes.TryMatch against that station's
 // list. Knowing it is keyed by what it makes (SimState.IsRecipeDiscovered).
 // [Tool]: in the item closure (ItemEvent → ItemData) — see

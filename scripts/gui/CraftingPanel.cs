@@ -3,7 +3,7 @@ using Godot;
 using Godot.Collections;
 
 // Left column of the CraftingScreen: the experiment slots and their Craft
-// button, the list of learned recipes, the bench's job queue and a result
+// button, the list of learned recipes, the station's job queue and a result
 // banner. Owns only the widgets and their focus signals — the screen decides
 // what a press does and feeds the contents in.
 [GlobalClass]

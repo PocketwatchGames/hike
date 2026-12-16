@@ -42,7 +42,7 @@ public static class EntitySerializer
         Bed = 31,
         Cookpot = 32,
         Stash = 33,
-        CraftingBench = 34,
+        CraftingStation = 34,
         Trigger = 35,
         BombWall = 36,
         AmbientSound = 37,
@@ -766,11 +766,12 @@ public static class EntitySerializer
                 WriteScene(w, stash.Scene);
                 break;
 
-            case CraftingBenchSimState bench:
-                w.Write((byte)Tag.CraftingBench);
-                WriteVec3(w, bench.WorldPosition);
-                WriteScene(w, bench.Scene);
-                WriteCraftQueue(w, bench.Queue);
+            case CraftingStationSimState station:
+                w.Write((byte)Tag.CraftingStation);
+                WriteVec3(w, station.WorldPosition);
+                WriteScene(w, station.Scene);
+                w.Write(station.Lit);
+                WriteCraftQueue(w, station.Queue);
                 break;
 
             case CookpotSimState cookpot:
@@ -1346,13 +1347,16 @@ public static class EntitySerializer
                 PackedScene scene = ReadScene(r);
                 return new StashSimState(pos, scene);
             }
-            case Tag.CraftingBench:
+            case Tag.CraftingStation:
             {
                 Vector3 pos = ReadVec3(r);
                 PackedScene scene = ReadScene(r);
-                var bench = new CraftingBenchSimState(pos, scene);
-                ReadCraftQueue(r, bench.Queue);
-                return bench;
+                var station = new CraftingStationSimState(pos, scene)
+                {
+                    Lit = r.ReadBoolean(),
+                };
+                ReadCraftQueue(r, station.Queue);
+                return station;
             }
             case Tag.Cookpot:
             {

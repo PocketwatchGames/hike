@@ -299,10 +299,10 @@ public static class WorldFile
     //      writes durability.
     // v80: a weapon's item state is gear durability alone — ammo is carried as
     //      AmmoData items now, not a magazine on the weapon.
-    // v81: CraftingBench tag added.
+    // v81: CraftingStation tag added.
     // v82: a cookpot's payload carries its meal (a MealData ref, empty when
     //      none) and the WorldClockDays it goes off at, after Lit.
-    // v83: a crafting bench's payload carries its craft queue (CraftQueue).
+    // v83: a crafting station's payload carries its craft queue (CraftQueue).
     // v84: a mob's payload carries PlacedDead after Alive.
     // v85: every authored item is a full item state — a mob's carried loot and
     //      loyalty gifts, a buried spot's contents and a forage spawner's
@@ -341,7 +341,8 @@ public static class WorldFile
     // v101: a Mob ends with its nest state (flag, brood count, spawn deadline).
     // v102: a Mob carries its WantedItems after RecruitTemplate.
     // v103: a status-effect instance carries EndsAtDawn before its clock deadline.
-    public const uint VERSION = 103;
+    // v104: a CraftingStation carries Lit before its craft queue.
+    public const uint VERSION = 104;
 
     public struct IndexEntry
     {

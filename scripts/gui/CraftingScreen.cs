@@ -2,7 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 
-// Crafting at a crafting bench, on two tabs (TabLeft / TabRight) over one shared
+// Crafting at a crafting station, on two tabs (TabLeft / TabRight) over one shared
 // job queue. Crafting: the experiment slots and the learned recipes
 // (CraftingPanel), the maker's items (InventoryPanel — backpack, sacks and the
 // stash) and the focused thing's info.
@@ -12,12 +12,13 @@ using System.Collections.Generic;
 // Opened with an onClose callback it dismisses itself on ui_cancel; without one
 // its host owns ui_cancel.
 //
-// Crafting and repairing take in-world time, so both queue a job on the bench
+// Crafting and repairing take in-world time, so both queue a job on the station
 // (CraftQueue, at most CraftQueue.Capacity) rather than happening on the spot.
 // A job's cost is paid when it is queued — from the maker's carried materials,
 // then the stash — so what is affordable already leaves out everything queued.
-// Whatever comes off the bench goes to the stash: finished jobs (the queue waits
-// at a finished job the stash has no room for), refunds, and salvage.
+// Whatever comes off the station goes to the stash: finished jobs (the queue waits
+// at a finished job the stash has no room for) and refunds. Salvage goes to the
+// maker's inventory instead, dropping at their feet what doesn't fit.
 //
 // A recipe is learned by experimenting: stage materials in the experiment slots
 // and press Craft. Exact amounts of a crafting recipe's inputs (Recipes
@@ -34,7 +35,7 @@ using System.Collections.Generic;
 //        (GearState.ComposeRepairCost and ComposeRepairHours, shown in the info
 //        panel). Always known; the Crafting tab never repairs.
 //   Y  — use the item.
-//   LT — salvage it into the stash, when it can be salvaged. A tap salvages one
+//   LT — salvage it into the inventory, when it can be salvaged. A tap salvages one
 //        unit; hold to choose how many.
 //   RT — drop it at the maker's feet. A tap drops the stack; hold to choose how
 //        many.
@@ -76,10 +77,11 @@ public partial class CraftingScreen : Control
 	const string TabLeftAction = "TabLeft";
 	const string TabRightAction = "TabRight";
 
+	// In tab-row order; the first is the one the screen opens on.
 	enum ETab
 	{
-		Crafting,
 		Repair,
+		Crafting,
 	}
 
 	// An item slot: one of the maker's grids or the stash, and the slot in it.
@@ -102,7 +104,7 @@ public partial class CraftingScreen : Control
 
 	Action _onClose;
 	Player _maker;
-	CraftingBench _bench;
+	CraftingStation _station;
 	ETab _tab;
 
 	// The item slot under the cursor. Its panel is checked for focus at each
@@ -199,13 +201,13 @@ public partial class CraftingScreen : Control
 		_maker = player;
 	}
 
-	public void Open(Player player, CraftingBench bench, Action onClose = null)
+	public void Open(Player player, CraftingStation station, Action onClose = null)
 	{
 		if (player != null)
 		{
 			_maker = player;
 		}
-		_bench = bench;
+		_station = station;
 		_onClose = onClose;
 		// A potion drunk from here spends partway through its timeline, after the
 		// press that started it; finished jobs land in the stash out from under us.
@@ -229,7 +231,7 @@ public partial class CraftingScreen : Control
 		_drop.Arm(_hintDrop);
 		_craftingPanel?.HideAnnouncement();
 		_paintedJobCount = -1;
-		_tab = ETab.Crafting;
+		_tab = ETab.Repair;
 		ApplyTab();
 		Visible = true;
 		// Deferred so the just-shown nodes are visible-in-tree (GrabFocus needs
@@ -333,7 +335,7 @@ public partial class CraftingScreen : Control
 		_countPanel?.Dismiss();
 		ReturnStaged();
 		ClearFocus();
-		_bench = null;
+		_station = null;
 		Visible = false;
 		Action cb = _onClose;
 		_onClose = null;
@@ -353,7 +355,7 @@ public partial class CraftingScreen : Control
 
 	SimState WorldSim => _maker?.Sim?.WorldState?.SimState;
 	ItemGrid Stash => WorldSim?.PartyStash;
-	CraftQueue Queue => _bench?.SimState?.Queue;
+	CraftQueue Queue => _station?.SimState?.Queue;
 	double Clock => _maker?.Sim?.WorldClockDays ?? 0.0;
 
 	void RefreshItems()
@@ -429,9 +431,9 @@ public partial class CraftingScreen : Control
 		OnItemsChanged();
 	}
 
-	void OnJobDelivered(CraftingBenchSimState bench, CraftJob job)
+	void OnJobDelivered(CraftingStationSimState station, CraftJob job)
 	{
-		if (bench != _bench?.SimState)
+		if (station != _station?.SimState)
 		{
 			return;
 		}
@@ -635,7 +637,7 @@ public partial class CraftingScreen : Control
 		OnQueueChanged();
 	}
 
-	// What `hours` of bench work takes when the maker queues it (EStat.CraftTime).
+	// What `hours` of station work takes when the maker queues it (EStat.CraftTime).
 	double MakerHours(double hours) => hours * (_maker?.ComposeStat(EStat.CraftTime) ?? 1f);
 
 	// Everything still staged goes back.
@@ -740,7 +742,7 @@ public partial class CraftingScreen : Control
 			&& Recipes.CountAffordable(gear.ComposeRepairCost(), _maker.Materials(Stash)) > 0;
 	}
 
-	// Pay for the repair and put the gear on the bench until it is done.
+	// Pay for the repair and put the gear on the station until it is done.
 	void Repair()
 	{
 		GearState gear = FocusedRepairable();
@@ -833,13 +835,13 @@ public partial class CraftingScreen : Control
 		OnItemsChanged();
 	}
 
-	// Salvage `count` units into the stash — all their yields or nothing.
+	// Salvage `count` units into the maker's inventory, saying so when some of it
+	// had to be dropped.
 	void Salvage(Slot slot, int count)
 	{
-		if (!ItemTransfer.SalvageInto(slot.grid, slot.index, count, _maker, Stash))
+		if (ItemTransfer.Salvage(slot.grid, slot.index, count, _maker))
 		{
-			_craftingPanel?.ShowAnnouncement(Loc.Get(Loc.Keys.stash_no_space), null);
-			return;
+			_craftingPanel?.ShowAnnouncement(Loc.Get(Loc.Keys.item_salvage_dropped), null);
 		}
 		_maker.Inventory?.NotifyChanged();
 		Stash?.NotifyChanged();
@@ -891,9 +893,9 @@ public partial class CraftingScreen : Control
 		}
 		// Settled here every frame, not only on the sim's sweep, so a finished job
 		// never sits at a full bar.
-		CraftingBenchSimState bench = _bench?.SimState;
-		_maker.Sim?.SettleCraftQueue(bench);
-		if (bench != null && bench.Queue.Count != _paintedJobCount)
+		CraftingStationSimState station = _station?.SimState;
+		_maker.Sim?.SettleCraftQueue(station);
+		if (station != null && station.Queue.Count != _paintedJobCount)
 		{
 			OnQueueChanged();
 		}

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Godot;
 
 // A pot over its own fire. The first use lights the fire; it never goes out.
@@ -19,16 +18,7 @@ public partial class Cookpot : Node3D, IInteractive, IWorldEntity
     // Shown while a meal is in the pot — Eat first (the tap), then Cook.
     [Export] private Godot.Collections.Array<InteractiveAction> _mealActions = new();
     [Export] private Node3D _hudNode;
-    [Export] private StationaryLight _light;
-    // Warms and dries players nearby while the fire is lit.
-    [Export] private WarmthZone _warmthZone;
-    // Sub-model swapped between the lit and doused materials — point it at just
-    // the part that glows (the logs), so the pot keeps its imported material.
-    [Export] private Node3D _glowModel;
-    [Export] private Material _litMaterial;
-    [Export] private Material _dousedMaterial;
-    [Export] private PackedScene _lightOnEffectScene;
-    [Export] private PackedScene _lightLoopEffectScene;
+    [Export] private StationFire _fire;
     // The pot's contents: shown while a meal is in it, tinted with its potColor
     // through the model shader's `recolor` instance uniforms.
     [Export] private GeometryInstance3D _contents;
@@ -42,8 +32,6 @@ public partial class Cookpot : Node3D, IInteractive, IWorldEntity
 
     private Sim _sim;
     private CookpotSimState _simState;
-    private Fx _loopEffect;
-    private readonly List<MeshInstance3D> _glowMeshes = new();
     private readonly ItemState[] _inputSlots = new ItemState[StationPanel.SlotCount];
     private float _mealCheckRemaining;
 
@@ -128,47 +116,7 @@ public partial class Cookpot : Node3D, IInteractive, IWorldEntity
             return;
         }
         _simState.Lit = true;
-        if (_lightOnEffectScene != null)
-        {
-            Fx.Create(_lightOnEffectScene, GetParent(), Position);
-        }
-        ApplyLitVisual(fade: true);
-    }
-
-    private void ApplyLitVisual(bool fade)
-    {
-        bool lit = IsLit;
-        _light?.SetActive(lit, fade);
-        _warmthZone?.SetActive(lit);
-        Material mat = lit ? _litMaterial : _dousedMaterial;
-        if (mat != null)
-        {
-            foreach (MeshInstance3D mesh in _glowMeshes)
-            {
-                mesh.SetSurfaceOverrideMaterial(0, mat);
-            }
-        }
-        if (lit && _loopEffect == null && _lightLoopEffectScene != null)
-        {
-            _loopEffect = Fx.Create(_lightLoopEffectScene, this, Vector3.Zero);
-        }
-        else if (!lit && _loopEffect != null)
-        {
-            _loopEffect.Stop();
-            _loopEffect = null;
-        }
-    }
-
-    private void CollectGlowMeshes(Node node)
-    {
-        foreach (Node child in node.GetChildren())
-        {
-            if (child is MeshInstance3D mesh)
-            {
-                _glowMeshes.Add(mesh);
-            }
-            CollectGlowMeshes(child);
-        }
+        _fire?.Ignite();
     }
 
     public static Cookpot Create(Sim sim, CookpotSimState data)
@@ -177,19 +125,8 @@ public partial class Cookpot : Node3D, IInteractive, IWorldEntity
         data.SeatTransform(instance);
         instance._sim = sim;
         instance._simState = data;
-        var baseWorldPos = new Vector3I(
-            Mathf.FloorToInt(data.WorldPosition.X),
-            Mathf.FloorToInt(data.WorldPosition.Y),
-            Mathf.FloorToInt(data.WorldPosition.Z)
-        );
-        instance._light?.Initialize(sim.WorldState, sim, baseWorldPos);
         sim.AddChild(instance);
-        if (instance._glowModel != null)
-        {
-            instance.CollectGlowMeshes(instance._glowModel);
-        }
-        // Snap to the spawned state — a pot streaming in lit shouldn't fade up.
-        instance.ApplyLitVisual(fade: false);
+        instance._fire?.Initialize(sim, data.WorldPosition, data.Lit);
         instance.ApplyContents();
         return instance;
     }

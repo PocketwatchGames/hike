@@ -4,7 +4,7 @@ using Godot.Collections;
 // Pure recipe matcher. Given a station's experimentation inputs (any number of
 // slots, each holding an ItemState or null) and its recipe list, returns what
 // those ingredients make: a meal at a cookpot (SimData.meals, RecipeData), a
-// crafted item at a bench (SimData.recipes, CraftRecipeData). Both reduce to
+// crafted item at a station (SimData.recipes, CraftRecipeData). Both reduce to
 // the same rows — an item and the [low, high] amount it accepts — so one set of
 // rules serves both; a crafting row is an exact amount (low == high).
 // Match rules:
@@ -35,7 +35,7 @@ public static class Recipes
 		return TryMatch(inputs, meals, (meal, rows) => MealRows(meal?.recipe, rows));
 	}
 
-	// The item a crafting bench makes from `inputs` among `recipes` (each an
+	// The item a crafting station makes from `inputs` among `recipes` (each an
 	// ItemData carrying a CraftRecipeData), or null. Amounts are exact.
 	public static ItemData TryMatchCraft(IReadOnlyList<ItemState> inputs, Array<ItemData> recipes)
 	{

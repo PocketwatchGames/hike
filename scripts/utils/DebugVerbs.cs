@@ -555,7 +555,8 @@ public static class DebugVerbs
             foreach (KeyValuePair<string, string> kv in DebugContentIndex.SpawnEntries)
             {
                 Resource r = GD.Load<Resource>(kv.Value);
-                if (r is CampfireSpawnEntry || r is CookpotSpawnEntry || r is TorchSpawnEntry || r is FireTrapSpawnEntry)
+                if (r is CampfireSpawnEntry || r is CookpotSpawnEntry || r is CraftingStationSpawnEntry
+                    || r is TorchSpawnEntry || r is FireTrapSpawnEntry)
                 {
                     names.Add(kv.Key);
                 }
@@ -586,6 +587,9 @@ public static class DebugVerbs
                 break;
             case CookpotSpawnEntry:
                 state = new CookpotSimState(at, scene) { Lit = true };
+                break;
+            case CraftingStationSpawnEntry:
+                state = new CraftingStationSimState(at, scene) { Lit = true };
                 break;
             case TorchSpawnEntry:
                 state = new TorchSimState(at, scene) { Active = true };
@@ -786,9 +790,14 @@ public static class DebugVerbs
             GD.PrintErr($"setup: {error}. `setup ?` lists the authored scenarios.");
             return;
         }
+        RunScenario(match);
+    }
 
-        GD.Print($"setup: {match.scenarioName} — {match.description}");
-        foreach (string raw in (match.commands ?? "").Split('\n'))
+    // Needs a running game with the party placed.
+    public static void RunScenario(TestScenarioData scenario)
+    {
+        GD.Print($"setup: {scenario.scenarioName} — {scenario.description}");
+        foreach (string raw in (scenario.commands ?? "").Split('\n'))
         {
             string line = raw.Trim();
             if (line.Length == 0 || line.StartsWith("//"))

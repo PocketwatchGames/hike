@@ -38,7 +38,7 @@ public partial class SimData : Resource
     // own OnBackstab modifiers fold on top (the knife's bonus).
     [Export(PropertyHint.Range, "1,10,0.05")] public float backstabMultiplier = 2f;
 
-    // Every item crafted at a crafting bench (ItemData.recipe) — the bench's
+    // Every item crafted at a crafting station (ItemData.recipe) — the station's
     // whole recipe list. Discovery is recorded in SimState.DiscoveredRecipes
     // keyed by the item. Adding a craftable = adding it here.
     [Export] public Array<ItemData> recipes = new();

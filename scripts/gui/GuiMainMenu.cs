@@ -53,8 +53,13 @@ public partial class GuiMainMenu : Node
 	[Export] public string newSceneLabel = "New Scene";
 	[Export] public string newWorldMapLabel = "New World Map…";
 	[Export] public string openDocumentLabel = "Open…";
+	// The Scenarios list, in order. Each names its own world.
+	[Export] public TestScenarioData[] scenarios = System.Array.Empty<TestScenarioData>();
+	// Where a scenario run autosaves, so it never writes over a profile slot.
+	[Export] public string scenarioSavePath = "user://scenario.sav";
 	[Signal] public delegate void OnNewGameEventHandler(Vector3 playerPosition, WorldGenData worldGenData);
 	[Signal] public delegate void OnLoadGameEventHandler(string savePath);
+	[Signal] public delegate void OnStartScenarioEventHandler(TestScenarioData scenario, WorldGenData worldGenData);
 	[Signal] public delegate void OnStartEditorEventHandler(WorldGenData worldGenData, string worldFilePath);
 	// documentPath is the WorldMapData the picker chose; empty keeps whatever the
 	// painter scene authors as its default.
@@ -65,6 +70,7 @@ public partial class GuiMainMenu : Node
 		NewGame,
 		Editor,
 		Painter,
+		Scenario,
 	}
 
 	// The fixed rows of the editor and painter lists. They are actions, not
@@ -159,6 +165,18 @@ public partial class GuiMainMenu : Node
 		ShowSelector();
 	}
 
+	public void ShowScenarioOptions()
+	{
+		_mode = SelectorMode.Scenario;
+		PopulateActions(Array.ConvertAll(scenarios, ScenarioLabel));
+		ShowSelector();
+	}
+
+	private static string ScenarioLabel(TestScenarioData scenario)
+	{
+		return string.IsNullOrEmpty(scenario.menuName) ? scenario.scenarioName : scenario.menuName;
+	}
+
 	public void ShowControls()
 	{
 		if (controlsScreen == null)
@@ -212,6 +230,10 @@ public partial class GuiMainMenu : Node
 				return;
 			}
 			PopupNewWorldMapDialog();
+		}
+		else if (_mode == SelectorMode.Scenario)
+		{
+			StartScenario(index);
 		}
 		else
 		{
@@ -273,6 +295,25 @@ public partial class GuiMainMenu : Node
 			CVars.worldFile.Value = _documentPaths[index] ?? "";
 		}
 		EmitSignal(SignalName.OnNewGame, new Vector3(0, 24, 0), SelectedWorldGen());
+	}
+
+	private void StartScenario(int index)
+	{
+		if (index < 0 || index >= scenarios.Length)
+		{
+			return;
+		}
+		TestScenarioData scenario = scenarios[index];
+		// A .hike is a bake, not a committed file, so a fresh checkout has none.
+		if (!Godot.FileAccess.FileExists(scenario.worldFile))
+		{
+			ShowError($"{ScenarioLabel(scenario)} needs the world '{scenario.worldFile}', which does not exist.\n\n"
+				+ "Bake it from the World Map Painter first.");
+			return;
+		}
+		CVars.worldFile.Value = scenario.worldFile;
+		CVars.savePath.Value = scenarioSavePath;
+		EmitSignal(SignalName.OnStartScenario, scenario, SelectedWorldGen());
 	}
 
 	// A new scene document, at a path nothing is using yet.
@@ -482,7 +523,10 @@ public partial class GuiMainMenu : Node
 		{
 			worldList.AddItem(label);
 		}
-		worldList.Select(0);
+		if (worldList.ItemCount > 0)
+		{
+			worldList.Select(0);
+		}
 	}
 
 	// DirAccess rather than System.IO: an exported build's res:// is inside the

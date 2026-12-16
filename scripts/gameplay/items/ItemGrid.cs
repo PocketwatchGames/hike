@@ -13,7 +13,7 @@ public class ItemGrid : IItemGrid, IItemSource
 
 	// Raised by the changes that land in place, out from under whatever is showing
 	// the grid: a spend (which can arrive mid-timeline), the spoil prune, and a
-	// crafting bench's deliveries (NotifyChanged). The placement methods don't
+	// crafting station's deliveries (NotifyChanged). The placement methods don't
 	// raise it — their caller is the one moving items and repaints itself.
 	public event Action onChanged;
 

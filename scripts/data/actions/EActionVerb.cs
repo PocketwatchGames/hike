@@ -52,4 +52,6 @@ public enum EActionVerb
 	Search,
 	// Eat the meal in a Cookpot (MealData.Eat). Eating never empties the pot.
 	Eat,
+	// Open the crafting screen at a lit CraftingStation.
+	Craft,
 }

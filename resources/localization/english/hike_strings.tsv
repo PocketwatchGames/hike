@@ -21,6 +21,9 @@ language_learned_progress	%0 Learned %1% → %2%
 book_language_known	%0: %1%
 not_enough_health_to_revive	Not Enough Health
 inventory_full	Inventory Full
+inventory_equip_to_belt	Equip to Belt
+inventory_remove_from_belt	Remove from Belt
+button_hint_hold	%0 (Hold)
 picked_up	Picked up
 picked_up_count	%0 x%1
 combat_miss	MISS!
@@ -93,6 +96,7 @@ item_name_count	%0 x%1
 item_required	Required:
 item_repair_cost	Repair cost:
 item_salvages_into	Salvages into:
+item_salvage_dropped	No space: dropped on the ground
 item_repair	Repair
 item_repair_missing	Need ingredients
 item_repaired	Repaired %0

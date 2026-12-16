@@ -249,6 +249,16 @@ layout_mode = 2
 layout_mode = 2
 _emptyIcon = ExtResource("99_dash_icon")
 
+[node name="VBoxContainer2" type="VBoxContainer" parent="ScreenMarginContainer/BottomMiddle/VBoxContainer/MarginContainer2/HBoxContainer/HBoxContainer" unique_id=943158132]
+layout_mode = 2
+alignment = 2
+
+[node name="ButtonHint2" parent="ScreenMarginContainer/BottomMiddle/VBoxContainer/MarginContainer2/HBoxContainer/HBoxContainer/VBoxContainer2" unique_id=923460926 instance=ExtResource("3_ueg55")]
+layout_mode = 2
+
+[node name="Shield" parent="ScreenMarginContainer/BottomMiddle/VBoxContainer/MarginContainer2/HBoxContainer/HBoxContainer/VBoxContainer2" unique_id=115307092 instance=ExtResource("2_qxonp")]
+layout_mode = 2
+
 [node name="VBoxContainer4" type="VBoxContainer" parent="ScreenMarginContainer/BottomMiddle/VBoxContainer/MarginContainer2/HBoxContainer/HBoxContainer" unique_id=816150128]
 layout_mode = 2
 size_flags_vertical = 8
@@ -258,16 +268,6 @@ alignment = 2
 layout_mode = 2
 
 [node name="WeaponLeft" parent="ScreenMarginContainer/BottomMiddle/VBoxContainer/MarginContainer2/HBoxContainer/HBoxContainer/VBoxContainer4" unique_id=150891526 instance=ExtResource("2_qxonp")]
-layout_mode = 2
-
-[node name="VBoxContainer2" type="VBoxContainer" parent="ScreenMarginContainer/BottomMiddle/VBoxContainer/MarginContainer2/HBoxContainer/HBoxContainer" unique_id=943158132]
-layout_mode = 2
-alignment = 2
-
-[node name="ButtonHint2" parent="ScreenMarginContainer/BottomMiddle/VBoxContainer/MarginContainer2/HBoxContainer/HBoxContainer/VBoxContainer2" unique_id=923460926 instance=ExtResource("3_ueg55")]
-layout_mode = 2
-
-[node name="Shield" parent="ScreenMarginContainer/BottomMiddle/VBoxContainer/MarginContainer2/HBoxContainer/HBoxContainer/VBoxContainer2" unique_id=115307092 instance=ExtResource("2_qxonp")]
 layout_mode = 2
 
 [node name="VBoxContainer3" type="VBoxContainer" parent="ScreenMarginContainer/BottomMiddle/VBoxContainer/MarginContainer2/HBoxContainer/HBoxContainer" unique_id=1099525753]

@@ -114,8 +114,10 @@ framed (`ItemSlotPanel.SetEquipped`) or wearing its hotbar number
 - **Never inside a sack.** `Equip` / `SetBelt` refuse a sack's contents, so
   dropping or trading a sack can never carry worn gear away.
 - **The belt takes `Usable` items and equippable gear** (`Inventory.Beltable`), at
-  most once each. Use on belted gear that isn't equipped equips it — the
-  quick-swap. Only usables are belted automatically: `TryAdd` / `Acquire` put a
+  most once each. **An item is equipped or belted, never both**: belting gear
+  takes it out of its equip slot, and equipping it takes it off the belt
+  (enforced in `Inventory.SetSlot` / `SetBelt`). Use on belted gear equips it and
+  belts what it replaced — the quick-swap. Only usables are belted automatically: `TryAdd` / `Acquire` put a
   usable kind not on the belt yet on a free belt slot;
   `Acquire` equips gear whose slot is empty. Both need backpack room — there is no
   slot that holds an item outside the backpack.
@@ -191,24 +193,25 @@ from the rest sweep (`ResetSpawns`).
   first — then a sack's empty slot, then the backpack.
 - **`InventoryPanel` shows one grid at a time behind icon tabs**: the backpack,
   each sack (`Inventory.Carried`), and — where a screen draws on it (cookpot,
-  crafting bench) — the stash last (`Paint(inventory, stash)`). A screen addresses
+  crafting station) — the stash last (`Paint(inventory, stash)`). A screen addresses
   any slot as (`IItemGrid`, index) through `InventoryPanel.onGridSlot*`, tells the
   stash apart by comparing grids, and re-applies its slot overlays on
   `onTabChanged`. A sack that leaves detaches its grid (reads empty,
   refuses everything), so a held reference can't reach a sack no longer carried.
 
-## Salvage (`ItemData.salvage` / `ItemTransfer.SalvageInto`)
+## Salvage (`ItemData.salvage` / `ItemTransfer.Salvage`)
 
 **An item breaks into what its `salvage` list names** — `MaterialCount` rows of a
-plain `ItemData` and a count, certain rather than rolled (the bench previews the
-yields to check they fit), and no `ItemDescriptor` because a material carries no
+plain `ItemData` and a count, certain rather than rolled (the station
+shows them before you commit), and no `ItemDescriptor` because a material carries no
 mods. Empty = not salvageable. The materials live in `resources/data/items/materials/`.
 
-- **Salvage is a crafting-bench action only** (`CraftingScreen`). The inventory
+- **Salvage is a crafting-station action only** (`CraftingScreen`). The inventory
   and stash screens don't offer it. Butchering a meat IS salvaging it — there is
   no separate action.
-- **Yields go into the stash, all or nothing**: `SalvageInto` refuses, changing
-  nothing, when the stash hasn't room for every yield.
+- **Yields go into the salvager's inventory, and what doesn't fit is dropped at
+  their feet** — never the stash, even for an item salvaged out of it. A salvage is
+  never refused for space.
 - A filled sack is refused (`CanSalvage`): its contents would leave with it.
 - **A salvage can need a tool** (`ItemData.salvageTool`, an `EToolKind`): it is
   offered only while one is carried, and each unit wears it.

@@ -18,6 +18,13 @@ public partial class FlagsPropertyEditor : EditorProperty
 	private int[] _flags;
 	private bool _updating;
 
+	// For Godot's C# reload only, which re-creates a live [Tool] object through a
+	// parameterless constructor and then restores its fields and signals. Without
+	// one, a rebuild while this dropdown is on screen crashes the editor.
+	private FlagsPropertyEditor()
+	{
+	}
+
 	public FlagsPropertyEditor(string hintString)
 	{
 		_button = new MenuButton

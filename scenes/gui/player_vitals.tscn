@@ -109,6 +109,7 @@ custom_minimum_size = Vector2(50, 25)
 layout_mode = 2
 size_flags_horizontal = 0
 max_value = 1.0
+step = 0.001
 nine_patch_stretch = true
 stretch_margin_left = 6
 stretch_margin_top = 6

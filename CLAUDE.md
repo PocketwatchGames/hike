@@ -135,6 +135,10 @@ automated:
   `SimData.testScenarios`), so authoring one costs a resource and no code, and it
   picks up any cvar added later. **Author one per feature as you build it**; they
   accumulate into the test bed.
+- **The main menu's Scenarios list starts a world ON a scenario**
+  (`GuiMainMenu.scenarios`; the scenario's `menuName` + `worldFile`). It runs
+  behind the loading screen and replaces the world's opening: no start condition, no intro story,
+  no world-script `OnNewGame`. It autosaves to its own file, never a profile.
 - **`tp` needs POIs, which are baked into the world file** (`WorldFile` v49).
   Worldgen resolves them from authored zone data and nothing recomputes them on
   load, so before v49 every POI was lost through a `.hike` or worldgen-cache
@@ -974,7 +978,7 @@ wants falls straight out of it:
   nested resources to say.
 - **A lesson is written inline too**: `teach:<kind> <name> [percent%]` in an
   action cell, where `<kind>` is one of `language`, `recipe` (an item crafted
-  at a bench), `meal` (a cookpot meal), `region`, `item` (reveals its real name)
+  at a crafting station), `meal` (a cookpot meal), `region`, `item` (reveals its real name)
   or `bestiary`. The kind picks the namespace, so
   a name can never be ambiguous and the cell says what it means; the name is the
   `.tres` basename, except a language, which is its `LanguageData.id` — the same

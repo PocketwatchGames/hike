@@ -391,22 +391,22 @@ public class StashSimState : EntitySimState
     }
 }
 
-// A crafting bench. No persistent per-instance state — its experimentation
-// slots are runtime-only on the node, like a cookpot's.
-// A crafting bench and its queue of jobs, which keep running on the in-world
-// clock while the bench is out of reach (Sim.SettleCraftQueues).
-public class CraftingBenchSimState : EntitySimState
+// A crafting station over its own fire, and its queue of jobs, which keep running
+// on the in-world clock while the station is out of reach (Sim.SettleCraftQueues).
+// Lit is one-way: the first use lights it and it stays lit.
+public class CraftingStationSimState : EntitySimState
 {
+    public bool Lit;
     public readonly CraftQueue Queue = new();
 
-    public CraftingBenchSimState(Vector3 worldPosition, PackedScene scene)
+    public CraftingStationSimState(Vector3 worldPosition, PackedScene scene)
         : base(worldPosition, scene)
     {
     }
 
     public override Node3D CreateEntity(Sim sim)
     {
-        return CraftingBench.Create(sim, this);
+        return CraftingStation.Create(sim, this);
     }
 }
 

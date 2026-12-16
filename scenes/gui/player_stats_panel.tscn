@@ -29,13 +29,12 @@ texture = ExtResource("5_wa3aa")
 metadata/_custom_type_script = "uid://d2saxx464n8vt"
 
 [node name="PlayerStats" type="Control" unique_id=2063018917 node_paths=PackedStringArray("_nameLabel", "_characterStatContainer", "_gearPanel", "_gearTitle", "_gearStatContainer", "_traitContainer", "_statusEffectContainer")]
-custom_minimum_size = Vector2(500, 0)
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 3
 anchors_preset = 0
-offset_right = 500.0
-offset_bottom = 118.0
+offset_right = 400.0
 size_flags_horizontal = 4
-size_flags_vertical = 4
+size_flags_vertical = 0
 script = ExtResource("1_sqdid")
 _nameLabel = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/VBoxContainer/Name")
 _characterStatContainer = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxContainer/CharacterStats")
@@ -48,9 +47,11 @@ _traitContainer = NodePath("VBoxContainer/PanelContainer/MarginContainer/VBoxCon
 _statusEffectContainer = NodePath("VBoxContainer/StatusEffects")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=374261546]
-layout_mode = 0
-offset_right = 500.0
-offset_bottom = 118.0
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 146.0
+grow_horizontal = 2
 
 [node name="PanelContainer" type="PanelContainer" parent="VBoxContainer" unique_id=1692915768]
 layout_mode = 2

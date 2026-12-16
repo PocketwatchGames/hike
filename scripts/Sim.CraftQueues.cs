@@ -1,52 +1,52 @@
 using System;
 using System.Collections.Generic;
 
-// Crafting benches' queues run on the in-world clock wherever the party is, so
-// they are settled from the sim — on every deadline sweep — not by the bench's
+// Crafting stations' queues run on the in-world clock wherever the party is, so
+// they are settled from the sim — on every deadline sweep — not by the station's
 // node, which exists only while its chunk is resident.
 public partial class Sim
 {
-    // Every crafting bench in the world, resident or not. Derived from the entity
-    // buckets in Initialize; benches are placed by the world, never at runtime.
-    private readonly List<CraftingBenchSimState> _craftingBenches = new();
+    // Every crafting station in the world, resident or not. Derived from the entity
+    // buckets in Initialize; stations are placed by the world, never at runtime.
+    private readonly List<CraftingStationSimState> _craftingStations = new();
 
     // A finished job was handed to the stash.
-    public event Action<CraftingBenchSimState, CraftJob> onCraftJobDelivered;
+    public event Action<CraftingStationSimState, CraftJob> onCraftJobDelivered;
 
     private readonly List<CraftJob> _deliveredScratch = new();
 
-    private void IndexCraftingBenches()
+    private void IndexCraftingStations()
     {
-        _craftingBenches.Clear();
+        _craftingStations.Clear();
         foreach (EntitySimState state in _worldState.AllChunkEntities())
         {
-            if (state is CraftingBenchSimState bench)
+            if (state is CraftingStationSimState station)
             {
-                _craftingBenches.Add(bench);
+                _craftingStations.Add(station);
             }
         }
     }
 
     private void SettleCraftQueues()
     {
-        for (int i = 0; i < _craftingBenches.Count; i++)
+        for (int i = 0; i < _craftingStations.Count; i++)
         {
-            SettleCraftQueue(_craftingBenches[i]);
+            SettleCraftQueue(_craftingStations[i]);
         }
     }
 
-    // Deliver what `bench` has finished by now into the party stash, announcing
-    // each job. The crafting screen calls this every frame for its own bench so
+    // Deliver what `station` has finished by now into the party stash, announcing
+    // each job. The crafting screen calls this every frame for its own station so
     // its progress bar never sits at full waiting for the next sweep.
-    public void SettleCraftQueue(CraftingBenchSimState bench)
+    public void SettleCraftQueue(CraftingStationSimState station)
     {
         ItemGrid stash = _worldState?.SimState?.PartyStash;
-        if (bench == null || bench.Queue.IsEmpty || stash == null)
+        if (station == null || station.Queue.IsEmpty || stash == null)
         {
             return;
         }
         _deliveredScratch.Clear();
-        bench.Queue.Settle(_worldState.WorldClockDays, stash, _deliveredScratch);
+        station.Queue.Settle(_worldState.WorldClockDays, stash, _deliveredScratch);
         for (int i = 0; i < _deliveredScratch.Count; i++)
         {
             CraftJob job = _deliveredScratch[i];
@@ -56,7 +56,7 @@ public partial class Sim
                 title = DeliveredText(job),
                 icon = job.IsRepair ? job.gear.data.inventorySprite : job.made.inventorySprite,
             });
-            onCraftJobDelivered?.Invoke(bench, job);
+            onCraftJobDelivered?.Invoke(station, job);
         }
         _deliveredScratch.Clear();
     }

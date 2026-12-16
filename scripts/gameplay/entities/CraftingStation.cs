@@ -1,27 +1,33 @@
 using Godot;
 
-// A workbench. Using it opens the CraftingScreen: queue learned recipes
-// (SimData.recipes) and repairs, and salvage, all paid from and delivered to the
-// party stash. The queue lives on the sim state and runs on the in-world clock
-// while the bench is out of reach; the node only shows it.
+// A forge pit. The first use lights its fire, which never goes out. Lit, using
+// it opens the CraftingScreen: queue learned recipes
+// (SimData.recipes) and repairs, delivered to the party stash, and salvage into the
+// player's inventory. The queue lives on the sim state and runs on the in-world clock
+// while the station is out of reach; the node only shows it.
 [GlobalClass]
-public partial class CraftingBench : Node3D, IInteractive, IWorldEntity
+public partial class CraftingStation : Node3D, IInteractive, IWorldEntity
 {
-    [Export] private Godot.Collections.Array<InteractiveAction> _actions = new();
+    // Shown while unlit — Light.
+    [Export] private Godot.Collections.Array<InteractiveAction> _unlitActions = new();
+    // Shown while lit — Craft.
+    [Export] private Godot.Collections.Array<InteractiveAction> _litActions = new();
+    [Export] private StationFire _fire;
     [Export] private Node3D _hudNode;
-    // Over the bench while it works: the job in progress and how far along, or
+    // Over the station while it works: the job in progress and how far along, or
     // that the stash is full. Hidden with the queue empty.
     [Export] private Label3D _statusLabel;
 
     private Sim _sim;
-    private CraftingBenchSimState _simState;
+    private CraftingStationSimState _simState;
     // What the label shows now, so it is rebuilt only when that changes.
     private CraftJob _shownJob;
     private int _shownPercent = -1;
     private bool _shownBlocked;
 
     public Vector3 hudPosition => _hudNode != null ? _hudNode.GlobalPosition : GlobalPosition;
-    public CraftingBenchSimState SimState => _simState;
+    public CraftingStationSimState SimState => _simState;
+    private bool IsLit => _simState != null && _simState.Lit;
 
     public void OnSpawned(Sim sim) { }
 
@@ -37,12 +43,31 @@ public partial class CraftingBench : Node3D, IInteractive, IWorldEntity
 
     public Godot.Collections.Array<InteractiveAction> GetActions(Player player)
     {
-        return _actions != null && _actions.Count > 0 ? _actions : null;
+        Godot.Collections.Array<InteractiveAction> active = IsLit ? _litActions : _unlitActions;
+        return active != null && active.Count > 0 ? active : null;
     }
 
     public void Complete(InteractiveAction action)
     {
-        GameClient.Current?.OpenCraftingScreen(this);
+        switch (action?.verb)
+        {
+            case EActionVerb.Light:
+                Light();
+                break;
+            case EActionVerb.Craft:
+                GameClient.Current?.OpenCraftingScreen(this);
+                break;
+        }
+    }
+
+    private void Light()
+    {
+        if (_simState == null || _simState.Lit)
+        {
+            return;
+        }
+        _simState.Lit = true;
+        _fire?.Ignite();
     }
 
     public override void _Process(double delta)
@@ -77,13 +102,14 @@ public partial class CraftingBench : Node3D, IInteractive, IWorldEntity
         _statusLabel.Text = Loc.Format(Loc.Keys.craft_queue_progress, name, percent);
     }
 
-    public static CraftingBench Create(Sim sim, CraftingBenchSimState data)
+    public static CraftingStation Create(Sim sim, CraftingStationSimState data)
     {
-        var instance = data.Scene.Instantiate<CraftingBench>();
+        var instance = data.Scene.Instantiate<CraftingStation>();
         instance._sim = sim;
         instance._simState = data;
         data.SeatTransform(instance);
         sim.AddChild(instance);
+        instance._fire?.Initialize(sim, data.WorldPosition, data.Lit);
         return instance;
     }
 }

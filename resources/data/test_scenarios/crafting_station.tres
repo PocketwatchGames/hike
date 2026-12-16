@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TestScenarioData" format=3]
+
+[ext_resource type="Script" uid="uid://ctiaf4vfszxoh" path="res://scripts/data/world/TestScenarioData.cs" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+scenarioName = "crafting_station"
+description = "A lit crafting station 4m ahead, with a saber to salvage. Its logs glow, it lights and warms you, and using it opens the crafting screen. A placed station starts cold: its first use is Light, and it stays lit through a save."
+commands = "spawn_heat crafting_station 4
+spawn_loot saber 1"
+metadata/_custom_type_script = "uid://ctiaf4vfszxoh"

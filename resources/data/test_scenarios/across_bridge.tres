@@ -6,7 +6,10 @@
 script = ExtResource("1_s")
 scenarioName = "across_bridge"
 description = "Antica: at across_bridge, fluent in Scritch, with a lantern, a pistol, 7 lead balls and a simple mace equipped (the lantern and a shovel on the belt). The fairy has already given her charged-attack lesson; she gives the shield one as soon as you get a shield."
+menuName = "Antica: Across the Bridge"
+worldFile = "res://resources/data/worlds/antica/antica.hike"
 commands = "vanish intro_fairy
+setvar intro_fairy_spoken true
 setvar antica_charged_attack true
 tp across_bridge
 learn_language scritch 100

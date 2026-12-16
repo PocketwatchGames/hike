@@ -3,14 +3,21 @@
 [ext_resource type="Script" uid="uid://ch1bcra4yc4s3" path="res://scripts/gui/InventoryScreen.cs" id="1_7a5n3"]
 [ext_resource type="PackedScene" uid="uid://dhquaxn2wsyge" path="res://scenes/gui/player_stats_panel.tscn" id="3_aue6y"]
 [ext_resource type="PackedScene" uid="uid://b4jsgyw5h7jda" path="res://scenes/gui/inventory_panel.tscn" id="4_vc0ui"]
-[ext_resource type="PackedScene" uid="uid://b2ajnmyqnbisy" path="res://scenes/gui/player_preview.tscn" id="player_preview"]
 [ext_resource type="PackedScene" uid="uid://v4mo1ix03sv0" path="res://scenes/gui/button_hint.tscn" id="4_wawlv"]
 [ext_resource type="PackedScene" uid="uid://tts1sj10xs40" path="res://scenes/gui/item_info_panel.tscn" id="6_jm11f"]
+[ext_resource type="PackedScene" uid="uid://blg3pgh6i7iea" path="res://scenes/gui/item_slot_panel.tscn" id="6_vu33x"]
 [ext_resource type="PackedScene" uid="uid://d24s8gbo4c7n5" path="res://scenes/gui/item_count_panel.tscn" id="7_count"]
+[ext_resource type="Texture2D" uid="uid://6a8fdtc3s2sy" path="res://assets/textures/gui/inventory_bg_body.png" id="7_s5vnh"]
+[ext_resource type="Texture2D" uid="uid://b8keti2u2iu5d" path="res://assets/textures/gui/inventory_bg_left_hand.png" id="8_eq4cd"]
+[ext_resource type="Texture2D" uid="uid://cin3dvnk43l27" path="res://assets/textures/gui/inventory_bg_shield.png" id="9_esfi6"]
+[ext_resource type="Texture2D" uid="uid://gcw65djqyj64" path="res://assets/textures/gui/inventory_bg_right_hand.png" id="10_yr542"]
+[ext_resource type="Texture2D" uid="uid://dxns5uacjkly1" path="res://assets/textures/gui/inventory_bg_ammo.png" id="11_t0qbj"]
+[ext_resource type="PackedScene" uid="uid://bi0li20a44lg5" path="res://scenes/gui/backpack_panel.tscn" id="belt_grid"]
 [ext_resource type="Script" uid="uid://dxbje8s6mp5rh" path="res://scripts/gui/FloatBesideFocus.cs" id="float_beside_focus"]
+[ext_resource type="PackedScene" uid="uid://b2ajnmyqnbisy" path="res://scenes/gui/player_preview.tscn" id="player_preview"]
 [ext_resource type="PackedScene" uid="uid://obntj5em5frg" path="res://scenes/gui/player_vitals.tscn" id="vitals_scene"]
 
-[node name="InventoryScreen" type="Control" unique_id=1391817300 node_paths=PackedStringArray("_statsPanel", "_vitals", "_preview", "_inventoryPanel", "_highlightPanel", "_countPanel")]
+[node name="InventoryScreen" type="Control" unique_id=1391817300 node_paths=PackedStringArray("_statsPanel", "_vitals", "_preview", "_inventoryPanel", "_shieldPanel", "_armorBodyPanel", "_weaponLeftPanel", "_weaponRightPanel", "_ammoPanel", "_beltPanel", "_highlightPanel", "_countPanel")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -20,8 +27,14 @@ grow_vertical = 2
 script = ExtResource("1_7a5n3")
 _statsPanel = NodePath("MarginContainer/HBoxContainer/MarginContainer2/VBoxContainer/PlayerStats")
 _vitals = NodePath("MarginContainer/UpperLeft/PlayerVitals")
-_preview = NodePath("MarginContainer/HBoxContainer/Appearance/PlayerPreview")
+_preview = NodePath("MarginContainer/HBoxContainer/Appearance/VBoxContainer/PlayerPreview")
 _inventoryPanel = NodePath("MarginContainer/HBoxContainer/MarginContainer3/VBoxContainer/Inventory")
+_shieldPanel = NodePath("MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer/HBoxContainer/Shield")
+_armorBodyPanel = NodePath("MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer/HBoxContainer/Armor")
+_weaponLeftPanel = NodePath("MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer/HBoxContainer/Left")
+_weaponRightPanel = NodePath("MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer/HBoxContainer/Right")
+_ammoPanel = NodePath("MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer/HBoxContainer/Ammo")
+_beltPanel = NodePath("MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer/Belt/Slots")
 _highlightPanel = NodePath("ItemInfoPanel")
 _countPanel = NodePath("MarginContainer/ItemCountPanel")
 
@@ -75,18 +88,11 @@ custom_minimum_size = Vector2(0, 600)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-
-[node name="Appearance" type="MarginContainer" parent="MarginContainer/HBoxContainer" unique_id=2141221575]
-custom_minimum_size = Vector2(500, 0)
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 0
-
-[node name="PlayerPreview" parent="MarginContainer/HBoxContainer/Appearance" unique_id=1713905862 instance=ExtResource("player_preview")]
-layout_mode = 2
+theme_override_constants/separation = 50
+alignment = 1
 
 [node name="MarginContainer2" type="MarginContainer" parent="MarginContainer/HBoxContainer" unique_id=1380523122]
-custom_minimum_size = Vector2(500, 0)
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 0
@@ -98,21 +104,72 @@ layout_mode = 2
 layout_mode = 2
 _showArmor = false
 
+[node name="Appearance" type="MarginContainer" parent="MarginContainer/HBoxContainer" unique_id=2141221575]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/HBoxContainer/Appearance" unique_id=49125243]
+layout_mode = 2
+
+[node name="PlayerPreview" parent="MarginContainer/HBoxContainer/Appearance/VBoxContainer" unique_id=1713905862 instance=ExtResource("player_preview")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="EquipmentContainer" type="MarginContainer" parent="MarginContainer/HBoxContainer/Appearance/VBoxContainer" unique_id=476093805]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer" unique_id=2122993358]
+layout_mode = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer" unique_id=1919727173]
+layout_mode = 2
+
+[node name="Armor" parent="MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer/HBoxContainer" unique_id=982744505 instance=ExtResource("6_vu33x")]
+layout_mode = 2
+BackgroundTexture = ExtResource("7_s5vnh")
+
+[node name="Shield" parent="MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer/HBoxContainer" unique_id=1621614801 instance=ExtResource("6_vu33x")]
+layout_mode = 2
+BackgroundTexture = ExtResource("9_esfi6")
+
+[node name="Left" parent="MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer/HBoxContainer" unique_id=1699318239 instance=ExtResource("6_vu33x")]
+layout_mode = 2
+BackgroundTexture = ExtResource("8_eq4cd")
+
+[node name="Right" parent="MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer/HBoxContainer" unique_id=283086155 instance=ExtResource("6_vu33x")]
+layout_mode = 2
+BackgroundTexture = ExtResource("10_yr542")
+
+[node name="Ammo" parent="MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer/HBoxContainer" unique_id=1377127946 instance=ExtResource("6_vu33x")]
+layout_mode = 2
+BackgroundTexture = ExtResource("11_t0qbj")
+
+[node name="Belt" type="HBoxContainer" parent="MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer" unique_id=530183804]
+layout_mode = 2
+
+[node name="Slots" parent="MarginContainer/HBoxContainer/Appearance/VBoxContainer/EquipmentContainer/VBoxContainer/Belt" unique_id=1139094280 instance=ExtResource("belt_grid")]
+layout_mode = 2
+size_flags_horizontal = 0
+_columns = 5
+
 [node name="MarginContainer3" type="MarginContainer" parent="MarginContainer/HBoxContainer" unique_id=1837419429]
 custom_minimum_size = Vector2(500, 0)
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_horizontal = 0
 size_flags_vertical = 0
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/HBoxContainer/MarginContainer3" unique_id=902816152]
 layout_mode = 2
+size_flags_horizontal = 0
 
 [node name="Inventory" parent="MarginContainer/HBoxContainer/MarginContainer3/VBoxContainer" unique_id=518559378 instance=ExtResource("4_vc0ui")]
 layout_mode = 2
 
 [node name="MarginContainer" type="MarginContainer" parent="MarginContainer/HBoxContainer" unique_id=1763243069]
-custom_minimum_size = Vector2(300, 0)
+custom_minimum_size = Vector2(250, 0)
 layout_mode = 2
+size_flags_horizontal = 4
 
 [node name="ItemCountPanel" parent="MarginContainer" unique_id=256445145 instance=ExtResource("7_count")]
 layout_mode = 2

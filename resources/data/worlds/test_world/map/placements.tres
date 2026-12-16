@@ -83,7 +83,7 @@
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/furniture/crate_plain_3.tres" id="114_61e6v"]
 [ext_resource type="Resource" uid="uid://p2tltqb31tfj" path="res://resources/data/world_authoring/spawn_entries/props/ambient/firefly_swarm.tres" id="114_bx82r"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/ambient/fly_swarm.tres" id="115_7lrfi"]
-[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/crafting_bench.tres" id="115_bx82r"]
+[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/crafting_station.tres" id="115_bx82r"]
 [ext_resource type="Resource" uid="uid://b2xagryodlpr5" path="res://resources/data/items/weapons/saber.tres" id="115_wjs4y"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/street_lamp.tres" id="116_7lrfi"]
 [ext_resource type="Resource" uid="uid://fk5luyhye2h5" path="res://resources/data/world_authoring/spawn_entries/mobs/spider/spider_swamp.tres" id="cv_0"]

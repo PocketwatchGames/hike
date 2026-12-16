@@ -1,11 +1,15 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ca4othu6bj7bq"]
 
-[ext_resource type="Script" uid="uid://pk64uv9youhc8" path="res://scripts/gameplay/entities/CraftingBench.cs" id="1_bench"]
+[ext_resource type="Script" path="res://scripts/gameplay/entities/CraftingBench.cs" id="1_bench"]
 [ext_resource type="Script" uid="uid://cmw4pa3roleml" path="res://scripts/data/actions/ItemEvent.cs" id="2_event"]
 [ext_resource type="Script" uid="uid://ddmx167tqvo67" path="res://scripts/data/actions/InteractiveAction.cs" id="3_action"]
+[ext_resource type="Script" uid="uid://b0aim8x4d2h1m" path="res://scripts/data/actions/AreaIntervalSpec.cs" id="4_blbqo"]
+[ext_resource type="Script" uid="uid://urfubfyfd34p" path="res://scripts/data/effects/ItemEffect.cs" id="5_0d6cv"]
 [ext_resource type="Script" uid="uid://dvqe1m6ugtppd" path="res://scripts/gameplay/entities/InteractiveBox.cs" id="6_ibox"]
+[ext_resource type="Script" uid="uid://7alstngwip3e" path="res://scripts/data/items/RecipeInput.cs" id="7_ikr7q"]
 [ext_resource type="Script" uid="uid://qffm2f5q1svb" path="res://scripts/gameplay/entities/InteractiveMeshHighlight.cs" id="7_meshhl"]
-[ext_resource type="Script" uid="uid://b2fkvr3ckw3ze" path="res://scripts/gameplay/entities/PorousBody.cs" id="8_porous"]
+[ext_resource type="Script" uid="uid://djnuloo7jgw0k" path="res://scripts/data/actions/ActionRequirement.cs" id="8_oh50v"]
+[ext_resource type="Script" uid="uid://b2fkvr3ckw30e" path="res://scripts/gameplay/entities/PorousBody.cs" id="8_porous"]
 [ext_resource type="PackedScene" uid="uid://ggmlljpw3p5e" path="res://assets/models/furniture/SM_Prop_Table_01.fbx" id="9_model"]
 [ext_resource type="Texture2D" uid="uid://4qy44obr1h8l" path="res://assets/textures/interactions/giveitem.png" id="10_icon"]
 
@@ -25,48 +29,48 @@ size = Vector3(2.9499, 0.9623, 1.4009)
 [sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
 size = Vector3(3.6, 1.5, 2.2)
 
-[node name="CraftingBench" type="Node3D" node_paths=PackedStringArray("_hudNode", "_statusLabel")]
+[node name="CraftingBench" type="Node3D" unique_id=63161368 node_paths=PackedStringArray("_hudNode", "_statusLabel")]
 script = ExtResource("1_bench")
 _actions = Array[ExtResource("3_action")]([SubResource("Resource_bench_action_craft")])
 _hudNode = NodePath("HUDNode")
 _statusLabel = NodePath("HUDNode/StatusLabel")
 
-[node name="Body" type="StaticBody3D" parent="."]
+[node name="Body" type="StaticBody3D" parent="." unique_id=1381576135]
+collision_layer = 2048
 script = ExtResource("8_porous")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body" unique_id=1359057695]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4812, 0)
 shape = SubResource("BoxShape3D_body")
 
-[node name="InteractiveBox" type="Area3D" parent="." node_paths=PackedStringArray("_interactiveNode")]
+[node name="InteractiveBox" type="Area3D" parent="." unique_id=2072508903 node_paths=PackedStringArray("_interactiveNode")]
 collision_layer = 4
 collision_mask = 0
 monitoring = false
 script = ExtResource("6_ibox")
 _interactiveNode = NodePath("..")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractiveBox"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractiveBox" unique_id=1472066417]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
 shape = SubResource("BoxShape3D_interact")
 
-[node name="Model" type="Node3D" parent="."]
+[node name="Model" type="Node3D" parent="." unique_id=1220309459]
 
-[node name="SM_Prop_Table_01" parent="Model" instance=ExtResource("9_model")]
+[node name="SM_Prop_Table_01" parent="Model" unique_id=1872896351 instance=ExtResource("9_model")]
 
-[node name="HUDNode" type="Node3D" parent="."]
+[node name="HUDNode" type="Node3D" parent="." unique_id=1349966184]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="StatusLabel" type="Label3D" parent="HUDNode"]
+[node name="StatusLabel" type="Label3D" parent="HUDNode" unique_id=1808145062]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 visible = false
+pixel_size = 0.0005
 billboard = 1
 no_depth_test = true
 fixed_size = true
-pixel_size = 0.0005
 text = "Caltrops 45%"
-font_size = 32
 outline_size = 8
 
-[node name="InteractiveMeshHighlight" type="Node3D" parent="." node_paths=PackedStringArray("_collectFrom")]
+[node name="InteractiveMeshHighlight" type="Node3D" parent="." unique_id=1462170606 node_paths=PackedStringArray("_collectFrom")]
 script = ExtResource("7_meshhl")
 _collectFrom = NodePath("../Model")

@@ -362,8 +362,8 @@ public partial class Player : CharacterBody3D, IActionActor, IAimTarget
 	// UseItem on the hotbar selection. An unlit lantern is lit; a lit one runs
 	// its timeline (tap to douse, hold to cast). A torch is lit or put out. Any
 	// other item with an action timeline (a potion's drink) runs it. An
-	// instant-use item (mud, a meal) is spent on the spot. Belted gear that isn't
-	// equipped is equipped, replacing what its slot pointed at.
+	// instant-use item (mud, a meal) is spent on the spot. Belted gear is
+	// equipped, trading places with what its slot pointed at.
 	void UseHotbarSelection()
 	{
 		ItemState item = _inventory?.SelectedHotbarItem;
@@ -371,7 +371,7 @@ public partial class Player : CharacterBody3D, IActionActor, IAimTarget
 		{
 			return;
 		}
-		if (item.data.IsEquippable && !_inventory.IsEquipped(item))
+		if (item.data.IsEquippable)
 		{
 			_inventory.Equip(item);
 			return;

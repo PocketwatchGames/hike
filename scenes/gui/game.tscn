@@ -18,7 +18,7 @@
 [ext_resource type="PackedScene" uid="uid://lr56aq1t1e5y" path="res://scenes/gui/forge_screen.tscn" id="41_forge"]
 [ext_resource type="Script" uid="uid://bt6ru7ovpj28n" path="res://scripts/gui/ScreenFade.cs" id="42_screenfade"]
 [ext_resource type="PackedScene" uid="uid://bvjwfiiuje7ra" path="res://scenes/gui/cooking_screen.tscn" id="43_cooking"]
-[ext_resource type="PackedScene" uid="uid://di1md42tlbc3r" path="res://scenes/gui/crafting_screen.tscn" id="43_crafting"]
+[ext_resource type="PackedScene" uid="uid://di1md42tlbc3r" path="res://scenes/gui/repair_crafting_screen.tscn" id="43_crafting"]
 [ext_resource type="PackedScene" uid="uid://bfjaekwc2fo4t" path="res://scenes/gui/sleep_screen.tscn" id="44_sleepscreen"]
 [ext_resource type="PackedScene" uid="uid://cx320q2n7tosj" path="res://scenes/gui/stash_screen.tscn" id="50_2mmpf"]
 [ext_resource type="PackedScene" uid="uid://bl7c3j82ut28e" path="res://scenes/gui/appearance_screen.tscn" id="54_yx450"]

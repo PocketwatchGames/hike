@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="TestScenarioData" format=3]
+[gd_resource type="Resource" script_class="TestScenarioData" format=3 uid="uid://bpega88uw4c8c"]
 
-[ext_resource type="Script" uid="uid://ctiaf4vfszxoh" path="res://scripts/data/world/TestScenarioData.cs" id="1_s"]
+[ext_resource type="Script" uid="uid://ctiaf4vfs0xoh" path="res://scripts/data/world/TestScenarioData.cs" id="1_s"]
 
 [resource]
 script = ExtResource("1_s")
 scenarioName = "salvage"
-description = "Salvageable gear at your feet: a saber, plate armor, a blunderbuss, a musket, a pistol, an air rifle, a bow, and leather and fur armor. Salvage them at a crafting bench; each yields the materials it is repaired with, into the stash."
+description = "Salvageable gear at your feet: a saber, plate armor, a blunderbuss, a musket, a pistol, an air rifle, a bow, and leather and fur armor. Salvage them at a crafting station; each yields the materials it is repaired with, into your inventory, or onto the ground when it is full."
 commands = "spawn_loot saber 1
 spawn_loot plate_armor 1
 spawn_loot blunderbuss 1

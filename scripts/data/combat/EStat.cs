@@ -47,7 +47,7 @@ public enum EStat
 	AttributeStealth = 31,
 	AttributeFortitude = 32,
 	CookedSatiation = 33,     // multiplicative — how long a meal this character cooks keeps its eaters satiated (1.5 = half as long again). Read off the COOK when the pot is filled
-	CraftTime = 34,           // multiplicative — scale on the hours a bench job this character queues takes (<1 = faster). Read off the maker when queued
+	CraftTime = 34,           // multiplicative — scale on the hours a station job this character queues takes (<1 = faster). Read off the maker when queued
 	SleepHealRate = 35,       // multiplicative — scale on what sleeping heals this character (Player.SleepHealMultiplier)
 	AttributeSpeed = 36,      // additive sheet offset, like the Attribute* rows above
 	Slowed = 37,              // multiplicative — an impairment on movement AND the dash (webs, caltrops, a root at 0). Clamped to at most 1 where read, so it can only slow

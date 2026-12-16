@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" uid="uid://d0l5s8iba3nv8" path="res://scenes/gui/profile_screen.tscn" id="7_profiles"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/editor/new_world_map.tres" id="8_newmap"]
 [ext_resource type="PackedScene" path="res://scenes/gui/credits_screen.tscn" id="9_credits"]
+[ext_resource type="Resource" uid="uid://p5uvvad4km0p" path="res://resources/data/test_scenarios/across_bridge.tres" id="10_bridge"]
 
 [node name="MainMenu" type="Control" unique_id=316901958 node_paths=PackedStringArray("versionLabel", "buttonPanel", "fileSelector", "controlsScreen", "creditsScreen", "creditsCorner", "profileScreen", "worldList", "openDialog", "newDialog", "errorDialog")]
 layout_mode = 3
@@ -32,6 +33,7 @@ errorDialog = NodePath("ErrorDialog")
 worldOptions = [ExtResource("3_worldgen"), ExtResource("5_swampgen")]
 worldOptionLabels = PackedStringArray("Default", "Swamp")
 newWorldMapTemplate = ExtResource("8_newmap")
+scenarios = [ExtResource("10_bridge")]
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=78349871]
 layout_mode = 0
@@ -81,6 +83,11 @@ layout_mode = 2
 layout_mode = 2
 theme_type_variation = &"ParchmentButton"
 text = "Play"
+
+[node name="ScenariosButton" type="Button" parent="HBoxContainer/PanelContainer/VBoxContainer" unique_id=1873305462]
+layout_mode = 2
+theme_type_variation = &"ParchmentButton"
+text = "Scenarios"
 
 [node name="WorldEditorButton" type="Button" parent="HBoxContainer/PanelContainer/VBoxContainer" unique_id=386196368]
 layout_mode = 2
@@ -206,6 +213,7 @@ access = 2
 title = "Can't do that"
 
 [connection signal="pressed" from="HBoxContainer/PanelContainer/VBoxContainer/PlayButton" to="." method="ShowProfiles"]
+[connection signal="pressed" from="HBoxContainer/PanelContainer/VBoxContainer/ScenariosButton" to="." method="ShowScenarioOptions"]
 [connection signal="pressed" from="HBoxContainer/PanelContainer/VBoxContainer/WorldEditorButton" to="." method="ShowEditorOptions"]
 [connection signal="pressed" from="HBoxContainer/PanelContainer/VBoxContainer/WorldMapPainterButton" to="." method="ShowPainterOptions"]
 [connection signal="pressed" from="HBoxContainer/PanelContainer/VBoxContainer/ControlsButton" to="." method="ShowControls"]

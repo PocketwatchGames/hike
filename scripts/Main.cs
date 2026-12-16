@@ -220,6 +220,14 @@ public partial class Main : Node
 		await StartGame(loadingScreen, playerPosition, worldGenData, save: null);
 	}
 
+	// A new game in the scenario's world (the menu has set world_file to it) that
+	// opens on the scenario instead of the world's own intro.
+	async void StartScenario(TestScenarioData scenario, WorldGenData worldGenData)
+	{
+		LoadingScreen loadingScreen = await LeaveMenuForLoading();
+		await StartGame(loadingScreen, Vector3.Zero, worldGenData, save: null, scenario);
+	}
+
 	// A save names its own world, so this starts THAT world — not the menu's
 	// selection — and the party wakes at the campfire it slept at.
 	async void LoadGame(string savePath)
@@ -279,7 +287,7 @@ public partial class Main : Node
 		return loadingScreen;
 	}
 
-	async Task StartGame(LoadingScreen loadingScreen, Vector3 playerPosition, WorldGenData worldGenData, SaveFile save)
+	async Task StartGame(LoadingScreen loadingScreen, Vector3 playerPosition, WorldGenData worldGenData, SaveFile save, TestScenarioData scenario = null)
 	{
 		// Upload the active world's terrain + detail palettes to the terrain
 		// shader / scatter system before any chunk mesh is built. Disk-loaded
@@ -558,7 +566,7 @@ public partial class Main : Node
 		AddChild(_currentScreen);
 		GD.Print($"[Load] Scene loaded: {phaseSw.ElapsedMilliseconds}ms");
 		loadingScreen.SetProgress(0.6f, "Building world...");
-		(_currentScreen as GameClient).Init(playerPosition, worldState, loadingScreen, save);
+		(_currentScreen as GameClient).Init(playerPosition, worldState, loadingScreen, save, scenario);
 		// Hand the persistent music director the fresh session so it can
 		// subscribe to combat/world events; it auto-detaches on quit.
 		MusicManager.Instance?.BindGame(_currentScreen as GameClient);
@@ -809,6 +817,7 @@ public partial class Main : Node
 		_currentScreen = mainMenuScene.Instantiate<Node>();
 		(_currentScreen as GuiMainMenu).OnNewGame += NewGame;
 		(_currentScreen as GuiMainMenu).OnLoadGame += LoadGame;
+		(_currentScreen as GuiMainMenu).OnStartScenario += StartScenario;
 		(_currentScreen as GuiMainMenu).OnStartEditor += StartEditor;
 		(_currentScreen as GuiMainMenu).OnStartPainter += StartPainter;
 		AddChild(_currentScreen);

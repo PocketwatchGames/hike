@@ -12,7 +12,7 @@ using Godot;
 //                  rather than kept broken (Player.TickCarriedLight)
 // A broken piece stays equipped: armor stops recharging, a shield can neither
 // block nor parry, and a weapon can't fire at all — the melee slot swings bare
-// hands instead. Durability comes back only by repair at a crafting bench
+// hands instead. Durability comes back only by repair at a crafting station
 // (CraftQueue).
 public class GearState : ItemState
 {

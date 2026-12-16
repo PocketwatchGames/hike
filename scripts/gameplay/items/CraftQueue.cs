@@ -1,17 +1,17 @@
 using System.Collections.Generic;
 
-// One job on a crafting bench's queue: an item being made, or a piece of gear
+// One job on a crafting station's queue: an item being made, or a piece of gear
 // being repaired. Its cost was paid when it was queued — `paid` is what came out,
-// refunded if the job is removed — and a repair holds the gear on the bench until
+// refunded if the job is removed — and a repair holds the gear on the station until
 // it is done, so nothing can wear it or change its price meanwhile.
 public class CraftJob
 {
 	// A craft: the item made and how many. Null for a repair.
 	public ItemData made;
 	public int count;
-	// A repair: the piece on the bench.
+	// A repair: the piece on the station.
 	public GearState gear;
-	// In-world hours the bench spends on it, fixed when queued.
+	// In-world hours the station spends on it, fixed when queued.
 	public double hours;
 	public readonly List<SpentItem> paid = new();
 
@@ -89,8 +89,8 @@ public class CraftJob
 	}
 }
 
-// A crafting bench's work, done in order. Only the head job is in progress, and
-// it runs on the in-world clock whether or not anyone is at the bench: it is done
+// A crafting station's work, done in order. Only the head job is in progress, and
+// it runs on the in-world clock whether or not anyone is at the station: it is done
 // at HeadStartedAtClock + its hours, and Settle hands it to the party stash. A
 // finished job the stash has no room for waits at the head and holds up the rest.
 public class CraftQueue

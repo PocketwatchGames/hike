@@ -37,7 +37,7 @@ public partial class ItemInfoPanel : Control
 	[Export] Godot.Collections.Array<ItemSlotPanel> _reagentSlots;
 	// The reagents row's title: "Required:", or "Repair cost:" for a repair.
 	[Export] Label _reagentsLabel;
-	// How long the requirement takes at the bench, beside the reagents.
+	// How long the requirement takes at the station, beside the reagents.
 	[Export] Label _timeLabel;
 	// What one unit breaks down into on Salvage; hidden when not supplied.
 	[Export] Control _salvageRoot;
@@ -50,7 +50,7 @@ public partial class ItemInfoPanel : Control
 	//
 	// reagents, when supplied, are the materials shown in the "Required Reagents"
 	// row — a recipe's `inputs` for a preview, or what a repair costs. Left null,
-	// the row hides. hours, when not negative, is the in-world time the bench
+	// the row hides. hours, when not negative, is the in-world time the station
 	// takes, shown with them.
 	//
 	// repair titles the reagents row as a repair's cost rather than a requirement.

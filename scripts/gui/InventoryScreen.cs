@@ -5,14 +5,14 @@ using Godot;
 // highlighting a slot reads its item out in the detail panel. The equip slots
 // and the belt only point at backpack stacks, so their items show in both
 // places. Everything is editable:
-//   A  — select the highlighted item; with one selected, move it to the
+//   A  — equip / unequip the highlighted gear, or put a usable item on or off
+//        the belt. Hold on gear to put it on or off the belt instead.
+//   X  — select the highlighted item; with one selected, X or A moves it to the
 //        highlighted slot. Grid to grid (backpack or sack) swaps with whatever is
 //        there. An equip slot takes only its own kind of gear and a belt slot
 //        only a usable item, from the backpack's top level; one selected from an
 //        equip or belt slot and put down on a grid slot comes off that slot.
 //        Cancel deselects.
-//   X  — equip / unequip the highlighted gear, or put a usable item on or off
-//        the belt.
 //   Y  — use / light / put out the highlighted item, per its kind and state.
 //   RT — drop the highlighted item at the member's feet: a tap drops the whole
 //        stack, a hold asks how many.
@@ -37,8 +37,9 @@ public partial class InventoryScreen : Control
 	[Export] private ItemInfoPanel _highlightPanel;
 	// Asks how many when a hold-to-drop lands on a stack.
 	[Export] private ItemCountPanel _countPanel;
-	// How long Drop must be held to ask how many instead of dropping the stack.
-	[Export(PropertyHint.Range, "0.1,3,0.05")] private float _dropHoldSeconds = 0.6f;
+	// How long Equip must be held to put gear on the belt, or Drop to ask how many
+	// instead of dropping the stack.
+	[Export(PropertyHint.Range, "0.1,3,0.05")] private float _holdSeconds = 0.6f;
 
 	// A equips: its glyph follows the primary-verb convention of the other
 	// inventory-style screens, and the press itself arrives as the slot button's
@@ -84,6 +85,7 @@ public partial class InventoryScreen : Control
 	GameClient _gameClient;
 	Player _player;
 	ButtonHint _hintEquip;
+	ButtonHint _hintBelt;
 	ButtonHint _hintMove;
 	ButtonHint _hintUse;
 	ButtonHint _hintDrop;
@@ -91,6 +93,12 @@ public partial class InventoryScreen : Control
 	// The slot under the cursor, and the slot picked up for a move.
 	Slot _focused = Slot.None;
 	Slot _selected = Slot.None;
+
+	// A held on a slot: where, for how long, and whether the hold already fired
+	// (so its release isn't also a tap). A is the slot button's own press.
+	Slot _equipPressed = Slot.None;
+	float _equipHeld;
+	bool _equipHoldFired;
 	readonly PolledHold _drop = new(DropAction);
 
 	public void Initialize(GameClient gameClient)
@@ -98,10 +106,11 @@ public partial class InventoryScreen : Control
 		_gameClient = gameClient;
 	}
 
-	// In bar order: the primary (A) hint, then the secondary (X).
-	public void BindActionHints(ButtonHint primary, ButtonHint secondary, ButtonHint use, ButtonHint drop)
+	// In bar order: the primary (A) hint, the hold on it, then the secondary (X).
+	public void BindActionHints(ButtonHint primary, ButtonHint primaryHold, ButtonHint secondary, ButtonHint use, ButtonHint drop)
 	{
 		_hintEquip = primary;
+		_hintBelt = primaryHold;
 		_hintMove = secondary;
 		_hintUse = use;
 		_hintDrop = drop;
@@ -114,7 +123,8 @@ public partial class InventoryScreen : Control
 		if (_inventoryPanel != null)
 		{
 			_inventoryPanel.onGridSlotFocused += (grid, index, _) => OnSlotFocused(new Slot(ESide.Carried, index, grid));
-			_inventoryPanel.onGridSlotButtonUp += (grid, index, _) => OnSlotActivated(new Slot(ESide.Carried, index, grid));
+			_inventoryPanel.onGridSlotButtonDown += (grid, index, _) => OnSlotDown(new Slot(ESide.Carried, index, grid));
+			_inventoryPanel.onGridSlotButtonUp += (grid, index, _) => OnSlotUp(new Slot(ESide.Carried, index, grid));
 			_inventoryPanel.onTabChanged += ApplySlotStates;
 			_inventoryPanel.onTabsFocused += () => OnSlotFocused(Slot.None);
 		}
@@ -127,12 +137,14 @@ public partial class InventoryScreen : Control
 			}
 			var slot = new Slot(ESide.Equip, (int)equip);
 			panel.onFocusEntered += _ => OnSlotFocused(slot);
-			panel.onButtonUp += _ => OnSlotActivated(slot);
+			panel.onButtonDown += _ => OnSlotDown(slot);
+			panel.onButtonUp += _ => OnSlotUp(slot);
 		}
 		if (_beltPanel != null)
 		{
 			_beltPanel.onSlotFocused += (index, _) => OnSlotFocused(new Slot(ESide.Belt, index));
-			_beltPanel.onSlotButtonUp += (index, _) => OnSlotActivated(new Slot(ESide.Belt, index));
+			_beltPanel.onSlotButtonDown += (index, _) => OnSlotDown(new Slot(ESide.Belt, index));
+			_beltPanel.onSlotButtonUp += (index, _) => OnSlotUp(new Slot(ESide.Belt, index));
 		}
 		_highlightPanel?.SetItem(null);
 	}
@@ -165,7 +177,7 @@ public partial class InventoryScreen : Control
 			_preview?.Bind(null, null);
 			_selected = Slot.None;
 			_focused = Slot.None;
-			ResetDropHold();
+			ResetHolds();
 			_highlightPanel?.SetItem(null);
 		}
 	}
@@ -184,7 +196,7 @@ public partial class InventoryScreen : Control
 	// The equip slots shown, in display order.
 	static readonly EInventorySlot[] EquipSlots =
 	{
-		EInventorySlot.Armor, EInventorySlot.Shield, EInventorySlot.WeaponLeft,
+		EInventorySlot.Armor, EInventorySlot.WeaponLeft, EInventorySlot.Shield,
 		EInventorySlot.WeaponRight, EInventorySlot.Ammo,
 	};
 
@@ -225,9 +237,59 @@ public partial class InventoryScreen : Control
 	void OnSlotFocused(Slot slot)
 	{
 		_focused = slot;
-		ResetDropHold();
+		ResetHolds();
 		_highlightPanel?.SetItem(ItemAt(slot));
 		UpdateHints();
+	}
+
+	void OnSlotDown(Slot slot)
+	{
+		_equipPressed = slot;
+		_equipHeld = 0f;
+		_equipHoldFired = false;
+	}
+
+	void OnSlotUp(Slot slot)
+	{
+		// A hold that fired, or a press cancelled by focus moving off the slot,
+		// doesn't act on release.
+		bool tap = _equipPressed.Is(slot) && !_equipHoldFired;
+		ResetEquipHold();
+		if (tap)
+		{
+			OnSlotActivated(slot);
+		}
+	}
+
+	void ResetEquipHold()
+	{
+		_equipPressed = Slot.None;
+		_equipHeld = 0f;
+		_equipHoldFired = false;
+		_hintBelt?.SetProgress(0f);
+	}
+
+	// A held on gear: on or off the belt. Anything with no belt verb has no hold,
+	// and its release stays a tap.
+	void TickEquipHold(float dt)
+	{
+		if (_equipPressed.IsNone || _equipHoldFired || !_selected.IsNone)
+		{
+			return;
+		}
+		ItemState item = ItemAt(_equipPressed);
+		if (BeltVerb(_player, item) == null)
+		{
+			return;
+		}
+		_equipHeld += dt;
+		_hintBelt?.SetProgress(Mathf.Clamp(_equipHeld / _holdSeconds, 0f, 1f));
+		if (_equipHeld >= _holdSeconds)
+		{
+			_equipHoldFired = true;
+			_hintBelt?.SetProgress(0f);
+			Inv.ToggleBelt(item);
+		}
 	}
 
 	// A on a slot (or a click): equip / unequip the item there, or, mid-move, put
@@ -329,13 +391,14 @@ public partial class InventoryScreen : Control
 		{
 			return;
 		}
+		TickEquipHold((float)delta);
 		TickDropHold((float)delta);
 	}
 
 	void TickDropHold(float dt)
 	{
 		ItemState item = _selected.IsNone ? ItemAt(_focused) : null;
-		PolledHold.EResult drop = _drop.Tick(item != null, dt, _dropHoldSeconds, _hintDrop);
+		PolledHold.EResult drop = _drop.Tick(item != null, dt, _holdSeconds, _hintDrop);
 		if (drop == PolledHold.EResult.Tap || (drop == PolledHold.EResult.Hold && (item.stackCount <= 1 || _countPanel == null)))
 		{
 			Inv.Drop(item);
@@ -347,15 +410,16 @@ public partial class InventoryScreen : Control
 		}
 	}
 
-	void ResetDropHold()
+	void ResetHolds()
 	{
+		ResetEquipHold();
 		_drop.Reset(_hintDrop);
 	}
 
 	void SetSelection(Slot slot)
 	{
 		_selected = slot;
-		ResetDropHold();
+		ResetHolds();
 		ApplySlotStates();
 		UpdateHints();
 	}
@@ -395,12 +459,14 @@ public partial class InventoryScreen : Control
 		if (!_selected.IsNone)
 		{
 			ShowHint(_hintEquip, EquipAction, null);
+			ShowHint(_hintBelt, EquipAction, null);
 			ShowHint(_hintMove, MoveAction, "Move");
 			ShowHint(_hintUse, UseAction, null);
 			ShowHint(_hintDrop, DropAction, null);
 			return;
 		}
 		ShowHint(_hintEquip, EquipAction, EquipVerb(_player, focused));
+		ShowHint(_hintBelt, EquipAction, BeltVerb(_player, focused));
 		ShowHint(_hintMove, MoveAction, focused != null ? "Move" : null);
 		ShowHint(_hintUse, UseAction, UseVerb(_player, focused));
 		ShowHint(_hintDrop, DropAction, focused != null ? "Drop" : null);
@@ -471,7 +537,8 @@ public partial class InventoryScreen : Control
 	}
 
 	// The Equip hint's label for `item`, null when it has no verb — a material,
-	// an item inside a sack, or a usable item with the belt full.
+	// an item inside a sack, or a usable item with the belt full. Gear answers for
+	// its equip slot only; its place on the belt is BeltVerb's.
 	public static string EquipVerb(Player player, ItemState item)
 	{
 		Inventory inv = player?.Inventory;
@@ -479,11 +546,29 @@ public partial class InventoryScreen : Control
 		{
 			return null;
 		}
-		if (inv.IsEquipped(item) || inv.IsBelted(item))
+		bool gear = item.data.IsEquippable;
+		if (gear ? inv.IsEquipped(item) : inv.IsBelted(item))
 		{
 			return "Unequip";
 		}
-		return inv.CanEquip(item) || inv.CanBelt(item) ? "Equip" : null;
+		return (gear ? inv.CanEquip(item) : inv.CanBelt(item)) ? "Equip" : null;
+	}
+
+	// The label for putting gear on or off the belt, null when it has no such verb:
+	// not gear (its Equip verb is already the belt), inside a sack, or the belt is
+	// full.
+	static string BeltVerb(Player player, ItemState item)
+	{
+		Inventory inv = player?.Inventory;
+		if (item?.data == null || inv == null || !item.data.IsEquippable)
+		{
+			return null;
+		}
+		if (inv.IsBelted(item))
+		{
+			return Loc.Get(Loc.Keys.inventory_remove_from_belt);
+		}
+		return inv.CanBelt(item) ? Loc.Get(Loc.Keys.inventory_equip_to_belt) : null;
 	}
 
 	// The Use verb: use an instant item (mud, a meal) on the member, or start a

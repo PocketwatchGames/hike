@@ -6,8 +6,9 @@ using Godot;
 // Everything one party member carries. The backpack — with the sacks in it — is
 // the only storage: every owned item sits in a slot there. The equip slots and
 // the belt hold nothing of their own; each POINTS at a stack on the backpack's
-// top level, so an equipped or belted item shows in both places and keeps its
-// pointer wherever it is moved within the backpack. Changed() re-checks every
+// top level, so an equipped or belted item shows there too and keeps its
+// pointer wherever it is moved within the backpack. An item is equipped or
+// belted, never both: taking either place gives up the other. Changed() re-checks every
 // pointer (ReconcilePointers), so no path that takes an item out of the
 // backpack has to remember to unequip it. The hotbar is the belt; at most one
 // carried light burns (LitLight): a belted lantern or torch. The backpack's and the belt's sizes are
@@ -66,7 +67,7 @@ public class Inventory : IItemSource
 	// backpack's top level (never inside a sack).
 	private readonly ItemState[] _equipped = new ItemState[(int)EInventorySlot.Count];
 	// The belt: `_belt[i]` points at a top-level backpack stack, or null. An item
-	// is on the belt at most once.
+	// is on the belt at most once, and never while an equip slot points at it.
 	private ItemState[] _belt;
 
 	// The one carried light burning, or null: a belted lantern or torch.
@@ -201,8 +202,7 @@ public class Inventory : IItemSource
 			{
 				continue;
 			}
-			ItemState next = item.data != null && item.data.IsStackable ? TopStackOf(item.data) : null;
-			_belt[i] = next != null && BeltIndexOf(next) < 0 ? next : null;
+			_belt[i] = item.data != null && item.data.IsStackable ? FreeTopStackOf(item.data) : null;
 		}
 	}
 
@@ -222,6 +222,21 @@ public class Inventory : IItemSource
 			if (_backpackGrid[i]?.data == data)
 			{
 				return _backpackGrid[i];
+			}
+		}
+		return null;
+	}
+
+	// The first top-level backpack stack of `data` neither equipped nor belted, or
+	// null.
+	private ItemState FreeTopStackOf(ItemData data)
+	{
+		for (int i = 0; i < _backpackGrid.Capacity; i++)
+		{
+			ItemState item = _backpackGrid[i];
+			if (item != null && item.data == data && !IsEquipped(item) && !IsBelted(item))
+			{
+				return item;
 			}
 		}
 		return null;
@@ -673,8 +688,9 @@ public class Inventory : IItemSource
 		return null;
 	}
 
-	// Point `item`'s equip slot at it. Whatever the slot pointed at stays where it
-	// is, unequipped. False for an item that isn't on the backpack's top level or
+	// Point `item`'s equip slot at it. Whatever the slot pointed at is unequipped;
+	// when `item` came off the belt it takes that belt slot, so a quick-swap can be
+	// swapped back. False for an item that isn't on the backpack's top level or
 	// doesn't fit (EquipFits); true (no-op) if already equipped.
 	public bool Equip(ItemState item)
 	{
@@ -685,7 +701,13 @@ public class Inventory : IItemSource
 		EInventorySlot slot = item.data.EquipSlotKind;
 		if (_equipped[(int)slot] != item)
 		{
+			ItemState outgoing = _equipped[(int)slot];
+			int belt = BeltIndexOf(item);
 			SetSlot(slot, item);
+			if (belt >= 0 && IsOnTop(outgoing))
+			{
+				_belt[belt] = outgoing;
+			}
 			NotifySlot(slot);
 		}
 		return true;
@@ -779,6 +801,8 @@ public class Inventory : IItemSource
 
 	// Point belt slot `index` at the top-level stack `item`; null empties it. An
 	// item already on the belt moves here, trading places with what `index` held.
+	// An equipped one leaves its equip slot, which takes what `index` held if that
+	// fits and is emptied otherwise.
 	// False when nothing changed or `item` can't go on the belt.
 	public bool SetBelt(int index, ItemState item)
 	{
@@ -795,7 +819,17 @@ public class Inventory : IItemSource
 		{
 			_belt[from] = _belt[index];
 		}
+		EInventorySlot? equipped = GetEquippedSlot(item);
+		if (equipped.HasValue)
+		{
+			ItemState held = _belt[index];
+			SetSlot(equipped.Value, held?.data?.EquipSlotKind == equipped && CanEquip(held) ? held : null);
+		}
 		_belt[index] = item;
+		if (equipped.HasValue)
+		{
+			onSlotChanged?.Invoke(equipped.Value);
+		}
 		Changed();
 		return true;
 	}
@@ -1427,7 +1461,7 @@ public class Inventory : IItemSource
 		for (int i = 0; i < _belt.Length; i++)
 		{
 			ItemState item = _backpackGrid.At(r.ReadInt32());
-			_belt[i] = Beltable(item?.data) && BeltIndexOf(item) < 0 ? item : null;
+			_belt[i] = Beltable(item?.data) && !IsBelted(item) && !IsEquipped(item) ? item : null;
 		}
 		ItemState lit = _backpackGrid.At(r.ReadInt32());
 		_lit = lit?.data is CarriedLightData ? lit : null;
@@ -1438,7 +1472,8 @@ public class Inventory : IItemSource
 	}
 
 	// The single chokepoint every equip-slot write funnels through, so the
-	// outgoing occupant's teardown can't be skipped by any path.
+	// outgoing occupant's teardown, and the incoming one leaving the belt, can't be
+	// skipped by any path.
 	private void SetSlot(EInventorySlot slot, ItemState item)
 	{
 		ItemState outgoing = _equipped[(int)slot];
@@ -1448,6 +1483,11 @@ public class Inventory : IItemSource
 			weapon.DestroyMinions();
 		}
 		_equipped[(int)slot] = item;
+		int belt = BeltIndexOf(item);
+		if (belt >= 0)
+		{
+			_belt[belt] = null;
+		}
 	}
 
 	private void NotifySlot(EInventorySlot slot)

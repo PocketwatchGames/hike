@@ -105,6 +105,19 @@ public partial class ButtonHint : BoxContainer
 		}
 	}
 
+	// The control must be held: the glyph reads "X (Hold)". Kept across SetHint.
+	bool _hold;
+	[Export]
+	public bool Hold
+	{
+		get => _hold;
+		set
+		{
+			_hold = value;
+			UpdateButtonText();
+		}
+	}
+
 	public override void _Ready()
 	{
 		ApplyActionName();
@@ -211,7 +224,9 @@ public partial class ButtonHint : BoxContainer
 		{
 			return;
 		}
-		_buttonText.Text = ResolveGlyph(InputDevice.Current);
+		string glyph = ResolveGlyph(InputDevice.Current);
+		// The editor loads no strings.
+		_buttonText.Text = _hold && !Engine.IsEditorHint() ? Loc.Format(Loc.Keys.button_hint_hold, glyph) : glyph;
 	}
 
 	string ResolveGlyph(InputDevice.EDevice device)

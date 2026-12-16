@@ -102,13 +102,13 @@ public partial class ItemData : Resource
 	// from the ground during it (night-only forage). Null = always present.
 	[Export] public TimedEmergenceData timedEmergence;
 
-	// What crafting this item at a bench costs and takes, once its recipe is
+	// What crafting this item at a station costs and takes, once its recipe is
 	// learned. Crafted items are listed in SimData.recipes. Null = not made, only
 	// found.
 	[Export] public CraftRecipeData recipe;
 
-	// What one unit breaks down into on Salvage at a crafting bench
-	// (ItemTransfer.SalvageInto) — gear into its materials, a creature's meat
+	// What one unit breaks down into on Salvage at a crafting station
+	// (ItemTransfer.Salvage) — gear into its materials, a creature's meat
 	// (MobData.meat) into its hide, bone and the like. Empty = can't be salvaged.
 	[Export] public Godot.Collections.Array<MaterialCount> salvage = new();
 	// The tool a salvage needs carried, worn once per unit. None = bare hands.
@@ -155,7 +155,7 @@ public partial class ItemData : Resource
 		SalvageYields(into);
 	}
 
-	// What salvaging one unit gives, without doing it: one stack per stackable
+	// What salvaging one unit gives: one stack per stackable
 	// `salvage` row, one state per unit otherwise.
 	public void SalvageYields(System.Collections.Generic.List<ItemState> into)
 	{

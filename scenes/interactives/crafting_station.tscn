@@ -1,0 +1,122 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://7qfn62vxrghgc" path="res://scripts/gameplay/entities/CraftingStation.cs" id="1_station"]
+[ext_resource type="Script" uid="uid://cmw4pa3roleml" path="res://scripts/data/actions/ItemEvent.cs" id="2_event"]
+[ext_resource type="Script" uid="uid://ddmx167tqvo67" path="res://scripts/data/actions/InteractiveAction.cs" id="3_action"]
+[ext_resource type="Script" uid="uid://dvqe1m6ugtppd" path="res://scripts/gameplay/entities/InteractiveBox.cs" id="6_ibox"]
+[ext_resource type="Script" uid="uid://qffm2f5q1svb" path="res://scripts/gameplay/entities/InteractiveMeshHighlight.cs" id="7_meshhl"]
+[ext_resource type="Script" uid="uid://b2fkvr3ckw3ze" path="res://scripts/gameplay/entities/PorousBody.cs" id="8_porous"]
+[ext_resource type="PackedScene" uid="uid://ergrvceg7ukj" path="res://assets/models/crafting_station/SM_Prop_Forge_FirePit_01.fbx" id="9_model"]
+[ext_resource type="Texture2D" uid="uid://4qy44obr1h8l" path="res://assets/textures/interactions/giveitem.png" id="10_icon"]
+[ext_resource type="Texture2D" uid="uid://ghht8t77y7kx" path="res://assets/textures/interactions/light.png" id="11_light"]
+[ext_resource type="Script" uid="uid://bp5xvgntv4511" path="res://scripts/gameplay/StationaryLight.cs" id="12_light"]
+[ext_resource type="PackedScene" uid="uid://drs27nnlht6ve" path="res://assets/models/campfire/SM_Prop_Camp_Fireplace_01.fbx" id="14_logs"]
+[ext_resource type="Material" uid="uid://cwfk2p8nxe7lq" path="res://assets/models/campfire/campfire_lit.tres" id="15_lit"]
+[ext_resource type="Material" uid="uid://bq7n0wkx2mhd5" path="res://assets/models/campfire/campfire_doused.tres" id="16_doused"]
+[ext_resource type="PackedScene" uid="uid://dfs3p6y8yc688" path="res://scenes/fx/campfire_light.tscn" id="17_lighton"]
+[ext_resource type="PackedScene" uid="uid://cetqhlokr0mrc" path="res://scenes/fx/campfire_loop.tscn" id="18_loop"]
+[ext_resource type="Script" uid="uid://bnwcak8yxdu2q" path="res://scripts/gameplay/WarmthZone.cs" id="20_warmth"]
+[ext_resource type="Script" uid="uid://wr5fvqayywibk" path="res://scripts/gameplay/entities/StationFire.cs" id="21_fire"]
+
+[sub_resource type="Resource" id="Resource_station_event"]
+script = ExtResource("2_event")
+type = 256
+
+[sub_resource type="Resource" id="Resource_station_action_light"]
+script = ExtResource("3_action")
+verb = 3
+displayName = &"Light"
+icon = ExtResource("11_light")
+completionEvents = Array[ExtResource("2_event")]([SubResource("Resource_station_event")])
+
+[sub_resource type="Resource" id="Resource_station_action_craft"]
+script = ExtResource("3_action")
+verb = 13
+displayName = &"Craft"
+icon = ExtResource("10_icon")
+completionEvents = Array[ExtResource("2_event")]([SubResource("Resource_station_event")])
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(2.7, 1.2, 2.7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
+size = Vector3(3.8, 2, 3.8)
+
+[node name="CraftingStation" type="Node3D" node_paths=PackedStringArray("_fire", "_hudNode", "_statusLabel")]
+script = ExtResource("1_station")
+_unlitActions = Array[ExtResource("3_action")]([SubResource("Resource_station_action_light")])
+_litActions = Array[ExtResource("3_action")]([SubResource("Resource_station_action_craft")])
+_fire = NodePath("StationFire")
+_hudNode = NodePath("HUDNode")
+_statusLabel = NodePath("HUDNode/StatusLabel")
+
+[node name="Body" type="StaticBody3D" parent="."]
+script = ExtResource("8_porous")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("BoxShape3D_body")
+
+[node name="InteractiveBox" type="Area3D" parent="." node_paths=PackedStringArray("_interactiveNode")]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("6_ibox")
+_interactiveNode = NodePath("..")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractiveBox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("BoxShape3D_interact")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="SM_Prop_Forge_FirePit_01" parent="Model" instance=ExtResource("9_model")]
+
+[node name="Logs" parent="Model" instance=ExtResource("14_logs")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0.7, 0)
+
+[node name="StationFire" type="Node3D" parent="." node_paths=PackedStringArray("_light", "_warmthZone", "_glowModel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+script = ExtResource("21_fire")
+_light = NodePath("StationaryLight")
+_warmthZone = NodePath("WarmthZone")
+_glowModel = NodePath("../Model/Logs")
+_litMaterial = ExtResource("15_lit")
+_dousedMaterial = ExtResource("16_doused")
+_igniteEffectScene = ExtResource("17_lighton")
+_loopEffectScene = ExtResource("18_loop")
+
+[node name="StationaryLight" type="Node3D" parent="StationFire"]
+script = ExtResource("12_light")
+_lightColor = Color(1, 0.5833334, 0, 1)
+_distance = 8.0
+_falloff = 1.5
+_brightness = 1.5
+_flicker = true
+_flickerMin = 0.8
+_flickerHz = 6.0
+_fadeInDuration = 1.0
+_fadeOutDuration = 0.25
+
+[node name="WarmthZone" type="Node3D" parent="StationFire"]
+script = ExtResource("20_warmth")
+warmth = 50.0
+shimmer = 0.83
+
+[node name="HUDNode" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+
+[node name="StatusLabel" type="Label3D" parent="HUDNode"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+visible = false
+billboard = 1
+no_depth_test = true
+fixed_size = true
+pixel_size = 0.0005
+text = "Caltrops 45%"
+font_size = 32
+outline_size = 8
+
+[node name="InteractiveMeshHighlight" type="Node3D" parent="." node_paths=PackedStringArray("_collectFrom")]
+script = ExtResource("7_meshhl")
+_collectFrom = NodePath("../Model")

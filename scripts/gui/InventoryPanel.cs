@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 // The items a screen lays out, one grid at a time behind a row of icon tabs: the
 // member's backpack, one tab per carried sack, and — on a screen that draws on it
-// (the cookpot, the crafting bench) — the party stash last. The selected tab is
+// (the cookpot, the crafting station) — the party stash last. The selected tab is
 // kept by grid, so a sack coming or going never moves the player off the grid
 // they were on. The equip slots and the belt are not here — they only point at
 // backpack stacks, so the backpack slot of an equipped or belted item is framed

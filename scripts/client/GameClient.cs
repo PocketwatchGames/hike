@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Threading.Tasks;
 
 public partial class GameClient : Node3D
 {
@@ -168,7 +169,7 @@ public partial class GameClient : Node3D
 	[Export] public ScreenFade campFade;
 	[Export] public UpgradeScreen upgradeScreen;
 	[Export] public ForgeScreen forgeScreen;
-	// Standalone station screens (Bed, Cookpot, CraftingBench). The camp screen
+	// Standalone station screens (Bed, Cookpot, CraftingStation). The camp screen
 	// has its own copies.
 	[Export] public SleepScreen sleepScreen;
 	// Opened by a Cookpot's Cook action.
@@ -786,7 +787,11 @@ public partial class GameClient : Node3D
 	// `save` non-null is a Load Game: the party wakes at the save's campfire instead
 	// of the world spawn, and the run state it
 	// carries is applied once the party exists.
-	public async void Init(Vector3 playerPosition, WorldState worldState, LoadingScreen loadingScreen = null, SaveFile save = null)
+	//
+	// `scenario` non-null is a New Game that opens on that scenario, in place of the world's
+	// opening: no start condition (Antica's leaves the party unconscious until its
+	// intro conversation wakes them), no intro story, no world-script OnNewGame.
+	public async void Init(Vector3 playerPosition, WorldState worldState, LoadingScreen loadingScreen = null, SaveFile save = null, TestScenarioData scenario = null)
 	{
 		if (save != null)
 		{
@@ -890,7 +895,10 @@ public partial class GameClient : Node3D
 			if (save == null)
 			{
 				TeachInitialKnowledge(worldState);
-				ApplyStartCondition(worldState);
+				if (scenario == null)
+				{
+					ApplyStartCondition(worldState);
+				}
 			}
 		}
 		finally
@@ -900,31 +908,22 @@ public partial class GameClient : Node3D
 		save?.ApplyAfterSpawn(worldState, PlayerFor);
 
 		_world.SetPlayer(_player);
-		_world.BeginSettle(settleEntitySpawnBurst);
-
-		// The settle enqueues every entity of the inner sphere in one pass, so
-		// from here PendingEntitySpawnCount only decreases until it ends.
-		int peakEntitySpawnCount = _world.PendingEntitySpawnCount;
-
-		// Hold the loading screen up until the inner sphere has spawned, or the
-		// screen would fade on an empty world with props popping in. The outer
-		// shell streams in post-fade at the normal rate once the settle ends.
-		int drainFrames = 0;
-		while (_world.IsSettling)
+		await SettleBehindLoadingScreen(loadingScreen);
+		if (scenario != null)
 		{
-			drainFrames++;
-			if (loadingScreen != null && peakEntitySpawnCount > 0)
+			// Once the start area is resident: a scenario may act on the mobs in it
+			// before teleporting away, and then the new surroundings need their own
+			// settle. Its lessons are setup, so they raise no banners.
+			SuppressAnnouncements = true;
+			try
 			{
-				int remaining = _world.PendingEntitySpawnCount;
-				float drained = (float)(peakEntitySpawnCount - remaining) / peakEntitySpawnCount;
-				loadingScreen.SetProgress(0.75f + drained * 0.25f);
+				DebugVerbs.RunScenario(scenario);
 			}
-			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-		}
-		GD.Print($"[Load] Spawning ({peakEntitySpawnCount} entities, inner radius): {phaseSw.ElapsedMilliseconds}ms");
-		if (SpawnCostProfile.Enabled)
-		{
-			GD.Print($"[SpawnCost] drain frames: {drainFrames}");
+			finally
+			{
+				SuppressAnnouncements = false;
+			}
+			await SettleBehindLoadingScreen(loadingScreen);
 		}
 		SpawnCostProfile.Dump();
 		loadingScreen?.SetProgress(1f);
@@ -949,7 +948,7 @@ public partial class GameClient : Node3D
 		}
 		// autostart is the unattended / dev-iteration path; a card waiting for a
 		// click would hold every headless run paused forever.
-		StoryData introStory = save == null && !CVars.autostart.Value ? worldState?.IntroStory : null;
+		StoryData introStory = save == null && scenario == null && !CVars.autostart.Value ? worldState?.IntroStory : null;
 		LoadFinished = true;
 		onLoadFinished?.Invoke();
 		if (introStory != null && storyScreen != null)
@@ -965,13 +964,45 @@ public partial class GameClient : Node3D
 		InputSuppressed = false;
 		MarkRevealed();
 
-		if (save == null)
+		if (save != null)
+		{
+			_world.DispatchLoaded();
+		}
+		else if (scenario == null)
 		{
 			_world.DispatchNewGame();
 		}
-		else
+	}
+
+	// Spawn the world in around the party while the loading screen hides it.
+	async Task SettleBehindLoadingScreen(LoadingScreen loadingScreen)
+	{
+		var settleSw = Stopwatch.StartNew();
+		_world.BeginSettle(settleEntitySpawnBurst);
+
+		// The settle enqueues every entity of the inner sphere in one pass, so
+		// from here PendingEntitySpawnCount only decreases until it ends.
+		int peakEntitySpawnCount = _world.PendingEntitySpawnCount;
+
+		// Hold the loading screen up until the inner sphere has spawned, or the
+		// screen would fade on an empty world with props popping in. The outer
+		// shell streams in post-fade at the normal rate once the settle ends.
+		int drainFrames = 0;
+		while (_world.IsSettling)
 		{
-			_world.DispatchLoaded();
+			drainFrames++;
+			if (loadingScreen != null && peakEntitySpawnCount > 0)
+			{
+				int remaining = _world.PendingEntitySpawnCount;
+				float drained = (float)(peakEntitySpawnCount - remaining) / peakEntitySpawnCount;
+				loadingScreen.SetProgress(0.75f + drained * 0.25f);
+			}
+			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		}
+		GD.Print($"[Load] Spawning ({peakEntitySpawnCount} entities, inner radius): {settleSw.ElapsedMilliseconds}ms");
+		if (SpawnCostProfile.Enabled)
+		{
+			GD.Print($"[SpawnCost] drain frames: {drainFrames}");
 		}
 	}
 
@@ -3137,9 +3168,9 @@ public partial class GameClient : Node3D
 		cookingScreen.Open(_player, pot, onClose: ReleaseStationScreen);
 	}
 
-	// Crafting bench interact: the crafting screen, with the HUD hidden. Closing
-	// it (ui_cancel) releases the gate; the bench's queue keeps running.
-	public void OpenCraftingScreen(CraftingBench station)
+	// Crafting station interact: the crafting screen, with the HUD hidden. Closing
+	// it (ui_cancel) releases the gate; the station's queue keeps running.
+	public void OpenCraftingScreen(CraftingStation station)
 	{
 		if (craftingScreen == null || !EnterStationScreen(station))
 		{

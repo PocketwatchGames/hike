@@ -9,7 +9,7 @@ using Godot;
 // Displays a look and never edits it; a screen that edits one (AppearanceScreen)
 // writes the member and calls Redress / Rebuild.
 [GlobalClass]
-public partial class PlayerPreview : VBoxContainer
+public partial class PlayerPreview : MarginContainer
 {
 	// Parent of the preview model, in the SubViewport's world; the preview camera
 	// and key light are its children, so they follow it.
