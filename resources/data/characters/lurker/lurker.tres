@@ -9,7 +9,7 @@
 [ext_resource type="Script" uid="uid://c4f283lqo67wq" path="res://scripts/data/characters/MobRecolorEntry.cs" id="6_recolor"]
 [ext_resource type="Script" uid="uid://cicvni6fvcssx" path="res://scripts/data/characters/MobPalette.cs" id="7_palette"]
 [ext_resource type="Resource" uid="uid://b714nsn8vs3x7" path="res://resources/data/blood/red_blood_small.tres" id="blood_1"]
-[ext_resource type="Resource" uid="uid://cdl46y53kpu67" path="res://resources/data/items/loot/lurker_meat.tres" id="meat"]
+[ext_resource type="Resource" uid="uid://cdl46y53kpu67" path="res://resources/data/items/food/lurker_meat.tres" id="meat"]
 
 [sub_resource type="Resource" id="Resource_anim_dead"]
 script = ExtResource("2_anim")

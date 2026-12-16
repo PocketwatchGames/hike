@@ -12,7 +12,7 @@ using Godot;
 // hands it back to its brain. A flier holds and moves at
 // SimData.scriptHoverHeight rather than its own hoverHeight.
 //
-// A mob a script moves, follows or reappears becomes PERSISTENT (like the
+// A mob a script moves, follows, vanishes or reappears becomes PERSISTENT (like the
 // companion): its node is never evicted with the chunk it spawned in, which a
 // script can send it arbitrarily far from. Runtime only, apart from following
 // and hiding (MobSimState.ScriptFollowing / Hidden): a move, a hold and a
@@ -128,6 +128,9 @@ public partial class Mob
     {
         // The line goes the moment she starts to leave, not once she is gone.
         Hush();
+        // Only a Reappear brings it back, and that needs its node: the party may
+        // be far from its home chunk by then.
+        _world?.PromoteMobToPersistent(this);
         _afterVanish = null;
         if (_reappearing)
         {

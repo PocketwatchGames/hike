@@ -11,8 +11,11 @@
 [ext_resource type="Resource" uid="uid://bwvix28tyn1r7" path="res://resources/data/worlds/shared/script_variables/var_found_first_map.tres" id="9_firstmap"]
 [ext_resource type="Resource" uid="uid://ckjcpil0d6i4d" path="res://resources/data/worlds/shared/script_variables/var_antica_dead_friend_found.tres" id="12_antica_dead_friend_found"]
 [ext_resource type="Resource" uid="uid://jqgrtk0du421" path="res://resources/data/worlds/shared/script_variables/var_antica_guts_done.tres" id="14_antica_guts_done"]
-[ext_resource type="Resource" path="res://resources/data/worlds/shared/script_variables/var_antica_charged_attack.tres" id="15_antica_charged_attack"]
+[ext_resource type="Resource" uid="uid://c67kbllnssbpv" path="res://resources/data/worlds/shared/script_variables/var_antica_charged_attack.tres" id="15_antica_charged_attack"]
+[ext_resource type="Resource" path="res://resources/data/worlds/shared/script_variables/var_antica_shield.tres" id="16_antica_shield"]
+[ext_resource type="Resource" path="res://resources/data/worlds/shared/script_variables/var_antica_charged_ranged.tres" id="18_antica_charged_ranged"]
+[ext_resource type="Resource" path="res://resources/data/worlds/shared/script_variables/var_antica_charged_ranged_due.tres" id="19_antica_charged_ranged_due"]
 
 [resource]
 script = ExtResource("1_reg")
-variables = Array[ExtResource("2_svd")]([ExtResource("3_boss"), ExtResource("4_quest"), ExtResource("5_verse1"), ExtResource("6_verse2"), ExtResource("7_verse3"), ExtResource("8_verse4"), ExtResource("9_firstmap"), ExtResource("12_antica_dead_friend_found"), ExtResource("14_antica_guts_done"), ExtResource("15_antica_charged_attack")])
+variables = Array[ExtResource("2_svd")]([ExtResource("3_boss"), ExtResource("4_quest"), ExtResource("5_verse1"), ExtResource("6_verse2"), ExtResource("7_verse3"), ExtResource("8_verse4"), ExtResource("9_firstmap"), ExtResource("12_antica_dead_friend_found"), ExtResource("14_antica_guts_done"), ExtResource("15_antica_charged_attack"), ExtResource("16_antica_shield"), ExtResource("18_antica_charged_ranged"), ExtResource("19_antica_charged_ranged_due")])

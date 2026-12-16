@@ -26,7 +26,13 @@ intro_fairy_trait2_end_3	I was my ship's surgeon. I'm a healer with no one to he
 intro_fairy_bridge4_01	You don't have hair on your shoulders... does that mean you're bald? What's your name again?
 intro_fairy_bridge4_02	[player_name]! Nice to meet you! My name is Brackish.
 intro_fairy_bridge5_01	But here's the thing, I don't like how your face is. Do you want me to change it for you?
-intro_fairy_charged_attack_01	Oooh, that weapon has some zip! If you hold the attack button it will do some magic stuff!
+intro_fairy_charged_attack_01	Oooh, that weapon has some zip! If you hold [input:melee] it will do some magic stuff!
+intro_fairy_charged_attack_02	Charging up an attack like that takes oil, though. Y'know, the kind you use in a lantern?
+intro_fairy_oil_why_oil	Why oil?
+intro_fairy_why_oil_01	Bones of the fossils. Those hairy people call 'em Primes. But they're fossils. And they still got power in em.
+intro_fairy_why_oil_02	So hold that attack button and let loose!
+intro_fairy_charged_ranged_01	Don't forget you can charge up your attacks with most weapons for a magical attack! Just make sure you have enough oil.
+intro_fairy_shield_01	Oh what's that? The nasties can't touch you if you hold [input:sneak]. And if you press [input:sneak] at just the right time you can bash them right back!
 festering_man_description	The Festering Man
 festering_man_greeting_01	Another! The sea spat you out too, huh?
 festering_man_greeting_return_01	Ah, the sodden one returns.

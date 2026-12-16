@@ -1672,6 +1672,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		_inventory.onSlotChanged += OnInventorySlotChanged;
 		_inventory.onChanged += RefreshCarriedLight;
 		_inventory.onChanged += RebuildCarriedFlasks;
+		_inventory.onChanged += () => _world?.NotifyInventoryChanged(this);
 		_runner = new ActionRunner(this);
 		_statusEffects = new StatusEffectController(this, sim, ApplyStatusHealthDelta, ComposeBuildupResistance, conditionActive: EvaluateTraitCondition, maxHealth: () => MaxHealth);
 		_scent = new ScentEmitter(this, sim, data.scentStrength, data.scentDecayRate,

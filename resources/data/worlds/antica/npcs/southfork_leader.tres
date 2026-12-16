@@ -3,7 +3,13 @@
 [ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
 [ext_resource type="Script" uid="uid://rgsn3i1pdqkv" path="res://scripts/data/items/ItemCount.cs" id="2_apy05"]
 [ext_resource type="Script" uid="uid://bxtvjnrohraru" path="res://scripts/data/items/ItemTagPreference.cs" id="4_hchlf"]
+[ext_resource type="Resource" uid="uid://bukfpnhl656fs" path="res://resources/data/items/ammo/lead_ball.tres" id="4_mwnvo"]
+[ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="5_hba3v"]
+[ext_resource type="Script" uid="uid://bf8kas4isp4rx" path="res://scripts/data/items/StatusEffectDescriptor.cs" id="6_di2ry"]
 [ext_resource type="Script" uid="uid://3h0g6cv5drq7" path="res://scripts/data/characters/LoyaltyGift.cs" id="6_lyx4j"]
+[ext_resource type="Script" uid="uid://dkowx1ny0eu5e" path="res://scripts/data/characters/MobInventoryData.cs" id="7_1xebn"]
+[ext_resource type="Resource" uid="uid://dgldn4p2qx8wt" path="res://resources/data/items/loot/gold.tres" id="8_q3u57"]
+[ext_resource type="Resource" uid="uid://vcyxumjsqyfg" path="res://resources/data/items/loot/beads.tres" id="9_n6t4s"]
 [ext_resource type="Resource" uid="uid://c3k6fj35xbekh" path="res://resources/data/worlds/shared/npcs/appearances/villager_archer_f.tres" id="13_slhei"]
 [ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="19_esoxi"]
 [ext_resource type="Resource" uid="uid://c1kr5p0lcavtg" path="res://resources/data/items/loot/relic01.tres" id="20_relic1"]
@@ -11,6 +17,39 @@
 [ext_resource type="Resource" uid="uid://bnej870hjlf84" path="res://resources/data/items/loot/relic03.tres" id="22_relic3"]
 [ext_resource type="Script" uid="uid://ct3276hu7bc1v" path="res://scripts/data/items/ItemData.cs" id="23_itemdata"]
 [ext_resource type="Resource" uid="uid://dp2rmvbru7my3" path="res://resources/data/worlds/antica/conversations/southfork_leader_conversation.tres" id="93_cvfvb"]
+
+[sub_resource type="Resource" id="Resource_lsyjx"]
+script = ExtResource("5_hba3v")
+item = ExtResource("4_mwnvo")
+metadata/_custom_type_script = "uid://c2qx7n8rkmdt5"
+
+[sub_resource type="Resource" id="Resource_m26q6"]
+script = ExtResource("7_1xebn")
+item = SubResource("Resource_lsyjx")
+count = 12
+metadata/_custom_type_script = "uid://dkowx1ny0eu5e"
+
+[sub_resource type="Resource" id="Resource_57af0"]
+script = ExtResource("5_hba3v")
+item = ExtResource("8_q3u57")
+metadata/_custom_type_script = "uid://c2qx7n8rkmdt5"
+
+[sub_resource type="Resource" id="Resource_5sri8"]
+script = ExtResource("7_1xebn")
+item = SubResource("Resource_57af0")
+count = 83
+metadata/_custom_type_script = "uid://dkowx1ny0eu5e"
+
+[sub_resource type="Resource" id="Resource_tdpbu"]
+script = ExtResource("5_hba3v")
+item = ExtResource("9_n6t4s")
+metadata/_custom_type_script = "uid://c2qx7n8rkmdt5"
+
+[sub_resource type="Resource" id="Resource_6feyf"]
+script = ExtResource("7_1xebn")
+item = SubResource("Resource_tdpbu")
+count = 94
+metadata/_custom_type_script = "uid://dkowx1ny0eu5e"
 
 [sub_resource type="Resource" id="Resource_nj7cn"]
 script = ExtResource("4_hchlf")
@@ -32,5 +71,6 @@ conversation = ExtResource("93_cvfvb")
 language = ExtResource("19_esoxi")
 invulnerable = true
 wantedItems = Array[ExtResource("23_itemdata")]([ExtResource("20_relic1"), ExtResource("21_relic2"), ExtResource("22_relic3")])
+inventory = [SubResource("Resource_m26q6"), SubResource("Resource_5sri8"), SubResource("Resource_6feyf")]
 itemPreferences = Array[ExtResource("4_hchlf")]([SubResource("Resource_nj7cn"), SubResource("Resource_m4hin")])
 metadata/_custom_type_script = "uid://byjf6k4auvxok"

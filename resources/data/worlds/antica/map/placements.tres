@@ -89,10 +89,10 @@
 [ext_resource type="Resource" path="res://resources/data/worlds/antica/inscriptions/signpost_southfork_village.tres" id="91_yd32f"]
 [ext_resource type="Resource" path="res://resources/data/worlds/antica/inscriptions/signpost_river_delta_fork.tres" id="92_54585"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/loot.tres" id="92_y6bqp"]
+[ext_resource type="Resource" path="res://resources/data/items/keys/key.tres" id="93_54585"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/props/rocks/crystal_cluster_medium.tres" id="93_eaidk"]
-[ext_resource type="Resource" path="res://resources/data/items/loot/sparrow_meat.tres" id="93_ud8eg"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/waypoint.tres" id="94_itcdu"]
-[ext_resource type="Resource" path="res://resources/data/items/loot/carrot.tres" id="94_nfewt"]
+[ext_resource type="Resource" path="res://resources/data/items/food/carrot.tres" id="94_nfewt"]
 [ext_resource type="PackedScene" path="res://scenes/interactives/chest_ornate.tscn" id="94_ud8eg"]
 [ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/chest_ornate.tres" id="95_nfewt"]
 [ext_resource type="Script" path="res://scripts/data/conversation/ConversationAction.cs" id="98_54585"]
@@ -1021,14 +1021,6 @@ script = ExtResource("7_1qx4t")
 anchorXZ = Vector2i(48, 22)
 source = ExtResource("63_wdkrc")
 
-[sub_resource type="Resource" id="Resource_rcspv"]
-script = ExtResource("itemdesc_mig")
-item = ExtResource("93_ud8eg")
-
-[sub_resource type="Resource" id="Resource_vrp8d"]
-script = ExtResource("45_0ywsg")
-item = SubResource("Resource_rcspv")
-
 [sub_resource type="Resource" id="Resource_u2ef5"]
 script = ExtResource("itemdesc_mig")
 item = ExtResource("94_nfewt")
@@ -1037,13 +1029,10 @@ item = ExtResource("94_nfewt")
 script = ExtResource("45_0ywsg")
 item = SubResource("Resource_u2ef5")
 
-[sub_resource type="Resource" id="Resource_t75eu"]
-script = ExtResource("45_0ywsg")
-
 [sub_resource type="Resource" id="Resource_uwsn2"]
 script = ExtResource("47_mvljt")
 scene = ExtResource("46_grigp")
-contents = [SubResource("Resource_vrp8d"), SubResource("Resource_5x6yr"), SubResource("Resource_t75eu")]
+contents = [SubResource("Resource_5x6yr")]
 
 [sub_resource type="Resource" id="Resource_xe3vb"]
 script = ExtResource("7_1qx4t")
@@ -1243,10 +1232,18 @@ item = ExtResource("86_y6bqp")
 script = ExtResource("45_0ywsg")
 item = SubResource("Resource_wn8rr")
 
+[sub_resource type="Resource" id="Resource_t75eu"]
+script = ExtResource("itemdesc_mig")
+item = ExtResource("93_54585")
+
+[sub_resource type="Resource" id="Resource_rcspv"]
+script = ExtResource("45_0ywsg")
+item = SubResource("Resource_t75eu")
+
 [sub_resource type="Resource" id="Resource_wsdkq"]
 script = ExtResource("38_gp7n2")
 scene = ExtResource("37_e2gst")
-contents = [SubResource("ItemCountRange_buried1")]
+contents = [SubResource("ItemCountRange_buried1"), SubResource("Resource_rcspv")]
 style = ExtResource("39_bto32")
 
 [sub_resource type="Resource" id="Resource_tl8vb"]
@@ -1269,6 +1266,14 @@ floorY = 4
 source = ExtResource("87_y6bqp")
 custom = SubResource("Resource_h7rwd")
 
+[sub_resource type="Resource" id="Resource_ym0aa"]
+script = ExtResource("itemdesc_mig")
+item = ExtResource("93_54585")
+
+[sub_resource type="Resource" id="Resource_0b26s"]
+script = ExtResource("45_0ywsg")
+item = SubResource("Resource_ym0aa")
+
 [sub_resource type="Resource" id="Resource_c1jjd"]
 script = ExtResource("78_54585")
 table = ExtResource("79_w3fjj")
@@ -1276,6 +1281,7 @@ table = ExtResource("79_w3fjj")
 [sub_resource type="Resource" id="Resource_8l7p3"]
 script = ExtResource("47_mvljt")
 scene = ExtResource("46_grigp")
+contents = [SubResource("Resource_0b26s")]
 lootDraws = [SubResource("Resource_c1jjd")]
 
 [sub_resource type="Resource" id="Resource_44np4"]
@@ -1299,6 +1305,14 @@ anchorXZ = Vector2i(143, 112)
 source = ExtResource("48_uaahq")
 custom = SubResource("Resource_8r8bi")
 
+[sub_resource type="Resource" id="Resource_8pgmp"]
+script = ExtResource("itemdesc_mig")
+item = ExtResource("93_54585")
+
+[sub_resource type="Resource" id="Resource_g2652"]
+script = ExtResource("45_0ywsg")
+item = SubResource("Resource_8pgmp")
+
 [sub_resource type="Resource" id="Resource_165mj"]
 script = ExtResource("78_54585")
 table = ExtResource("79_w3fjj")
@@ -1306,6 +1320,7 @@ table = ExtResource("79_w3fjj")
 [sub_resource type="Resource" id="Resource_iqpwl"]
 script = ExtResource("47_mvljt")
 scene = ExtResource("46_grigp")
+contents = [SubResource("Resource_g2652")]
 lootDraws = [SubResource("Resource_165mj")]
 
 [sub_resource type="Resource" id="Resource_yxrsf"]

@@ -3,10 +3,10 @@
 [ext_resource type="Script" uid="uid://urfubfyfd34p" path="res://scripts/data/effects/ItemEffect.cs" id="1_033qx"]
 [ext_resource type="Script" uid="uid://cjrr8wukx6bb5" path="res://scripts/data/items/ConsumableData.cs" id="1_item_data"]
 [ext_resource type="Texture2D" uid="uid://1f1mfd4gvxc5" path="res://assets/textures/items/MushroomOrange.png" id="2_sprite"]
-[ext_resource type="Resource" uid="uid://c3ytrvm8kkbkt" path="res://resources/data/items/loot/mushroom.tres" id="3_parent"]
+[ext_resource type="Resource" uid="uid://c3ytrvm8kkbkt" path="res://resources/data/items/food/mushroom.tres" id="3_parent"]
 [ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="4_gyeug"]
 [ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="6_bx6ab"]
-[ext_resource type="PackedScene" uid="uid://cr82wkp0skeks" path="res://scenes/fx/eat_gulp.tscn" id="eat_gulp_fx"]
+[ext_resource type="PackedScene" path="res://scenes/fx/eat_gulp.tscn" id="eat_gulp_fx"]
 
 [resource]
 script = ExtResource("1_item_data")

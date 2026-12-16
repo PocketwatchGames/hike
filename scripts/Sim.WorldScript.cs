@@ -87,12 +87,54 @@ public partial class Sim
         }
     }
 
-    // The player took an item from a world pickup (Loot.TryDepositItem).
-    public void DispatchItemPickedUp(ItemData item)
+    // A party member's inventory changed (Player). Only the controlled member's
+    // reaches the script, on the next tick: one trade changes it many times, some
+    // of them part-way through.
+    public void NotifyInventoryChanged(Player member)
     {
-        if (_scriptApi != null && item != null)
+        if (member == _player)
         {
-            _worldState?.ScriptData?.OnItemPickedUp(_scriptApi, item);
+            _scriptInventoryDirty = true;
+        }
+    }
+
+    private bool _scriptInventoryDirty;
+    // Whose inventory the script last heard about; a new one counts as a change.
+    private Player _scriptInventoryOwner;
+    private bool _scriptPlayerFree;
+    // The in-world hour the script last heard; -1 before the first tick.
+    private long _scriptHour = -1;
+
+    // Called from Tick.
+    private void TickScriptEvents()
+    {
+        if (_scriptApi == null)
+        {
+            return;
+        }
+        if (_scriptInventoryOwner != _player)
+        {
+            _scriptInventoryOwner = _player;
+            _scriptInventoryDirty = true;
+        }
+        if (_scriptInventoryDirty)
+        {
+            _scriptInventoryDirty = false;
+            _worldState?.ScriptData?.OnInventoryChanged(_scriptApi);
+        }
+        long hour = _scriptApi.WorldMinutes / WorldScriptApi.MinutesPerHour;
+        bool hourPassed = _scriptHour >= 0 && hour != _scriptHour;
+        _scriptHour = hour;
+        if (hourPassed)
+        {
+            _worldState?.ScriptData?.OnHour(_scriptApi);
+        }
+        bool free = _scriptApi.IsPlayerFree();
+        bool becameFree = free && !_scriptPlayerFree;
+        _scriptPlayerFree = free;
+        if (becameFree)
+        {
+            _worldState?.ScriptData?.OnPlayerFree(_scriptApi);
         }
     }
 

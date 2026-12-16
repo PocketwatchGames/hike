@@ -2658,6 +2658,14 @@ public static class CVars
         DebugVerbs.SetDisabled(((CVarString)cvar).Value, false);
     });
 
+    // `vanish <name>` — hide a named, streamed-in mob as a world script does. It
+    // stays loaded from then on, so a setup that teleports away from a mob the
+    // script will Reappear runs this first.
+    public static CVarString vanishMob = new CVarString("vanish", "", (cvar) =>
+    {
+        DebugVerbs.Vanish(((CVarString)cvar).Value);
+    });
+
     // `next_day` — skip straight to the next sunrise, rolling the dawn (and so
     // every world-script OnDawn hook) without resting. Sim-only: no fade, no
     // heal, and deliberately no autosave over the dev save.

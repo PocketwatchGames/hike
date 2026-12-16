@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
 [ext_resource type="Script" uid="uid://rgsn3i1pdqkv" path="res://scripts/data/items/ItemCount.cs" id="2_0illi"]
+[ext_resource type="Resource" uid="uid://dibo02cdspray" path="res://resources/data/items/weapons/mace.tres" id="4_0illi"]
 [ext_resource type="Script" uid="uid://3h0g6cv5drq7" path="res://scripts/data/characters/LoyaltyGift.cs" id="4_uauec"]
 [ext_resource type="Script" uid="uid://bxtvjnrohraru" path="res://scripts/data/items/ItemTagPreference.cs" id="10_8v0vs"]
 [ext_resource type="Resource" uid="uid://48v0d33pmbss" path="res://resources/data/worlds/shared/npcs/appearances/hermit.tres" id="11_mgj0k"]
@@ -11,7 +12,6 @@
 [ext_resource type="Resource" uid="uid://b2sw7lq7w1tsp" path="res://resources/data/worlds/antica/conversations/festering_man_conversation.tres" id="28_aarnj"]
 [ext_resource type="Resource" uid="uid://bukfpnhl656fs" path="res://resources/data/items/ammo/lead_ball.tres" id="28_mgj0k"]
 [ext_resource type="Resource" uid="uid://1hwxbas7wmc2" path="res://resources/data/status_effects/items/upgrade_gear_sturdy.tres" id="29_hcgh4"]
-[ext_resource type="Resource" uid="uid://2dapruuywyrx" path="res://resources/data/items/weapons/mace_simple.tres" id="30_0wuby"]
 [ext_resource type="Script" uid="uid://dkowx1ny0eu5e" path="res://scripts/data/characters/MobInventoryData.cs" id="30_aarnj"]
 [ext_resource type="Resource" uid="uid://csrlvyv1ra003" path="res://resources/data/items/scrolls/scroll_scritch_4.tres" id="33_itcdu"]
 [ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="itemdesc_mig"]
@@ -22,7 +22,7 @@ effect = ExtResource("29_hcgh4")
 
 [sub_resource type="Resource" id="Resource_t75eu"]
 script = ExtResource("itemdesc_mig")
-item = ExtResource("30_0wuby")
+item = ExtResource("4_0illi")
 statusEffects = Array[ExtResource("21_8gal1")]([SubResource("Resource_esoxi")])
 
 [sub_resource type="Resource" id="Resource_apavy"]

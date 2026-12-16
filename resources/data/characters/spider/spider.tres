@@ -15,7 +15,7 @@
 [ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="dr_range"]
 [ext_resource type="Script" uid="uid://dyappshgp56j5" path="res://scripts/data/loot/LootDraw.cs" id="ld_draw"]
 [ext_resource type="Resource" path="res://resources/data/loot/keys/common.tres" id="ld_key_common"]
-[ext_resource type="Resource" uid="uid://d0y12rtrmtgie" path="res://resources/data/items/loot/spider_legs.tres" id="meat"]
+[ext_resource type="Resource" uid="uid://d0y12rtrmtgie" path="res://resources/data/items/food/spider_legs.tres" id="meat"]
 
 [sub_resource type="Resource" id="anim_attack"]
 script = ExtResource("4_animdata")

@@ -1166,14 +1166,12 @@ public partial class Loot : RigidBody3D, IInteractive, IWorldEntity, ISyncsSimSt
 		}
 		// Resolved before the take: a merge into an existing stack drains `toAdd`.
 		string line = announce ? FormatPickupLine(toAdd) : null;
-		ItemData taken = toAdd.data;
 		// Where the item lands is the player's decision, not the loot's. A refusal
 		// leaves the pile in the world.
 		if (!player.TakeItem(toAdd))
 		{
 			return false;
 		}
-		_world?.DispatchItemPickedUp(taken);
 		if (line != null)
 		{
 			GameClient.Current?.Announce(new Announcement

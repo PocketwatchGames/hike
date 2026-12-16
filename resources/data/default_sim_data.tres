@@ -115,7 +115,7 @@
 [ext_resource type="Resource" uid="uid://bl67mq0iuewk8" path="res://resources/data/actions/search_action.tres" id="117_wilqk"]
 [ext_resource type="Script" uid="uid://cwsupywxryaqp" path="res://scripts/data/meals/MealData.cs" id="meal_script"]
 [ext_resource type="Resource" path="res://resources/data/worlds/default_world/conversations/merchant_conversation.tres" id="merchant_defaults"]
-[ext_resource type="Resource" uid="uid://vcyxumjsqyfg" path="res://resources/data/items/materials/beads.tres" id="rc_beads"]
+[ext_resource type="Resource" uid="uid://vcyxumjsqyfg" path="res://resources/data/items/loot/beads.tres" id="rc_beads"]
 [ext_resource type="Resource" uid="uid://fpa73eeswwnb" path="res://resources/data/items/consumables/health_potion.tres" id="rc_health_potion"]
 [ext_resource type="Resource" uid="uid://cvf5c3uphf55d" path="res://resources/data/items/consumables/health_potion_superior.tres" id="rc_health_potion_superior"]
 [ext_resource type="Resource" path="res://resources/data/runes/rune_01.tres" id="rune_01"]

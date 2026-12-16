@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ScriptVariableData" format=3]
+
+[ext_resource type="Script" uid="uid://cq2svar0data8" path="res://scripts/data/scripting/ScriptVariableData.cs" id="1_svd"]
+
+[resource]
+script = ExtResource("1_svd")
+id = &"antica_charged_ranged_due"
+type = 1
+description = "Antica: the in-world minute (WorldScriptApi.WorldMinutes) from which the fairy may give her charged_ranged lesson. Set when charged_attack plays; 0 before that."

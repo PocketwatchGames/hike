@@ -682,6 +682,35 @@ public static class DebugVerbs
         GD.Print($"{verb}: {tokens[0]} ({count} entit{(count == 1 ? "y" : "ies")}) {(disabled ? "off" : "on")}.");
     }
 
+    public static void Vanish(string arg)
+    {
+        const string verb = "vanish";
+        Sim sim = Sim.Current;
+        if (sim?.WorldState == null)
+        {
+            GD.PrintErr($"{verb}: no running game.");
+            return;
+        }
+        string[] tokens = Tokenize(arg);
+        if (tokens.Length == 0 || tokens[0] == ListToken)
+        {
+            var names = new SortedSet<string>(System.StringComparer.Ordinal);
+            foreach (EntitySimState entity in sim.WorldState.AllNamed())
+            {
+                if (entity is MobSimState && entity.RuntimeNode != null)
+                {
+                    names.Add(entity.Name);
+                }
+            }
+            GD.Print($"{verb}: usage `{verb} <name>`. Streamed-in named mobs: " + string.Join(", ", names));
+            return;
+        }
+        if (new WorldScriptApi(sim).Vanish(tokens[0]))
+        {
+            GD.Print($"{verb}: {tokens[0]}");
+        }
+    }
+
     public static void SetVar(string arg)
     {
         ScriptVariableBank vars = Sim.Current?.WorldState?.SimState?.ScriptVars;

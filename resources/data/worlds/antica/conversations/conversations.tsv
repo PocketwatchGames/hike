@@ -25,7 +25,13 @@ intro_fairy		Glowing Figure	undismissable		greeting				wake_up		It moves! It has
 			undismissable		bridge4				vocalize	name_player	You don’t have hair on your shoulders… does that mean you’re bald? What’s your name again?
 									vocalize		[player_name]! Nice to meet you! My name is Brackish.
 			undismissable		bridge5				vocalize	change_appearance	But here’s the thing, I don’t like how your face is. Do you want me to change it for you?
-			undismissable		charged_attack				vocalize		Oooh, that weapon has some zip! If you hold the attack button it will do some magic stuff!
+			undismissable		charged_attack				vocalize		Oooh, that weapon has some zip! If you hold [input:melee] it will do some magic stuff!
+						oil					Charging up an attack like that takes oil, though. Y’know, the kind you use in a lantern?
+				x	oil	why_oil					Why oil?
+					why_oil						Bones of the fossils. Those hairy people call ‘em Primes. But they’re fossils. And they still got power in em.
+											So hold that attack button and let loose!
+			undismissable		charged_ranged				vocalize		Don’t forget you can charge up your attacks with most weapons for a magical attack! Just make sure you have enough oil.
+			undismissable		shield				vocalize		Oh what’s that? The nasties can’t touch you if you hold [input:sneak]. And if you press [input:sneak] at just the right time you can bash them right back!
 festering_man		The Festering Man			greeting	language	scritch	npcvar:return=false		disable:this_way3_talk	Another! The sea spat you out too, huh?
 					greeting_return	mates	scritch	npcvar:return=true			Ah, the sodden one returns.
 				x	language	gestures	common	understands:scritch<75%			Your language is foreign to me. Do you speak the common tongue?

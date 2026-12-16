@@ -22,8 +22,43 @@ public class WorldScriptApi
 
     public int DayNumber => _sim.DayNumber;
 
+    public const int MinutesPerHour = 60;
+    private const int MinutesPerDay = 24 * MinutesPerHour;
+
+    // The in-world clock in whole minutes since the run's first sunrise: only
+    // ever increasing, sleeps included, and an integer so a deadline fits a
+    // script variable.
+    public long WorldMinutes => (long)(_sim.WorldClockDays * MinutesPerDay);
+
     // Is the player in combat (CombatTracker)? OnCombatEnded fires when it ends.
     public bool IsInCombat() => GameClient.Current?.InCombat ?? false;
+
+    // Can the player be interrupted: alive, out of combat, and in control — no
+    // conversation, trade or other screen up? OnPlayerFree fires when it turns true.
+    public bool IsPlayerFree()
+    {
+        GameClient client = GameClient.Current;
+        return client?.Player != null && !client.Player.IsDead && !client.InCombat && !client.InputSuppressed;
+    }
+
+    // Does the controlled player carry (backpack and sacks, equipped or not) an
+    // item `match` accepts?
+    public bool IsCarrying(System.Predicate<ItemData> match)
+    {
+        Inventory inventory = _sim.player?.Inventory;
+        if (inventory == null)
+        {
+            return false;
+        }
+        foreach (ItemState item in inventory.EnumerateAll())
+        {
+            if (item?.data != null && match(item.data))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     public bool GetBool(StringName id) => Vars?.GetBool(id) ?? false;
 

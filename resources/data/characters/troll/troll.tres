@@ -19,7 +19,7 @@
 [ext_resource type="Resource" path="res://resources/data/loot/keys/common.tres" id="ld_key_common"]
 [ext_resource type="Resource" path="res://resources/data/loot/keys/gear.tres" id="ld_key_gear"]
 [ext_resource type="Resource" path="res://resources/data/loot/keys/treasure.tres" id="ld_key_treasure"]
-[ext_resource type="Resource" uid="uid://bimryqq5iitw3" path="res://resources/data/items/loot/troll_meat.tres" id="meat"]
+[ext_resource type="Resource" uid="uid://bimryqq5iitw3" path="res://resources/data/items/food/troll_meat.tres" id="meat"]
 
 [sub_resource type="Resource" id="Resource_anim_attack"]
 script = ExtResource("7_animdata")

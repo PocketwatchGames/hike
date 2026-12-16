@@ -5,6 +5,18 @@
 [ext_resource type="PackedScene" uid="uid://b2ajnmyqnbisy" path="res://scenes/gui/player_preview.tscn" id="player_preview"]
 [ext_resource type="Script" uid="uid://djw1jy7jp0ugy" path="res://scripts/gui/AppearanceOption.cs" id="3_option"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_focus"]
+draw_center = false
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(1, 0.8, 0.25, 1)
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
 [node name="AppearanceScreen" type="Control" unique_id=1391817300 node_paths=PackedStringArray("_preview", "_genderTitle", "_skinToneTitle", "_hairColorTitle", "_hairStyleTitle", "_genderOptions", "_skinToneOptions", "_hairColorOptions", "_hairStyleOptions", "_optionTemplate", "_doneButton")]
 layout_mode = 3
 anchors_preset = 15
@@ -167,12 +179,14 @@ theme_override_constants/v_separation = 8
 layout_mode = 2
 size_flags_horizontal = 8
 theme_type_variation = &"ParchmentButton"
+theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
 
 [node name="OptionTemplate" type="Button" parent="." unique_id=1682221477 node_paths=PackedStringArray("_swatch")]
 visible = false
 custom_minimum_size = Vector2(56, 48)
 layout_mode = 0
 theme_type_variation = &"ParchmentButton"
+theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
 toggle_mode = true
 script = ExtResource("3_option")
 _swatch = NodePath("Swatch")

@@ -6,7 +6,7 @@
 [ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="material_count"]
 [ext_resource type="Script" uid="uid://dart2hsjy0sug" path="res://scripts/data/combat/Modifier.cs" id="modifier_1"]
 [ext_resource type="Script" uid="uid://bovyciaikopwb" path="res://scripts/data/combat/StatModifier.cs" id="m_script"]
-[ext_resource type="Resource" uid="uid://vcyxumjsqyfg" path="res://resources/data/items/materials/beads.tres" id="repair_beads"]
+[ext_resource type="Resource" uid="uid://vcyxumjsqyfg" path="res://resources/data/items/loot/beads.tres" id="repair_beads"]
 [ext_resource type="Resource" path="res://resources/data/items/materials/steel.tres" id="repair_steel"]
 
 [sub_resource type="Resource" id="m_nightvision"]

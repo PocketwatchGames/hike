@@ -12,7 +12,7 @@
 [ext_resource type="Script" uid="uid://dyappshgp56j5" path="res://scripts/data/loot/LootDraw.cs" id="ld_draw"]
 [ext_resource type="Resource" path="res://resources/data/loot/keys/common.tres" id="ld_key_common"]
 [ext_resource type="Resource" path="res://resources/data/loot/keys/gear.tres" id="ld_key_gear"]
-[ext_resource type="Resource" uid="uid://bn4mhxmvci5uo" path="res://resources/data/items/loot/rat_meat.tres" id="meat"]
+[ext_resource type="Resource" uid="uid://bn4mhxmvci5uo" path="res://resources/data/items/food/rat_meat.tres" id="meat"]
 
 [sub_resource type="Resource" id="Resource_anim_attack"]
 script = ExtResource("4_animdata")

@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="icr_buried"]
 [ext_resource type="Script" uid="uid://c2qx7n8rkmdt5" path="res://scripts/data/items/ItemDescriptor.cs" id="itemdesc_mig"]
 [ext_resource type="PackedScene" uid="uid://b8rq2dnk7vxce" path="res://scenes/interactives/buried_spot.tscn" id="r1"]
-[ext_resource type="Resource" uid="uid://dq2wv8k7rmn3c" path="res://resources/data/items/loot/carrot.tres" id="r2"]
+[ext_resource type="Resource" uid="uid://dq2wv8k7rmn3c" path="res://resources/data/items/food/carrot.tres" id="r2"]
 [ext_resource type="Resource" uid="uid://daxn4tq8wpv2r" path="res://resources/data/buried/carrot_patch.tres" id="r3"]
 [ext_resource type="Script" uid="uid://cruw4anaypwt" path="res://scripts/data/spawn/BuriedSpotSpawnEntry.cs" id="script"]
 

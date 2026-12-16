@@ -39,11 +39,15 @@ using Godot;
 //                        `bridge5`) and opens that branch as a conversation;
 //                        when it closes, its box goes off. bridge3 also turns
 //                        off bridge_trigger and bridge2_trigger.
-//   weapon pickup     -> once bridge5_trigger has been crossed, the first
-//                        weapon picked up with a charged attack: once the
-//                        player is out of combat their controls go, she
-//                        appears over them and opens `charged_attack`; when
-//                        it closes she vanishes. Never again.
+//   gear lessons      -> each once, wherever the player is: the first time they
+//                        carry a melee weapon with a charged attack
+//                        (`charged_attack`) or a shield (`shield`) and are free
+//                        (no fight, no screen up), their controls go, she
+//                        appears over them and opens it; when it closes she
+//                        vanishes. A ranged weapon with a charged attack brings
+//                        `charged_ranged` the same way, but only once
+//                        chargedRangedDelayHours have passed since
+//                        `charged_attack`.
 //   relic handed to   -> he takes it (NpcData.wantedItems), the trade closes
 //   southfork_leader     and he says `reward_progress`; the one that completes
 //                        the set says `reward` instead.
@@ -61,13 +65,11 @@ public partial class WorldScriptAntica : WorldScriptData
 
     [ScriptVariableName] private const string GutsDone = "antica_guts_done";
     [ScriptVariableName] private const string DeadFriendFound = "antica_dead_friend_found";
-    [ScriptVariableName] private const string ChargedAttackStage = "antica_charged_attack";
-
-    // ChargedAttackStage's values.
-    private const long ChargedNotYet = 0;
-    private const long ChargedArmed = 1;
-    private const long ChargedPending = 2;
-    private const long ChargedDone = 3;
+    [ScriptVariableName] private const string ChargedAttackTaught = "antica_charged_attack";
+    // The WorldMinutes from which charged_ranged may play, set when charged_attack does.
+    [ScriptVariableName] private const string ChargedRangedDueAt = "antica_charged_ranged_due";
+    [ScriptVariableName] private const string ChargedRangedTaught = "antica_charged_ranged";
+    [ScriptVariableName] private const string ShieldTaught = "antica_shield";
 
     // Where she appears: waypoints and named entities.
     [PlacementName] private const string BearBody = "bear_body";
@@ -124,6 +126,8 @@ public partial class WorldScriptAntica : WorldScriptData
     [ConversationKey(IntroFairy)] private const string TalkBridge4 = "bridge4";
     [ConversationKey(IntroFairy)] private const string TalkBridge5 = "bridge5";
     [ConversationKey(IntroFairy)] private const string TalkChargedAttack = "charged_attack";
+    [ConversationKey(IntroFairy)] private const string TalkChargedRanged = "charged_ranged";
+    [ConversationKey(IntroFairy)] private const string TalkShield = "shield";
 
     [PlacementName] private const string SouthforkLeader = "southfork_leader";
     [ConversationKey(SouthforkLeader)] private const string TalkRelicProgress = "reward_progress";
@@ -137,9 +141,11 @@ public partial class WorldScriptAntica : WorldScriptData
     // How long she lingers after the player steps out of a box before she
     // vanishes. Stepping back in, or into another box, cancels it.
     [Export(PropertyHint.Range, "0,5,0.1")] public float leaveGraceSeconds = 1f;
-    // How long after the player is out of combat (or picks the weapon up, if
-    // they never were in it) before she appears for the charged-attack lesson.
-    [Export(PropertyHint.Range, "0,10,0.1")] public float chargedAttackDelaySeconds = 1.5f;
+    // How long the player must have been free, with the gear in hand, before she
+    // appears for a gear lesson.
+    [Export(PropertyHint.Range, "0,10,0.1")] public float gearLessonDelaySeconds = 1.5f;
+    // In-world hours between the charged_attack lesson and the charged_ranged one.
+    [Export(PropertyHint.Range, "0,72,0.5")] public float chargedRangedDelayHours = 12f;
 
     // The party wakes to the fairy talking to them, with no HUD until she is done.
     public override void OnNewGame(WorldScriptApi api)
@@ -207,10 +213,6 @@ public partial class WorldScriptAntica : WorldScriptData
                 AppearAndTalk(api, Bridge4Spot, trigger, TalkBridge4);
                 break;
             case Bridge5Trigger:
-                if (api.GetInt(ChargedAttackStage) == ChargedNotYet)
-                {
-                    api.SetInt(ChargedAttackStage, ChargedArmed);
-                }
                 AppearAndTalk(api, Bridge5Spot, trigger, TalkBridge5);
                 break;
         }
@@ -257,53 +259,75 @@ public partial class WorldScriptAntica : WorldScriptData
         }
     }
 
-    // Past the bridge, the first weapon picked up with a charged attack queues
-    // her lesson on it; it plays once the player is out of combat.
-    public override void OnItemPickedUp(WorldScriptApi api, ItemData item)
+    public override void OnInventoryChanged(WorldScriptApi api)
     {
-        if (api.GetInt(ChargedAttackStage) != ChargedArmed
-            || item is not WeaponData weapon
-            || weapon.actionProfile == null
-            || !weapon.actionProfile.HasChargedTier())
+        TeachGearWhenFree(api);
+    }
+
+    // charged_ranged comes due by the clock.
+    public override void OnHour(WorldScriptApi api)
+    {
+        TeachGearWhenFree(api);
+    }
+
+    public override void OnPlayerFree(WorldScriptApi api)
+    {
+        TeachGearWhenFree(api);
+    }
+
+    // If a gear lesson is due and the player is free, she appears over them after
+    // a beat and opens it — checked again then, since a fight or a screen may have
+    // started meanwhile (OnPlayerFree comes back here when it ends). One at a
+    // time: closing one lesson frees the player, which brings on the next.
+    private void TeachGearWhenFree(WorldScriptApi api)
+    {
+        if (!api.IsPlayerFree() || DueGearLesson(api) == null)
         {
             return;
         }
-        api.SetInt(ChargedAttackStage, ChargedPending);
-        TeachChargedAttackWhenCalm(api);
-    }
-
-    public override void OnCombatEnded(WorldScriptApi api)
-    {
-        TeachChargedAttackWhenCalm(api);
-    }
-
-    // A lesson still pending when the game was saved (picked up mid-fight, then
-    // a death wake) is given once play resumes.
-    public override void OnLoaded(WorldScriptApi api)
-    {
-        TeachChargedAttackWhenCalm(api);
-    }
-
-    // If the lesson is pending and the player is not fighting, she appears over
-    // them after a beat and opens it — checked again then, since a fight may
-    // have started meanwhile (its end comes back here).
-    private void TeachChargedAttackWhenCalm(WorldScriptApi api)
-    {
-        if (api.GetInt(ChargedAttackStage) != ChargedPending || api.IsInCombat())
+        api.After(gearLessonDelaySeconds, a =>
         {
-            return;
-        }
-        api.After(chargedAttackDelaySeconds, a =>
-        {
-            if (a.GetInt(ChargedAttackStage) != ChargedPending || a.IsInCombat())
+            if (!a.IsPlayerFree() || DueGearLesson(a) is not { } lesson)
             {
                 return;
             }
-            if (a.StartConversationAtPlayer(IntroFairy, TalkChargedAttack, b => b.Vanish(IntroFairy)))
+            if (a.StartConversationAtPlayer(IntroFairy, lesson.talk, b => b.Vanish(IntroFairy)))
             {
-                a.SetInt(ChargedAttackStage, ChargedDone);
+                a.SetBool(lesson.taught, true);
+                if (lesson.taught == ChargedAttackTaught)
+                {
+                    a.SetInt(ChargedRangedDueAt, a.WorldMinutes + (long)(chargedRangedDelayHours * WorldScriptApi.MinutesPerHour));
+                }
             }
         });
+    }
+
+    // The lesson on something the player is carrying that she has yet to give.
+    private static (string taught, string talk)? DueGearLesson(WorldScriptApi api)
+    {
+        if (!api.GetBool(ChargedAttackTaught) && api.IsCarrying(item => IsCharged(item, EInventorySlot.WeaponLeft)))
+        {
+            return (ChargedAttackTaught, TalkChargedAttack);
+        }
+        if (!api.GetBool(ShieldTaught) && api.IsCarrying(item => item is ShieldData))
+        {
+            return (ShieldTaught, TalkShield);
+        }
+        if (!api.GetBool(ChargedRangedTaught) && api.GetBool(ChargedAttackTaught)
+            && api.WorldMinutes >= api.GetInt(ChargedRangedDueAt)
+            && api.IsCarrying(item => IsCharged(item, EInventorySlot.WeaponRight)))
+        {
+            return (ChargedRangedTaught, TalkChargedRanged);
+        }
+        return null;
+    }
+
+    // A weapon of this slot (WeaponLeft = melee, WeaponRight = ranged) with a
+    // charged attack.
+    private static bool IsCharged(ItemData item, EInventorySlot slot)
+    {
+        return item is WeaponData weapon && weapon.CanonicalSlot == slot
+            && (weapon.actionProfile?.HasChargedTier() ?? false);
     }
 
     // Handing over a relic closes the trade and opens his reply. Only a hand-over

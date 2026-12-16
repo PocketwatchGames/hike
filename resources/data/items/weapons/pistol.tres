@@ -24,20 +24,20 @@
 [ext_resource type="Script" uid="uid://b5h7q3xk1an2m" path="res://scripts/data/effects/StatusEffectBuildup.cs" id="22_17x6i"]
 [ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="29_hubgs"]
 [ext_resource type="PackedScene" path="res://scenes/fx/gun_misfire.tscn" id="dryfire"]
+[ext_resource type="Resource" uid="uid://de7x71tv3loun" path="res://resources/data/screen_flashes/weapon_fire.tres" id="fire_flash"]
 [ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="material_count"]
 [ext_resource type="Resource" path="res://resources/data/items/materials/gunpowder.tres" id="repair_gunpowder"]
 [ext_resource type="Resource" path="res://resources/data/items/materials/lead.tres" id="repair_lead"]
 [ext_resource type="Resource" path="res://resources/data/items/materials/steel.tres" id="salvage_steel"]
-[ext_resource type="Resource" uid="uid://de7x71tv3loun" path="res://resources/data/screen_flashes/weapon_fire.tres" id="fire_flash"]
 
 [sub_resource type="Resource" id="Resource_event_scatter"]
 script = ExtResource("3_event")
 type = 42278980
-screenFlash = ExtResource("fire_flash")
 fx = ExtResource("8_fire")
 cameraShakeMagnitude = 0.12
 cameraShakeDuration = 0.12
 cameraShakeRange = 15.0
+screenFlash = ExtResource("fire_flash")
 noiseDecibels = 0.2
 impactEnvironmentEffect = ExtResource("7_hitsolid")
 impactHealthEffect = ExtResource("7_hitcreature")
@@ -73,7 +73,6 @@ impactBackstabEffect = ExtResource("7_hitcreature")
 [sub_resource type="Resource" id="Resource_event_heavy"]
 script = ExtResource("3_event")
 type = 42280004
-screenFlash = ExtResource("fire_flash")
 animName = 20
 fx = ExtResource("8_fire")
 damageProfileKey = &"charged"
@@ -81,6 +80,7 @@ motionForwardSpeed = -10.0
 cameraShakeMagnitude = 0.12
 cameraShakeDuration = 0.12
 cameraShakeRange = 15.0
+screenFlash = ExtResource("fire_flash")
 noiseDecibels = 0.2
 impactEnvironmentEffect = ExtResource("7_hitsolid")
 impactHealthEffect = ExtResource("7_hitcreature")
@@ -170,7 +170,6 @@ item = ExtResource("salvage_steel")
 
 [resource]
 script = ExtResource("2_weapon")
-typeTags = 2
 ammoType = 2
 dryFireEffect = ExtResource("dryfire")
 rightHandSlot = true
@@ -192,5 +191,6 @@ displayName = &"Pistol"
 description = "A short flintlock that fires a single lead ball. Quick to shoot. Hold for an aimed shot."
 value = 60
 inventorySprite = ExtResource("15_sprite")
+typeTags = 2
 heldModel = ExtResource("20_held")
 salvage = Array[ExtResource("material_count")]([SubResource("salvage_gunpowder"), SubResource("salvage_lead"), SubResource("salvage_steel")])

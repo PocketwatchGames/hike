@@ -254,10 +254,51 @@ script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_charged_attack_01"
 startActions = Array[Object]([ExtResource("Act_vocalize")])
 
+[sub_resource type="Resource" id="Line_charged_attack_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_charged_attack_02"
+
 [sub_resource type="Resource" id="Branch_charged_attack"]
 script = ExtResource("Script_ConversationBranch")
 name = &"charged_attack"
-lines = [SubResource("Line_charged_attack_1")]
+lines = [SubResource("Line_charged_attack_1"), SubResource("Line_charged_attack_2")]
+exitGroup = &"oil"
+isPrimaryGroupEntry = true
+dismissable = false
+
+[sub_resource type="Resource" id="Line_why_oil_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_why_oil_01"
+
+[sub_resource type="Resource" id="Line_why_oil_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_why_oil_02"
+
+[sub_resource type="Resource" id="Branch_why_oil"]
+script = ExtResource("Script_ConversationBranch")
+name = &"why_oil"
+lines = [SubResource("Line_why_oil_1"), SubResource("Line_why_oil_2")]
+
+[sub_resource type="Resource" id="Line_charged_ranged_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_charged_ranged_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
+
+[sub_resource type="Resource" id="Branch_charged_ranged"]
+script = ExtResource("Script_ConversationBranch")
+name = &"charged_ranged"
+lines = [SubResource("Line_charged_ranged_1")]
+dismissable = false
+
+[sub_resource type="Resource" id="Line_shield_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_shield_01"
+startActions = Array[Object]([ExtResource("Act_vocalize")])
+
+[sub_resource type="Resource" id="Branch_shield"]
+script = ExtResource("Script_ConversationBranch")
+name = &"shield"
+lines = [SubResource("Line_shield_1")]
 dismissable = false
 
 [sub_resource type="Resource" id="Resp_trait1_1"]
@@ -300,9 +341,19 @@ script = ExtResource("Script_ConversationResponseGroup")
 name = &"trait2"
 responses = [SubResource("Resp_trait2_1"), SubResource("Resp_trait2_2"), SubResource("Resp_trait2_3")]
 
+[sub_resource type="Resource" id="Resp_oil_1"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"intro_fairy_oil_why_oil"
+destination = &"why_oil"
+
+[sub_resource type="Resource" id="Group_oil"]
+script = ExtResource("Script_ConversationResponseGroup")
+name = &"oil"
+responses = [SubResource("Resp_oil_1")]
+
 [resource]
 script = ExtResource("Script_ConversationData")
 entryBranches = [SubResource("Entry_1")]
-branches = [SubResource("Branch_greeting"), SubResource("Branch_climb"), SubResource("Branch_guts"), SubResource("Branch_melee"), SubResource("Branch_sneak"), SubResource("Branch_ranged"), SubResource("Branch_this_way"), SubResource("Branch_this_way2"), SubResource("Branch_smell"), SubResource("Branch_gross_man"), SubResource("Branch_look"), SubResource("Branch_tasty"), SubResource("Branch_bridge"), SubResource("Branch_bridge2"), SubResource("Branch_bridge3"), SubResource("Branch_bridge4"), SubResource("Branch_bridge5"), SubResource("Branch_charged_attack")]
-responseGroups = [SubResource("Group_trait1"), SubResource("Group_trait2")]
+branches = [SubResource("Branch_greeting"), SubResource("Branch_climb"), SubResource("Branch_guts"), SubResource("Branch_melee"), SubResource("Branch_sneak"), SubResource("Branch_ranged"), SubResource("Branch_this_way"), SubResource("Branch_this_way2"), SubResource("Branch_smell"), SubResource("Branch_gross_man"), SubResource("Branch_look"), SubResource("Branch_tasty"), SubResource("Branch_bridge"), SubResource("Branch_bridge2"), SubResource("Branch_bridge3"), SubResource("Branch_bridge4"), SubResource("Branch_bridge5"), SubResource("Branch_charged_attack"), SubResource("Branch_why_oil"), SubResource("Branch_charged_ranged"), SubResource("Branch_shield")]
+responseGroups = [SubResource("Group_trait1"), SubResource("Group_trait2"), SubResource("Group_oil")]
 descriptionLocKey = &"intro_fairy_description"

@@ -359,6 +359,7 @@ public partial class Sim : Node3D
     {
         _worldState.GameTimeMs += (ulong)(delta * 1000.0);
         TickScriptDelays();
+        TickScriptEvents();
         TickDormantMobs(delta);
 
         // Advance the in-world clock. time_scale fast-forwards it without

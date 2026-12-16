@@ -40,6 +40,11 @@ public partial class WorldScriptData : Resource
     // that sleep's own OnDawn.
     public virtual void OnRest(WorldScriptApi api) { }
 
+    // The in-world clock passed an hour — once, however many a sleep skipped. For
+    // something due a while after another: keep the WorldScriptApi.WorldMinutes it
+    // is due at in a script variable and compare here.
+    public virtual void OnHour(WorldScriptApi api) { }
+
     // The day->night edge.
     public virtual void OnNightfall(WorldScriptApi api) { }
 
@@ -65,9 +70,16 @@ public partial class WorldScriptData : Resource
     // closes it.
     public virtual void OnItemsGiven(WorldScriptApi api, string mob, System.Collections.Generic.IReadOnlyList<ItemData> items) { }
 
-    // The player picked an item up off the ground (a scroll applied on pickup
-    // included). Not a gift, a purchase or a craft — only a world pickup.
-    public virtual void OnItemPickedUp(WorldScriptApi api, ItemData item) { }
+    // What the controlled player carries may have changed, however it did — a
+    // pickup, a trade, a craft, control passing to another member. At most once a
+    // tick, and also for changes that move nothing (a hotbar selection): ask
+    // WorldScriptApi.IsCarrying what is held now.
+    public virtual void OnInventoryChanged(WorldScriptApi api) { }
+
+    // The player became free (WorldScriptApi.IsPlayerFree): a fight, a
+    // conversation or a screen that had them is over. The moment to retry
+    // something that had to wait.
+    public virtual void OnPlayerFree(WorldScriptApi api) { }
 
     // The player's combat ended (CombatTracker) — won, or got away.
     public virtual void OnCombatEnded(WorldScriptApi api) { }
