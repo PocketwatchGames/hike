@@ -12,12 +12,7 @@ using System.Text;
 // only records how the run changed it, so it is refused against any other.
 public readonly record struct WorldOrigin(string WorldFile, string GeneratorPath, string Fingerprint);
 
-// Where the party last slept to sunrise — home for a load and a death wake. A
-// campfire home is lit on the wake and opens the camp screen; a bed home is a
-// plain wake in play.
-public readonly record struct RestSpot(Vector3 Position, bool AtCampfire);
-
-// A save is the party WAKING AT ITS REST SPOT FROM A REST — at sunrise, or later
+// A save is the party WAKING AT HOME FROM A REST — at sunrise, or later
 // that day when they slept on until rested. It is written at that
 // moment (GameClient.AutosaveAtWake) and a load reproduces it, so everything a
 // rest resets — health, transient effects, mobs, dropped loot, summoned pets
@@ -25,7 +20,7 @@ public readonly record struct RestSpot(Vector3 Position, bool AtCampfire);
 // The day's rolls (weather, well-rested) are seeded from RunSeed + the day, so
 // they come back identical with nothing else stored.
 //
-// Layout: the HEADER (which world, the run seed, the clock, the rest spot) is
+// Layout: the HEADER (which world, the run seed, the clock, home) is
 // read before any world exists; then the resource table every reference in the
 // body indexes — EntitySerializer's, the one WorldFile uses, so a reference into
 // the world's authoring document is stored by value here too; then the BODY,
@@ -34,7 +29,7 @@ public static class SaveGame
 {
 	// Anything that isn't exactly this version is rejected — pre-release saves
 	// are discarded, never upgraded (CLAUDE.md "Priorities").
-	private const int SAVE_VERSION = 79;
+	private const int SAVE_VERSION = 89;
 
 	public static string GlobalPath(string path) => ProjectSettings.GlobalizePath(path);
 
@@ -42,7 +37,7 @@ public static class SaveGame
 
 	// `nodeFor` finds the Player node hosting a roster member — where the member's
 	// inventory, effects and body live.
-	public static void Save(string path, WorldState worldState, Func<PlayerState, Player> nodeFor, RestSpot home)
+	public static void Save(string path, WorldState worldState, Func<PlayerState, Player> nodeFor)
 	{
 		SimState simState = worldState.SimState;
 		if (simState.Party == null)
@@ -67,7 +62,6 @@ public static class SaveGame
 				WriteEntities(bw, worldState, changedChunks);
 				// --- SaveFile.ApplyParty ---
 				simState.Party.Serialize(bw);
-				simState.SerializeStashes(bw);
 				// --- SaveFile.ApplyAfterSpawn ---
 				WriteMembers(bw, simState.Party, nodeFor);
 				simState.ScriptVars.Serialize(bw);
@@ -96,10 +90,9 @@ public static class SaveGame
 			w.Write(worldState.RunSeed);
 			w.Write(worldState.WorldClockDays);
 			w.Write(worldState.GameTimeMs);
-			w.Write(home.Position.X);
-			w.Write(home.Position.Y);
-			w.Write(home.Position.Z);
-			w.Write(home.AtCampfire);
+			w.Write(simState.Home.X);
+			w.Write(simState.Home.Y);
+			w.Write(simState.Home.Z);
 			EntitySerializer.WriteTable(w, table);
 			w.Write(body);
 		}
@@ -124,7 +117,7 @@ public static class SaveGame
 		int runSeed = r.ReadInt32();
 		double worldClockDays = r.ReadDouble();
 		ulong gameTimeMs = r.ReadUInt64();
-		var home = new RestSpot(new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()), r.ReadBoolean());
+		var home = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
 		EntitySerializer.ReadPathTable table = EntitySerializer.ReadTable(r);
 		return new SaveFile(origin, runSeed, worldClockDays, gameTimeMs, home, table, r);
 	}
@@ -268,12 +261,8 @@ public sealed class SaveFile
 	// The in-world clock at the wake: a sunrise, or later that day.
 	public readonly double WorldClockDays;
 	public readonly ulong GameTimeMs;
-	// Where the party wakes. At a campfire home, that fire is lit.
-	public readonly RestSpot Home;
-
-	// How far a campfire's position may sit from the saved anchor and still be
-	// the fire the party slept at (the anchor is that fire's node position).
-	private const float CAMPFIRE_MATCH_DISTANCE = 0.5f;
+	// Where the party wakes (SimState.Home).
+	public readonly Vector3 Home;
 
 	private readonly EntitySerializer.ReadPathTable _table;
 	private readonly BinaryReader _body;
@@ -285,7 +274,7 @@ public sealed class SaveFile
 	// ReconcileStamps brings in line.
 	private readonly List<Vector3I> _savedChunks = new();
 
-	internal SaveFile(WorldOrigin origin, int runSeed, double worldClockDays, ulong gameTimeMs, RestSpot home,
+	internal SaveFile(WorldOrigin origin, int runSeed, double worldClockDays, ulong gameTimeMs, Vector3 home,
 		EntitySerializer.ReadPathTable table, BinaryReader body)
 	{
 		Origin = origin;
@@ -369,48 +358,18 @@ public sealed class SaveFile
 	}
 
 	// 2. Before the Sim is built on this world: the clock and the day's rolls as
-	// the wake left them, and a campfire home as the world's one lit fire so it
-	// streams in lit. A bed home leaves every fire as the saved entities have it.
+	// the wake left them, and home.
 	public void ApplyToWorld(WorldState worldState)
 	{
 		Step(1);
 		worldState.WorldClockDays = WorldClockDays;
 		worldState.GameTimeMs = GameTimeMs;
 		worldState.BeginRun(RunSeed);
-
-		if (!Home.AtCampfire)
-		{
-			return;
-		}
-		// No fire at the anchor (a death before the party ever camped wakes at the
-		// world spawn) leaves every campfire as the world has it.
-		float matchSq = CAMPFIRE_MATCH_DISTANCE * CAMPFIRE_MATCH_DISTANCE;
-		var campfires = new List<CampfireSimState>();
-		CampfireSimState lit = null;
-		foreach (EntitySimState state in worldState.AllChunkEntities())
-		{
-			if (state is CampfireSimState campfire)
-			{
-				campfires.Add(campfire);
-				if (lit == null && (campfire.WorldPosition - Home.Position).LengthSquared() <= matchSq)
-				{
-					lit = campfire;
-				}
-			}
-		}
-		if (lit == null)
-		{
-			return;
-		}
-		foreach (CampfireSimState campfire in campfires)
-		{
-			campfire.Active = campfire == lit;
-		}
-		worldState.SimState.LitCampfire = lit;
+		worldState.SimState.Home = Home;
 	}
 
 	// 3. Before the party is built: the roster (Sim.EnsureParty keeps a party
-	// that already exists), its knowledge and chart, and the stashes.
+	// that already exists), its knowledge and chart.
 	public void ApplyParty(WorldState worldState)
 	{
 		Step(2);
@@ -419,7 +378,6 @@ public sealed class SaveFile
 		try
 		{
 			simState.Party = Party.Read(_body, out _savedMembers);
-			simState.DeserializeStashes(_body);
 		}
 		finally
 		{

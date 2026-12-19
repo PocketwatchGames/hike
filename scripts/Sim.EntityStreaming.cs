@@ -25,6 +25,7 @@ public partial class Sim
 
     public Action<Mob> onMobSpawned;
     public Action<Mob> onMobRemoved;
+    public Action<CampStation> onCampStationSpawned;
     public Action<Discoverable> onDiscoverableSpawned;
     public Action<Discoverable> onDiscoverableRemoved;
     // Map markers self-register here on spawn / deregister on removal (mirrors
@@ -510,6 +511,10 @@ public partial class Sim
         position = default;
         return false;
     }
+
+    // Whether the entities of the chunk holding `position` are streamed in, so one can
+    // be added there at runtime.
+    public bool AreEntitiesResidentAt(Vector3 position) => _activeEntities.ContainsKey(WorldToChunkCoord(position));
 
     // A crumb is usable as a rescue target when its chunk is loaded, active, and
     // currently desired — and isn't the chunk the pet is being rescued out of.

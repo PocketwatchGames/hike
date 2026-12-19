@@ -340,14 +340,15 @@ public sealed class WorldMapMarks
         Fill,
         Frame,
         Line,
+        Ring,
     }
 
     private struct Prim
     {
         public EKind Kind;
-        public Rect2 Rect;      // Fill / Frame; for a Line, its two ends
+        public Rect2 Rect;      // Fill / Frame; a Ring's bounds; for a Line, its two ends
         public Color Color;
-        public float Width;     // Frame / Line, in metres
+        public float Width;     // Frame / Line / Ring, in metres
     }
 
     private readonly System.Collections.Generic.List<Prim> _prims = new();
@@ -371,6 +372,12 @@ public sealed class WorldMapMarks
     public void AddLine(Vector2 from, Vector2 to, Color color, float width)
     {
         _prims.Add(new Prim { Kind = EKind.Line, Rect = new Rect2(from, to - from), Color = color, Width = width });
+    }
+
+    public void AddRing(Vector2 centre, float radius, Color color, float width)
+    {
+        var extent = new Vector2(radius, radius);
+        _prims.Add(new Prim { Kind = EKind.Ring, Rect = new Rect2(centre - extent, extent * 2f), Color = color, Width = width });
     }
 
     // `origin` is the screen position of the map's (0, 0) metre, `scale` the
@@ -402,6 +409,9 @@ public sealed class WorldMapMarks
                     }
                     break;
                 }
+                case EKind.Ring:
+                    ci.DrawArc(r.GetCenter(), r.Size.X * 0.5f, 0f, Mathf.Tau, 64, p.Color, Mathf.Max(1f, p.Width * scale));
+                    break;
                 case EKind.Line:
                     ci.DrawLine(r.Position, r.End, p.Color, Mathf.Max(1f, p.Width * scale));
                     break;

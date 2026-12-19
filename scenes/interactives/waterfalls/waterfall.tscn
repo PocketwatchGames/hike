@@ -1,0 +1,40 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" uid="uid://bkdeckrfwgvl2" path="res://scripts/gameplay/entities/Waterfall.cs" id="1_waterfall"]
+[ext_resource type="Material" path="res://resources/materials/waterfall.tres" id="2_sheet"]
+[ext_resource type="Material" path="res://resources/materials/waterfall_drawdown.tres" id="3_drawdown"]
+[ext_resource type="PackedScene" path="res://scenes/fx/waterfall_lip.tscn" id="4_lip"]
+[ext_resource type="Script" uid="uid://0m33nt9pt44ok" path="res://scripts/gameplay/entities/WaterfallDrink.cs" id="5_drink"]
+[ext_resource type="Script" uid="uid://dvqe1m6ugtppd" path="res://scripts/gameplay/entities/InteractiveBox.cs" id="6_box"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_drink"]
+resource_local_to_scene = true
+
+[node name="Waterfall" type="Node3D" node_paths=PackedStringArray("_sheet", "_audio", "_drink")]
+script = ExtResource("1_waterfall")
+_sheet = NodePath("Sheet")
+_audio = NodePath("Ambience")
+_drink = NodePath("Drink")
+_sheetMaterial = ExtResource("2_sheet")
+_drawdownMaterial = ExtResource("3_drawdown")
+_lipFx = ExtResource("4_lip")
+
+[node name="Sheet" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+
+[node name="Ambience" type="AudioStreamPlayer3D" parent="."]
+bus = &"World3D"
+
+[node name="Drink" type="Node3D" parent="." node_paths=PackedStringArray("_shape")]
+script = ExtResource("5_drink")
+_shape = NodePath("InteractiveBox/CollisionShape3D")
+
+[node name="InteractiveBox" type="Area3D" parent="Drink" node_paths=PackedStringArray("_interactiveNode")]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("6_box")
+_interactiveNode = NodePath("..")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Drink/InteractiveBox"]
+shape = SubResource("BoxShape3D_drink")

@@ -2,25 +2,41 @@
 
 [ext_resource type="PackedScene" uid="uid://bi0li20a44lg5" path="res://scenes/gui/backpack_panel.tscn" id="2_dxbjq"]
 [ext_resource type="Script" uid="uid://b8m03p4f7q2nk" path="res://scripts/gui/InventoryPanel.cs" id="5_panel"]
-[ext_resource type="Texture2D" uid="uid://cxu0m67ovyyb3" path="res://assets/textures/gui/chest.png" id="6_chest"]
 
-[node name="Inventory" type="VBoxContainer" unique_id=518559378 node_paths=PackedStringArray("_tabs", "_grid")]
+[node name="Inventory" type="MarginContainer" unique_id=1047367016 node_paths=PackedStringArray("_tabs", "_grid")]
+custom_minimum_size = Vector2(400, 0)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -10.0
+offset_right = 200.0
+offset_bottom = 10.0
+grow_horizontal = 2
+grow_vertical = 2
 size_flags_horizontal = 4
-size_flags_vertical = 0
-theme_override_constants/separation = 20
+size_flags_vertical = 4
 script = ExtResource("5_panel")
-_tabs = NodePath("Tabs")
-_grid = NodePath("InventoryContainer/Grid")
-_stashIcon = ExtResource("6_chest")
+_tabs = NodePath("VBoxContainer/Tabs")
+_grid = NodePath("VBoxContainer/InventoryContainer/Grid")
 
-[node name="Tabs" type="TabBar" parent="." unique_id=1771457838]
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=971458759]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 20
+
+[node name="Tabs" type="TabBar" parent="VBoxContainer" unique_id=1771457838]
 layout_mode = 2
 theme_override_constants/icon_max_width = 40
 clip_tabs = false
 
-[node name="InventoryContainer" type="VBoxContainer" parent="." unique_id=1495384827]
+[node name="InventoryContainer" type="VBoxContainer" parent="VBoxContainer" unique_id=1495384827]
 layout_mode = 2
 
-[node name="Grid" parent="InventoryContainer" unique_id=1581881252 instance=ExtResource("2_dxbjq")]
+[node name="Grid" parent="VBoxContainer/InventoryContainer" unique_id=1581881252 instance=ExtResource("2_dxbjq")]
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_horizontal = 0
+size_flags_vertical = 2

@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="1_c8bjp"]
 [ext_resource type="Script" uid="uid://ckoqq24nk8tsg" path="res://scripts/data/items/ItemCountRange.cs" id="2_4mhpe"]
 [ext_resource type="Script" uid="uid://ci23e7ltpsb6o" path="res://scripts/data/spawn/SpawnGroupData.cs" id="2_group"]
-[ext_resource type="Resource" path="res://resources/data/world_authoring/spawn_entries/campfire.tres" id="e_campfire"]
+[ext_resource type="Resource" uid="uid://duonr555smejj" path="res://resources/data/world_authoring/spawn_entries/campfire.tres" id="e_campfire"]
 [ext_resource type="Script" uid="uid://bhy5xnkiybhbv" path="res://scripts/data/spawn/SpawnGroupRow.cs" id="grouprow"]
 
 [sub_resource type="Resource" id="Row_campfire"]

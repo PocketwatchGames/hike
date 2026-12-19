@@ -146,12 +146,12 @@ alignment = 1
 [node name="ButtonHintA" parent="MarginContainer3/HBoxContainer2" unique_id=509441122 instance=ExtResource("4_idb3r")]
 layout_mode = 2
 
+[node name="ButtonHintX" parent="MarginContainer3/HBoxContainer2" unique_id=1688664498 instance=ExtResource("4_idb3r")]
+layout_mode = 2
+
 [node name="ButtonHintBelt" parent="MarginContainer3/HBoxContainer2" unique_id=554839615 instance=ExtResource("4_idb3r")]
 layout_mode = 2
 Hold = true
-
-[node name="ButtonHintX" parent="MarginContainer3/HBoxContainer2" unique_id=1688664498 instance=ExtResource("4_idb3r")]
-layout_mode = 2
 
 [node name="ButtonHintUse" parent="MarginContainer3/HBoxContainer2" unique_id=557692158 instance=ExtResource("4_idb3r")]
 layout_mode = 2

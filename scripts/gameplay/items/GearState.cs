@@ -102,10 +102,11 @@ public class GearState : ItemState
 	}
 
 	// In-world hours restoring this piece to full takes: GearData.repairHours
-	// scaled by the fraction of durability missing.
-	public double ComposeRepairHours()
+	// scaled by the fraction of durability missing and the maker's
+	// EStat.CraftTime, rounded up to whole hours, never under one.
+	public int ComposeRepairHours(float craftTimeScale)
 	{
-		return IsRepairable ? _data.repairHours * MissingFraction() : 0.0;
+		return IsRepairable ? Mathf.Max(1, Mathf.CeilToInt(_data.repairHours * MissingFraction() * craftTimeScale)) : 0;
 	}
 
 	private float MissingFraction() => 1f - durability / _data.maxDurability;

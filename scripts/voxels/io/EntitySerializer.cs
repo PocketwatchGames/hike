@@ -21,7 +21,7 @@ public static class EntitySerializer
         FireTrap = 8,
         BerryTree = 9,
         Loot = 10,
-        Campfire = 11,
+        CampStation = 11,
         KnowledgeSource = 12,
         ClimbableTree = 14,
         Boat = 15,
@@ -40,13 +40,13 @@ public static class EntitySerializer
         LadderKit = 29,
         DeathSack = 30,
         Bed = 31,
-        Cookpot = 32,
-        Stash = 33,
-        CraftingStation = 34,
+        // 32 and 34 were a cookpot and a crafting station, now a CampStation.
+        // 33 was a stash, now a CampStation.
         Trigger = 35,
         BombWall = 36,
         AmbientSound = 37,
         MusicSource = 38,
+        Campsite = 39,
     }
 
     // Legacy PropType byte values for loot. PropSimState used to cover loot
@@ -662,11 +662,38 @@ public static class EntitySerializer
                 w.Write(lever.On);
                 break;
 
-            case CampfireSimState campfire:
-                w.Write((byte)Tag.Campfire);
-                WriteVec3(w, campfire.WorldPosition);
-                WriteScene(w, campfire.Scene);
-                w.Write(campfire.Active);
+            // Before CampStationSimState, which it is.
+            case BedSimState bed:
+                w.Write((byte)Tag.Bed);
+                WriteVec3(w, bed.WorldPosition);
+                WriteScene(w, bed.Scene);
+                w.Write(bed.Standalone);
+                w.Write(bed.CampsiteId);
+                break;
+
+            case CampStationSimState station:
+                w.Write((byte)Tag.CampStation);
+                WriteVec3(w, station.WorldPosition);
+                WriteScene(w, station.Scene);
+                w.Write((byte)station.Service);
+                w.Write(station.HasFire);
+                w.Write(station.Lit);
+                w.Write(station.Standalone);
+                w.Write(station.CampsiteId);
+                w.Write(station.HazardRadius);
+                break;
+
+            case CampsiteSimState campsite:
+                w.Write((byte)Tag.Campsite);
+                WriteVec3(w, campsite.WorldPosition);
+                WriteScene(w, campsite.Scene);
+                w.Write(campsite.Id);
+                w.Write(campsite.Radius);
+                w.Write(campsite.StashCapacity);
+                w.Write(campsite.HasWater);
+                w.Write(campsite.Stash != null);
+                campsite.Stash?.Serialize(w);
+                WriteCraftQueue(w, campsite.Queue);
                 break;
 
             case TorchSimState torch:
@@ -752,36 +779,6 @@ public static class EntitySerializer
                 WriteResource(w, buried.Payload);
                 w.Write(buried.Excavated);
                 w.Write(buried.TreasureName ?? "");
-                break;
-
-            case BedSimState bed:
-                w.Write((byte)Tag.Bed);
-                WriteVec3(w, bed.WorldPosition);
-                WriteScene(w, bed.Scene);
-                break;
-
-            case StashSimState stash:
-                w.Write((byte)Tag.Stash);
-                WriteVec3(w, stash.WorldPosition);
-                WriteScene(w, stash.Scene);
-                break;
-
-            case CraftingStationSimState station:
-                w.Write((byte)Tag.CraftingStation);
-                WriteVec3(w, station.WorldPosition);
-                WriteScene(w, station.Scene);
-                w.Write(station.Lit);
-                WriteCraftQueue(w, station.Queue);
-                break;
-
-            case CookpotSimState cookpot:
-                w.Write((byte)Tag.Cookpot);
-                WriteVec3(w, cookpot.WorldPosition);
-                WriteScene(w, cookpot.Scene);
-                w.Write(cookpot.Lit);
-                WriteResource(w, cookpot.Meal);
-                w.Write(cookpot.MealGoneAtClock);
-                w.Write(cookpot.MealSatiation);
                 break;
 
             case ForgeSimState forge:
@@ -1228,17 +1225,39 @@ public static class EntitySerializer
                 torch.Active = active;
                 return torch;
             }
-            case Tag.Campfire:
+            case Tag.CampStation:
             {
                 Vector3 pos = ReadVec3(r);
                 PackedScene scene = ReadScene(r);
-                bool active = r.ReadBoolean();
-                var campfire = new CampfireSimState(pos, scene);
-                campfire.Active = active;
-                // Per-type constant (not serialized) so disk-loaded campfires
-                // still project their mob-avoidance hazard zone.
-                campfire.HazardRadius = CampfireSimState.DefaultHazardRadius;
-                return campfire;
+                return new CampStationSimState(pos, scene)
+                {
+                    Service = (ECampService)r.ReadByte(),
+                    HasFire = r.ReadBoolean(),
+                    Lit = r.ReadBoolean(),
+                    Standalone = r.ReadBoolean(),
+                    CampsiteId = r.ReadInt32(),
+                    HazardRadius = r.ReadSingle(),
+                };
+            }
+            case Tag.Campsite:
+            {
+                Vector3 pos = ReadVec3(r);
+                PackedScene scene = ReadScene(r);
+                var campsite = new CampsiteSimState(pos, scene, 0)
+                {
+                    Id = r.ReadInt32(),
+                    Radius = r.ReadSingle(),
+                    StashCapacity = r.ReadInt32(),
+                    HasWater = r.ReadBoolean(),
+                };
+                if (r.ReadBoolean())
+                {
+                    var stash = new ItemGrid(0);
+                    stash.RestoreAtSavedSize(r);
+                    campsite.RestoreStash(stash);
+                }
+                ReadCraftQueue(r, campsite.Queue);
+                return campsite;
             }
             case Tag.Chest:
             {
@@ -1339,35 +1358,10 @@ public static class EntitySerializer
             {
                 Vector3 pos = ReadVec3(r);
                 PackedScene scene = ReadScene(r);
-                return new BedSimState(pos, scene);
-            }
-            case Tag.Stash:
-            {
-                Vector3 pos = ReadVec3(r);
-                PackedScene scene = ReadScene(r);
-                return new StashSimState(pos, scene);
-            }
-            case Tag.CraftingStation:
-            {
-                Vector3 pos = ReadVec3(r);
-                PackedScene scene = ReadScene(r);
-                var station = new CraftingStationSimState(pos, scene)
+                return new BedSimState(pos, scene)
                 {
-                    Lit = r.ReadBoolean(),
-                };
-                ReadCraftQueue(r, station.Queue);
-                return station;
-            }
-            case Tag.Cookpot:
-            {
-                Vector3 pos = ReadVec3(r);
-                PackedScene scene = ReadScene(r);
-                return new CookpotSimState(pos, scene)
-                {
-                    Lit = r.ReadBoolean(),
-                    Meal = ReadResource<MealData>(r),
-                    MealGoneAtClock = r.ReadDouble(),
-                    MealSatiation = r.ReadSingle(),
+                    Standalone = r.ReadBoolean(),
+                    CampsiteId = r.ReadInt32(),
                 };
             }
             case Tag.Forge:
@@ -2059,11 +2053,10 @@ public static class EntitySerializer
     }
 
     // The head's timing, then each job: a repair's gear or a craft's item and
-    // count, its hours, and what it was paid with.
+    // count, its hours, and what it was paid with; last, the completion stash.
     private static void WriteCraftQueue(BinaryWriter w, CraftQueue queue)
     {
         w.Write(queue.HeadStartedAtClock);
-        w.Write(queue.HeadBlocked);
         w.Write(queue.Count);
         for (int i = 0; i < queue.Count; i++)
         {
@@ -2086,12 +2079,12 @@ public static class EntitySerializer
                 w.Write(job.paid[p].count);
             }
         }
+        WriteItemList(w, queue.Completed);
     }
 
     private static void ReadCraftQueue(BinaryReader r, CraftQueue queue)
     {
         queue.HeadStartedAtClock = r.ReadDouble();
-        queue.HeadBlocked = r.ReadBoolean();
         int count = r.ReadInt32();
         for (int i = 0; i < count; i++)
         {
@@ -2119,6 +2112,13 @@ public static class EntitySerializer
             if (job.gear != null || job.made != null)
             {
                 queue.Restore(job);
+            }
+        }
+        foreach (ItemState item in ReadItemList(r))
+        {
+            if (item != null)
+            {
+                queue.AddCompleted(item);
             }
         }
     }

@@ -17,7 +17,8 @@
 [ext_resource type="Resource" uid="uid://b8q3p5krx0tww" path="res://resources/data/items/food/mushroom_gold.tres" id="12_mushroom_gold"]
 [ext_resource type="Resource" uid="uid://chpmfha5lvycx" path="res://resources/data/items/food/mushroom_purple.tres" id="13_mushroom_purple"]
 [ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="18_7l8j2"]
-[ext_resource type="Script" uid="uid://ci8leenexn3d1" path="res://scripts/data/items/CraftRecipeData.cs" id="recipe_data"]
+[ext_resource type="Script" uid="uid://cy238vqb2k86o" path="res://scripts/data/items/RecipeData.cs" id="recipe_data"]
+[ext_resource type="Script" uid="uid://7alstngwip3e" path="res://scripts/data/items/RecipeInput.cs" id="recipe_input"]
 
 [sub_resource type="Resource" id="Event_drink_anim"]
 script = ExtResource("10_event")
@@ -47,18 +48,18 @@ amount = 1000.0
 effectScene = ExtResource("4_healfx")
 
 [sub_resource type="Resource" id="Input_mushroom_gold"]
-script = ExtResource("11_input")
+script = ExtResource("recipe_input")
 item = ExtResource("12_mushroom_gold")
 count = 3
 
 [sub_resource type="Resource" id="Input_mushroom_purple"]
-script = ExtResource("11_input")
+script = ExtResource("recipe_input")
 item = ExtResource("13_mushroom_purple")
 count = 2
 
 [sub_resource type="Resource" id="Recipe"]
 script = ExtResource("recipe_data")
-inputs = Array[ExtResource("11_input")]([SubResource("Input_mushroom_gold"), SubResource("Input_mushroom_purple")])
+inputs = Array[ExtResource("recipe_input")]([SubResource("Input_mushroom_gold"), SubResource("Input_mushroom_purple")])
 
 [resource]
 script = ExtResource("1_consumable")

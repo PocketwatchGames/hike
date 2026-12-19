@@ -555,7 +555,7 @@ public static class DebugVerbs
             foreach (KeyValuePair<string, string> kv in DebugContentIndex.SpawnEntries)
             {
                 Resource r = GD.Load<Resource>(kv.Value);
-                if (r is CampfireSpawnEntry || r is CookpotSpawnEntry || r is CraftingStationSpawnEntry
+                if (r is CampStationSpawnEntry
                     || r is TorchSpawnEntry || r is FireTrapSpawnEntry)
                 {
                     names.Add(kv.Key);
@@ -582,14 +582,17 @@ public static class DebugVerbs
         EntitySimState state;
         switch (entry)
         {
-            case CampfireSpawnEntry:
-                state = new CampfireSimState(at, scene) { Active = true };
-                break;
-            case CookpotSpawnEntry:
-                state = new CookpotSimState(at, scene) { Lit = true };
-                break;
-            case CraftingStationSpawnEntry:
-                state = new CraftingStationSimState(at, scene) { Lit = true };
+            case CampStationSpawnEntry station:
+                var stationState = new CampStationSimState(at, scene)
+                {
+                    Service = station.service,
+                    HasFire = station.hasFire,
+                    Lit = station.hasFire,
+                    HazardRadius = station.hazardRadius,
+                };
+                // Transient like the station: its queue doesn't run while unopened.
+                new CampsiteSimState(at, null, sim.SimData?.campStashCapacity ?? 0).Join(stationState);
+                state = stationState;
                 break;
             case TorchSpawnEntry:
                 state = new TorchSimState(at, scene) { Active = true };
@@ -601,15 +604,7 @@ public static class DebugVerbs
                 GD.PrintErr($"spawn_heat: '{tokens[0]}' is not a heat source. `spawn_heat ?` lists them.");
                 return;
         }
-        // A lit campfire claims the world's one lit-fire slot; a debug fire
-        // must not, or the next save would point at a fire that isn't filed.
-        SimState worldSim = sim.WorldState?.SimState;
-        CampfireSimState litBefore = worldSim?.LitCampfire;
         state.RuntimeNode = state.CreateEntity(sim);
-        if (worldSim != null)
-        {
-            worldSim.LitCampfire = litBefore;
-        }
         GD.Print($"spawn_heat: lit {tokens[0]} {metres:F1}m ahead at {at}.");
     }
 

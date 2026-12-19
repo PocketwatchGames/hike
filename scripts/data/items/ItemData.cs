@@ -105,9 +105,9 @@ public partial class ItemData : Resource
 	// What crafting this item at a station costs and takes, once its recipe is
 	// learned. Crafted items are listed in SimData.recipes. Null = not made, only
 	// found.
-	[Export] public CraftRecipeData recipe;
+	[Export] public RecipeData recipe;
 
-	// What one unit breaks down into on Salvage at a crafting station
+	// What one unit breaks down into on Salvage at an anvil
 	// (ItemTransfer.Salvage) — gear into its materials, a creature's meat
 	// (MobData.meat) into its hide, bone and the like. Empty = can't be salvaged.
 	[Export] public Godot.Collections.Array<MaterialCount> salvage = new();

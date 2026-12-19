@@ -127,8 +127,8 @@ framed (`ItemSlotPanel.SetEquipped`) or wearing its hotbar number
   `PlayerData.beltCapacity` / `backpackCapacity`), so armor, traits and status
   effects all grant them. An effect changes them without touching the inventory,
   so `Inventory.RefreshCapacity` is polled wherever effects tick or expire. What
-  a shrunk backpack can't hold drops at the feet — or goes to the party stash
-  while the party sleeps, since a rest sweeps the ground (`OverflowToStash`).
+  a shrunk backpack can't hold drops at the feet — held until waking
+  while the party sleeps, since a rest sweeps the ground (`HoldOverflow`).
 - **Worn armor sizes the backpack it sits in.** `Changed` settles the two
   together, and the save writes the backpack at its own size before the pointers
   (`ItemGrid.RestoreAtSavedSize`), each pointer as a top-level backpack index.
@@ -206,7 +206,7 @@ plain `ItemData` and a count, certain rather than rolled (the station
 shows them before you commit), and no `ItemDescriptor` because a material carries no
 mods. Empty = not salvageable. The materials live in `resources/data/items/materials/`.
 
-- **Salvage is a crafting-station action only** (`CraftingScreen`). The inventory
+- **Salvage is an anvil action only** (`RepairPanel`, the camp screen's Repair tab). The inventory
   and stash screens don't offer it. Butchering a meat IS salvaging it — there is
   no separate action.
 - **Yields go into the salvager's inventory, and what doesn't fit is dropped at

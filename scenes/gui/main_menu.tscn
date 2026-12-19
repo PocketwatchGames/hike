@@ -10,7 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/gui/credits_screen.tscn" id="9_credits"]
 [ext_resource type="Resource" uid="uid://p5uvvad4km0p" path="res://resources/data/test_scenarios/across_bridge.tres" id="10_bridge"]
 
-[node name="MainMenu" type="Control" unique_id=316901958 node_paths=PackedStringArray("versionLabel", "buttonPanel", "fileSelector", "controlsScreen", "creditsScreen", "creditsCorner", "profileScreen", "worldList", "openDialog", "newDialog", "errorDialog")]
+[node name="MainMenu" type="Control" unique_id=316901958 node_paths=PackedStringArray("versionLabel", "buttonPanel", "fileSelector", "controlsScreen", "creditsScreen", "creditsCorner", "profileScreen", "worldList", "openDialog", "newDialog", "errorDialog", "scenariosButton")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -33,6 +33,7 @@ errorDialog = NodePath("ErrorDialog")
 worldOptions = [ExtResource("3_worldgen"), ExtResource("5_swampgen")]
 worldOptionLabels = PackedStringArray("Default", "Swamp")
 newWorldMapTemplate = ExtResource("8_newmap")
+scenariosButton = NodePath("HBoxContainer/PanelContainer/VBoxContainer/ScenariosButton")
 scenarios = [ExtResource("10_bridge")]
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=78349871]

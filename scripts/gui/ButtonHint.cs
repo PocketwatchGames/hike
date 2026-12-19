@@ -161,6 +161,16 @@ public partial class ButtonHint : BoxContainer
 		UpdateButtonText();
 	}
 
+	// Show the hint for `label`, or hide it when there is none.
+	public void ShowHint(string inputAction, string label)
+	{
+		Visible = label != null;
+		if (label != null)
+		{
+			SetHint(inputAction, label);
+		}
+	}
+
 	public void SetGlowing(bool glowing)
 	{
 		if (glowing == _glowing)

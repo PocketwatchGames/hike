@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="CampfireSpawnEntry" format=3]
+[gd_resource type="Resource" script_class="CampStationSpawnEntry" format=3 uid="uid://duonr555smejj"]
 
-[ext_resource type="Script" uid="uid://c0bcoj5vlqohu" path="res://scripts/data/spawn/CampfireSpawnEntry.cs" id="script"]
+[ext_resource type="Script" uid="uid://cqm37piopwibp" path="res://scripts/data/spawn/EntityHook.cs" id="1_0fb3e"]
 [ext_resource type="PackedScene" uid="uid://4hqhwaeg3xwx" path="res://scenes/interactives/campfire.tscn" id="r1"]
+[ext_resource type="Script" uid="uid://3qqfli1lrxwa" path="res://scripts/data/spawn/CampStationSpawnEntry.cs" id="script"]
 
 [resource]
 script = ExtResource("script")

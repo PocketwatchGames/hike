@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://xosq0aw4iya3c" path="res://scripts/gameplay/entities/Stash.cs" id="1_stash"]
+[ext_resource type="Script" uid="uid://7qfn62vxrghgc" path="res://scripts/gameplay/entities/CampStation.cs" id="1_stash"]
 [ext_resource type="Script" uid="uid://cmw4pa3roleml" path="res://scripts/data/actions/ItemEvent.cs" id="2_event"]
 [ext_resource type="Script" uid="uid://ddmx167tqvo67" path="res://scripts/data/actions/InteractiveAction.cs" id="3_action"]
 [ext_resource type="Script" uid="uid://dvqe1m6ugtppd" path="res://scripts/gameplay/entities/InteractiveBox.cs" id="6_ibox"]
@@ -27,7 +27,7 @@ size = Vector3(2.5, 1.5, 2)
 
 [node name="Stash" type="Node3D" node_paths=PackedStringArray("_hudNode")]
 script = ExtResource("1_stash")
-_actions = Array[ExtResource("3_action")]([SubResource("Resource_stash_action_open")])
+_litActions = Array[ExtResource("3_action")]([SubResource("Resource_stash_action_open")])
 _hudNode = NodePath("HUDNode")
 
 [node name="Body" type="StaticBody3D" parent="."]

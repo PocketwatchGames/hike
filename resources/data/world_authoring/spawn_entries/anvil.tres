@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CampStationSpawnEntry" format=3]
+
+[ext_resource type="Script" uid="uid://x96xxw1jyy7gu" path="res://scripts/data/spawn/CampStationSpawnEntry.cs" id="script"]
+[ext_resource type="PackedScene" uid="uid://dwi6q4h8prkry" path="res://scenes/interactives/anvil.tscn" id="r1"]
+
+[resource]
+script = ExtResource("script")
+scene = ExtResource("r1")
+service = 2
+hasFire = false
+hazardRadius = 0.0

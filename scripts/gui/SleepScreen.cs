@@ -2,13 +2,10 @@ using Godot;
 using System;
 
 // "Sleep Until Sunrise", "Sleep Until Rested" (the controlled member's fatigue is
-// gone) and "Rest 1 Hour", each handing its length to the
-// onSleep callback supplied by the opener: the camp screen's Sleep tab, or a Bed
-// opening it standalone from the HUD. Whether a sleep is a rest is Sim.Sleep's
-// call — it is one exactly when it reaches the sunrise.
-//
-// Opened with an onCancel callback (standalone) it dismisses itself on
-// ui_cancel; opened without one (the camp tab) its host owns ui_cancel.
+// gone) and "Rest 1 Hour", each handing its length to the onSleep callback.
+// Opened by a Bed (GameClient.OpenSleepScreen). Whether a sleep is a rest is
+// Sim.Sleep's call — it is one exactly when it reaches the sunrise.
+// ui_cancel dismisses it.
 [GlobalClass]
 public partial class SleepScreen : Control
 {
@@ -16,11 +13,9 @@ public partial class SleepScreen : Control
 	[Export] Button _untilSunButton;
 	[Export] Button _untilRestedButton;
 
-	// Fraction of max health healed per in-world hour slept, supplied by the
-	// campfire or bed. Sim.Sleep scales it by the sleep's quality.
-	float _healFractionPerHour;
-	// Invoked with (length, healFractionPerHour).
-	Action<ESleepLength, double> _onSleep;
+	// What the bed gives its sleepers, handed on to _onSleep.
+	SleepComfort _comfort;
+	Action<ESleepLength, SleepComfort> _onSleep;
 	Action _onCancel;
 
 	public override void _Ready()
@@ -38,9 +33,9 @@ public partial class SleepScreen : Control
 		if (_untilRestedButton != null) { _untilRestedButton.Pressed -= OnUntilRestedPressed; }
 	}
 
-	public void Open(Player player, float healFractionPerHour, Action<ESleepLength, double> onSleep, Action onCancel = null)
+	public void Open(Player player, SleepComfort comfort, Action<ESleepLength, SleepComfort> onSleep, Action onCancel)
 	{
-		_healFractionPerHour = healFractionPerHour;
+		_comfort = comfort;
 		_onSleep = onSleep;
 		_onCancel = onCancel;
 		if (_untilRestedButton != null)
@@ -50,7 +45,7 @@ public partial class SleepScreen : Control
 		RefreshLabels();
 		Visible = true;
 		// Focus the first button so keyboard / gamepad can drive the menu the
-		// moment the tab opens. Deferred — the control only just became visible
+		// moment it opens. Deferred — the control only just became visible
 		// this frame, and GrabFocus needs it visible-in-tree to take.
 		_untilSunButton?.CallDeferred(Control.MethodName.GrabFocus);
 	}
@@ -93,22 +88,22 @@ public partial class SleepScreen : Control
 
 	void OnOneHourPressed()
 	{
-		_onSleep?.Invoke(ESleepLength.Nap, _healFractionPerHour);
+		_onSleep?.Invoke(ESleepLength.Nap, _comfort);
 	}
 
 	void OnUntilSunPressed()
 	{
-		_onSleep?.Invoke(ESleepLength.UntilSunrise, _healFractionPerHour);
+		_onSleep?.Invoke(ESleepLength.UntilSunrise, _comfort);
 	}
 
 	void OnUntilRestedPressed()
 	{
-		_onSleep?.Invoke(ESleepLength.UntilRested, _healFractionPerHour);
+		_onSleep?.Invoke(ESleepLength.UntilRested, _comfort);
 	}
 
 	public override void _UnhandledInput(InputEvent e)
 	{
-		if (!Visible || _onCancel == null)
+		if (!Visible)
 		{
 			return;
 		}
@@ -116,7 +111,7 @@ public partial class SleepScreen : Control
 		{
 			Action cancel = _onCancel;
 			Close();
-			cancel.Invoke();
+			cancel?.Invoke();
 			GetViewport().SetInputAsHandled();
 		}
 	}

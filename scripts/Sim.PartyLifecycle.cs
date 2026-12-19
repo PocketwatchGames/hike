@@ -14,6 +14,15 @@ public enum ESleepLength
     Nap,
 }
 
+// What the spot slept at gives the sleepers. The default is bare ground: no heal,
+// no water.
+public readonly record struct SleepComfort(
+    // Fraction of max health restored per in-world hour slept, before sleep quality.
+    double HealFractionPerHour,
+    // A well or waterfall in reach: everyone drinks their fill on lying down and
+    // again on waking.
+    bool HasWater);
+
 // Sim-side party & member lifecycle: the authoritative roster (recruit / active),
 // and the camp / rest / return-home / death time-skips that restore the controlled
 // member. The roster and every member-state mutation live here; GameClient owns
@@ -119,30 +128,35 @@ public partial class Sim
 
     private const double NapHours = 1.0;
 
-    // The ONE way the party sleeps — a camp or tent sleep, the Ruby Rosaries and
+    // The ONE way the party sleeps — a bed or tent sleep, the Ruby Rosaries and
     // the death wake all come through here. A sleep that reaches the next sunrise
     // is a REST (RestToSunrise) and wakes there, except UntilRested, which dozes on
     // into the day. A shorter one is only a doze, which integrates the controlled
     // member's effects over its hours. Every sleep heals
-    // `healFractionPerHour` of max health per hour slept, scaled by the sleep's
+    // `comfort`'s share of max health per hour slept, scaled by the sleep's
     // quality. A surviving companion wakes at the player's side (one that died
     // stays dead). Returns true when it was a rest; quality is the
     // controlled member's, read as they lay down.
-    public bool Sleep(ESleepLength length, double healFractionPerHour, out ESleepQuality quality)
+    public bool Sleep(ESleepLength length, SleepComfort comfort, out ESleepQuality quality)
     {
         quality = ESleepQuality.Restorative;
         if (_worldState == null || _player == null)
         {
             return false;
         }
-        SetPartyOverflowToStash(true);
+        ForEachPartyNode(node => node.Inventory?.HoldOverflow());
         PutOutPartyLanterns();
         // Settle the meters as the party lies down, so the sleep itself is
         // drained (and rested) as sleep.
         ForEachPartyNode(node => node.SettleNeeds());
-        // Read as they lie down, so the heal is what the sleep screen was opened on.
+        // Before the quality is read, so nobody sleeps badly for thirst beside water.
+        if (comfort.HasWater)
+        {
+            ForEachPartyNode(node => node.DrinkFill());
+        }
+        // Read as they lie down.
         quality = _player.ComposeSleepQuality();
-        double healPerHour = healFractionPerHour * _player.SleepHealMultiplier(quality);
+        double healPerHour = comfort.HealFractionPerHour * _player.SleepHealMultiplier(quality);
         double hoursToDawn = ComposeHoursToSunrise();
         double hours = ComposeSleepHours(length, hoursToDawn);
         bool rest = hours >= hoursToDawn;
@@ -164,9 +178,24 @@ public partial class Sim
             }
         }
         ForEachPartyNode(node => node.WakeFromSleep(slept));
+        if (comfort.HasWater)
+        {
+            ForEachPartyNode(node => node.DrinkFill());
+        }
         // Effects cleared or expired in the sleep can have taken slots with them.
         ForEachPartyNode(node => node.Inventory?.RefreshCapacity());
-        SetPartyOverflowToStash(false);
+        // After the rest, which clears the ground.
+        ForEachPartyNode(node =>
+        {
+            if (node.Inventory == null)
+            {
+                return;
+            }
+            foreach (ItemState item in node.Inventory.ReleaseOverflow())
+            {
+                _player.DropAtFeet(item);
+            }
+        });
         Companion?.RecallToPlayer(_player.GlobalPosition);
         return rest;
     }
@@ -194,17 +223,6 @@ public partial class Sim
         _ => hoursToDawn,
     };
 
-    private void SetPartyOverflowToStash(bool on)
-    {
-        ForEachPartyNode(node =>
-        {
-            if (node.Inventory != null)
-            {
-                node.Inventory.OverflowToStash = on;
-            }
-        });
-    }
-
     // Sleep's dawn branch: skip to sunrise (rolling that dawn), then everything a
     // rest resets — the controlled member wakes healed by `healFraction` of
     // their max with transient effects cleared (a DoT can't chip or kill them in
@@ -217,12 +235,15 @@ public partial class Sim
             _player.ClearTransientStatusEffects();
             _player.Heal(_player.MaxHealth * healFraction);
         }
-        // The whole party wakes dry, gear and stash included: an idle member's and
-        // the stash's items never tick their own wetness.
+        // The whole party wakes dry, gear and stashes included: an idle member's and
+        // a stash's items never tick their own wetness.
         ForEachPartyNode(node => node.DryOff());
-        if (_worldState.SimState != null)
+        foreach (CampsiteSimState campsite in _campsites)
         {
-            _player?.DryItems(_worldState.SimState.PartyStash.EnumerateAll());
+            if (campsite.Stash != null)
+            {
+                _player?.DryItems(campsite.Stash.EnumerateAll());
+            }
         }
         Party party = Party;
         party?.AdvanceRestAndPickWellRested(_worldState.DailyRandom(WELL_RESTED_SALT));
@@ -241,8 +262,8 @@ public partial class Sim
 
     // Expire what the in-world clock has reached on the party: effects with a
     // time-of-day deadline and spoiled food, on every member (idle members don't
-    // tick their own effects) and in the shared stashes, and hand finished
-    // crafting jobs to the stash. Runs on the housekeeping
+    // tick their own effects) and in every campsite's stash, and hand over
+    // finished crafting jobs (SettleCampsites). Runs on the housekeeping
     // interval and after every clock jump, so a wake's autosave never records
     // something already over. Mobs expire their own effects in Tick.
     private void SweepDeadlines()
@@ -264,15 +285,14 @@ public partial class Sim
                 _partyNodes[i]?.ExpireDue(nowMs, nowClock);
             }
         }
-        _worldState.SimState?.PruneExpiredPerishables(nowClock);
-        SettleCraftQueues();
+        SettleCampsites();
         OnDeadlinesSwept?.Invoke();
     }
 
-    // Teleport the controlled member to `pos` (their standing spot at the
-    // campfire — never the fire itself) and sleep there until dawn, healing nothing. Does NOT bank: the Ruby Rosaries bank first
+    // Teleport the controlled member to `pos` (their standing spot beside
+    // home — never in the bed itself) and sleep there until dawn, healing nothing. Does NOT bank: the Ruby Rosaries bank first
     // (GameClient.ReturnHome), a death wake does not. The client keeps the
-    // camera reframe, campfire relight, and camp screen.
+    // camera reframe and the fade.
     public void ReturnHomeToSunrise(Vector3 pos)
     {
         if (_player == null)
@@ -280,11 +300,11 @@ public partial class Sim
             return;
         }
         _player.TeleportTo(pos);
-        Sleep(ESleepLength.UntilSunrise, healFractionPerHour: 0.0, out _);
+        Sleep(ESleepLength.UntilSunrise, default, out _);
     }
 
     // The death wake: the controlled member stands back up at `pos` (their spot
-    // at the campfire) and the party
+    // beside home) and the party
     // sleeps to the next sunrise, as a pray-home does. Respawn comes first — the
     // time-skip stops early on a dead controlled member.
     public void RespawnAtSunrise(Vector3 pos)

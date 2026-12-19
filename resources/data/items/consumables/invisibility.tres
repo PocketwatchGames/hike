@@ -15,7 +15,8 @@
 [ext_resource type="Resource" uid="uid://d0y12rtrmtgie" path="res://resources/data/items/food/spider_legs.tres" id="11_legs"]
 [ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="15_bwxhw"]
 [ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="17_5osoi"]
-[ext_resource type="Script" uid="uid://ci8leenexn3d1" path="res://scripts/data/items/CraftRecipeData.cs" id="recipe_data"]
+[ext_resource type="Script" uid="uid://cy238vqb2k86o" path="res://scripts/data/items/RecipeData.cs" id="recipe_data"]
+[ext_resource type="Script" uid="uid://7alstngwip3e" path="res://scripts/data/items/RecipeInput.cs" id="recipe_input"]
 
 [sub_resource type="Resource" id="Resource_event_anim"]
 script = ExtResource("4_event")
@@ -45,17 +46,17 @@ script = ExtResource("2_profile")
 chargedActions = Array[ExtResource("3_charged")]([SubResource("Resource_charged")])
 
 [sub_resource type="Resource" id="Resource_reagent_purple"]
-script = ExtResource("15_bwxhw")
+script = ExtResource("recipe_input")
 item = ExtResource("10_purple")
 count = 2
 
 [sub_resource type="Resource" id="Resource_reagent_legs"]
-script = ExtResource("15_bwxhw")
+script = ExtResource("recipe_input")
 item = ExtResource("11_legs")
 
 [sub_resource type="Resource" id="Recipe"]
 script = ExtResource("recipe_data")
-inputs = Array[ExtResource("15_bwxhw")]([SubResource("Resource_reagent_purple"), SubResource("Resource_reagent_legs")])
+inputs = Array[ExtResource("recipe_input")]([SubResource("Resource_reagent_purple"), SubResource("Resource_reagent_legs")])
 
 [resource]
 script = ExtResource("1_spell")

@@ -46,10 +46,18 @@ locKey = &"southfork_guard_southfork_01"
 script = ExtResource("Script_ConversationLine")
 locKey = &"southfork_guard_southfork_02"
 
+[sub_resource type="Resource" id="Line_southfork_3"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_guard_southfork_03"
+
+[sub_resource type="Resource" id="Line_southfork_4"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_guard_southfork_04"
+
 [sub_resource type="Resource" id="Branch_southfork"]
 script = ExtResource("Script_ConversationBranch")
 name = &"southfork"
-lines = [SubResource("Line_southfork_1"), SubResource("Line_southfork_2")]
+lines = [SubResource("Line_southfork_1"), SubResource("Line_southfork_2"), SubResource("Line_southfork_3"), SubResource("Line_southfork_4")]
 exitGroup = &"topics"
 
 [sub_resource type="Resource" id="Line_gobblers_1"]
@@ -64,10 +72,14 @@ locKey = &"southfork_guard_gobblers_02"
 script = ExtResource("Script_ConversationLine")
 locKey = &"southfork_guard_gobblers_03"
 
+[sub_resource type="Resource" id="Line_gobblers_4"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_guard_gobblers_04"
+
 [sub_resource type="Resource" id="Branch_gobblers"]
 script = ExtResource("Script_ConversationBranch")
 name = &"gobblers"
-lines = [SubResource("Line_gobblers_1"), SubResource("Line_gobblers_2"), SubResource("Line_gobblers_3")]
+lines = [SubResource("Line_gobblers_1"), SubResource("Line_gobblers_2"), SubResource("Line_gobblers_3"), SubResource("Line_gobblers_4")]
 exitGroup = &"topics"
 
 [sub_resource type="Resource" id="Line_supplies_1"]

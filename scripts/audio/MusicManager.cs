@@ -6,7 +6,7 @@ using Godot;
 // [Tool], so Instance is null in the editor).
 //
 // The SCORE only — music nobody in the world is playing. Everything else a
-// player hears is diegetic: a MusicEmitter on a music source or the camp, heard
+// player hears is diegetic: a MusicEmitter on a placed music source, heard
 // by how far it carries through the world. The score has five pieces:
 //
 //   * Menu    — the title screen, carried through the loading screen; fades
@@ -14,7 +14,7 @@ using Godot;
 //   * Region  — RegionData.music, every time that region's banner shows
 //               (Hud.onRegionBannerShown) — the first shortly after spawn.
 //   * Sunrise / Sunset — once as the clock enters each window, and on every
-//               wake (camp sleep, respawn) in one.
+//               wake (sleep, respawn) in one.
 //   * Death   — interrupts everything, cannot be interrupted; loops until respawn.
 //
 // Region and time-of-day cues are one-shots that interrupt each other — the
@@ -236,15 +236,14 @@ public partial class MusicManager : Node
         }
     }
 
-    // The score goes quiet as the party lies down; the camp's own music is the
-    // campfire's to stop.
-    public void OnCampSleepStart()
+    // The score goes quiet as the party lies down.
+    public void OnSleepStart()
     {
         Play(EMusicPiece.Silent, null);
     }
 
-    // Waking from a camp sleep plays the cue for the window the player woke in.
-    public void OnCampSleepWake()
+    // Waking from a sleep plays the cue for the window the player woke in.
+    public void OnSleepWake()
     {
         PlayCurrentWindow(orSilence: false);
     }

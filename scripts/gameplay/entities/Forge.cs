@@ -317,7 +317,7 @@ public partial class Forge : Node3D, IInteractive, IWorldEntity, IDiscoverableHo
         );
         instance._light?.Initialize(sim.WorldState, sim, lightPos);
         // Register this forge's cooldown deadline so its map marker tints
-        // ready/inert even while the chunk is unloaded (mirrors LitCampfire).
+        // ready/inert even while the chunk is unloaded (mirrors the lit campfires).
         sim.WorldState?.SimState?.SetForgeReactivate(data.WorldPosition, data.RegrowAtClock, data.Level, data.Slot);
         sim.AddChild(instance);
         // Pick the pedestal for this forge's tier (bigger station at higher levels).

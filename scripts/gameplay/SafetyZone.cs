@@ -4,7 +4,7 @@ using Godot;
 // Area3D that marks any overlapping Player "safe" (Player.IsSafe) while they
 // stand inside it. Authored two ways:
 //   * As a child of a lit heat source (campfire), toggled active/inactive by
-//     the source's lifecycle — see Campfire.SetLit. Mirrors WarmthZone.
+//     the source's lifecycle — see StationFire. Mirrors WarmthZone.
 //   * As a standalone worldgen entity around a starting area (SafetyZoneSimState
 //     / SafetyZoneSpawnEntry), always active and independent of any campfire.
 //

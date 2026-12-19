@@ -1,9 +1,9 @@
 using Godot;
 
-// Fills one of the player's survival meters (Player.RestoreNeed) — a well's
-// drink, which also refills every water flask. Food restores hunger through
-// ConsumableData.satiation instead, so a meal's filling is a stat on the item
-// rather than an effect buried in a list.
+// Restores one of the player's survival meters (Player.RestoreNeed) — a well's
+// drink, which also refills every water flask, or a cooked meal, which clears
+// hunger completely. Food that takes away only some hunger uses
+// ConsumableData.satiation instead.
 // [Tool]: in the item closure (ItemEvent → ItemData) — see
 // the [Tool]-parent rule in the root CLAUDE.md.
 [Tool]
@@ -18,6 +18,23 @@ public partial class RestoreNeedsEffect : ItemEffect
 
 	// Thirst only: also fill every carried water flask (a well).
 	[Export] public bool refillsWaterFlasks;
+
+	// Whether drinking `effects` takes away thirst — a well, a waterfall's pool.
+	public static bool QuenchesThirst(ItemEffect[] effects)
+	{
+		if (effects == null)
+		{
+			return false;
+		}
+		foreach (ItemEffect effect in effects)
+		{
+			if (effect is RestoreNeedsEffect { need: ENeed.Thirst })
+			{
+				return true;
+			}
+		}
+		return false;
+	}
 
 	public override void Apply(IActionActor actor, in ActionContext context)
 	{

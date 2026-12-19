@@ -1,12 +1,17 @@
 [gd_scene format=3 uid="uid://blq0cn2x7hpke"]
 
 [ext_resource type="Script" uid="uid://d6oa42x0d3w2" path="res://scripts/gui/CampScreen.cs" id="1_camp"]
-[ext_resource type="PackedScene" uid="uid://bfjaekwc2fo4t" path="res://scenes/gui/sleep_screen.tscn" id="2_sleep"]
-[ext_resource type="PackedScene" uid="uid://8pc5dagm262w" path="res://scenes/gui/party_screen.tscn" id="3_wnj6t"]
-[ext_resource type="PackedScene" uid="uid://cx320q2n7tosj" path="res://scenes/gui/stash_screen.tscn" id="4_stash"]
-[ext_resource type="PackedScene" uid="uid://cbnyp5wql6yh5" path="res://scenes/gui/status_effect_info_panel.tscn" id="6_meal"]
+[ext_resource type="PackedScene" uid="uid://v4mo1ix03sv0" path="res://scenes/gui/button_hint.tscn" id="2_hint"]
+[ext_resource type="PackedScene" uid="uid://bhjve8251acni" path="res://scenes/gui/stash_panel.tscn" id="4_stash"]
+[ext_resource type="PackedScene" uid="uid://df0jrb2ryf6il" path="res://scenes/gui/crafting_panel.tscn" id="5_crafting"]
+[ext_resource type="PackedScene" uid="uid://tts1sj10xs40" path="res://scenes/gui/item_info_panel.tscn" id="5_m5dry"]
+[ext_resource type="PackedScene" uid="uid://b4jsgyw5h7jda" path="res://scenes/gui/inventory_panel.tscn" id="6_m0upr"]
+[ext_resource type="PackedScene" path="res://scenes/gui/cooking_panel.tscn" id="cooking_panel"]
+[ext_resource type="PackedScene" uid="uid://dao4yibfaq1s3" path="res://scenes/gui/craft_queue_panel.tscn" id="craft_queue"]
+[ext_resource type="PackedScene" uid="uid://d24s8gbo4c7n5" path="res://scenes/gui/item_count_panel.tscn" id="item_count"]
+[ext_resource type="PackedScene" uid="uid://la63rn45ebge" path="res://scenes/gui/repair_panel.tscn" id="repair_panel"]
 
-[node name="CampScreen" type="Control" unique_id=924238542 node_paths=PackedStringArray("_sleepScreen", "_partyScreen", "_campRoot", "_stashScreen", "_sleepButton", "_characterButton", "_stashButton", "_leaveButton", "_cookpotChosenPanel", "_cookpotInfoPanel")]
+[node name="CampScreen" type="Control" unique_id=924238542 node_paths=PackedStringArray("_stashPanel", "_craftingPanel", "_cookingPanel", "_repairPanel", "_queuePanel", "_inventoryPanel", "_itemInfoPanel", "_countPanel", "_hintPrimary", "_hintSecondary", "_hintTertiary", "_hintQuaternary", "_hintQuinary", "_stashTab", "_craftingTab", "_cookingTab", "_repairTab", "_tabLeftButtonHint", "_tabRightButtonHint")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,18 +19,28 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_camp")
-_sleepScreen = NodePath("MarginContainer2/SleepScreen")
-_partyScreen = NodePath("MarginContainer2/PartyScreen")
-_campRoot = NodePath("MarginContainer2/CampRoot")
-_stashScreen = NodePath("MarginContainer2/StashScreen")
-_sleepButton = NodePath("MarginContainer2/CampRoot/HBoxContainer/MarginContainer/VBoxContainer/Button")
-_characterButton = NodePath("MarginContainer2/CampRoot/HBoxContainer/MarginContainer/VBoxContainer/Button2")
-_stashButton = NodePath("MarginContainer2/CampRoot/HBoxContainer/MarginContainer/VBoxContainer/Button3")
-_leaveButton = NodePath("MarginContainer2/CampRoot/HBoxContainer/MarginContainer/VBoxContainer/Button4")
-_cookpotChosenPanel = NodePath("MarginContainer2/LowerRight")
-_cookpotInfoPanel = NodePath("MarginContainer2/LowerRight/VBoxContainer/MealInfoPanel")
+_stashPanel = NodePath("MarginContainer2/HBoxContainer/MarginContainer/StashPanel")
+_craftingPanel = NodePath("MarginContainer2/HBoxContainer/MarginContainer/CraftingPanel")
+_cookingPanel = NodePath("MarginContainer2/HBoxContainer/MarginContainer/CookingPanel")
+_repairPanel = NodePath("MarginContainer2/HBoxContainer/MarginContainer/RepairPanel")
+_queuePanel = NodePath("MarginContainer2/CraftQueuePanel")
+_inventoryPanel = NodePath("MarginContainer2/HBoxContainer/Inventory")
+_itemInfoPanel = NodePath("MarginContainer2/HBoxContainer/InfoColumn/ItemInfoPanel")
+_countPanel = NodePath("CountPicker/ItemCountPanel")
+_hintPrimary = NodePath("MarginContainer2/ButtonHints/ButtonHintA")
+_hintSecondary = NodePath("MarginContainer2/ButtonHints/ButtonHintX")
+_hintTertiary = NodePath("MarginContainer2/ButtonHints/ButtonHintY")
+_hintQuaternary = NodePath("MarginContainer2/ButtonHints/ButtonHintLT")
+_hintQuinary = NodePath("MarginContainer2/ButtonHints/ButtonHintRT")
+_stashTab = NodePath("MarginContainer2/MarginContainer/HBoxContainer/StashTab")
+_craftingTab = NodePath("MarginContainer2/MarginContainer/HBoxContainer/CraftingTab")
+_cookingTab = NodePath("MarginContainer2/MarginContainer/HBoxContainer/CookingTab")
+_repairTab = NodePath("MarginContainer2/MarginContainer/HBoxContainer/RepairTab")
+_tabLeftButtonHint = NodePath("MarginContainer2/MarginContainer/HBoxContainer/TabLeft")
+_tabRightButtonHint = NodePath("MarginContainer2/MarginContainer/HBoxContainer/TabRight")
 
 [node name="MarginContainer2" type="MarginContainer" parent="." unique_id=1059497977]
+clip_contents = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -33,79 +48,167 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 50
+theme_override_constants/margin_top = 60
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 20
 
-[node name="CampRoot" type="Control" parent="MarginContainer2" unique_id=1899679412]
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer2" unique_id=1821012158]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_constants/margin_top = 20
+
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer2/MarginContainer" unique_id=266979541]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="TabLeft" parent="MarginContainer2/MarginContainer/HBoxContainer" unique_id=1183356888 instance=ExtResource("2_hint")]
+layout_mode = 2
+InputAction = "TabLeft"
+
+[node name="RepairTab" type="PanelContainer" parent="MarginContainer2/MarginContainer/HBoxContainer" unique_id=1801931583]
 layout_mode = 2
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer2/CampRoot" unique_id=145520666]
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer2/MarginContainer/HBoxContainer/RepairTab" unique_id=1208690483]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+
+[node name="Label" type="Label" parent="MarginContainer2/MarginContainer/HBoxContainer/RepairTab/MarginContainer" unique_id=1370698742]
+layout_mode = 2
+text = "Repair"
+
+[node name="CraftingTab" type="PanelContainer" parent="MarginContainer2/MarginContainer/HBoxContainer" unique_id=1391401014]
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer2/MarginContainer/HBoxContainer/CraftingTab" unique_id=464121869]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+
+[node name="Label" type="Label" parent="MarginContainer2/MarginContainer/HBoxContainer/CraftingTab/MarginContainer" unique_id=1573082280]
+layout_mode = 2
+text = "Crafting"
+
+[node name="CookingTab" type="PanelContainer" parent="MarginContainer2/MarginContainer/HBoxContainer" unique_id=1537051735]
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer2/MarginContainer/HBoxContainer/CookingTab" unique_id=2030928503]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+
+[node name="Label" type="Label" parent="MarginContainer2/MarginContainer/HBoxContainer/CookingTab/MarginContainer" unique_id=1027142861]
+layout_mode = 2
+text = "Cooking"
+
+[node name="StashTab" type="PanelContainer" parent="MarginContainer2/MarginContainer/HBoxContainer" unique_id=1492073321]
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer2/MarginContainer/HBoxContainer/StashTab" unique_id=1571119500]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+
+[node name="Label" type="Label" parent="MarginContainer2/MarginContainer/HBoxContainer/StashTab/MarginContainer" unique_id=347932645]
+layout_mode = 2
+text = "Stash"
+
+[node name="TabRight" parent="MarginContainer2/MarginContainer/HBoxContainer" unique_id=1985096246 instance=ExtResource("2_hint")]
+layout_mode = 2
+InputAction = "TabRight"
+
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer2" unique_id=1738231971]
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 100
+alignment = 1
+
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer2/HBoxContainer" unique_id=1192379339]
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+
+[node name="CraftingPanel" parent="MarginContainer2/HBoxContainer/MarginContainer" unique_id=1291638047 instance=ExtResource("5_crafting")]
+visible = false
+layout_mode = 2
+
+[node name="CookingPanel" parent="MarginContainer2/HBoxContainer/MarginContainer" unique_id=1874288850 instance=ExtResource("cooking_panel")]
+visible = false
+layout_mode = 2
+
+[node name="RepairPanel" parent="MarginContainer2/HBoxContainer/MarginContainer" unique_id=2005871212 instance=ExtResource("repair_panel")]
+visible = false
+layout_mode = 2
+
+[node name="StashPanel" parent="MarginContainer2/HBoxContainer/MarginContainer" unique_id=1337731578 instance=ExtResource("4_stash")]
+visible = false
+layout_mode = 2
+
+[node name="InfoColumn" type="MarginContainer" parent="MarginContainer2/HBoxContainer" unique_id=1420635935]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="ItemInfoPanel" parent="MarginContainer2/HBoxContainer/InfoColumn" unique_id=1905391685 instance=ExtResource("5_m5dry")]
+layout_mode = 2
+
+[node name="Inventory" parent="MarginContainer2/HBoxContainer" unique_id=1526721113 instance=ExtResource("6_m0upr")]
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+size_flags_horizontal = 6
+
+[node name="CraftQueuePanel" parent="MarginContainer2" unique_id=160824289 node_paths=PackedStringArray("_itemInfoPanel", "_inventoryPanel") instance=ExtResource("craft_queue")]
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_constants/margin_bottom = 50
+_itemInfoPanel = NodePath("../HBoxContainer/InfoColumn/ItemInfoPanel")
+_inventoryPanel = NodePath("../HBoxContainer/Inventory")
+
+[node name="ButtonHints" type="HBoxContainer" parent="MarginContainer2" unique_id=339382423]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_constants/separation = 30
+alignment = 1
+
+[node name="ButtonHintA" parent="MarginContainer2/ButtonHints" unique_id=959365210 instance=ExtResource("2_hint")]
+layout_mode = 2
+ActionName = "Repair"
+InputAction = "ui_select"
+
+[node name="ButtonHintX" parent="MarginContainer2/ButtonHints" unique_id=128699189 instance=ExtResource("2_hint")]
+layout_mode = 2
+ActionName = "Salvage"
+InputAction = "MenuSecondary"
+
+[node name="ButtonHintY" parent="MarginContainer2/ButtonHints" unique_id=1014184612 instance=ExtResource("2_hint")]
+layout_mode = 2
+ActionName = "Use"
+InputAction = "MenuTertiary"
+
+[node name="ButtonHintLT" parent="MarginContainer2/ButtonHints" unique_id=109272815 instance=ExtResource("2_hint")]
+layout_mode = 2
+ActionName = "Move to Stash"
+InputAction = "MenuQuaternary"
+
+[node name="ButtonHintRT" parent="MarginContainer2/ButtonHints" unique_id=2032226162 instance=ExtResource("2_hint")]
+layout_mode = 2
+ActionName = "Drop"
+InputAction = "MenuQuinary"
+
+[node name="CountPicker" type="MarginContainer" parent="." unique_id=1949037446]
+z_index = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 0
-alignment = 1
+mouse_filter = 2
+theme_override_constants/margin_bottom = 200
 
-[node name="MarginContainer" type="MarginContainer" parent="MarginContainer2/CampRoot/HBoxContainer" unique_id=1157047430]
+[node name="ItemCountPanel" parent="CountPicker" unique_id=1772955857 instance=ExtResource("item_count")]
 layout_mode = 2
-size_flags_vertical = 4
-
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer2/CampRoot/HBoxContainer/MarginContainer" unique_id=1240832326]
-custom_minimum_size = Vector2(400, 0)
-layout_mode = 2
-size_flags_vertical = 4
-
-[node name="Button" type="Button" parent="MarginContainer2/CampRoot/HBoxContainer/MarginContainer/VBoxContainer" unique_id=1240590578]
-layout_mode = 2
-text = "Sleep"
-
-[node name="Button2" type="Button" parent="MarginContainer2/CampRoot/HBoxContainer/MarginContainer/VBoxContainer" unique_id=1336697836]
-layout_mode = 2
-text = "Choose Character
-"
-
-[node name="Button3" type="Button" parent="MarginContainer2/CampRoot/HBoxContainer/MarginContainer/VBoxContainer" unique_id=72639651]
-layout_mode = 2
-text = "Stash"
-
-[node name="Button4" type="Button" parent="MarginContainer2/CampRoot/HBoxContainer/MarginContainer/VBoxContainer" unique_id=1620394453]
-layout_mode = 2
-text = "Leave Camp
-"
-
-[node name="Placeholder" type="Control" parent="MarginContainer2/CampRoot/HBoxContainer" unique_id=875538276]
-custom_minimum_size = Vector2(400, 0)
-layout_mode = 2
-
-[node name="Placeholder2" type="Control" parent="MarginContainer2/CampRoot/HBoxContainer" unique_id=1756549123]
-custom_minimum_size = Vector2(400, 0)
-layout_mode = 2
-
-[node name="SleepScreen" parent="MarginContainer2" unique_id=434641069 instance=ExtResource("2_sleep")]
-visible = false
-layout_mode = 2
-
-[node name="PartyScreen" parent="MarginContainer2" unique_id=1486344868 instance=ExtResource("3_wnj6t")]
-visible = false
-layout_mode = 2
-
-[node name="StashScreen" parent="MarginContainer2" unique_id=1337731578 instance=ExtResource("4_stash")]
-visible = false
-layout_mode = 2
-
-[node name="LowerRight" type="MarginContainer" parent="MarginContainer2" unique_id=1043028264]
-layout_mode = 2
-size_flags_horizontal = 8
 size_flags_vertical = 8
-
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer2/LowerRight" unique_id=1597496067]
-custom_minimum_size = Vector2(500, 0)
-layout_mode = 2
-
-[node name="MealInfoPanel" parent="MarginContainer2/LowerRight/VBoxContainer" unique_id=2047398081 instance=ExtResource("6_meal")]
-layout_mode = 2
-size_flags_horizontal = 1

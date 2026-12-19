@@ -3,9 +3,9 @@ using Godot;
 
 // Side-panel on the inventory screen that displays the highlighted item's
 // name, icon, and description. Hidden outright when nothing is highlighted —
-// the screen showing it (InventoryScreen, StashScreen, ...) sets it on each focus change.
+// the screen showing it (InventoryScreen, CampScreen, ...) sets it on each focus change.
 [GlobalClass]
-public partial class ItemInfoPanel : Control
+public partial class ItemInfoPanel : Container
 {
 	[Export] private Label _nameLabel;
 	[Export] private Label _descriptionLabel;
@@ -110,7 +110,7 @@ public partial class ItemInfoPanel : Control
 		if (_timeLabel != null)
 		{
 			_timeLabel.Visible = hours >= 0.0;
-			_timeLabel.Text = hours >= 0.0 ? Loc.Format(Loc.Keys.craft_time, FormatHours(hours)) : string.Empty;
+			_timeLabel.Text = hours >= 0.0 ? Loc.Format(Loc.Keys.craft_time, hours > 0.0 ? FormatHours(hours) : Loc.Get(Loc.Keys.time_instant)) : string.Empty;
 		}
 		Visible = true;
 	}

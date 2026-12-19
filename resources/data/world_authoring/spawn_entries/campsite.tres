@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CampsiteSpawnEntry" format=3]
+
+[ext_resource type="Script" uid="uid://a0kl9aquppa4s" path="res://scripts/data/spawn/CampsiteSpawnEntry.cs" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/editor/campsite.tscn" id="r1"]
+
+[resource]
+script = ExtResource("script")
+scene = ExtResource("r1")
+minSpacing = 0.0

@@ -68,10 +68,14 @@ locKey = &"southfork_leader_rats_01"
 script = ExtResource("Script_ConversationLine")
 locKey = &"southfork_leader_rats_02"
 
+[sub_resource type="Resource" id="Line_rats_3"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_rats_03"
+
 [sub_resource type="Resource" id="Branch_rats"]
 script = ExtResource("Script_ConversationBranch")
 name = &"rats"
-lines = [SubResource("Line_rats_1"), SubResource("Line_rats_2")]
+lines = [SubResource("Line_rats_1"), SubResource("Line_rats_2"), SubResource("Line_rats_3")]
 exitGroup = &"topics"
 
 [sub_resource type="Resource" id="Line_primes_1"]
@@ -112,12 +116,16 @@ locKey = &"southfork_leader_reward_03"
 [sub_resource type="Resource" id="Line_reward_4"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"southfork_leader_reward_04"
+
+[sub_resource type="Resource" id="Line_reward_5"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_leader_reward_05"
 completeActions = Array[Object]([SubResource("Inline_3")])
 
 [sub_resource type="Resource" id="Branch_reward"]
 script = ExtResource("Script_ConversationBranch")
 name = &"reward"
-lines = [SubResource("Line_reward_1"), SubResource("Line_reward_2"), SubResource("Line_reward_3"), SubResource("Line_reward_4")]
+lines = [SubResource("Line_reward_1"), SubResource("Line_reward_2"), SubResource("Line_reward_3"), SubResource("Line_reward_4"), SubResource("Line_reward_5")]
 
 [sub_resource type="Resource" id="Resp_where_1"]
 script = ExtResource("Script_ConversationResponse")

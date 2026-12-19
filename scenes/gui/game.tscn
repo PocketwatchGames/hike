@@ -17,10 +17,7 @@
 [ext_resource type="PackedScene" uid="uid://blq0cn2x7hpke" path="res://scenes/gui/camp_screen.tscn" id="40_30f04"]
 [ext_resource type="PackedScene" uid="uid://lr56aq1t1e5y" path="res://scenes/gui/forge_screen.tscn" id="41_forge"]
 [ext_resource type="Script" uid="uid://bt6ru7ovpj28n" path="res://scripts/gui/ScreenFade.cs" id="42_screenfade"]
-[ext_resource type="PackedScene" uid="uid://bvjwfiiuje7ra" path="res://scenes/gui/cooking_screen.tscn" id="43_cooking"]
-[ext_resource type="PackedScene" uid="uid://di1md42tlbc3r" path="res://scenes/gui/repair_crafting_screen.tscn" id="43_crafting"]
 [ext_resource type="PackedScene" uid="uid://bfjaekwc2fo4t" path="res://scenes/gui/sleep_screen.tscn" id="44_sleepscreen"]
-[ext_resource type="PackedScene" uid="uid://cx320q2n7tosj" path="res://scenes/gui/stash_screen.tscn" id="50_2mmpf"]
 [ext_resource type="PackedScene" uid="uid://bl7c3j82ut28e" path="res://scenes/gui/appearance_screen.tscn" id="54_yx450"]
 [ext_resource type="AudioStream" uid="uid://csnkhro8jjgy1" path="res://assets/audio/source/player/sfx_birdseye_swoosh.wav" id="birdseye_swoosh_sfx"]
 [ext_resource type="AudioStream" uid="uid://bmnjiu1d5wjoc" path="res://assets/audio/source/ambience/wind/amb_birdseye_wind_loop.wav" id="birdseye_wind_sfx"]
@@ -36,6 +33,7 @@
 [ext_resource type="PackedScene" uid="uid://cwdqs8t0vrv7l" path="res://scenes/subsystems/heat_field.tscn" id="heat_field_scene"]
 [ext_resource type="Material" uid="uid://bodv5gd4psxkh" path="res://resources/materials/heat_shimmer.tres" id="heat_shimmer_mat"]
 [ext_resource type="PackedScene" path="res://scenes/hud/hud_item_icon.tscn" id="hud_item_icon"]
+[ext_resource type="PackedScene" uid="uid://sq4vx0cltl28w" path="res://scenes/hud/station_hud.tscn" id="station_hud"]
 [ext_resource type="PackedScene" uid="uid://cuyfeo5we7vxp" path="res://scenes/hud/hud_text_backstab.tscn" id="hud_text_backstab"]
 [ext_resource type="PackedScene" uid="uid://bv6kkm02f7457" path="res://scenes/hud/hud_text_crit.tscn" id="hud_text_crit"]
 [ext_resource type="PackedScene" uid="uid://bowf0uyhgkjdm" path="res://scenes/hud/hud_text_damage_blocked.tscn" id="hud_text_damage_blocked"]
@@ -98,7 +96,7 @@ volumetric_fog_density = 0.0
 volumetric_fog_albedo = Color(0.9, 0.9, 0.9, 1)
 volumetric_fog_sky_affect = 0.0
 
-[node name="GameClient" type="Node3D" unique_id=590494561 node_paths=PackedStringArray("camera", "flyCamera", "hud", "almanacScreen", "merchantScreen", "campScreen", "deathScreen", "storyScreen", "sleepOverlay", "campFade", "upgradeScreen", "forgeScreen", "sleepScreen", "cookingScreen", "craftingScreen", "appearanceScreen", "stashScreen", "worldHUD", "sceneViewport", "sceneEnvironment", "viewportRig", "screenEffects", "minimap", "heatField", "trampleField", "birdsEye", "slowMotion")]
+[node name="GameClient" type="Node3D" unique_id=590494561 node_paths=PackedStringArray("camera", "flyCamera", "hud", "almanacScreen", "merchantScreen", "campScreen", "deathScreen", "storyScreen", "sleepOverlay", "campFade", "upgradeScreen", "forgeScreen", "sleepScreen", "appearanceScreen", "worldHUD", "sceneViewport", "sceneEnvironment", "viewportRig", "screenEffects", "minimap", "heatField", "trampleField", "birdsEye", "slowMotion")]
 script = ExtResource("1_mu8e5")
 mobLevelColors = PackedColorArray(0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0.48000002, 1, 0.48, 0, 0, 1, 0.49866652, 0, 0.68, 1)
 camera = NodePath("SceneViewport/MainCamera")
@@ -114,10 +112,7 @@ campFade = NodePath("FadeCanvas/ScreenFade")
 upgradeScreen = NodePath("GUICanvas/UpgradeScreen")
 forgeScreen = NodePath("GUICanvas/ForgeScreen")
 sleepScreen = NodePath("GUICanvas/SleepScreen")
-cookingScreen = NodePath("GUICanvas/CookingScreen")
-craftingScreen = NodePath("GUICanvas/CraftingScreen")
 appearanceScreen = NodePath("GUICanvas/AppearanceScreen")
-stashScreen = NodePath("GUICanvas/StashScreen")
 worldHUD = NodePath("GUICanvas/WorldHUD")
 sceneViewport = NodePath("SceneViewport")
 sceneEnvironment = NodePath("SceneViewport/InnerEnv")
@@ -136,6 +131,7 @@ hudTextMissScene = ExtResource("hud_text_damage_miss")
 hudTextBlockedScene = ExtResource("hud_text_damage_blocked")
 hudTextParriedScene = ExtResource("hud_text_damage_parried")
 hudItemIconScene = ExtResource("hud_item_icon")
+stationHudScene = ExtResource("station_hud")
 discoveryFx = ExtResource("discovery_fx")
 outlineMaterial = ExtResource("outline_mat")
 outlineFlatMaterial = ExtResource("outline_flat_mat")
@@ -461,17 +457,6 @@ visible = false
 visible = false
 
 [node name="SleepScreen" parent="GUICanvas" unique_id=615977979 instance=ExtResource("44_sleepscreen")]
-visible = false
-
-[node name="CookingScreen" parent="GUICanvas" unique_id=1391817300 node_paths=PackedStringArray("gameClient") instance=ExtResource("43_cooking")]
-visible = false
-gameClient = NodePath("../..")
-
-[node name="CraftingScreen" parent="GUICanvas" unique_id=1016941458 node_paths=PackedStringArray("gameClient") instance=ExtResource("43_crafting")]
-visible = false
-gameClient = NodePath("../..")
-
-[node name="StashScreen" parent="GUICanvas" unique_id=1337731578 instance=ExtResource("50_2mmpf")]
 visible = false
 
 [node name="AppearanceScreen" parent="GUICanvas" unique_id=414863587 node_paths=PackedStringArray("gameClient") instance=ExtResource("54_yx450")]

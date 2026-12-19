@@ -1,6 +1,6 @@
 public static class CVars
 {
-    // The one save slot: written when the party wakes at a campfire, read by Load Game.
+    // The one save slot: written when the party wakes from a rest, read by Load Game.
     public static CVarString savePath = new CVarString("savepath", "user://savegame.dat");
     public static CVarString language = new CVarString("language", "");
     public static CVar version = new CVar("version", (cvar) => Godot.GD.Print(Version.Full));
@@ -2674,13 +2674,12 @@ public static class CVars
         Sim.Current?.AdvanceClockToTimeOfDay((float)WorldState.SunriseTimeOfDay01);
     });
 
-    // `rest` — rest the party exactly as a camp sleep does (skip to sunrise, then
+    // `rest` — rest the party exactly as a bed sleep does (skip to sunrise, then
     // the spawn reset, well-rested pick, pet dismissal and OnRest) without
-    // the fade or the autosave. Heals at the lit campfire's rate when it is loaded.
+    // the fade or the autosave. Heals nothing, having no bed to take a rate from.
     public static CVar rest = new CVar("rest", (cvar) =>
     {
-        float healFractionPerHour = GameClient.Current?.LitCampfireNode?.HealFractionPerHour ?? 0f;
-        Sim.Current?.Sleep(ESleepLength.UntilSunrise, healFractionPerHour, out _);
+        Sim.Current?.Sleep(ESleepLength.UntilSunrise, default, out _);
     });
 
     // Headless data-integrity check: `--headless -- "resource_check 1"` reports

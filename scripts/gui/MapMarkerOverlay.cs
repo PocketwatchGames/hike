@@ -26,10 +26,10 @@ public partial class MapMarkerOverlay : Control
     // HUD minimap: icons fade out as they near the edge of the ellipse inscribed in
     // the panel (the map's own torn edge), so none poke past it. Off for the world map.
     public bool EllipseMask;
-    // The whole-world map: draw the world's single LIT campfire and nothing else,
+    // The whole-world map: draw the party's home and nothing else,
     // so it stays legible. Every other static marker and every live marker is
     // skipped; a region's map draws the full set.
-    public bool ActiveCampfireOnly;
+    public bool HomeOnly;
 
     private GameClient _gameClient;
     // Framing pushed by the host each frame before the redraw.
@@ -112,27 +112,17 @@ public partial class MapMarkerOverlay : Control
         {
             return;
         }
-        // Resolved once: the lit campfire is world-unique, so the filter is a
-        // key comparison rather than a per-marker lookup.
-        Vector3I litCampfireKey = default;
-        if (ActiveCampfireOnly)
-        {
-            CampfireSimState lit = sim.LitCampfire;
-            if (lit == null)
-            {
-                return;
-            }
-            litCampfireKey = MapMarkerRecord.KeyFor(lit.WorldPosition);
-        }
         Vector2 center = panel * 0.5f;
+        if (HomeOnly)
+        {
+            DrawHome(sim, center, panel);
+            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+            return;
+        }
         Minimap minimap = FadeWithChartReveal ? _gameClient?.Sim?.Minimap : null;
         foreach (MapMarkerRecord record in sim.EnumerateMarkers())
         {
             if (record == null || record.Level < EMapMarkerLevel.Sensed)
-            {
-                continue;
-            }
-            if (ActiveCampfireOnly && MapMarkerRecord.KeyFor(record.WorldPosition) != litCampfireKey)
             {
                 continue;
             }
@@ -151,10 +141,8 @@ public partial class MapMarkerOverlay : Control
             DrawSetTransform(px, 0f, Vector2.One);
             DrawMarker(record, sim, revealAlpha);
         }
-        if (!ActiveCampfireOnly)
-        {
-            DrawLiveMarkers(center, panel);
-        }
+        DrawLiveMarkers(center, panel);
+        DrawHome(sim, center, panel);
         DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
@@ -230,6 +218,12 @@ public partial class MapMarkerOverlay : Control
                 DrawLiveIcon(graveIcon, graveTint, sacks[i].WorldPosition, center, panel);
             }
         }
+    }
+
+    private void DrawHome(SimState sim, Vector2 center, Vector2 panel)
+    {
+        SimData simData = _gameClient?.Sim?.SimData;
+        DrawLiveIcon(simData?.homeMarkerIcon, simData?.homeMarkerTint ?? Colors.White, sim.Home, center, panel);
     }
 
     private void DrawLiveIcon(Texture2D tex, Color modulate, Vector3 wp, Vector2 center, Vector2 panel)

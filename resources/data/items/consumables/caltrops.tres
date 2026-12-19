@@ -9,12 +9,13 @@
 [ext_resource type="PackedScene" path="res://scenes/fx/caltrops_aoe.tscn" id="5_aoe"]
 [ext_resource type="Script" uid="uid://mdffi1hq8u6y" path="res://scripts/data/actions/ActionRepeatOverride.cs" id="6_yfuu2"]
 [ext_resource type="Script" uid="uid://djnuloo7jgw0k" path="res://scripts/data/actions/ActionRequirement.cs" id="7_ab3qo"]
-[ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="7_input"]
 [ext_resource type="Resource" uid="uid://d0y12rtrmtgie" path="res://resources/data/items/food/spider_legs.tres" id="8_legs"]
 [ext_resource type="Texture2D" uid="uid://dc1jfyggey0dd" path="res://assets/textures/items/weapons/ThrowingStars.png" id="9_1wvor"]
 [ext_resource type="Resource" uid="uid://d0ghc0filpfpn" path="res://resources/data/items/food/mushroom_black.tres" id="9_black"]
+[ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="14_w0d6w"]
 [ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="15_1wvor"]
-[ext_resource type="Script" uid="uid://ci8leenexn3d1" path="res://scripts/data/items/CraftRecipeData.cs" id="recipe_data"]
+[ext_resource type="Script" uid="uid://cy238vqb2k86o" path="res://scripts/data/items/RecipeData.cs" id="recipe_data"]
+[ext_resource type="Script" uid="uid://7alstngwip3e" path="res://scripts/data/items/RecipeInput.cs" id="recipe_input"]
 
 [sub_resource type="Resource" id="Resource_event_anim"]
 script = ExtResource("4_event")
@@ -42,17 +43,17 @@ script = ExtResource("2_profile")
 chargedActions = Array[ExtResource("3_charged")]([SubResource("Resource_charged")])
 
 [sub_resource type="Resource" id="Resource_reagent_legs"]
-script = ExtResource("7_input")
+script = ExtResource("recipe_input")
 item = ExtResource("8_legs")
 count = 2
 
 [sub_resource type="Resource" id="Resource_reagent_black"]
-script = ExtResource("7_input")
+script = ExtResource("recipe_input")
 item = ExtResource("9_black")
 
 [sub_resource type="Resource" id="Recipe"]
 script = ExtResource("recipe_data")
-inputs = Array[ExtResource("7_input")]([SubResource("Resource_reagent_legs"), SubResource("Resource_reagent_black")])
+inputs = Array[ExtResource("recipe_input")]([SubResource("Resource_reagent_legs"), SubResource("Resource_reagent_black")])
 
 [resource]
 script = ExtResource("1_spell")

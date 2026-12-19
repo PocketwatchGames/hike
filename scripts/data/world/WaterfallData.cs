@@ -1,8 +1,10 @@
-﻿using Godot;
+using Godot;
 
-// Everything a waterfall is made of, shared by every cascade in the world. The
-// per-site part — where the sheet hangs and how tall it is — comes from worldgen
-// and is serialized with the entity; this is the authored half.
+// What every cascade in the world shares: the tiers, the sheet's GEOMETRY and
+// the drink. The per-site part (where the sheet hangs, how tall it is) comes
+// from worldgen and is serialized with the entity; how a tier looks and sounds
+// is its scene. The geometry is here rather than on the scenes because the bake
+// reads it too (where a fall lands, for its pool).
 //
 // One global style rather than a per-zone one: the sheet's COLOUR already
 // follows the zone, because the shader reads the same water_* globals
@@ -11,21 +13,6 @@
 [GlobalClass]
 public partial class WaterfallData : Resource
 {
-    // The ribbon's surface — a ShaderMaterial on shaders/waterfall.gdshader.
-    // Null leaves the fall unspawned rather than untextured, the same way a roof
-    // with no style stays down.
-    [Export] public Material sheetMaterial;
-
-    // The drawdown run, on shaders/waterfall_drawdown.gdshader. A second material
-    // rather than a second look: it is the same shading code, and the two exist
-    // only because they SORT in opposite directions around the pool — the sheet
-    // writes depth and draws before it, this composites over it and writes none.
-    // render_mode cannot vary per material, so it cannot be one shader.
-    //
-    // Their shader parameters are therefore the same tuning twice over and have
-    // to be edited together. Null just costs the fall its drawdown.
-    [Export] public Material drawdownMaterial;
-
     // Size classes, authored SMALLEST FIRST. A cascade takes the last tier whose
     // minFallHeight it clears, so a fall shorter than tiers[0] draws nothing at
     // all — that is the "too small to be a waterfall" gate.
@@ -70,32 +57,15 @@ public partial class WaterfallData : Resource
     // — which is what makes the top of the fall continuous with the pool.
     [Export(PropertyHint.Range, "1,6,0.1")] public float shoulderBias = 3f;
 
-    // Spacing of spray emitters along the lip and the landing line. A five-wide
-    // sheet wants more than one plume, and a one-wide sheet wants exactly one;
-    // spacing rather than a count is what makes both fall out of the same rule.
-    [Export(PropertyHint.Range, "1,16,0.5")] public float metersPerEmitter = 3f;
-
-    // Hard cap on emitters per edge, so a freak 40-column sheet can't spawn
-    // forty particle systems.
-    [Export(PropertyHint.Range, "1,8,1")] public int maxEmittersPerEdge = 4;
-
     // Drinking from the plunge pool (WaterfallDrink). Leave either list empty and
     // no fall is drinkable. Effects are files under resources/data/fountain_effects/,
-    // shared with the well so the two quench the same.
+    // shared with the well so the two quench the same. Here rather than on the
+    // tier scenes because the bake reads them (a campsite HasWater beside a
+    // drinkable fall) and must not instance a scene to find out; the box and
+    // prompt placement are on the scene's WaterfallDrink.
     [ExportGroup("Drink")]
     [Export] public Godot.Collections.Array<InteractiveAction> drinkActions = new();
     [Export] public ItemEffect[] drinkEffects = System.Array.Empty<ItemEffect>();
-
-    // How far past the landing line, horizontally, the player can stand and still
-    // drink — the bank is usually a few metres from where the jet lands.
-    [Export(PropertyHint.Range, "0,8,0.25")] public float drinkReach = 3f;
-
-    // The drink box's extent below and above the lower pool's surface, in metres.
-    [Export(PropertyHint.Range, "0,8,0.25")] public float drinkBoxBelow = 2f;
-    [Export(PropertyHint.Range, "0,8,0.25")] public float drinkBoxAbove = 2.5f;
-
-    // Where the interact prompt floats, above the middle of the landing.
-    [Export(PropertyHint.Range, "0,6,0.1")] public float drinkPromptHeight = 1.5f;
 
     // The shortest fall this world draws at all — the first tier's threshold.
     // Worldgen files no entity below it, so a one-voxel step off a pool edge

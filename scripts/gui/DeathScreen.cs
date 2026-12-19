@@ -5,10 +5,10 @@ using System;
 // phase: the black ColorRect ramps from invisible to opaque and the World3D
 // + Ambience2D audio buses fade to silence. Once opaque, the title (worded
 // by the player's EDeathCause) + Respawn button hint appear and the screen accepts ui_accept.
-// On press GameClient runs the death wake (sack, rest, campfire), the
+// On press GameClient runs the death wake (sack, rest, home), the
 // prompt hides, Settling holds black until the world there has spawned, and
 // the FadingIn phase ramps everything back up over
-// `fadeInSeconds`, then hands off to the wake's camp screen. InputSuppressed
+// `fadeInSeconds`, then hands back control. InputSuppressed
 // is held on GameClient for the entire life of the screen.
 [GlobalClass]
 public partial class DeathScreen : Control
@@ -32,7 +32,7 @@ public partial class DeathScreen : Control
 		Hidden,
 		FadingOut,
 		Prompt,
-		// Woken, still black while the world around the campfire spawns in.
+		// Woken, still black while the world around home spawns in.
 		Settling,
 		FadingIn,
 	}
@@ -171,7 +171,7 @@ public partial class DeathScreen : Control
 		}
 		respawnPressSound?.Play();
 		// The whole wake happens synchronously here; Settling then holds black
-		// until the world around the campfire has spawned, so the first frame of
+		// until the world around home has spawned, so the first frame of
 		// the fade-in already shows it complete. Input stays suppressed by
 		// GameClient for the full window.
 		_gameClient.RespawnAtHome();
@@ -189,7 +189,7 @@ public partial class DeathScreen : Control
 		ApplyDarkness();
 		Visible = false;
 		AudioVolume.ClearDuck(this);
-		// The campfire is revealed — the camp screen takes the input gate from here.
+		// Home is revealed — the input gate is released from here.
 		_gameClient?.OnRespawnRevealed();
 	}
 

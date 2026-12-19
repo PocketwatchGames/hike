@@ -137,10 +137,14 @@ isPrimaryGroupEntry = true
 script = ExtResource("Script_ConversationLine")
 locKey = &"festering_man_where_01"
 
+[sub_resource type="Resource" id="Line_where_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"festering_man_where_02"
+
 [sub_resource type="Resource" id="Branch_where"]
 script = ExtResource("Script_ConversationBranch")
 name = &"where"
-lines = [SubResource("Line_where_1")]
+lines = [SubResource("Line_where_1"), SubResource("Line_where_2")]
 exitGroup = &"topics"
 
 [sub_resource type="Resource" id="Line_clue_1"]

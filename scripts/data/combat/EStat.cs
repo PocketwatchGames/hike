@@ -46,7 +46,7 @@ public enum EStat
 	AttributePerception = 30,
 	AttributeStealth = 31,
 	AttributeFortitude = 32,
-	CookedSatiation = 33,     // multiplicative — how long a meal this character cooks keeps its eaters satiated (1.5 = half as long again). Read off the COOK when the pot is filled
+	CookedSatiation = 33,     // multiplicative — how long a meal this character cooks keeps its eaters satiated (1.5 = half as long again). Unwired: nothing reads it since meals became items
 	CraftTime = 34,           // multiplicative — scale on the hours a station job this character queues takes (<1 = faster). Read off the maker when queued
 	SleepHealRate = 35,       // multiplicative — scale on what sleeping heals this character (Player.SleepHealMultiplier)
 	AttributeSpeed = 36,      // additive sheet offset, like the Attribute* rows above

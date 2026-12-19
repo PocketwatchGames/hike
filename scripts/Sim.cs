@@ -67,11 +67,6 @@ public partial class Sim : Node3D
     // in-world deadline is a WorldClockDays value.
     public int DayNumber => _worldState.DayNumber;
 
-    // Halts the per-frame day/night clock advance in Tick while the player rests
-    // at a camp (set by CampScreen). The sim clock (GameTimeMs) and sleep's
-    // Doze skip are unaffected — only the ambient time-of-day holds.
-    public bool TimeOfDayFrozen;
-
     // Spatial hash for cheap "mobs within radius" queries — used by
     // separation steering and the encircle ring. Lives on
     // World rather than each Mob so multiple consumers share one index.
@@ -221,7 +216,8 @@ public partial class Sim : Node3D
         _wasNight = WorldState.IsNight(worldState.TimeOfDay01);
         _fadeProbe = new FoliageCutawayProbe(worldState);
         IndexDeathSacks();
-        IndexCraftingStations();
+        worldState.SimState.IndexLitStations(worldState);
+        IndexCampsites();
 
         // "Return to Camp" is added on the dusk edge; sleeping to sunrise clears it.
         OnNightfall += AddReturnToCampQuest;
@@ -364,10 +360,9 @@ public partial class Sim : Node3D
 
         // Advance the in-world clock. time_scale fast-forwards it without
         // disturbing GameTimeMs (which drives cooldowns and AI timers that should
-        // stay at real speed). Frozen while the player rests at a camp (CampScreen
-        // sets the flag).
+        // stay at real speed).
         float dayLength = _worldState.SimData?.dayLengthSeconds ?? 600f;
-        if (dayLength > 0f && !TimeOfDayFrozen)
+        if (dayLength > 0f)
         {
             AdvanceWorldClock(delta * CVars.timeScale.Value / dayLength);
         }

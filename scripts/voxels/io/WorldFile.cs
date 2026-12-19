@@ -342,7 +342,22 @@ public static class WorldFile
     // v102: a Mob carries its WantedItems after RecruitTemplate.
     // v103: a status-effect instance carries EndsAtDawn before its clock deadline.
     // v104: a CraftingStation carries Lit before its craft queue.
-    public const uint VERSION = 104;
+    // v105: a Campfire carries its craft queue after Active.
+    // v106: the Cookpot tag is gone; a cookpot is a CraftingStation.
+    // v107: a Campfire carries its Services after Active.
+    // v108: a Campfire's Services lost the Sleep bit; a v107 file still sets it.
+    // v109: the Campfire and CraftingStation tags are one CampStation: Lit,
+    //      Services, HazardRadius, craft queue.
+    // v110: a Bed carries HasWater after its scene.
+    // v111: a craft queue lost HeadBlocked and ends with its completion stash.
+    // v112: the Stash tag is gone; a stash is a CampStation. A CampStation carries
+    //      its one Service, HasFire, Lit, Standalone, CampsiteId and HazardRadius,
+    //      and its craft queue moved to the new Campsite, beside a stash.
+    // v113: a Campsite carries its StashCapacity, and its stash only when it has one.
+    // v114: a Bed no longer carries HasWater — its campsite's water sources decide.
+    // v115: a Bed is a camp station and carries Standalone and CampsiteId; a
+    //      Campsite carries HasWater after its StashCapacity.
+    public const uint VERSION = 115;
 
     public struct IndexEntry
     {

@@ -106,6 +106,7 @@ public static class WorldFinish
     //   fog        — humidity-deep layer over local low ground; open-to-sky air only.
     //   currents   — ambient drift, then river flow over the columns carrying it.
     //   waterfalls — cascades in the finished water, as entities.
+    //   campsites  — every camp station joined to the campsite it belongs to.
     //
     // The SUNLIGHT flood is deliberately NOT here, and it is the pass that has
     // to come last: it reads the fog this list bakes, and it must see the canopy
@@ -159,6 +160,72 @@ public static class WorldFinish
         }
 
         PlaceWaterfalls(ws);
+        LinkCampsites(ws);
+    }
+
+    // Join every camp station (beds included) to a campsite: the nearest one covering
+    // it, else a new one of its own. A campsite covering a well or a drinkable
+    // waterfall's pool HasWater. Run once every entity is placed, so a station and its campsite
+    // can come from different stamps, or a stamp and a hand placement.
+    private static void LinkCampsites(WorldState ws)
+    {
+        var campsites = new List<CampsiteSimState>();
+        var stations = new List<CampStationSimState>();
+        var waterAt = new List<Vector3>();
+        WaterfallData waterfallStyle = ws.SimData?.waterfalls;
+        foreach (EntitySimState state in ws.AllChunkEntities())
+        {
+            switch (state)
+            {
+                case CampsiteSimState campsite:
+                    campsites.Add(campsite);
+                    break;
+                case CampStationSimState station:
+                    stations.Add(station);
+                    break;
+                case FountainSimState fountain when fountain.Quenches():
+                    waterAt.Add(fountain.WorldPosition);
+                    break;
+                case WaterfallSimState waterfall when waterfall.IsDrinkable(waterfallStyle):
+                    waterAt.Add(waterfall.PoolCentre(waterfallStyle));
+                    break;
+            }
+        }
+        int nextId = 1;
+        foreach (CampsiteSimState campsite in campsites)
+        {
+            campsite.Id = nextId++;
+        }
+        foreach (Vector3 water in waterAt)
+        {
+            CampsiteSimState watered = CampsiteSimState.NearestCovering(campsites, water);
+            if (watered != null)
+            {
+                watered.HasWater = true;
+            }
+        }
+        var joined = new HashSet<CampsiteSimState>();
+        int stashCapacity = ws.SimData?.campStashCapacity ?? 0;
+        foreach (CampStationSimState station in stations)
+        {
+            CampsiteSimState home = station.Standalone ? null : CampsiteSimState.NearestCovering(campsites, station.WorldPosition);
+            if (home == null)
+            {
+                home = new CampsiteSimState(station.WorldPosition, null, stashCapacity) { Id = nextId++ };
+                ws.AddEntity(home);
+            }
+            station.CampsiteId = home.Id;
+            // Gives the campsite its stash when this is one; Sim.IndexCampsites re-joins on load.
+            home.Join(station);
+            joined.Add(home);
+        }
+        foreach (CampsiteSimState campsite in campsites)
+        {
+            if (!joined.Contains(campsite))
+            {
+                GD.PushWarning($"Campsite at {campsite.WorldPosition} has no station within {campsite.Radius} m, so nothing opens it.");
+            }
+        }
     }
 
     // Chunk-XZ to stamped ZoneIndex, resolved once. Both producers write

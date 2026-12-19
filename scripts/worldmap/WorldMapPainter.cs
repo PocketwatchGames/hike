@@ -1331,13 +1331,13 @@ public partial class WorldMapPainter : Node3D
         bool showsProps = view.PreviewLayer.HasFlag(ESpawnPreview.Props);
         if (showsProps)
         {
-            DrawPropDots(x0, z0, x1, z1, _markedPropList);
+            DrawPropDots(x0, z0, x1, z1, cut, _markedPropList);
         }
         else
         {
             // A view about something else still shows where the barriers are,
             // receded so its own colour stays the answer.
-            DrawPropDots(x0, z0, x1, z1, null, ink.propDotDimAlpha);
+            DrawPropDots(x0, z0, x1, z1, cut, null, ink.propDotDimAlpha);
         }
         if (view.PreviewLayer.HasFlag(ESpawnPreview.Mobs) && ppm >= 2)
         {
@@ -1493,6 +1493,11 @@ public partial class WorldMapPainter : Node3D
                 else
                 {
                     AddFacingLine(EntityPlacement.Direction(placement.facing), at, r, mark, pixel);
+                    // Which stations a campsite gathers is its radius.
+                    if (placement.Entry is CampsiteSpawnEntry campsite)
+                    {
+                        _marks.AddRing(new Vector2(at.X + 0.5f, at.Y + 0.5f), campsite.radius, mark, pixel);
+                    }
                 }
             }
         }
@@ -1597,7 +1602,7 @@ public partial class WorldMapPainter : Node3D
                 ColumnSample s = _ink.Sample(px, pz, clipY, waterVisible);
                 _samples[i] = s;
                 _stand[i] = StandOf(s, clipY);
-                _spills[i] = waterVisible ? SpillBits(px, pz) : (byte)0;
+                _spills[i] = waterVisible ? SpillBits(px, pz, clipY) : (byte)0;
                 ResolveVaries(px, pz, i, waterVisible);
             }
         }
@@ -1746,23 +1751,49 @@ public partial class WorldMapPainter : Node3D
     // the SAME rule the bake files waterfall entities from, so every edge inked
     // here is a cascade in the baked world.
     //
-    // Resolved per cell with the samples, since nothing about it moves with the
-    // plane, and SpillsOver's own first clause is whether its side is wet, so
-    // the edges of dry land cost two lookups each.
-    private byte SpillBits(int px, int pz)
+    // Resolved per cell with the samples, and SpillsOver's own first clause is
+    // whether its side is wet, so the edges of dry land cost two lookups each.
+    //
+    // SpillsOver is a question about the SURFACE, so under a cut a spill is
+    // inked only where the whole of it is on screen: the lip at or below the
+    // plane and both sides showing their open surface. Otherwise a surface
+    // waterfall draws over whatever the cut exposes beneath it.
+    private byte SpillBits(int px, int pz, int clipY)
     {
         byte bits = 0;
         if (px + 1 < data.ImageWidth
-            && (_ctx.SpillsOver(px, pz, px + 1, pz) || _ctx.SpillsOver(px + 1, pz, px, pz)))
+            && (SpillShown(px, pz, px + 1, pz, clipY) || SpillShown(px + 1, pz, px, pz, clipY)))
         {
             bits |= SpillsPlusX;
         }
         if (pz + 1 < data.ImageHeight
-            && (_ctx.SpillsOver(px, pz, px, pz + 1) || _ctx.SpillsOver(px, pz + 1, px, pz)))
+            && (SpillShown(px, pz, px, pz + 1, clipY) || SpillShown(px, pz + 1, px, pz, clipY)))
         {
             bits |= SpillsPlusZ;
         }
         return bits;
+    }
+
+    private bool SpillShown(int ax, int az, int bx, int bz, int clipY)
+    {
+        if (!_ctx.SpillsOver(ax, az, bx, bz))
+        {
+            return false;
+        }
+        if (clipY == int.MaxValue)
+        {
+            return true;
+        }
+        return _ctx.WaterSurface(ax, az) <= clipY
+            && ShowsOpenSurface(ax, az, clipY) && ShowsOpenSurface(bx, bz, clipY);
+    }
+
+    // The cut exposes this column's own top, open to the sky — not a passage
+    // under it, nor a floor seen through rock.
+    private bool ShowsOpenSurface(int px, int pz, int clipY)
+    {
+        int floor = _ctx.CutawayFloor(px, pz, clipY, out bool buried);
+        return !buried && floor == _ctx.SurfaceBelow(px, pz, int.MaxValue);
     }
 
     // Does this edge carry a climbing route? Asked on EVERY view — a route is a
@@ -1844,9 +1875,15 @@ public partial class WorldMapPainter : Node3D
     // are both still legible while one of them is being answered.
     // `alpha`, when given, overrides both weights — a view about something else
     // draws every region at one receded weight.
-    private void DrawPropDots(int x0, int z0, int x1, int z1, PropListData picked, float? alpha = null)
+    //
+    // `cut`: a painted region furnishes the column's SURFACE, so under a lowered
+    // plane it is dotted only where the floor the sample shows IS that surface,
+    // seen open — never over a passage below it, nor through rock. Read off the
+    // sample, so a Q/E step that moves it repaints the dot with it.
+    private void DrawPropDots(int x0, int z0, int x1, int z1, bool cut, PropListData picked, float? alpha = null)
     {
         PropListData[] lists = _ctx.PropLists;
+        int w = data.ImageWidth;
         for (int px = x0; px < x1; px++)
         {
             for (int pz = z0; pz < z1; pz++)
@@ -1855,6 +1892,14 @@ public partial class WorldMapPainter : Node3D
                 if (idx < 0 || idx >= lists.Length)
                 {
                     continue;
+                }
+                if (cut)
+                {
+                    ColumnSample s = _samples[pz * w + px];
+                    if (s.IsRock || s.Buried || s.Floor != _ctx.SurfaceBelow(px, pz, int.MaxValue))
+                    {
+                        continue;
+                    }
                 }
                 Color c = lists[idx]?.mapColor ?? Colors.White;
                 bool full = picked == null || ReferenceEquals(lists[idx], picked);

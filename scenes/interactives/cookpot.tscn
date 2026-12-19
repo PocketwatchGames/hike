@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://6eu1tw8hanif"]
 
-[ext_resource type="Script" uid="uid://r5botv8wy2iv" path="res://scripts/gameplay/entities/Cookpot.cs" id="1_cookpot"]
+[ext_resource type="Script" uid="uid://7qfn62vxrghgc" path="res://scripts/gameplay/entities/CampStation.cs" id="1_cookpot"]
 [ext_resource type="Script" uid="uid://dvqe1m6ugtppd" path="res://scripts/gameplay/entities/InteractiveBox.cs" id="2_ibox"]
 [ext_resource type="Script" uid="uid://ddmx167tqvo67" path="res://scripts/data/actions/InteractiveAction.cs" id="3_action"]
 [ext_resource type="Script" uid="uid://cmw4pa3roleml" path="res://scripts/data/actions/ItemEvent.cs" id="4_event"]
@@ -10,8 +10,6 @@
 [ext_resource type="Script" uid="uid://7alstngwip3e" path="res://scripts/data/items/RecipeInput.cs" id="7_o1jpb"]
 [ext_resource type="Script" uid="uid://djnuloo7jgw0k" path="res://scripts/data/actions/ActionRequirement.cs" id="8_lhux5"]
 [ext_resource type="Texture2D" uid="uid://ghht8t77y7kx" path="res://assets/textures/interactions/light.png" id="8_light"]
-[ext_resource type="Texture2D" uid="uid://bycdimcnc2eb5" path="res://assets/textures/interactions/eat.png" id="8_eat"]
-[ext_resource type="PackedScene" uid="uid://cr82wkp0skeks" path="res://scenes/fx/eat_gulp.tscn" id="8_eat_fx"]
 [ext_resource type="Script" uid="uid://qffm2f5q1svb" path="res://scripts/gameplay/entities/InteractiveMeshHighlight.cs" id="9_meshhl"]
 [ext_resource type="Script" uid="uid://5qbiwb50n0qo" path="res://scripts/gameplay/entities/InteractiveXray.cs" id="10_xray"]
 [ext_resource type="Script" uid="uid://b2fkvr3ckw3ze" path="res://scripts/gameplay/entities/PorousBody.cs" id="11_porous"]
@@ -22,18 +20,12 @@
 [ext_resource type="Material" uid="uid://bq7n0wkx2mhd5" path="res://assets/models/campfire/campfire_doused.tres" id="16_doused"]
 [ext_resource type="PackedScene" uid="uid://dfs3p6y8yc688" path="res://scenes/fx/campfire_light.tscn" id="17_lighton"]
 [ext_resource type="PackedScene" uid="uid://cetqhlokr0mrc" path="res://scenes/fx/campfire_loop.tscn" id="18_loop"]
-[ext_resource type="Material" path="res://resources/materials/cookpot_contents.tres" id="19_contents"]
 [ext_resource type="Script" uid="uid://bnwcak8yxdu2q" path="res://scripts/gameplay/WarmthZone.cs" id="20_warmth"]
 [ext_resource type="Script" uid="uid://wr5fvqayywibk" path="res://scripts/gameplay/entities/StationFire.cs" id="21_fire"]
 
 [sub_resource type="Resource" id="Resource_cookpot_event"]
 script = ExtResource("4_event")
 type = 256
-
-[sub_resource type="Resource" id="Resource_cookpot_eat_event"]
-script = ExtResource("4_event")
-type = 256
-fx = ExtResource("8_eat_fx")
 
 [sub_resource type="Resource" id="Resource_cookpot_action_cook"]
 script = ExtResource("3_action")
@@ -49,34 +41,18 @@ displayName = &"Light"
 icon = ExtResource("8_light")
 completionEvents = Array[ExtResource("4_event")]([SubResource("Resource_cookpot_event")])
 
-[sub_resource type="Resource" id="Resource_cookpot_action_eat"]
-script = ExtResource("3_action")
-verb = 12
-displayName = &"Eat"
-icon = ExtResource("8_eat")
-completionEvents = Array[ExtResource("4_event")]([SubResource("Resource_cookpot_eat_event")])
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_contents"]
-top_radius = 0.6
-bottom_radius = 0.6
-height = 0.04
-radial_segments = 24
-rings = 1
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
 size = Vector3(2.5, 2.5, 2.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_block"]
 size = Vector3(1.1, 1.25, 1.3)
 
-[node name="Cookpot" type="Node3D" unique_id=569663279 node_paths=PackedStringArray("_hudNode", "_fire", "_contents")]
+[node name="Cookpot" type="Node3D" unique_id=569663279 node_paths=PackedStringArray("_fire", "_hudNode")]
 script = ExtResource("1_cookpot")
 _unlitActions = Array[ExtResource("3_action")]([SubResource("Resource_cookpot_action_light")])
-_emptyActions = Array[ExtResource("3_action")]([SubResource("Resource_cookpot_action_cook")])
-_mealActions = Array[ExtResource("3_action")]([SubResource("Resource_cookpot_action_eat"), SubResource("Resource_cookpot_action_cook")])
+_litActions = Array[ExtResource("3_action")]([SubResource("Resource_cookpot_action_cook")])
 _hudNode = NodePath("HUDNode")
 _fire = NodePath("StationFire")
-_contents = NodePath("Model/Contents")
 
 [node name="Model" type="Node3D" parent="." unique_id=1473368233]
 
@@ -88,13 +64,6 @@ transform = Transform3D(200, 0, 0, 0, 150, 0, 0, 0, 200, 0, 0.3, 0)
 
 [node name="SM_Prop_Cauldron_01" parent="Model/Pot" unique_id=1084616944 instance=ExtResource("13_cauldronfbx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0018201021, 0)
-
-[node name="Contents" type="MeshInstance3D" parent="Model" unique_id=1011561431]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.39, 0)
-visible = false
-cast_shadow = 0
-mesh = SubResource("CylinderMesh_contents")
-surface_material_override/0 = ExtResource("19_contents")
 
 [node name="StationFire" type="Node3D" parent="." node_paths=PackedStringArray("_light", "_warmthZone", "_glowModel")]
 script = ExtResource("21_fire")

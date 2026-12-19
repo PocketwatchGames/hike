@@ -72,52 +72,25 @@ public static class ItemTransfer
 		return taken - (leftover?.stackCount ?? 0);
 	}
 
-	// Equip the stack at `from[fromIndex]`. From one of the member's own grids
-	// this is Inventory.Equip (the backpack's top level only); from another grid
-	// the stack moves onto the backpack and is equipped there, and what doesn't fit
-	// stays where it was.
-	public static bool Equip(IItemGrid from, int fromIndex, Inventory inventory)
+	// Put a detached item away: into `first` when given, then the player's own
+	// grids, then `stash`. Returns what none of them has room for, or null.
+	public static ItemState Stow(ItemState item, Player player, ItemGrid stash, IItemGrid first = null)
 	{
-		if (from == null || inventory == null)
+		// The backpack goes through TryAdd, which also belts what belongs there.
+		if (first != null && first != player.Inventory.Backpack)
 		{
-			return false;
+			item = first.Add(item);
 		}
-		if (OwnedBy(from, inventory))
+		if (item == null)
 		{
-			return inventory.Equip(from.At(fromIndex));
+			return null;
 		}
-		ItemState source = from.At(fromIndex);
-		if (source?.data == null || !inventory.EquipFits(source.data))
+		int wanted = item.stackCount;
+		if (player.Inventory.TryAdd(item) >= wanted)
 		{
-			return false;
+			return null;
 		}
-		ItemState moving = from.Take(fromIndex, source.stackCount);
-		int taken = moving.stackCount;
-		ItemState leftover = inventory.EquipIncoming(moving);
-		Return(from, fromIndex, leftover);
-		return (leftover?.stackCount ?? 0) < taken;
-	}
-
-	// Bring the stack at `from[fromIndex]` into the member's backpack and put it on
-	// the belt. False, moving nothing, when it doesn't belong on the belt, the belt
-	// is full, or the backpack has no slot of its own for it.
-	public static bool TakeToBelt(IItemGrid from, int fromIndex, Inventory inventory)
-	{
-		ItemState source = from?.At(fromIndex);
-		if (source?.data == null || inventory == null || !Inventory.Beltable(source.data))
-		{
-			return false;
-		}
-		int free = inventory.FirstFreeBeltSlot();
-		if (free < 0 || inventory.Backpack.grid.FirstEmpty() < 0)
-		{
-			return false;
-		}
-		ItemState moving = from.Take(fromIndex, source.stackCount);
-		int index = inventory.Backpack.grid.FirstEmpty();
-		ItemState leftover = inventory.Backpack.PlaceAt(index, moving, allowSwap: false, out _);
-		Return(from, fromIndex, leftover);
-		return inventory.SetBelt(free, inventory.Backpack.At(index));
+		return stash != null && first != stash ? stash.Add(item) : item;
 	}
 
 	// Salvage up to `count` units of the stack at `from[fromIndex]` (fewer when the
@@ -156,11 +129,6 @@ public static class ItemTransfer
 	public static bool CanSalvage(ItemState item, Player player)
 	{
 		return player != null && item?.data != null && item.data.CanSalvage(player) && !SackState.IsFilled(item);
-	}
-
-	static bool OwnedBy(IItemGrid grid, Inventory inventory)
-	{
-		return grid is Inventory.CarriedGrid carried && carried.owner == inventory;
 	}
 
 	// Put something that came out of `grid` back: its own slot first (empty after a

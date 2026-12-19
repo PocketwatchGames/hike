@@ -1,24 +1,21 @@
 using Godot;
 using System.Collections.Generic;
 
-// The items a screen lays out, one grid at a time behind a row of icon tabs: the
+// The items a screen lays out, one grid at a time behind a row of tabs: the
 // member's backpack, one tab per carried sack, and — on a screen that draws on it
-// (the cookpot, the crafting station) — the party stash last. The selected tab is
+// (the cookpot, the crafting station) — the campsite's stash last. The selected tab is
 // kept by grid, so a sack coming or going never moves the player off the grid
 // they were on. The equip slots and the belt are not here — they only point at
 // backpack stacks, so the backpack slot of an equipped or belted item is framed
 // and a belted one wears its hotbar number. The panel owns NO verb behavior: the
 // controlling screen listens to the grid slot events and repaints through Paint.
 [GlobalClass]
-public partial class InventoryPanel : VBoxContainer
+public partial class InventoryPanel : Container
 {
 	[Export] private TabBar _tabs;
 	// Shows the selected tab's grid.
 	[Export] private BackpackPanel _grid;
-	// Tab icons; a tab with none shows its name instead. A sack's tab is its item
-	// sprite.
-	[Export] private Texture2D _backpackIcon;
-	[Export] private Texture2D _stashIcon;
+	// The backpack and stash tabs show their names; a sack's tab is its item sprite.
 	[Export] private StringName _backpackTitleLocKey = "panel_backpack";
 	[Export] private StringName _stashTitleLocKey = "panel_stash";
 
@@ -118,13 +115,10 @@ public partial class InventoryPanel : VBoxContainer
 		_syncingTabs = false;
 	}
 
-	Texture2D TabIcon(IItemGrid grid)
+	// Null for a tab that shows its name.
+	static Texture2D TabIcon(IItemGrid grid)
 	{
-		if (grid is Inventory.CarriedGrid { sack: SackState sack })
-		{
-			return sack.data.inventorySprite;
-		}
-		return grid == _paintedStash ? _stashIcon : _backpackIcon;
+		return grid is Inventory.CarriedGrid { sack: SackState sack } ? sack.data.inventorySprite : null;
 	}
 
 	string TabName(IItemGrid grid)
@@ -151,12 +145,22 @@ public partial class InventoryPanel : VBoxContainer
 		}
 		_selected = (int)tab;
 		ShowSelected();
-		ItemSlotPanel focused = FocusedSlot(out int index);
-		if (focused != null)
-		{
-			Raise(onGridSlotFocused, index, focused);
-		}
+		RaiseFocused();
 		onTabChanged?.Invoke();
+	}
+
+	// Report the slot that already holds focus again, for a listener that has only
+	// now started caring (a camp tab just opened). False when no slot holds it.
+	public bool RaiseFocused()
+	{
+		int index = 0;
+		ItemSlotPanel focused = _grid != null ? FocusedSlot(out index) : null;
+		if (focused == null)
+		{
+			return false;
+		}
+		Raise(onGridSlotFocused, index, focused);
+		return true;
 	}
 
 	// Fill the slots from the selected grid. Only the backpack carries the lit /
@@ -203,6 +207,37 @@ public partial class InventoryPanel : VBoxContainer
 
 	// The first slot of the grid shown, or null.
 	public ItemSlotPanel FirstSlot() => _grid?.GetSlot(0);
+
+	// The first slot of the grid shown whose item is `wanted`, or null.
+	public ItemSlotPanel FirstWhere(System.Func<ItemState, bool> wanted)
+	{
+		if (_grid == null)
+		{
+			return null;
+		}
+		foreach (ItemSlotPanel slot in _grid.EnumerateSlots())
+		{
+			if (wanted(slot.Item))
+			{
+				return slot;
+			}
+		}
+		return null;
+	}
+
+	// Grey every item in the grid shown that the screen can't use. Re-apply after
+	// each Paint and onTabChanged.
+	public void DimUnless(System.Func<ItemState, bool> usable)
+	{
+		if (_grid == null)
+		{
+			return;
+		}
+		foreach (ItemSlotPanel slot in _grid.EnumerateSlots())
+		{
+			slot.SetUnavailable(slot.Item != null && !usable(slot.Item));
+		}
+	}
 
 	// Clear ghost + dim state on every slot — used when a screen closes so the
 	// panel doesn't carry stale visual flags.

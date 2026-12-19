@@ -5,7 +5,7 @@ using Godot;
 // The player's roster of characters. One member is "active" (the character the
 // player currently controls, driving the single controlled Player node); the
 // rest are inactive party members that spawn around camp. Lives on
-// SimState (worldState.SimState.Party), a sibling of the party stashes, so
+// SimState (worldState.SimState.Party), so
 // it's world-scope run state that SaveGame will persist.
 //
 // Members are runtime PlayerState instances — built once at game start by

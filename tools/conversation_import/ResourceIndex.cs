@@ -110,11 +110,6 @@ class ResourceIndex
 		return Pick(_languages, world, name);
 	}
 
-	public ResRef Meal(string world, string basename)
-	{
-		return ByScriptClass("MealData", world, basename);
-	}
-
 	public ResRef Region(string world, string basename)
 	{
 		return ByScriptClass("RegionData", world, basename);

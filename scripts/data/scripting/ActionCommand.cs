@@ -56,7 +56,7 @@ public sealed class ActionCommand
     public const int SetOp = 0;
     public const int AddOp = 1;
 
-    public static readonly string[] TeachKinds = { "language", "recipe", "meal", "region", "item", "bestiary" };
+    public static readonly string[] TeachKinds = { "language", "recipe", "region", "item", "bestiary" };
 
     public EActionCommand Kind;
     // The command as written, for error messages.

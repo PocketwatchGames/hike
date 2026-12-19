@@ -23,9 +23,10 @@ public partial class SimData : Resource
     [Export] public float playerStuckTimeoutSeconds = 1.5f;
     [Export] public float playerStuckVelocityThreshold = 0.1f;
 
-    // Slots in the party stash (SimState.PartyStash). The stash screen's grid
-    // grows to show them all. Shrinking it packs a save's stash into what is left.
-    [Export(PropertyHint.Range, "0,256,1")] public int partyStashCapacity = 32;
+    // Slots in a campsite's stash, unless its placement says otherwise
+    // (CampsiteSpawnEntry.stashCapacity). Fixed as a world is built, so a change
+    // needs a re-bake.
+    [Export(PropertyHint.Range, "0,256,1")] public int campStashCapacity = 32;
 
     // Fraction of max durability below which gear reads as worn: every slot that
     // draws the item shows its warning, and the warning cue plays once on the way down.
@@ -38,15 +39,12 @@ public partial class SimData : Resource
     // own OnBackstab modifiers fold on top (the knife's bonus).
     [Export(PropertyHint.Range, "1,10,0.05")] public float backstabMultiplier = 2f;
 
-    // Every item crafted at a crafting station (ItemData.recipe) — the station's
-    // whole recipe list. Discovery is recorded in SimState.DiscoveredRecipes
-    // keyed by the item. Adding a craftable = adding it here.
+    // Every item that can be made (ItemData.recipe), meals included: the recipe
+    // list of every station, split between its Crafting and Cooking tabs by
+    // RecipeData.cooked. Discovery is
+    // recorded in SimState.DiscoveredRecipes keyed by the item. Adding a craftable
+    // = adding it here.
     [Export] public Array<ItemData> recipes = new();
-
-    // Every meal cooked in a cookpot — the cookpot's whole recipe list, keyed in
-    // discovery by the MealData. Adding a meal = adding it here.
-    [Export] public Array<MealData> meals = new();
-
 
     // Master mob-type library — one entry per bestiary PAGE. BestiaryScreen
     // iterates this list for stable page ordering, then groups the player's
@@ -292,6 +290,11 @@ public partial class SimData : Resource
     // always visible, with no fog-of-war gate.
     [Export] public Texture2D deathSackMarkerIcon;
     [Export] public Color deathSackMarkerTint = new Color(1f, 0.85f, 0.2f);
+
+    // Where the party last slept (SimState.Home), on the minimap and every map,
+    // always visible. The whole-world map shows nothing else.
+    [Export] public Texture2D homeMarkerIcon;
+    [Export] public Color homeMarkerTint = Colors.White;
 
     // Master language registry. An inline [lang:<id>] span in authored text
     // resolves its token against this list (see LanguageText), so a language

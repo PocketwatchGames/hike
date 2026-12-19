@@ -2233,8 +2233,7 @@ public sealed class WorldGen
 
     // Light the campfire nearest the spawn, so the party starts at a burning
     // fire. Nearest-wins rather than first-found because a village square can
-    // hold several; only one campfire in the world may be lit at a time
-    // (Campfire.DouseOtherCampfires), and this is the one that starts that way.
+    // hold several, and the rest are left for the player to light.
     private void LightSpawnCampfire(WorldState ws, WorldGenData genData)
     {
         float radius = genData.spawnCampfireRadius;
@@ -2243,10 +2242,10 @@ public sealed class WorldGen
             return;
         }
         float bestDistSq = radius * radius;
-        CampfireSimState best = null;
+        CampStationSimState best = null;
         foreach (EntitySimState e in ws.AllChunkEntities())
         {
-            if (e is not CampfireSimState fire)
+            if (e is not CampStationSimState { Service: ECampService.None, HasFire: true } fire)
             {
                 continue;
             }
@@ -2259,7 +2258,7 @@ public sealed class WorldGen
         }
         if (best != null)
         {
-            best.Active = true;
+            best.Lit = true;
         }
     }
 

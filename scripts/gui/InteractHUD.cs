@@ -11,7 +11,6 @@ using Godot.Collections;
 //     is dropped until the player selects an action or hits ui_cancel.
 //   * While the runner is executing the picked action, _icon switches to
 //     that action's icon and _interactTimer fills with ClientInteractProgress.
-//   * Shows what is in a cookpot (_mealPanel) above the icon.
 //   * Shows how many items are in a loot pile (_countLabel).
 //
 // Lifecycle: spawned by GameClient when player highlights or starts an
@@ -46,11 +45,7 @@ public partial class InteractHUD : Node2D
 	[Export] private Color _unaffordableTint = new Color(1f, 0.45f, 0.45f, 0.6f);
 
 	// Half-opaque while the player is only standing next to the interactive.
-	// The meal panel is left out so its text stays readable.
 	[Export] private Array<CanvasItem> _previewDimmed = new();
-	// What is in a cookpot, anchored above the icon. Hidden for anything else.
-	[Export] private MealInfoPanel _mealPanel;
-	MealData _shownMeal;
 	// Number of items in a loot pile. Shown for any stackable item, a lone one
 	// included; hidden for unstackable loot and anything that isn't loot.
 	[Export] private Label _countLabel;
@@ -285,7 +280,6 @@ public partial class InteractHUD : Node2D
 			}
 		}
 
-		UpdateMealPanel();
 		UpdateCountLabel();
 
 		// The set of actions can change at runtime (e.g. campfire toggles
@@ -329,18 +323,6 @@ public partial class InteractHUD : Node2D
 		}
 	}
 
-	// Rebuilt only when the meal changes — a cook, or the meal going off.
-	void UpdateMealPanel()
-	{
-		MealData meal = (_interactive as Cookpot)?.Meal;
-		if (meal == _shownMeal)
-		{
-			return;
-		}
-		_shownMeal = meal;
-		_mealPanel?.SetMeal(meal);
-	}
-
 	void UpdateCountLabel()
 	{
 		int count = !_modalOpen && _interactive is Loot { IsStackable: true } loot ? loot.StackCount : 0;
@@ -380,6 +362,7 @@ public partial class InteractHUD : Node2D
 			return;
 		}
 		_modalOpen = true;
+		_player.MarkInteractMenuOpen();
 		_modalFocusedIndex = -1;
 		if (_holdContainer != null)
 		{

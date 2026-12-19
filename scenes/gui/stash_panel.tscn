@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://bhjve8251acni"]
+
+[ext_resource type="Script" uid="uid://c2g425pf67u4j" path="res://scripts/gui/StashPanel.cs" id="1_8n8os"]
+[ext_resource type="PackedScene" uid="uid://bi0li20a44lg5" path="res://scenes/gui/backpack_panel.tscn" id="4_8n8os"]
+
+[node name="StashPanel" type="MarginContainer" unique_id=862443374 node_paths=PackedStringArray("_stashPanel")]
+custom_minimum_size = Vector2(400, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+script = ExtResource("1_8n8os")
+_stashPanel = NodePath("BackpackPanel")
+
+[node name="BackpackPanel" parent="." unique_id=1913399409 instance=ExtResource("4_8n8os")]
+layout_mode = 2
+_titleLocKey = &"panel_stash"

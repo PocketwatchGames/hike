@@ -2,14 +2,13 @@ using Godot;
 using System;
 using System.Collections.Generic;
 
-// Camp "Select Character" tab. The party members are the live characters
-// standing around the campfire (GameClient.PartyPlayers). Highlighting one —
+// "Select Character": not opened from anywhere at present — it left the camp
+// screen and awaits a new home. The party members are the live characters
+// gathered around an anchor (GameClient.PartyPlayers). Highlighting one —
 // mouse hover / click, or left-stick / arrow keys — outlines it with the same
 // OutlineMask silhouette InteractiveMeshHighlight uses and fills the stats panel
 // with that member. Selecting marks it as the roster's active member; control
-// transfers to it when camp closes (CampScreen.Close → GameClient
-// .SyncControlToActive), so the selected character is the one we control on
-// leaving.
+// transfers to it when the host calls GameClient.SyncControlToActive.
 public partial class PartyScreen : Control
 {
 	[Export] PlayerStatsPanel _playerStatsPanel;
@@ -31,9 +30,7 @@ public partial class PartyScreen : Control
 	int _highlightIndex = -1;
 	Vector2 _lastMousePos;
 	bool _mouseWasPressed;
-	// Invoked when a member is selected. Set in the forced death party-select
-	// (CampScreen closes on select); null in normal camp (the switch is deferred
-	// to camp close).
+	// Invoked when a member is selected.
 	Action _onSelected;
 
 	public override void _Ready()
@@ -174,15 +171,13 @@ public partial class PartyScreen : Control
 	bool IsSelectable(int index) => MemberAt(index) != null;
 
 	// Mark the highlighted member as the roster's active member (control
-	// transfers on camp exit). Re-selecting the current active is a harmless
+	// transfers on SyncControlToActive). Re-selecting the current active is a harmless
 	// no-op.
 	void Select()
 	{
 		if (_gameClient != null && IsSelectable(_highlightIndex))
 		{
 			_gameClient.SetPartyActive(_highlightIndex);
-			// In the forced death select this confirms + closes the screen; in
-			// normal camp it's null and the switch is applied on camp close.
 			_onSelected?.Invoke();
 		}
 	}

@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://dbiflrnlksk7u"]
+
+[ext_resource type="Script" uid="uid://wrq5xpc8k6vaw" path="res://scripts/gui/StationHud.cs" id="1_hud"]
+[ext_resource type="Texture2D" uid="uid://o5hwqlxrrmty" path="res://assets/textures/gui/mob_hud_bg.png" id="2_bg"]
+[ext_resource type="Texture2D" uid="uid://ckqpyp83mscdd" path="res://assets/textures/gui/mob_hud_discovery.png" id="3_fill"]
+[ext_resource type="Texture2D" uid="uid://dkkei8tebxdaw" path="res://assets/textures/gui/mob_hud_fg.png" id="4_fg"]
+
+[node name="StationHud" type="Node2D" node_paths=PackedStringArray("_jobTimer", "_completedMark")]
+script = ExtResource("1_hud")
+_jobTimer = NodePath("Disc/JobTimer")
+_completedMark = NodePath("Disc/CompletedMark")
+
+[node name="Disc" type="Node2D" parent="."]
+position = Vector2(0, -76)
+
+[node name="Background" type="TextureRect" parent="Disc"]
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+mouse_filter = 2
+texture = ExtResource("2_bg")
+
+[node name="JobTimer" type="TextureProgressBar" parent="Disc"]
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+mouse_filter = 2
+max_value = 1.0
+step = 0.01
+value = 0.5
+fill_mode = 3
+texture_progress = ExtResource("3_fill")
+
+[node name="Foreground" type="TextureRect" parent="Disc"]
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+mouse_filter = 2
+texture = ExtResource("4_fg")
+
+[node name="CompletedMark" type="Label" parent="Disc"]
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.8, 0.2, 1)
+theme_override_colors/font_shadow_color = Color(0.12, 0.08, 0.02, 1)
+theme_override_colors/font_outline_color = Color(1, 0.8, 0.2, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/outline_size = 4
+theme_override_constants/shadow_outline_size = 10
+theme_override_font_sizes/font_size = 48
+text = "!"
+horizontal_alignment = 1
+vertical_alignment = 1

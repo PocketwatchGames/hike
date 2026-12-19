@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-// One job on a crafting station's queue: an item being made, or a piece of gear
+// One job on a craft queue: an item being made, or a piece of gear
 // being repaired. Its cost was paid when it was queued — `paid` is what came out,
 // refunded if the job is removed — and a repair holds the gear on the station until
 // it is done, so nothing can wear it or change its price meanwhile.
@@ -16,6 +16,10 @@ public class CraftJob
 	public readonly List<SpentItem> paid = new();
 
 	public bool IsRepair => gear != null;
+
+	// The kind of station doing the work.
+	public ECampService Service => IsRepair ? ECampService.Repair
+		: made?.recipe is { cooked: true } ? ECampService.Cooking : ECampService.Crafting;
 
 	// What the job makes, as the queue and the info panel show it.
 	public ItemState Preview()
@@ -89,21 +93,28 @@ public class CraftJob
 	}
 }
 
-// A crafting station's work, done in order. Only the head job is in progress, and
-// it runs on the in-world clock whether or not anyone is at the station: it is done
-// at HeadStartedAtClock + its hours, and Settle hands it to the party stash. A
-// finished job the stash has no room for waits at the head and holds up the rest.
+// The work queued at one campsite, done in order, and what it has finished. Only the
+// head job is in progress, and it runs on the in-world clock whether or not anyone
+// is there: it is done at HeadStartedAtClock + its hours, and Settle hands what it
+// made to the Collector, or with nobody there puts it in Completed until somebody
+// comes. Completed has no limit, so finished work never holds up the queue.
 public class CraftQueue
 {
 	public const int Capacity = 8;
 
 	readonly List<CraftJob> _jobs = new();
+	readonly List<ItemState> _completed = new();
 
 	// The WorldClockDays the head job started at.
 	public double HeadStartedAtClock;
-	// The head finished while the stash was full. The next job then starts when
-	// this one is finally delivered, not when it finished.
-	public bool HeadBlocked;
+
+	// The completion stash: finished items waiting on the station.
+	public IReadOnlyList<ItemState> Completed => _completed;
+	public bool HasCompleted => _completed.Count > 0;
+
+	// Takes each finished item while somebody is at the station; null when nobody
+	// is. Runtime only, never saved.
+	public System.Action<ItemState> Collector;
 
 	public IReadOnlyList<CraftJob> Jobs => _jobs;
 	public int Count => _jobs.Count;
@@ -136,7 +147,6 @@ public class CraftQueue
 		if (IsEmpty)
 		{
 			HeadStartedAtClock = clock;
-			HeadBlocked = false;
 		}
 		_jobs.Add(job);
 		return true;
@@ -148,67 +158,84 @@ public class CraftQueue
 		_jobs.Add(job);
 	}
 
-	// Remove job `index`, refunding it into `stash`. Refused, changing nothing,
-	// when the stash can't take all of it. Removing the head starts the next job
-	// now.
-	public bool Cancel(int index, double clock, ItemGrid stash)
+	// Remove job `index`, returning its refund for the caller to hand over.
+	// Removing the head starts the next job now.
+	public List<ItemState> Cancel(int index, double clock)
 	{
-		if (index < 0 || index >= _jobs.Count || stash == null)
+		if (index < 0 || index >= _jobs.Count)
 		{
-			return false;
+			return new List<ItemState>();
 		}
 		List<ItemState> refund = _jobs[index].Refund(clock);
-		if (!stash.CanFullyAddAll(refund))
-		{
-			return false;
-		}
-		for (int i = 0; i < refund.Count; i++)
-		{
-			stash.Add(refund[i]);
-		}
 		_jobs.RemoveAt(index);
 		if (index == 0)
 		{
 			HeadStartedAtClock = clock;
-			HeadBlocked = false;
 		}
-		stash.NotifyChanged();
-		return true;
+		return refund;
 	}
 
-	// Hand every job finished by `clock` to `stash`, in order, appending each to
-	// `delivered`. Stops at the first one the stash can't take whole.
-	public void Settle(double clock, ItemGrid stash, List<CraftJob> delivered)
+	// Hand over what every job finished by `clock` made, in order, appending each
+	// job to `finished`.
+	public void Settle(double clock, List<CraftJob> finished)
 	{
-		if (stash == null)
-		{
-			return;
-		}
-		bool changed = false;
 		while (!IsEmpty && clock >= HeadDoneAtClock)
 		{
 			CraftJob head = _jobs[0];
-			List<ItemState> outputs = head.Outputs(clock);
-			if (!stash.CanFullyAddAll(outputs))
-			{
-				HeadBlocked = true;
-				break;
-			}
+			double finishedAt = HeadDoneAtClock;
 			head.gear?.Repair();
+			List<ItemState> outputs = head.Outputs(finishedAt);
 			for (int i = 0; i < outputs.Count; i++)
 			{
-				stash.Add(outputs[i]);
+				if (Collector != null)
+				{
+					Collector(outputs[i]);
+				}
+				else
+				{
+					AddCompleted(outputs[i]);
+				}
 			}
-			double finishedAt = HeadDoneAtClock;
 			_jobs.RemoveAt(0);
-			HeadStartedAtClock = HeadBlocked ? clock : finishedAt;
-			HeadBlocked = false;
-			delivered?.Add(head);
-			changed = true;
+			HeadStartedAtClock = finishedAt;
+			finished?.Add(head);
 		}
-		if (changed)
+	}
+
+	// Leave `item` at the station.
+	public void AddCompleted(ItemState item)
+	{
+		for (int i = 0; i < _completed.Count && item.stackCount > 0; i++)
 		{
-			stash.NotifyChanged();
+			if (ItemGrid.Merges(_completed[i], item))
+			{
+				item.TransferTo(_completed[i], _completed[i].RemainingStackSpace());
+			}
+		}
+		if (item.stackCount > 0)
+		{
+			_completed.Add(item);
+		}
+	}
+
+	// Empty the completion stash, handing its items to the caller.
+	public List<ItemState> TakeCompleted()
+	{
+		var taken = new List<ItemState>(_completed);
+		_completed.Clear();
+		return taken;
+	}
+
+	// Finished food spoils while it waits.
+	public void PruneCompleted(double clock)
+	{
+		for (int i = _completed.Count - 1; i >= 0; i--)
+		{
+			_completed[i].PruneExpired(clock);
+			if (_completed[i].stackCount <= 0)
+			{
+				_completed.RemoveAt(i);
+			}
 		}
 	}
 }

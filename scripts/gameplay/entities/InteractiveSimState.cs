@@ -140,27 +140,67 @@ public class TorchSimState : EntitySimState
     }
 }
 
-// Campfires / cooking stations. Standalone from TorchSimState — the
-// persistent cooking inputs and cook-job timer are forge-specific.
-public class CampfireSimState : EntitySimState
+// What a CampStation is for, each a tab of the camp screen. Written into .tres and
+// .hike: append only.
+public enum ECampService : byte
 {
-    // Default hazard danger-zone radius (meters) — see EntitySimState.HazardRadius.
-    // Single source for the spawn entry's [Export] default and the .hike
-    // deserialization fallback so the two never diverge.
+    // Light, warmth and somewhere to camp.
+    None = 0,
+    // Every recipe that isn't cooked.
+    Crafting = 1,
+    Repair = 2,
+    // Storage. Every camp has the tab; a station with this service opens on it.
+    Stash = 3,
+    // The cooked recipes (RecipeData.cooked).
+    Cooking = 4,
+    // A bed or tent. It has its own screen, not a camp-screen tab.
+    Sleep = 5,
+}
+
+public static class CampServices
+{
+    // Whether the service's work goes through the camp's job queue.
+    public static bool WorksQueue(this ECampService service)
+        => service is ECampService.Crafting or ECampService.Repair or ECampService.Cooking;
+
+    // Whether the service is a tab of the camp screen.
+    public static bool HasTab(this ECampService service)
+        => service is ECampService.Crafting or ECampService.Repair or ECampService.Cooking or ECampService.Stash;
+}
+
+// One object of a camp: a campfire, cookpot, crafting station, anvil, stash or bed.
+// What the camp's stations share is on its Campsite, not here.
+public class CampStationSimState : EntitySimState
+{
+    // The spawn entry's default danger-zone radius (meters) — see
+    // EntitySimState.HazardRadius.
     public const float DefaultHazardRadius = 1.25f;
 
-    // A campfire spawns unlit unless authored otherwise (the party's spawn
-    // campfire). Lighting one douses all others so only one is ever Active.
-    public bool Active = false;
+    public ECampService Service;
 
-    public CampfireSimState(Vector3 worldPosition, PackedScene scene)
+    // Works only once lit. One without a fire is always ready.
+    public bool HasFire;
+    // One-way: once lit it stays lit.
+    public bool Lit;
+    public bool Ready => !HasFire || Lit;
+
+    // Keeps to itself even inside a campsite's radius.
+    public bool Standalone;
+
+    // The CampsiteSimState.Id it belongs to, set as the world is finished. 0 = not
+    // linked yet.
+    public int CampsiteId;
+    // Resolved from CampsiteId by Sim.IndexCampsites. Null in the scene editor.
+    public CampsiteSimState Campsite;
+
+    public CampStationSimState(Vector3 worldPosition, PackedScene scene)
         : base(worldPosition, scene)
     {
     }
 
     public override Node3D CreateEntity(Sim sim)
     {
-        return Campfire.Create(sim, this);
+        return CampStation.Create(sim, this);
     }
 }
 
@@ -362,81 +402,19 @@ public class KnowledgeSourceSimState : EntitySimState
     }
 }
 
-// A bed or tent. No persistent per-instance state — using it opens the sleep menu.
-public class BedSimState : EntitySimState
+// A bed or tent: the camp's Sleep station. Using it opens the sleep screen, not
+// the camp screen; a sleep here drinks when its campsite HasWater.
+public class BedSimState : CampStationSimState
 {
     public BedSimState(Vector3 worldPosition, PackedScene scene)
         : base(worldPosition, scene)
     {
+        Service = ECampService.Sleep;
     }
 
     public override Node3D CreateEntity(Sim sim)
     {
         return Bed.Create(sim, this);
-    }
-}
-
-// An access point to the party stash. No persistent per-instance state — the
-// contents are SimState.PartyStash, shared by every stash and the camp.
-public class StashSimState : EntitySimState
-{
-    public StashSimState(Vector3 worldPosition, PackedScene scene)
-        : base(worldPosition, scene)
-    {
-    }
-
-    public override Node3D CreateEntity(Sim sim)
-    {
-        return Stash.Create(sim, this);
-    }
-}
-
-// A crafting station over its own fire, and its queue of jobs, which keep running
-// on the in-world clock while the station is out of reach (Sim.SettleCraftQueues).
-// Lit is one-way: the first use lights it and it stays lit.
-public class CraftingStationSimState : EntitySimState
-{
-    public bool Lit;
-    public readonly CraftQueue Queue = new();
-
-    public CraftingStationSimState(Vector3 worldPosition, PackedScene scene)
-        : base(worldPosition, scene)
-    {
-    }
-
-    public override Node3D CreateEntity(Sim sim)
-    {
-        return CraftingStation.Create(sim, this);
-    }
-}
-
-// A cookpot over its own fire. Lit is one-way: the first use lights it and it
-// stays lit. Its experimentation slots are runtime-only on the node, since the
-// cooking screen drains them back to the cook on every close.
-public class CookpotSimState : EntitySimState
-{
-    public bool Lit;
-    // The meal in the pot, until the clock reaches MealGoneAtClock (a
-    // WorldClockDays value). Eating never empties it; only time does.
-    public MealData Meal;
-    public double MealGoneAtClock;
-    // The cook's EStat.CookedSatiation, taken when the pot was filled.
-    public float MealSatiation = 1f;
-
-    // The meal still in the pot at `clockDays`, or null.
-    public MealData MealAt(double clockDays)
-    {
-        return Meal != null && clockDays < MealGoneAtClock ? Meal : null;
-    }
-
-    public CookpotSimState(Vector3 worldPosition, PackedScene scene)
-        : base(worldPosition, scene)
-    {
-    }
-
-    public override Node3D CreateEntity(Sim sim)
-    {
-        return Cookpot.Create(sim, this);
     }
 }
 
@@ -480,7 +458,7 @@ public class FireTrapSimState : EntitySimState
     }
 }
 
-// Smithing forge (weapon/armor granting station). Distinct from the Campfire
+// Smithing forge (weapon/armor granting station). Distinct from a campfire
 // cooking station — no lit state, no cook jobs. Inherited RegrowAtClock is the
 // cooldown deadline (stamped on use).
 public class ForgeSimState : RegrowSimState
@@ -525,6 +503,9 @@ public class FountainSimState : RegrowSimState
         Effects = effects ?? System.Array.Empty<ItemEffect>();
         CooldownDays = cooldownDays;
     }
+
+    // A well: drinking here takes away thirst. What makes a campsite's beds watered.
+    public bool Quenches() => RestoreNeedsEffect.QuenchesThirst(Effects);
 
     public override Node3D CreateEntity(Sim sim)
     {

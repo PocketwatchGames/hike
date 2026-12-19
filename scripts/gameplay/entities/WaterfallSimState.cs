@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 
-// One cascade's curtain. Like a roof this carries no PackedScene — there is
-// nothing authored to instantiate, only the lip worldgen measured the water
-// pouring over, which WaterfallMeshBuilder sweeps into a sheet at spawn.
+// One cascade's curtain. It carries no PackedScene of its own: the scene is
+// its tier's (WaterfallTierData.scene), picked by height at spawn, so nothing
+// about how a fall looks reaches the .hike. What is stored is the lip worldgen
+// measured the water pouring over, which WaterfallMeshBuilder sweeps into a
+// sheet.
 //
 // The drop itself is AIR and stays air (see HeightMap.Waterfalls): this entity
 // is purely audio-visual, with no collision and no path blocking, so the player
@@ -31,12 +34,31 @@ public class WaterfallSimState : EntitySimState
     public float FallHeight => Math.Max(0f, TopY - BottomY);
 
     // A fall with no lip was measured as a cascade but has no edge to pour over,
-    // and one whose tier the author hasn't defined is below the size worth
-    // drawing.
-    public override bool ShouldSpawn(Sim sim)
+    // and one whose tier the author hasn't defined (or gave no scene) is below
+    // the size worth drawing.
+    public override bool ShouldSpawn(Sim sim) => IsDrawn(sim?.SimData?.waterfalls);
+
+    public bool IsDrawn(WaterfallData style)
+        => Lips.Length > 0 && style?.TierFor(FallHeight)?.scene != null;
+
+    // Whether the party can drink from its pool and be quenched.
+    public bool IsDrinkable(WaterfallData style)
+        => IsDrawn(style) && style.drinkActions.Count > 0 && RestoreNeedsEffect.QuenchesThirst(style.drinkEffects);
+
+    // The middle of the pool it lands in, where it is drunk from.
+    public Vector3 PoolCentre(WaterfallData style)
     {
-        WaterfallData data = sim?.SimData?.waterfalls;
-        return Lips.Length > 0 && data?.sheetMaterial != null && data.TierFor(FallHeight) != null;
+        List<Vector3> landing = Waterfall.EdgePositions(this, style, top: false);
+        if (landing.Count == 0)
+        {
+            return WorldPosition;
+        }
+        Vector3 centre = Vector3.Zero;
+        foreach (Vector3 p in landing)
+        {
+            centre += p;
+        }
+        return centre / landing.Count;
     }
 
     public override Node3D CreateEntity(Sim sim)

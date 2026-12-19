@@ -100,7 +100,7 @@ One R8 texture for the surface and one per cut level. Soft-edged reveal writes `
 into `Party.Chart` (`MapChart`: the `ExplorationMask`, discovered regions and
 map markers) and into the display textures that mirror it, so the minimap and the
 world map show the same thing and a death costs nothing. This used to follow the
-two-tier `Knowledge` model (a per-member field store banked at a campfire, a
+two-tier `Knowledge` model (a per-member field store banked at a campfire or a bed, a
 second "banked" texture for the world map, snapshots for the tree climb); the
 map left it on purpose, and `Knowledge` no longer has a map category. Don't
 reintroduce a per-member map buffer.
@@ -146,7 +146,7 @@ A list of separate maps, each with ONE fixed framing. There is no zoom and no pa
 
 | Entry | Framed on | Overlays |
 |---|---|---|
-| World Map (always there) | the whole world | region names, the lit campfire alone |
+| World Map (always there) | the whole world | region names, the party's home alone |
 | each DISCOVERED region | the bounding box of its chunk columns | every charted marker |
 | each treasure map | its dig spot, the map's own zoom, heading and reveal disc (`TreasureMapTeachable`, copied onto `TreasureMapState`) | the X |
 

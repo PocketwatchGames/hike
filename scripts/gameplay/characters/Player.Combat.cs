@@ -338,6 +338,10 @@ public partial class Player : CharacterBody3D
 			// shake every frame; range=0 since the player IS the camera target.
 			GameCamera.Current?.Shake?.AddImpulse(0.12f, 0.15f, GlobalPosition, 0f, GlobalPosition);
 		}
+		if (_health > 0f && !parried && hit.healthDamage > 0f)
+		{
+			onDamaged?.Invoke();
+		}
 
 		// On-hit effects — immediate-apply entries land now, the rest funnel
 		// into the per-effect meter, folding any applyTrigger from a crossed
@@ -538,6 +542,7 @@ public partial class Player : CharacterBody3D
 			if (_health > 0f && (bypassed > 0f || armorDamage > 0f))
 			{
 				_statusEffects.ApplyOnDamaged(EHitTag.None);
+				onDamaged?.Invoke();
 			}
 		}
 		// Status-effect ticks already fire at 1Hz from StatusEffectController,

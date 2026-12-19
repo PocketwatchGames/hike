@@ -145,6 +145,13 @@ public partial class Player : CharacterBody3D
 		HideSelfPrompt();
 	}
 
+	// Called by the HUD that actually put a menu up, never by the request: the flag
+	// gates Interact and Dash, and only that menu closing clears it.
+	public void MarkInteractMenuOpen()
+	{
+		InteractMenuOpen = true;
+	}
+
 	public void CloseInteractMenu()
 	{
 		InteractMenuOpen = false;

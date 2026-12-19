@@ -82,10 +82,10 @@ profile_new_game	New Game
 profile_delete	Delete
 profile_delete_confirm	Confirm Delete?
 profile_unreadable	Unreadable Save
-stash_select	Select
+stash_move	Move
 stash_place	Place
-stash_take	Take
-stash_store	Stash
+stash_take	Move to Backpack
+stash_store	Move to Stash
 stash_pick_how_many	Pick up how many?
 stash_send_how_many	Move how many?
 stash_drop	Drop
@@ -115,24 +115,20 @@ panel_merchant_stock	Wares
 panel_merchant_give	Give
 panel_merchant_get	Get
 story_continue	Continue
-station_cook	Cook
-station_cook_failed	Cooking failed: Yuck!
 station_craft	Craft
+station_cook	Cook
 station_add	Add
 station_remove	Remove
 station_crafted	Crafted %0
 station_crafted_count	Crafted %0 (%1)
-stash_no_space	No space in stash
 craft_time	Time: %0
 time_hours_minutes	%0h %1m
 time_hours	%0h
 time_minutes	%0m
+time_instant	Instant
 craft_queue_remove	Remove
-craft_queue_blocked	Stash full
 craft_queue_full	Queue full
 craft_experiment_failed	Nothing came of it
-craft_queue_progress	%0 %1%
-cookpot_ate	Ate %0
 meal_fills	Fills you up
 need_remark_hunger_1	I'm hungry.
 need_remark_hunger_2	I'm so hungry.

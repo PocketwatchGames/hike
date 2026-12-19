@@ -1,5 +1,5 @@
 // A row of item slots that items can be moved in and out of, whoever owns it —
-// a member's backpack or sack (Inventory.CarriedGrid) or the party stash (ItemGrid). ItemTransfer
+// a member's backpack or sack (Inventory.CarriedGrid) or a campsite's stash (ItemGrid). ItemTransfer
 // moves between any two, so a screen pairing a backpack with a stash, a chest or
 // a merchant needs no move logic of its own.
 //

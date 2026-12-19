@@ -131,7 +131,6 @@ public partial class Player : CharacterBody3D
 		if (elapsed >= ContextButtonHoldMs)
 		{
 			_interactPressActive = false;
-			InteractMenuOpen = true;
 			onInteractMenuOpenRequested?.Invoke();
 		}
 	}

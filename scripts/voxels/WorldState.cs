@@ -345,7 +345,7 @@ public class WorldState
         Max = max;
         SimData = simData;
         Terrains = terrains ?? TerrainPalette.Empty;
-        SimState = new SimState(simData?.partyStashCapacity ?? 0);
+        SimState = new SimState();
         // Seed the scripting-variable bank from the authored registry before
         // any save data loads; harmless when no registry is authored.
         SimState.ScriptVars.Initialize(simData?.scriptVariables);

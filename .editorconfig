@@ -153,7 +153,7 @@ dotnet_diagnostic.HK002.severity = warning
 [scripts/Main.cs]
 dotnet_diagnostic.HK002.severity = warning
 
-[scripts/Sim.Chunks.cs]
+[scripts/Sim.Campsites.cs]
 dotnet_diagnostic.HK002.severity = warning
 
 [scripts/audio/AmbienceLayerPlayer.cs]
@@ -273,9 +273,6 @@ dotnet_diagnostic.HK008.severity = warning
 
 [scripts/gameplay/entities/TriggerSource.cs]
 dotnet_diagnostic.HK008.severity = warning
-
-[scripts/gameplay/entities/Waterfall.cs]
-dotnet_diagnostic.HK006.severity = warning
 
 [scripts/gameplay/sprites/LitSprite.cs]
 dotnet_diagnostic.HK001.severity = warning

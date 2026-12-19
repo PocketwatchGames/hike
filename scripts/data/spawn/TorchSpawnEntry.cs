@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-// A torch or lamp, lit until the player douses it. Use CampfireSpawnEntry for
+// A torch or lamp, lit until the player douses it. Use CampStationSpawnEntry for
 // the campfire, which is its own entity.
 [GlobalClass]
 public partial class TorchSpawnEntry : SpawnEntryData

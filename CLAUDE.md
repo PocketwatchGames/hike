@@ -139,6 +139,7 @@ automated:
   (`GuiMainMenu.scenarios`; the scenario's `menuName` + `worldFile`). It runs
   behind the loading screen and replaces the world's opening: no start condition, no intro story,
   no world-script `OnNewGame`. It autosaves to its own file, never a profile.
+  The button is hidden in exported builds.
 - **`tp` needs POIs, which are baked into the world file** (`WorldFile` v49).
   Worldgen resolves them from authored zone data and nothing recomputes them on
   load, so before v49 every POI was lost through a `.hike` or worldgen-cache
@@ -614,13 +615,12 @@ see [scripts/data/spawn/CLAUDE.md](scripts/data/spawn/CLAUDE.md).
 ### Save/Load System (`scripts/SaveGame.cs`)
 
 **A save is the party waking at home from a rest** — at sunrise, or later that day
-when they slept until rested. Home is a `RestSpot` —
-wherever the party last slept to sunrise: a campfire, or a `Bed` (beds and
-tents). It is written at every such wake (`GameClient.AutosaveAtWake`: camp
-or bed sleep, Ruby Rosaries return-home, death wake) — there is no manual save —
+when they slept until rested. Home is `SimState.Home` — wherever the party last
+slept, which is always a `Bed` (beds and tents), or the world's spawn until they
+first sleep. It is written at every such wake (`GameClient.AutosaveAtWake`: bed
+sleep, Ruby Rosaries return-home, death wake) — there is no manual save —
 and a load reproduces that wake: it starts the world the header names
-(`WorldState.Origin`), sets the clock to the saved `WorldClockDays` and spawns the party at home in plain play — a load never opens the camp
-screen. Death wakes and the Ruby Rosaries go to the same home. So
+(`WorldState.Origin`), sets the clock to the saved `WorldClockDays` and spawns the party at home in plain play. Death wakes and the Ruby Rosaries go to the same home. So
 **nothing a rest resets is saved** (health, transient effects, mobs, dropped loot,
 weather): the load re-derives it the way a real wake does.
 A rest revives every dead mob EXCEPT one whose spawn entry has
@@ -641,7 +641,7 @@ load reproduces the day's weather and well-rested pick with no generator state
 saved; give any new per-day roll its own salt rather than a long-lived `Random`.
 Today the body carries the party (members rebuilt from their
 `PlayerState.Template` plus runtime fields and provisional knowledge), the party
-knowledge and map chart, the party stash, each member's node state
+knowledge and map chart, each member's node state
 (`Player.WriteMemberSave`: inventory, effects acquired in play that outlast the
 dawn, non-transient buildups, health),
 script variables, the quest log and treasure maps. **What a spawn re-derives is
@@ -679,14 +679,54 @@ Two events, and the split is the design:
 | `Sim.OnDawn` | the clock crosses a sunrise — in play, a nap, or a skip | the day's weather roll, the fairy daily budget, world-script `OnDawn` |
 | `Sim.OnRest` | the party sleeps to sunrise, returns home by the Ruby Rosaries, or wakes from a death | `ResetSpawns`, the well-rested draw, pet dismissal, "Return to Camp", world-script `OnRest` |
 
-- **Every sleep is `Sim.Sleep(ESleepLength)`, and it is a rest exactly when it
+- **Every sleep is `Sim.Sleep(ESleepLength, SleepComfort)`, and it is a rest exactly when it
   reaches the next sunrise** (skip, rolling that dawn, then the rest work). The
   party wakes AT that sunrise, except `UntilRested`, which dozes on into the day
   until the controlled member's fatigue is gone. Every sleep heals per hour slept ×
-  sleep quality, at the bed's or fire's rate; the Ruby Rosaries heal nothing. Camp,
+  sleep quality, at the bed's rate; the Ruby Rosaries heal nothing. Bed,
   tent, the Ruby Rosaries and the death wake all go through it; anything that
   happens on lying down (lanterns go out) or on a rest belongs there, never
   beside one caller.
+- **The party sleeps only at a `Bed`** (a bed or a tent — a new one is a scene on
+  `Bed` and a `BedSpawnEntry`), which opens `SleepScreen`. ANY sleep there, a nap
+  included, makes it home, and lying down banks field knowledge as arriving at a
+  camp does (`GameClient.CommitCamp`). Home has its own marker on every map
+  (`SimData.homeMarkerIcon`). A bed is a camp station (`ECampService.Sleep`,
+  joined like any other — it keeps its own sleep screen and has no camp-screen tab).
+  Sleeping at one whose campsite `HasWater` — set at bake when a well (a fountain
+  that quenches thirst) or a drinkable waterfall's pool lies in its radius — fills
+  every member's thirst and water flasks on lying down (before the sleep's quality
+  is read) and again on waking.
+- **A campsite is the camp; its stations are doors into it.** `CampsiteSimState` owns
+  the stash and the job queue. A campfire, cookpot, crafting station, anvil and stash
+  are each a `CampStation` (`CampStationSpawnEntry`) with ONE `ECampService`, set by the
+  shared file, and own neither. A bed or tent is a station too (`BedSimState`,
+  `Sleep`) that keeps its own `Bed` node and screen. **A camp offers exactly what its stations do** — a
+  stash only where one of them is a stash (`CampsiteSimState.Stash` is null
+  otherwise), and a campfire whose camp offers nothing has no prompt once lit. There is
+  no party-wide stash: items stay at the camp they were left in. A removed job refunds
+  the way a finished one is collected, so a camp without a stash never refuses one.
+  - **Every station belongs to exactly one campsite**, joined in
+    `WorldFinish.LinkCampsites` and stored as `CampsiteId`: the nearest
+    `CampsiteSpawnEntry` (an invisible marker with a `radius`, drawn as a ring in the
+    painter) covering it, else a campsite of its own. `standalone` on a placement opts
+    out of a radius. Never give a station its own stash or queue for the lone case.
+  - **Any station opens the one `CampScreen`, on its own tab**; TabLeft / TabRight reach
+    the rest. A tab is there while a station of that service is `Ready` (lit, or
+    `hasFire` off). Only a scene with `_makesCamp` (the
+    campfire) makes camp. The screen owns the inventory, info panel, count picker, hints
+    and queue; `RepairPanel`, `CraftingPanel` and `StashPanel` are handed them
+    (`BindShared`). Crafting and Cooking are both a `CraftingPanel`, split by
+    `RecipeData.cooked`.
+  - What the queue finishes goes straight to the player while the screen is open
+    (`CraftQueue.Collector`: the open inventory tab, then any other grid, else it bursts
+    from the station in use); with nobody there it waits in `CraftQueue.Completed`
+    (unlimited, so a queue never blocks) until the screen next opens. Time keeps running
+    under the screen, and taking damage closes it. A `StationHud` shows the job timer
+    over the kind of station doing the job, and a mark over every working station while
+    anything is waiting.
+  - A campsite has no node in a game, so reach it through `CampStationSimState.Campsite`
+    or `Sim._campsites`, never a scene lookup. A lit fire never goes out.
 - **`DayNumber` times nothing.** Every in-world deadline is an absolute
   `WorldClockDays` value: a status effect's sunrise cutoff
   (`StatusEffectState.endsAtDawn` — from the effect's own `endsAtDawn`, or
@@ -708,7 +748,7 @@ Two events, and the split is the design:
 - **A `[TimeOfDayCurve]` must read the same at 0 and 1** — the wrap is played,
   not hidden behind a fade, so `resource_check` refuses a curve that would jump.
 
-### Death (`GameClient.RespawnAtCampfire`, `scripts/Sim.DeathSacks.cs`)
+### Death (`GameClient.RespawnAtHome`, `scripts/Sim.DeathSacks.cs`)
 
 **No party member is ever lost, and there is no game over.** A death goes black,
 shows a Respawn prompt, and is then the same sunrise wake as any other: the
@@ -716,8 +756,8 @@ fallen member's unequipped gear (`Inventory.TakeDeathDrop` — everything in the
 backpack an equip slot doesn't point at, belted items included; worn gear and
 belted lanterns stay on the body) is
 left in a `DeathSack` where they fell (their last solid footing if they died in
-water or mid-air), the party rests, wakes at the last campfire, the game
-autosaves, and play resumes — the camp screen does NOT open. Unbanked
+water or mid-air), the party rests, wakes at home, the game
+autosaves, and play resumes. Unbanked
 knowledge is kept. Walking back to the sack is the whole price.
 
 - **The sack is not dropped loot**, so `ResetSpawns` leaves it, and a save carries
@@ -977,8 +1017,8 @@ wants falls straight out of it:
   across NPCs. A plain one-item handover is not that, and should not cost three
   nested resources to say.
 - **A lesson is written inline too**: `teach:<kind> <name> [percent%]` in an
-  action cell, where `<kind>` is one of `language`, `recipe` (an item crafted
-  at a crafting station), `meal` (a cookpot meal), `region`, `item` (reveals its real name)
+  action cell, where `<kind>` is one of `language`, `recipe` (how to
+  make an item, meals included), `region`, `item` (reveals its real name)
   or `bestiary`. The kind picks the namespace, so
   a name can never be ambiguous and the cell says what it means; the name is the
   `.tres` basename, except a language, which is its `LanguageData.id` — the same
@@ -1184,7 +1224,7 @@ one computation; `debug_temp` prints it and every source in reach.
 
 ### Music and sound propagation (`scripts/audio/MusicManager.cs`, `MusicEmitter.cs`, `scripts/voxels/AirPath.cs`, `AirPathTracker.cs`)
 
-**The score is five cues and nothing else; every other piece of music is played BY something in the world.** `MusicManager` (autoload) plays Menu (carried through loading, faded out as loading finishes — before any intro story card), `RegionData.music` every time that region's banner shows (`Hud.onRegionBannerShown`), Sunrise / Sunset on entering those clock windows and on every wake, and Death. There is no combat, daytime, night or camp score — camp music is a `MusicEmitter` on the campfire, started by a deliberate camp (`GameClient.EnterCampWithFade`) and stopped by sleep or leaving; a wake belongs to the sunrise cue. The score ducks under audible diegetic music (`diegeticDuckDb`).
+**The score is five cues and nothing else; every other piece of music is played BY something in the world.** `MusicManager` (autoload) plays Menu (carried through loading, faded out as loading finishes — before any intro story card), `RegionData.music` every time that region's banner shows (`Hud.onRegionBannerShown`), Sunrise / Sunset on entering those clock windows and on every wake, and Death. There is no combat, daytime, night or camp score, and camping plays nothing of its own (a camp that should have music has a placed music source); a wake belongs to the sunrise cue. The score ducks under audible diegetic music (`diegeticDuckDb`).
 
 - **A `MusicEmitter` is heard by AIR-PATH distance, never the straight line.** `AirPath` floods empty voxels outward from the source (26-neighbour Dijkstra, quarter-metre byte field, worker thread), so music carries over a low hill and out a house's windows and doors but not down a tunnel passing under it — with nothing authored. `AirPath` is medium-agnostic — heat sources use the same flood (see Body Temperature) — and the MEDIUM picks the pass cost: solid blocks stop sound unless `BlockData.soundPassCost` ≥ 0 (closed doors are `Barrier`/`ClearBarrier` at 8 m: muffled, not silenced); `SunOpaque` stops it, because a roof is an entity, not voxels. A path more than `maxDetourRatio` × the straight line (floored at `detourMinStraight`) is cut off — that is what silences the tunnel whose mouth is near the house.
 - **An `AirPathTracker` owns each source's field**, and anything that wants air-path reach uses one (`MusicEmitter`, `DripCycle`, `WarmthZone`). It builds the field once the listener is within range + `prefetchMargin` (8 m) in a straight line — the path is never shorter than the line, so the margin is pure lead time and a field is always ready before the source can be heard — drops it a little past that, and rebuilds it on `Sim.onVoxelsChanged` inside its box (a door, a bomb wall). Anything that changes what sound can cross without going through `OnVoxelsChanged` leaves a stale field. **No field yet means silence, never clear air.** Cost scales with range cubed: a 16 m drip field is ~50k cells and ~3 ms on a worker, a 30 m music field ~274k and 15–20 ms. Building at chunk load instead would hold fields for every source in the 80 m entity radius, ~37x as many.

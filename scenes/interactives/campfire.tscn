@@ -1,8 +1,7 @@
 [gd_scene format=3 uid="uid://4hqhwaeg3xwx"]
 
-[ext_resource type="Script" uid="uid://dq8w0kn7p4mr3" path="res://scripts/gameplay/entities/Campfire.cs" id="1_5bkwe"]
+[ext_resource type="Script" uid="uid://7qfn62vxrghgc" path="res://scripts/gameplay/entities/CampStation.cs" id="1_5bkwe"]
 [ext_resource type="PackedScene" uid="uid://dfs3p6y8yc688" path="res://scenes/fx/campfire_light.tscn" id="2_q0pgg"]
-[ext_resource type="PackedScene" uid="uid://x7ea3vvpf6prw" path="res://scenes/fx/campfire_extinguish.tscn" id="3_qk6wi"]
 [ext_resource type="PackedScene" uid="uid://cetqhlokr0mrc" path="res://scenes/fx/campfire_loop.tscn" id="4_4nu01"]
 [ext_resource type="Script" uid="uid://ddmx167tqvo67" path="res://scripts/data/actions/InteractiveAction.cs" id="5_yf2vb"]
 [ext_resource type="Script" uid="uid://b0aim8x4d2h1m" path="res://scripts/data/actions/AreaIntervalSpec.cs" id="6_naflh"]
@@ -25,13 +24,11 @@
 [ext_resource type="Material" uid="uid://bq7n0wkx2mhd5" path="res://assets/models/campfire/campfire_doused.tres" id="27_doused"]
 [ext_resource type="Script" uid="uid://5qbiwb50n0qo" path="res://scripts/gameplay/entities/InteractiveXray.cs" id="28_xray"]
 [ext_resource type="Script" uid="uid://b7kq3xn2wawdf" path="res://scripts/data/actions/requirements/NoDangerRequirement.cs" id="29_nodanger"]
-[ext_resource type="Texture2D" uid="uid://ba2akoi7qnnje" path="res://assets/textures/interactions/sleep.png" id="30_sleep"]
 [ext_resource type="Script" uid="uid://9b173hyegabq7" path="res://scripts/gameplay/entities/MapMarker.cs" id="31_mapmarker"]
 [ext_resource type="Texture2D" uid="uid://c4e77bjjtnm2l" path="res://assets/textures/map_markers/campfire.png" id="32_mapicon"]
 [ext_resource type="Script" uid="uid://cfl7jgnj40oc6" path="res://scripts/gameplay/SafetyZone.cs" id="33_safety"]
 [ext_resource type="Script" uid="uid://b2fkvr3ckw3ze" path="res://scripts/gameplay/entities/PorousBody.cs" id="porous_body"]
-[ext_resource type="Script" uid="uid://rhxairy5gayt4" path="res://scripts/audio/MusicEmitter.cs" id="34_music"]
-[ext_resource type="Resource" uid="uid://mio7or6m714e" path="res://resources/data/audio/music/track_camp.tres" id="35_camptrack"]
+[ext_resource type="Script" uid="uid://wr5fvqayywibk" path="res://scripts/gameplay/entities/StationFire.cs" id="36_fire"]
 
 [sub_resource type="Resource" id="Resource_torch_event_open"]
 script = ExtResource("6_xn81r")
@@ -45,7 +42,7 @@ rejectMessage = &"danger_nearby"
 script = ExtResource("5_yf2vb")
 verb = 9
 displayName = &"Camp"
-icon = ExtResource("30_sleep")
+icon = ExtResource("32_mapicon")
 completionEvents = Array[ExtResource("6_xn81r")]([SubResource("Resource_torch_event_open")])
 requirements = Array[ExtResource("8_e7drt")]([SubResource("Resource_campfire_nodanger")])
 
@@ -81,22 +78,25 @@ radius = 0.65
 [sub_resource type="SphereShape3D" id="SphereShape3D_safety"]
 radius = 8.0
 
-[node name="Campfire" type="Node3D" unique_id=2008818935 node_paths=PackedStringArray("_glowModel", "_light", "_hudNode", "_damageZone", "_warmthZone", "_safetyZone", "_campMusic")]
+[node name="Campfire" type="Node3D" unique_id=2008818935 node_paths=PackedStringArray("_fire", "_hudNode")]
 script = ExtResource("1_5bkwe")
-_glowModel = NodePath("Model/SM_Prop_Camp_Fireplace_01")
+_unlitActions = Array[ExtResource("5_yf2vb")]([SubResource("Resource_campfire_action_light")])
+_litActions = Array[ExtResource("5_yf2vb")]([SubResource("Resource_campfire_action_camp")])
+_fire = NodePath("StationFire")
+_makesCamp = true
+_hudNode = NodePath("HUDNode")
+
+[node name="StationFire" type="Node3D" parent="." node_paths=PackedStringArray("_light", "_warmthZone", "_damageZone", "_safetyZone", "_glowModel")]
+script = ExtResource("36_fire")
+_light = NodePath("StationaryLight")
+_warmthZone = NodePath("WarmthZone")
+_damageZone = NodePath("DamageZone")
+_safetyZone = NodePath("SafetyZone")
+_glowModel = NodePath("../Model/SM_Prop_Camp_Fireplace_01")
 _litMaterial = ExtResource("26_lit")
 _dousedMaterial = ExtResource("27_doused")
-_light = NodePath("StationaryLight")
-_hudNode = NodePath("HUDNode")
-_damageZone = NodePath("DamageZone")
-_warmthZone = NodePath("WarmthZone")
-_safetyZone = NodePath("SafetyZone")
-_campMusic = NodePath("CampMusic")
-_litActions = Array[ExtResource("5_yf2vb")]([SubResource("Resource_campfire_action_camp")])
-_unlitActions = Array[ExtResource("5_yf2vb")]([SubResource("Resource_campfire_action_light")])
-_lightOnEffectScene = ExtResource("2_q0pgg")
-_lightOffEffectScene = ExtResource("3_qk6wi")
-_lightLoopEffectScene = ExtResource("4_4nu01")
+_igniteEffectScene = ExtResource("2_q0pgg")
+_loopEffectScene = ExtResource("4_4nu01")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=1484772802]
 collision_layer = 2048
@@ -115,29 +115,29 @@ _interactiveNode = NodePath("..")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="InteractiveBox" unique_id=1949507899]
 shape = SubResource("SphereShape3D_qk6wi")
 
-[node name="DamageZone" type="Area3D" parent="." unique_id=1515512162]
+[node name="DamageZone" type="Area3D" parent="StationFire" unique_id=1515512162]
 collision_layer = 0
 collision_mask = 32
 script = ExtResource("10_qk6wi")
 damageContinuous = SubResource("Resource_campfire_continuous")
 metadata/_custom_type_script = "uid://bcc4gtomm0vvk"
 
-[node name="CollisionShape3D2" type="CollisionShape3D" parent="DamageZone" unique_id=1443435336]
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="StationFire/DamageZone" unique_id=1443435336]
 shape = SubResource("SphereShape3D_q0pgg")
 
-[node name="WarmthZone" type="Node3D" parent="." unique_id=1700000001]
+[node name="WarmthZone" type="Node3D" parent="StationFire" unique_id=1700000001]
 script = ExtResource("17_warmth")
 warmth = 50.0
 shimmer = 0.83
 metadata/_custom_type_script = "uid://bnwcak8yxdu2q"
 
-[node name="SafetyZone" type="Area3D" parent="." unique_id=1700000003]
+[node name="SafetyZone" type="Area3D" parent="StationFire" unique_id=1700000003]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("33_safety")
 metadata/_custom_type_script = "uid://cfl7jgnj40oc6"
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SafetyZone" unique_id=1700000004]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StationFire/SafetyZone" unique_id=1700000004]
 shape = SubResource("SphereShape3D_safety")
 
 [node name="Model" type="Node3D" parent="." unique_id=1042645394]
@@ -147,7 +147,7 @@ transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
 
 [node name="SM_Prop_Camp_Fireplace_01" parent="Model" unique_id=380242467 instance=ExtResource("25_logs")]
 
-[node name="StationaryLight" type="Node3D" parent="." unique_id=1171222661]
+[node name="StationaryLight" type="Node3D" parent="StationFire" unique_id=1171222661]
 script = ExtResource("14_3pg55")
 _flicker = true
 _flickerMin = 0.8
@@ -173,12 +173,3 @@ displayName = &"Campfire"
 hasActiveState = true
 iconModulate = Color(0.6, 0.6, 0.6, 1)
 activeModulate = Color(1, 0.62, 0.22, 1)
-
-[node name="CampMusic" type="Node3D" parent="." unique_id=556208027 node_paths=PackedStringArray("_player")]
-script = ExtResource("34_music")
-_player = NodePath("Player")
-track = ExtResource("35_camptrack")
-sounding = false
-
-[node name="Player" type="AudioStreamPlayer3D" parent="CampMusic" unique_id=112783064]
-bus = &"Music"

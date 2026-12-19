@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="ConsumableData" format=3 uid="uid://drcp4n7p2q8wt"]
+
+[ext_resource type="Script" uid="uid://cjrr8wukx6bb5" path="res://scripts/data/items/ConsumableData.cs" id="1_consumable"]
+[ext_resource type="Script" uid="uid://urfubfyfd34p" path="res://scripts/data/effects/ItemEffect.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://7alstngwip3e" path="res://scripts/data/items/RecipeInput.cs" id="4_input"]
+[ext_resource type="Texture2D" uid="uid://cyu7kdgjmmavv" path="res://assets/textures/items/GrilledMeal.png" id="6_icon"]
+[ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="7_ebdtb"]
+[ext_resource type="Resource" uid="uid://ckmt8n5p3q07w" path="res://resources/data/items/food/kun_kun_meat.tres" id="7_kun_kun_meat"]
+[ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="9_2spja"]
+[ext_resource type="PackedScene" path="res://scenes/fx/eat_gulp.tscn" id="eat_gulp_fx"]
+[ext_resource type="Resource" path="res://resources/data/meal_effects/fill_hunger.tres" id="fill_hunger"]
+[ext_resource type="Script" uid="uid://cy238vqb2k86o" path="res://scripts/data/items/RecipeData.cs" id="recipe_data"]
+
+[sub_resource type="Resource" id="Resource_input_meat"]
+script = ExtResource("4_input")
+range = 2
+item = ExtResource("7_kun_kun_meat")
+
+[sub_resource type="Resource" id="Recipe"]
+script = ExtResource("recipe_data")
+inputs = Array[ExtResource("4_input")]([SubResource("Resource_input_meat")])
+cooked = true
+hours = 0.01
+
+[resource]
+script = ExtResource("1_consumable")
+effects = Array[ExtResource("2_effect")]([ExtResource("fill_hunger")])
+useEffect = ExtResource("eat_gulp_fx")
+displayName = &"Grilled Kun Kun"
+description = "A hearty cut, freshly grilled."
+spoilDays = 3
+value = 5
+inventorySprite = ExtResource("6_icon")
+typeTags = 5
+recipe = SubResource("Recipe")

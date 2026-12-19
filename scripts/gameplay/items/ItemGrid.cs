@@ -4,7 +4,7 @@ using System.IO;
 using Godot;
 
 // A row of item slots with gaps allowed — the storage behind a member's belt and
-// backpack and the party stash. Owns placement only (stacking, swapping,
+// backpack and a campsite's stash. Owns placement only (stacking, swapping,
 // splitting); an owner that cares how items enter or leave (Inventory's equip,
 // hotbar and spoil bookkeeping) wraps one and implements IItemGrid itself.
 public class ItemGrid : IItemGrid, IItemSource
@@ -13,7 +13,7 @@ public class ItemGrid : IItemGrid, IItemSource
 
 	// Raised by the changes that land in place, out from under whatever is showing
 	// the grid: a spend (which can arrive mid-timeline), the spoil prune, and a
-	// crafting station's deliveries (NotifyChanged). The placement methods don't
+	// cancelled craft job's refund (NotifyChanged). The placement methods don't
 	// raise it — their caller is the one moving items and repaints itself.
 	public event Action onChanged;
 
@@ -439,9 +439,9 @@ public class ItemGrid : IItemGrid, IItemSource
 		return RestoreSlots(r, r.ReadInt32());
 	}
 
-	// Restore at the size the save holds, slot for slot, for a grid whose size
-	// depends on its own contents (the backpack, sized by the armor worn from
-	// it). The owner re-applies its real capacity afterwards.
+	// Restore at the size the save holds, slot for slot: a campsite's stash, whose
+	// size was fixed with its world, or the backpack, whose size depends on its own
+	// contents (the armor worn from it) and is re-applied by its owner afterwards.
 	public void RestoreAtSavedSize(BinaryReader r)
 	{
 		_slots = new ItemState[r.ReadInt32()];

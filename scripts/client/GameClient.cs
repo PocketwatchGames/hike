@@ -169,15 +169,10 @@ public partial class GameClient : Node3D
 	[Export] public ScreenFade campFade;
 	[Export] public UpgradeScreen upgradeScreen;
 	[Export] public ForgeScreen forgeScreen;
-	// Standalone station screens (Bed, Cookpot, CraftingStation). The camp screen
-	// has its own copies.
+	// Sleeping in a Bed (a bed, a tent).
 	[Export] public SleepScreen sleepScreen;
-	// Opened by a Cookpot's Cook action.
-	[Export] public CookingScreen cookingScreen;
 	// Restyles the controlled member (ChangeAppearanceAction).
 	[Export] public AppearanceScreen appearanceScreen;
-	[Export] public CraftingScreen craftingScreen;
-	[Export] public StashScreen stashScreen;
 	[Export] public Node worldHUD;
 	// Pool that leases MobHUDs to the mobs currently showing one, instead of
 	// every loaded mob owning one. Created in StartWorld under worldHUD.
@@ -222,6 +217,8 @@ public partial class GameClient : Node3D
 	[Export] public PackedScene hudTextParriedScene;
 	// A spent item's icon rising off the interactive that used it (ShowItemsUsed).
 	[Export] public PackedScene hudItemIconScene;
+	// Floats over every camp station: its job timer and finished-work mark.
+	[Export] public PackedScene stationHudScene;
 	// Plays on the controlled member alongside every discovery banner (a recipe,
 	// a language, an identified item). The one "you learned something" cue.
 	[Export] public PackedScene discoveryFx;
@@ -674,20 +671,10 @@ public partial class GameClient : Node3D
 	// CVars.debugSkyLight. Frame-rate independent; counts deltaTime in
 	// _Process and snaps the line whenever it crosses one second.
 	double _debugSkyLightAccum;
-	// Where the party last slept to sunrise: a campfire (NotifyCampedAt) or a bed
-	// (a bed sleep that reached sunrise). The start campfire until either happens.
-	// Loads, death wakes and the Ruby Rosaries all wake the party here.
-	RestSpot _home;
-	// The bed a sleep in progress started from; becomes _home if that sleep is a
-	// rest. Null for a camp sleep, whose campfire is already _home.
-	RestSpot? _sleepingAt;
-	// The campfire the party camps / respawns at is always the world's single lit fire:
-	// lighting one is the only way to camp, and it douses every other, so SimState.LitCampfire
-	// is the one source of truth. Its RuntimeNode is repopulated on chunk reload and nulled on
-	// unload, so — unlike a cached node ref — it never dangles. Null when nothing is lit or the
-	// fire's chunk isn't resident yet. CampScreen reads this LIVE every frame rather than caching
-	// a node, so cooking enables itself the moment a respawn/return-home fire streams in.
-	public Campfire LitCampfireNode => _world?.WorldState?.SimState?.LitCampfire?.RuntimeNode as Campfire;
+	// Where the party wakes from a load, a death or the Ruby Rosaries.
+	Vector3 Home => _world.WorldState.SimState.Home;
+	// The bed the open sleep screen, or the sleep in progress, is at.
+	Vector3 _sleepingAt;
 	Vector2 _mousePosition;
 	Sprite3D _highlightOverlay;
 	InteractHUD _interactHUD;
@@ -752,7 +739,7 @@ public partial class GameClient : Node3D
 		_modalScreens = new Control[]
 		{
 			almanacScreen, merchantScreen, campScreen, upgradeScreen, forgeScreen,
-			sleepScreen, cookingScreen, craftingScreen, stashScreen, appearanceScreen,
+			sleepScreen, appearanceScreen,
 		};
 		foreach (Control screen in _modalScreens)
 		{
@@ -784,7 +771,7 @@ public partial class GameClient : Node3D
 	// .hike used to be handed whichever generator resource the menu had selected
 	// and start a run with another world's content.
 	//
-	// `save` non-null is a Load Game: the party wakes at the save's campfire instead
+	// `save` non-null is a Load Game: the party wakes at the save's home instead
 	// of the world spawn, and the run state it
 	// carries is applied once the party exists.
 	//
@@ -796,14 +783,13 @@ public partial class GameClient : Node3D
 		if (save != null)
 		{
 			save.ApplyToWorld(worldState);
-			playerPosition = save.Home.Position;
-			_home = save.Home;
+			playerPosition = save.Home;
 		}
 		else
 		{
 			worldState.WorldClockDays = worldState.StartTimeOfDay01;
 			worldState.BeginRun((int)GD.Randi());
-			_home = new RestSpot(playerPosition, AtCampfire: true);
+			worldState.SimState.Home = playerPosition;
 		}
 		onHudText += OnHudTextRequested;
 		onDamage += OnDamageRequested;
@@ -840,6 +826,7 @@ public partial class GameClient : Node3D
 		_discoverableDebug.Init(camera);
 		worldHUD?.AddChild(_discoverableDebug);
 		_world.onDiscoverableSpawned += OnDiscoverableSpawned;
+		_world.onCampStationSpawned += OnCampStationSpawned;
 		_world.onDiscoverableRemoved += _discoverableDebug.Unregister;
 		// The sim reaches every member node (idle ones included) for deadlines,
 		// lantern fuel and the rest-time refresh through this read-only view.
@@ -1062,7 +1049,7 @@ public partial class GameClient : Node3D
 	}
 
 	// Every wake from a rest writes the save — there is no other save point. Called at
-	// the end of each wake path (camp sleep, pray-home, death wake), after
+	// the end of each wake path (bed sleep, pray-home, death wake), after
 	// the whole wake has settled. A failure is reported, never fatal: the previous
 	// save is untouched (SaveGame.Save writes beside and moves over).
 	void AutosaveAtWake()
@@ -1074,8 +1061,8 @@ public partial class GameClient : Node3D
 		try
 		{
 			_world.FlushLiveEntities();
-			SaveGame.Save(CVars.savePath.Value, _world.WorldState, PlayerFor, _home);
-			GD.Print($"[Save] Autosaved day {_world.WorldState.DayNumber} at {_home} -> {CVars.savePath.Value}");
+			SaveGame.Save(CVars.savePath.Value, _world.WorldState, PlayerFor);
+			GD.Print($"[Save] Autosaved day {_world.WorldState.DayNumber} at {Home} -> {CVars.savePath.Value}");
 			Announce(new Announcement { type = EAnnouncementType.Notice, title = Loc.Get(Loc.Keys.game_saved) });
 		}
 		catch (Exception e)
@@ -1085,7 +1072,7 @@ public partial class GameClient : Node3D
 	}
 
 	// Instantiate one Player node per party member and stand them around the
-	// spawn anchor (a campfire on a load), the active member controlled and the
+	// spawn anchor (home on a load), the active member controlled and the
 	// rest inactive. Sets _player to the active one.
 	void SpawnParty(Party party, Vector3 anchor)
 	{
@@ -1170,50 +1157,42 @@ public partial class GameClient : Node3D
 		return null;
 	}
 
-	// Camp entry from the campfire interact (Campfire.Complete). The gameplay
+	// Camp entry from the campfire interact (CampStation.Complete). The gameplay
 	// effects — lighting the fire and banking the active member's field knowledge
-	// / stashing carried materials (NotifyCampedAt) — run NOW, at the moment the
+	// (CommitCamp) — run NOW, at the moment the
 	// camp action completes; they are NOT gated on the fade, so an interrupted or
 	// unwired fade can never leave the sim half-camped. The fade is purely
 	// cosmetic: it hides the party gather / camera reframe and then opens the camp
 	// screen. Input is gated for the whole transition; campScreen.Open keeps it
 	// gated once open and campScreen.Close releases it.
-	public void EnterCampWithFade(Campfire forge)
+	public void EnterCampWithFade(CampStation station)
 	{
-		if (forge == null || campScreen == null || _player == null)
+		if (station?.SimState?.Campsite == null || campScreen == null || _player == null)
 		{
 			return;
 		}
 		InputSuppressed = true;
-		// Lighting the fire makes it the world's LitCampfire (LitCampfireNode), which is
-		// how the Ruby Rosaries / the death select later reopen a full camp screen here.
-		forge.Light();
+		station.Light();
 		// The map reveal is armed but NOT shown here — it plays the next time the
 		// player opens the map. Knowledge that newly landed in the pool is announced
-		// (on top of the camp screen) inside NotifyCampedAt.
-		NotifyCampedAt(forge.GlobalPosition);
-		// Only a deliberate camp starts the camp music. A camp screen opened by a
-		// wake (Ruby Rosaries, death) leaves the wake to the score's sunrise cue.
-		forge.SetCampMusic(true);
+		// (on top of the camp screen) inside CommitCamp.
+		CommitCamp();
 		if (campFade != null && !campFade.Busy)
 		{
-			campFade.Play(() => campScreen.Open(_player, forge.GlobalPosition));
+			campFade.Play(() => campScreen.Open(_player, station));
 		}
 		else
 		{
-			campScreen.Open(_player, forge.GlobalPosition);
+			campScreen.Open(_player, station);
 		}
 	}
 
-	// The party is anchored to a new campfire — record it so a later death
-	// gathers survivors here. Called when the player camps (CampScreen.Open).
-	public void NotifyCampedAt(Vector3 campfirePosition)
+	// The party has settled somewhere: camped, lain down to sleep, or been sent home.
+	void CommitCamp()
 	{
-		_home = new RestSpot(campfirePosition, AtCampfire: true);
-		// Returning to a campfire commits the camp: Sim banks the active member's
+		// Sim banks the active member's
 		// provisional field knowledge into the permanent party pool (the "commit" in the
-		// two-tier knowledge model) and drains their carried materials into the shared
-		// stash. The returned flags say which knowledge categories gained, so we can
+		// two-tier knowledge model). The returned flags say which knowledge categories gained, so we can
 		// announce exactly what was recorded. (The map is not banked — it is charted
 		// permanently as the player explores.)
 		EKnowledgeCategory banked = _world?.CommitCamp() ?? EKnowledgeCategory.None;
@@ -1281,7 +1260,7 @@ public partial class GameClient : Node3D
 		{
 			if (_partyPlayers[i] != null) { membersBefore++; }
 		}
-		Vector3 pos = CampSpot(_home.Position, membersBefore, membersBefore + 1);
+		Vector3 pos = CampSpot(Home, membersBefore, membersBefore + 1);
 		Player p = SpawnPartyMember(member, pos, active: false);
 		_partyPlayers.Add(p);
 
@@ -1341,26 +1320,24 @@ public partial class GameClient : Node3D
 	}
 
 	// The party's Player nodes (index-aligned with the roster) and the index of
-	// the controlled one. Read by the camp Select-Character screen.
+	// the controlled one. Read by PartyScreen.
 	public IReadOnlyList<Player> PartyPlayers => _partyPlayers;
 	// The roster's active member — the current selection, which the party tab
 	// defaults its highlight to. Diverges from the controlled member only between
-	// a Select-Character pick and the control transfer (camp close); falls back to
+	// a PartyScreen pick and the control transfer; falls back to
 	// the controlled member's index if there's no party.
 	public int ActivePartyIndex =>
 		_world?.Party?.ActiveIndex ?? _partyPlayers.IndexOf(_player);
 
 	// Mark a party member as active in the roster (data only). Control transfers
-	// on the next SyncControlToActive — the camp Select-Character screen calls
-	// this on Select and defers the transfer to camp exit. Returns true if the
+	// on the next SyncControlToActive. Returns true if the
 	// active member actually changed.
 	public bool SetPartyActive(int index) => _world?.SetPartyActive(index) ?? false;
 
 	// Hand control — input, camera, World.player, HUD, audio listener — to
 	// whichever member the roster currently marks active. The previously-
 	// controlled member goes inactive (idles where it stands). No-op if that
-	// member is already controlled. Called on camp exit after a Select-Character
-	// choice, and by SwitchControlTo for the immediate debug switch.
+	// member is already controlled.
 	public void SyncControlToActive()
 	{
 		// Follow the roster's active member by identity, not index — no assumption that
@@ -1444,22 +1421,15 @@ public partial class GameClient : Node3D
 		CelebrateDiscovery();
 	}
 
-	// `recipe` is what it makes: a craftable item or a cookpot meal.
-	void OnSimRecipeDiscovered(Resource recipe)
+	// `recipe` is the item it makes.
+	void OnSimRecipeDiscovered(ItemData recipe)
 	{
-		(string name, Texture2D icon) = recipe switch
-		{
-			ItemData item => (item.displayName.ToString(), item.inventorySprite),
-			MealData meal => (meal.displayName.ToString(), meal.icon),
-			_ => (null, null),
-		};
-		if (name == null) { return; }
 		Announce(new Announcement
 		{
 			type = EAnnouncementType.Recipe,
 			title = "Recipe Discovered",
-			subtitle = name,
-			icon = icon,
+			subtitle = recipe.displayName.ToString(),
+			icon = recipe.inventorySprite,
 		});
 		CelebrateDiscovery();
 	}
@@ -3130,7 +3100,7 @@ public partial class GameClient : Node3D
 	// Bed interact: the sleep menu, with the HUD hidden. Picking a duration hands
 	// the still-raised input gate straight to the sleep, which releases it on wake;
 	// ui_cancel releases it now.
-	public void OpenSleepScreen(Vector3 bedPosition, float healFractionPerHour)
+	public void OpenSleepScreen(Vector3 bedPosition, SleepComfort comfort)
 	{
 		SleepScreen screen = sleepScreen;
 		if (screen == null || _player == null || InputHeldByScreen || sleepOverlay == null || sleepOverlay.Busy)
@@ -3140,72 +3110,31 @@ public partial class GameClient : Node3D
 		InputSuppressed = true;
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 		_player.ClearInteractive();
-		_sleepingAt = new RestSpot(bedPosition, AtCampfire: false);
-		screen.Open(_player, healFractionPerHour, OnStationSleepChosen, CancelBedSleep);
+		_sleepingAt = bedPosition;
+		screen.Open(_player, comfort, OnSleepChosen, ReleaseStationScreen);
 	}
 
-	void CancelBedSleep()
+	// The overlay fades to black, the skip runs (PerformSleepAdvance), then it fades
+	// back in (EndSleep), or hands off to the death sequence if a status effect
+	// proved lethal during the skip.
+	void OnSleepChosen(ESleepLength length, SleepComfort comfort)
 	{
-		_sleepingAt = null;
-		ReleaseStationScreen();
-	}
-
-	void OnStationSleepChosen(ESleepLength length, double healFractionPerHour)
-	{
-		sleepScreen?.Close();
+		sleepScreen.Close();
 		Input.MouseMode = Input.MouseModeEnum.Captured;
-		StartSleep(length, healFractionPerHour, onWake: null);
+		CommitCamp();
+		MusicManager.Instance?.OnSleepStart();
+		sleepOverlay.Show(this, length, comfort);
 	}
 
-	// Cookpot Cook: the cooking screen, with the HUD hidden. Cooking a meal or
-	// backing out (ui_cancel) closes it and releases the gate.
-	public void OpenCookingScreen(Cookpot pot)
+	// Any station but the campfire: the camp screen on that station's tab, over its
+	// campsite's stash and queue, without making camp. Closing it releases the gate;
+	// the queue keeps running.
+	public void OpenStationScreen(CampStation station)
 	{
-		if (cookingScreen == null || !EnterStationScreen(pot))
+		if (station?.SimState?.Campsite != null && campScreen != null && _player != null && !InputHeldByScreen)
 		{
-			return;
+			campScreen.OpenStation(_player, station);
 		}
-		cookingScreen.Open(_player, pot, onClose: ReleaseStationScreen);
-	}
-
-	// Crafting station interact: the crafting screen, with the HUD hidden. Closing
-	// it (ui_cancel) releases the gate; the station's queue keeps running.
-	public void OpenCraftingScreen(CraftingStation station)
-	{
-		if (craftingScreen == null || !EnterStationScreen(station))
-		{
-			return;
-		}
-		craftingScreen.Open(_player, station, onClose: ReleaseStationScreen);
-	}
-
-	// Takes the input gate and hides the HUD for a station screen. False when one
-	// can't open now.
-	bool EnterStationScreen(Node3D station)
-	{
-		if (station == null || _player == null || InputHeldByScreen)
-		{
-			return false;
-		}
-		InputSuppressed = true;
-		Input.MouseMode = Input.MouseModeEnum.Visible;
-		_player.ClearInteractive();
-		return true;
-	}
-
-	// Stash interact: the party stash beside the controlled member's inventory,
-	// with the HUD hidden. ui_cancel (with nothing picked up) closes it.
-	public void OpenStashScreen()
-	{
-		ItemGrid stash = _world?.WorldState?.SimState?.PartyStash;
-		if (stashScreen == null || stash == null || _player == null || InputHeldByScreen)
-		{
-			return;
-		}
-		InputSuppressed = true;
-		Input.MouseMode = Input.MouseModeEnum.Visible;
-		_player.ClearInteractive();
-		stashScreen.Open(_player, stash, onClose: ReleaseStationScreen);
 	}
 
 	void ReleaseStationScreen()
@@ -3228,6 +3157,14 @@ public partial class GameClient : Node3D
 	void OnMobRemoved(Mob mob)
 	{
 		_mobHuds?.Unregister(mob);
+	}
+
+	void OnCampStationSpawned(CampStation station)
+	{
+		if (stationHudScene != null)
+		{
+			StationHud.Create(stationHudScene, camera, station, worldHUD);
+		}
 	}
 
 	void OnDiscoverableSpawned(Discoverable discoverable)
@@ -3276,10 +3213,7 @@ public partial class GameClient : Node3D
 	{
 		InputSuppressed = true;
 		// A DoT killed the player mid-rest: SleepOverlay hands off to the death
-		// screen and never calls EndSleep, so drop the wake callback here rather
-		// than let it fire on the next rest. CampScreen's own onPlayerDied handler
-		// tears down its camp state.
-		_onSleepWake = null;
+		// screen and never calls EndSleep.
 		_wakeSleepQuality = null;
 		onPlayerDied?.Invoke(player);
 
@@ -3311,8 +3245,8 @@ public partial class GameClient : Node3D
 	}
 
 	// The death wake, run behind the black death screen. The fallen member's gear
-	// goes into a sack where they died, then they wake at home (_home) at the
-	// next sunrise with the rest of the party — the same wake a camp sleep, a pray
+	// goes into a sack where they died, then they wake at home (SimState.Home) at the
+	// next sunrise with the rest of the party — the same wake a bed sleep, a pray
 	// or a loaded save ends in. No member is ever lost; the sack is the price.
 	public void RespawnAtHome()
 	{
@@ -3324,9 +3258,9 @@ public partial class GameClient : Node3D
 			return;
 		}
 		_world.DropDeathSack(_player.DeathSackPosition(), _player.Inventory);
-		_world.RespawnAtSunrise(ControlledCampSpot(_home.Position));
-		GatherPartyAt(_home.Position);
-		camera?.SetInitialPosition(_home.Position);
+		_world.RespawnAtSunrise(ControlledCampSpot(Home));
+		GatherPartyAt(Home);
+		camera?.SetInitialPosition(Home);
 		// Ease back to real time + the resting zoom under the fade-in.
 		slowMotion?.Release();
 		// Clear the death wind-down so the heartbeat goes fully idle; a fresh
@@ -3337,7 +3271,7 @@ public partial class GameClient : Node3D
 		WakeFromRest();
 	}
 
-	// The controlled member's standing spot at a campfire — slot 0 of the ring
+	// The controlled member's standing spot around `anchor` — slot 0 of the ring
 	// GatherPartyAt stands the party on.
 	Vector3 ControlledCampSpot(Vector3 anchor)
 	{
@@ -3367,8 +3301,7 @@ public partial class GameClient : Node3D
 		_player?.PlayOneShot(EAnimation.StandUp);
 	}
 
-	// Called by DeathScreen once its fade-in has revealed home. A death wake is a
-	// plain respawn — it never opens the camp screen, even at a campfire home.
+	// Called by DeathScreen once its fade-in has revealed home.
 	public void OnRespawnRevealed()
 	{
 		InputSuppressed = false;
@@ -3384,64 +3317,26 @@ public partial class GameClient : Node3D
 	// wired (test scaffolding) reads as opaque so the overlay never strands.
 	public bool DeathScreenOpaque => deathScreen == null || deathScreen.State == DeathScreen.EState.Prompt;
 
-	// Wake callback for a modal-driven rest. When set, EndSleep hands the input
-	// gate back to the caller (which stays open across the sleep) instead of
-	// releasing it. Cleared on a clean wake and on death-in-sleep.
-	Action _onSleepWake;
 	// The quality of the sleep in progress, announced on
 	// the clean wake (EndSleep); null when no overlay sleep is pending.
 	ESleepQuality? _wakeSleepQuality;
 
-	// Camp-screen rest entry point. The camp modal stays open (just hidden) across
-	// the sleep and keeps input gated the whole time. onWake fires when the fade-in completes so
-	// the camp screen can re-show itself, still in camp state.
-	public void BeginSleepFromCamp(ESleepLength length, double healFractionPerHour, Action onWake)
-	{
-		if (_player == null || sleepOverlay == null || sleepOverlay.Busy)
-		{
-			return;
-		}
-		// The camp music stops the moment the party sleeps and does not come back
-		// on the wake, which belongs to the score's sunrise cue
-		// (MusicManager.OnCampSleepWake via EndSleep).
-		LitCampfireNode?.SetCampMusic(false);
-		MusicManager.Instance?.OnCampSleepStart();
-		_sleepingAt = null;
-		StartSleep(length, healFractionPerHour, onWake);
-	}
-
-	// Every sleep's fade + skip — the overlay fades to black, the skip runs, then it
-	// fades back in (or hands off to the death sequence if a status effect proved
-	// lethal during the skip). A null onWake means EndSleep releases the input gate
-	// on a clean wake.
-	void StartSleep(ESleepLength length, double healFractionPerHour, Action onWake)
-	{
-		_onSleepWake = onWake;
-		InputSuppressed = true;
-		sleepOverlay.Show(this, length, healFractionPerHour);
-	}
-
 	// Called by SleepOverlay once the screen is fully black — the only moment
 	// the skip is visible-safe (so an integrated DoT death and its slow-mo
 	// death-cam happen behind the curtain).
-	public void PerformSleepAdvance(ESleepLength length, double healFractionPerHour)
+	public void PerformSleepAdvance(ESleepLength length, SleepComfort comfort)
 	{
-		RestSpot? sleepingAt = _sleepingAt;
-		_sleepingAt = null;
 		if (_world == null)
 		{
 			return;
 		}
-		bool rested = _world.Sleep(length, healFractionPerHour, out ESleepQuality quality);
+		// Home is wherever the party last slept, whatever the length. Set ahead of the
+		// sleep: the wake's autosave records it, and a death in the sleep wakes here.
+		_world.WorldState.SimState.Home = _sleepingAt;
+		bool rested = _world.Sleep(length, comfort, out ESleepQuality quality);
 		_wakeSleepQuality = quality;
 		if (rested)
 		{
-			// A bed sleep that reached sunrise makes the bed home, before the wake's
-			// autosave records it.
-			if (sleepingAt is RestSpot bed)
-			{
-				_home = bed;
-			}
 			// An effect can kill a sleeper after the sunrise they slept through;
 			// the death wake does this instead.
 			if (!_player.IsDead)
@@ -3460,24 +3355,12 @@ public partial class GameClient : Node3D
 		_world.BeginSettle(settleEntitySpawnBurst);
 	}
 
-	// Called by SleepOverlay when a clean wake's fade-in completes. A modal-driven
-	// rest (camp) hands control back to its wake callback, which re-shows the
-	// still-open modal and keeps the input gate; a plain rest (tent) releases it.
+	// Called by SleepOverlay when a clean wake's fade-in completes.
 	public void EndSleep()
 	{
 		AnnounceSleepQuality();
-		Action wake = _onSleepWake;
-		_onSleepWake = null;
-		if (wake != null)
-		{
-			wake.Invoke();
-			// Camp wake: play the ambient cue for the phase the player woke in.
-			MusicManager.Instance?.OnCampSleepWake();
-		}
-		else
-		{
-			InputSuppressed = false;
-		}
+		MusicManager.Instance?.OnSleepWake();
+		InputSuppressed = false;
 	}
 
 	// The wake's "Sleep Quality" floating text over the player.
@@ -3508,44 +3391,30 @@ public partial class GameClient : Node3D
 	}
 
 	// Resolution of ReturnHomeEffect (the Ruby Rosaries, fired once the screen is
-	// fully black). Sends the party home and wakes them there the next morning. A
-	// campfire home wakes into the camp screen, and arriving commits the camp
-	// exactly as walking up to the fire does (NotifyCampedAt), so nothing gathered
-	// is lost. A bed home is a plain wake beside the bed.
+	// fully black). Sends the party home and wakes them there the next morning,
+	// having banked what they learned as lying down to sleep does.
 	public void ReturnHome()
 	{
 		if (_player == null || _world == null)
 		{
 			return;
 		}
-		if (!_home.AtCampfire)
-		{
-			_world.ReturnHomeToSunrise(ControlledCampSpot(_home.Position));
-			GatherPartyAt(_home.Position);
-			camera?.SetInitialPosition(_home.Position);
-			InputSuppressed = true;
-			WakeFromRest();
-			if (campFade != null)
-			{
-				campFade.Reveal(() => WorldSettling, () => InputSuppressed = false);
-			}
-			else
-			{
-				InputSuppressed = false;
-			}
-			return;
-		}
-		NotifyCampedAt(_home.Position);
-		_world.ReturnHomeToSunrise(ControlledCampSpot(_home.Position));
-		camera?.SetInitialPosition(_home.Position);
-		// Open the camp screen without banking. Relight the home fire if it's resident;
-		// CampScreen reads the lit node live (full cook/craft) once it streams in.
-		LitCampfireNode?.Light();
-		campScreen?.Open(_player, _home.Position);
+		CommitCamp();
+		_world.ReturnHomeToSunrise(ControlledCampSpot(Home));
+		GatherPartyAt(Home);
+		camera?.SetInitialPosition(Home);
+		InputSuppressed = true;
 		WakeFromRest();
 		// The action's own fade clears the instant it ends, so the camp fade takes
 		// the screen over at full black and holds it until the world is in.
-		campFade?.Reveal(() => WorldSettling);
+		if (campFade != null)
+		{
+			campFade.Reveal(() => WorldSettling, () => InputSuppressed = false);
+		}
+		else
+		{
+			InputSuppressed = false;
+		}
 	}
 
 	public void QuitToMenu()

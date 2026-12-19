@@ -5,7 +5,7 @@ using Godot;
 
 // Global, world-scope simulation state that lives outside per-chunk voxel
 // data. Things tracked per-save that don't naturally belong on a chunk or
-// entity — the party roster, learned knowledge, quest flags, the stash.
+// entity — the party roster, learned knowledge, quest flags.
 //
 // Owned by WorldState (worldState.SimState). When SaveGame graduates from
 // its stub this is the object the save layer reads/writes for run-spanning
@@ -23,25 +23,6 @@ using Godot;
 // it is one permanent Party.Chart, written directly.
 public class SimState
 {
-    // The party's shared stash: a grid of SimData.partyStashCapacity slots beside
-    // each member's backpack, filled at camp (StashScreen) and by a starting
-    // loadout too big for the backpack. Cooking and spells draw only from the
-    // backpack. Persisted by SaveGame.
-    public readonly ItemGrid PartyStash;
-
-    public SimState(int partyStashCapacity)
-    {
-        PartyStash = new ItemGrid(partyStashCapacity);
-    }
-
-    // Age the stash: prune each stack's spoiled cohorts (meat, mushrooms) in place
-    // and free any slot that empties, mirroring the backpack sweep in
-    // Player.ExpireDue. Called from Sim.SweepDeadlines.
-    public void PruneExpiredPerishables(double nowClock)
-    {
-        PartyStash.PruneExpired(nowClock);
-    }
-
     // The player's party roster — the characters they can switch between. Built
     // once at game start from WorldStartData.startingParty (GameClient.Init) and
     // persisted here alongside the other run-spanning state. Null until the
@@ -50,12 +31,28 @@ public class SimState
     // permanent party Knowledge pool that the facade methods below read/write.
     public Party Party;
 
-    // The world's single lit campfire — only one burns at a time. Set when a
-    // campfire is lit (Campfire.SetLit / Create) so lighting a new one can douse
-    // the previous even when its chunk has unloaded. Runtime cache, not
-    // serialized: each campfire's own Active bit already records its lit state,
-    // and this reference is re-established as the lit campfire streams in.
-    public CampfireSimState LitCampfire;
+    // Where the party last slept — where a load, a death and the Ruby Rosaries wake
+    // them. The world's spawn until they first sleep. Saved in the header.
+    public Vector3 Home;
+
+    // Every lit CampStation in the world, resident or not, so a campfire's map marker
+    // reads lit while its chunk is unloaded. Derived from the entity buckets (IndexLitStations)
+    // and added to as fires are lit; a fire never goes out.
+    private readonly HashSet<Vector3I> _litStations = new();
+
+    public void IndexLitStations(WorldState worldState)
+    {
+        _litStations.Clear();
+        foreach (EntitySimState state in worldState.AllChunkEntities())
+        {
+            if (state is CampStationSimState { Lit: true })
+            {
+                RegisterLitStation(state.WorldPosition);
+            }
+        }
+    }
+
+    public void RegisterLitStation(Vector3 worldPos) => _litStations.Add(MapMarkerRecord.KeyFor(worldPos));
 
     // World position of the climbable tree the player is currently perched in, or
     // null when not climbing. Drives the active (red) tint on that tree's map
@@ -176,25 +173,6 @@ public class SimState
         return false;
     }
 
-    // The party stash, inside a shared EntitySerializer table (SaveGame), slot by
-    // slot so its layout survives. If the authored capacity shrank, what no
-    // longer has a slot packs into the gaps; past that it is lost, loudly.
-    public void SerializeStashes(BinaryWriter w)
-    {
-        PartyStash.Serialize(w);
-    }
-
-    public void DeserializeStashes(BinaryReader r)
-    {
-        foreach (ItemState item in PartyStash.Restore(r))
-        {
-            if (PartyStash.Add(item) != null)
-            {
-                GD.PushError($"SimState: no stash room for saved '{item.data?.ResourcePath}' — it is lost.");
-            }
-        }
-    }
-
     public void SerializeTreasureMaps(BinaryWriter w)
     {
         w.Write(TreasureMaps.Count);
@@ -220,10 +198,9 @@ public class SimState
     // through their existing onChanged paths and don't need this event.
     public event Action<ItemData> onItemIdentified;
 
-    // Fired the first time a recipe is discovered, with what it makes (an
-    // ItemData or a MealData). Each tier is authored as its own output, so this
+    // Fired the first time a recipe is discovered, with the item it makes. Each tier is authored as its own output, so this
     // fires once per output the player newly earns.
-    public event Action<Resource> onRecipeDiscovered;
+    public event Action<ItemData> onRecipeDiscovered;
 
     // Fired the first time a species is discovered. GameClient subscribes to
     // forward an announcement; the bestiary refreshes through its own
@@ -238,7 +215,7 @@ public class SimState
     Knowledge Active => Party?.Active?.Knowledge;
 
     // Fold the active member's provisional field knowledge into the permanent
-    // party pool. Called when the player camps (GameClient.NotifyCampedAt) — the
+    // party pool. Called when the player camps (GameClient.CommitCamp) — the
     // single "return to a campfire" commit — and once right after spawn so the
     // scenario's initial knowledge is party-permanent from the first frame.
     public EKnowledgeCategory BankActiveKnowledge() => Party?.BankActive() ?? EKnowledgeCategory.None;
@@ -295,8 +272,8 @@ public class SimState
 
     // ---- Recipes -----------------------------------------------------------
 
-    // `recipe` is what it makes: an ItemData or a MealData.
-    public bool IsRecipeDiscovered(Resource recipe)
+    // A recipe is named by the item it makes.
+    public bool IsRecipeDiscovered(ItemData recipe)
     {
         if (recipe == null)
         {
@@ -310,7 +287,7 @@ public class SimState
     // discovery; subsequent calls for the same recipe are silent. Knowing how to
     // make an item is knowing what it is, so this also silently identifies an
     // item — no separate "Item Identified" banner.
-    public bool DiscoverRecipe(Resource recipe)
+    public bool DiscoverRecipe(ItemData recipe)
     {
         if (recipe == null)
         {
@@ -321,9 +298,9 @@ public class SimState
         {
             return false;
         }
-        if (recipe is ItemData item && !string.IsNullOrEmpty(item.unidentifiedDisplayName.ToString()) && !IdentifiedInStores(item))
+        if (!string.IsNullOrEmpty(recipe.unidentifiedDisplayName.ToString()) && !IdentifiedInStores(recipe))
         {
-            store.IdentifiedItems.Add(item);
+            store.IdentifiedItems.Add(recipe);
         }
         store.DiscoveredRecipes.Add(recipe);
         onRecipeDiscovered?.Invoke(recipe);
@@ -418,10 +395,10 @@ public class SimState
 
     // True if the marker at worldPos is currently in its ACTIVE state — read at
     // RENDER time (never stored on the record) so the map's tint tracks the real
-    // world even while the host's chunk is unloaded. Both caches (LitCampfire,
+    // world even while the host's chunk is unloaded. Both caches (the lit stations,
     // ForgeMarkers) are maintained across chunk unload / re-established on
     // stream-in, so a distant host still reads correctly.
-    //   - Campfire: active = this is the world's single lit campfire.
+    //   - Campfire (CampStation): active = lit.
     //   - Forge: active = usable (past its reactivation deadline; inert while on
     //     its cooldown).
     public bool IsMarkerActive(Vector3 worldPos)
@@ -433,8 +410,7 @@ public class SimState
         {
             return true;
         }
-        CampfireSimState lit = LitCampfire;
-        if (lit != null && MapMarkerRecord.KeyFor(lit.WorldPosition) == key)
+        if (_litStations.Contains(key))
         {
             return true;
         }

@@ -26,26 +26,88 @@ isPrimaryGroupEntry = true
 [sub_resource type="Resource" id="Line_help_1"]
 script = ExtResource("Script_ConversationLine")
 locKey = &"southfork_merchant_help_01"
-completeActions = Array[Object]([ExtResource("Act_open_shop")])
+
+[sub_resource type="Resource" id="Line_help_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_merchant_help_02"
 
 [sub_resource type="Resource" id="Branch_help"]
 script = ExtResource("Script_ConversationBranch")
 name = &"help"
-lines = [SubResource("Line_help_1")]
+lines = [SubResource("Line_help_1"), SubResource("Line_help_2")]
+
+[sub_resource type="Resource" id="Line_anvil_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_merchant_anvil_01"
+
+[sub_resource type="Resource" id="Branch_anvil"]
+script = ExtResource("Script_ConversationBranch")
+name = &"anvil"
+lines = [SubResource("Line_anvil_1")]
+exitGroup = &"tower"
+isPrimaryGroupEntry = true
+
+[sub_resource type="Resource" id="Line_beem_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_merchant_beem_01"
+
+[sub_resource type="Resource" id="Line_beem_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_merchant_beem_02"
+
+[sub_resource type="Resource" id="Line_beem_3"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_merchant_beem_03"
+
+[sub_resource type="Resource" id="Branch_beem"]
+script = ExtResource("Script_ConversationBranch")
+name = &"beem"
+lines = [SubResource("Line_beem_1"), SubResource("Line_beem_2"), SubResource("Line_beem_3")]
+exitGroup = &"feed"
+
+[sub_resource type="Resource" id="Line_trade_1"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"southfork_merchant_trade_01"
+completeActions = Array[Object]([ExtResource("Act_open_shop")])
+
+[sub_resource type="Resource" id="Branch_trade"]
+script = ExtResource("Script_ConversationBranch")
+name = &"trade"
+lines = [SubResource("Line_trade_1")]
 
 [sub_resource type="Resource" id="Resp_feed_1"]
 script = ExtResource("Script_ConversationResponse")
 textLocKey = &"southfork_merchant_feed_help"
 destination = &"help"
 
+[sub_resource type="Resource" id="Resp_feed_2"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"southfork_merchant_feed_anvil"
+destination = &"anvil"
+
+[sub_resource type="Resource" id="Resp_feed_3"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"southfork_merchant_feed_trade"
+destination = &"trade"
+
 [sub_resource type="Resource" id="Group_feed"]
 script = ExtResource("Script_ConversationResponseGroup")
 name = &"feed"
-responses = [SubResource("Resp_feed_1")]
+responses = [SubResource("Resp_feed_1"), SubResource("Resp_feed_2"), SubResource("Resp_feed_3")]
+
+[sub_resource type="Resource" id="Resp_tower_1"]
+script = ExtResource("Script_ConversationResponse")
+textLocKey = &"southfork_merchant_tower_beem"
+destination = &"beem"
+
+[sub_resource type="Resource" id="Group_tower"]
+script = ExtResource("Script_ConversationResponseGroup")
+name = &"tower"
+responses = [SubResource("Resp_tower_1")]
 
 [resource]
 script = ExtResource("Script_ConversationData")
 entryBranches = [SubResource("Entry_1")]
-branches = [SubResource("Branch_greeting"), SubResource("Branch_help")]
-responseGroups = [SubResource("Group_feed")]
+branches = [SubResource("Branch_greeting"), SubResource("Branch_help"), SubResource("Branch_anvil"), SubResource("Branch_beem"), SubResource("Branch_trade")]
+responseGroups = [SubResource("Group_feed"), SubResource("Group_tower")]
 nameLocKey = &"southfork_merchant_name"

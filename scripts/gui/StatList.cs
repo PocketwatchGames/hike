@@ -708,10 +708,22 @@ public static class StatList
 		}
 	}
 
-	// How much of the hunger meter a food restores.
+	// How much of the hunger meter a food restores; a cooked meal clears it.
 	public static IEnumerable<(string name, string value)> Food(ItemData item)
 	{
-		if (item is ConsumableData food && food.satiation > 0f)
+		if (item is not ConsumableData food)
+		{
+			yield break;
+		}
+		foreach (ItemEffect effect in food.effects)
+		{
+			if (effect is RestoreNeedsEffect { need: ENeed.Hunger, restoresFully: true })
+			{
+				yield return (GameClient.Current.statNames[EStatName.Satiation], Loc.Get(Loc.Keys.meal_fills));
+				yield break;
+			}
+		}
+		if (food.satiation > 0f)
 		{
 			yield return (GameClient.Current.statNames[EStatName.Satiation], StatFormat.Percent(food.satiation));
 		}

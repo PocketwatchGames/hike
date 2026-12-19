@@ -32,7 +32,7 @@ public partial class SleepOverlay : Control
 
 	GameClient _gameClient;
 	ESleepLength _sleepLength;
-	double _healFractionPerHour;
+	SleepComfort _comfort;
 	EState _state = EState.Hidden;
 	float _darkness;
 	// Wall-clock stamp for the fade. _Process delta is scaled by Engine.TimeScale
@@ -53,7 +53,7 @@ public partial class SleepOverlay : Control
 		ProcessMode = ProcessModeEnum.Always;
 	}
 
-	public void Show(GameClient gameClient, ESleepLength length, double healFractionPerHour)
+	public void Show(GameClient gameClient, ESleepLength length, SleepComfort comfort)
 	{
 		if (_state != EState.Hidden)
 		{
@@ -61,7 +61,7 @@ public partial class SleepOverlay : Control
 		}
 		_gameClient = gameClient;
 		_sleepLength = length;
-		_healFractionPerHour = healFractionPerHour;
+		_comfort = comfort;
 		_darkness = 0f;
 		_state = EState.FadingOut;
 		_lastRealMs = Time.GetTicksMsec();
@@ -87,7 +87,7 @@ public partial class SleepOverlay : Control
 				if (_darkness >= 1f)
 				{
 					// Fully black: do the skip now, then wake or hand off.
-					_gameClient?.PerformSleepAdvance(_sleepLength, _healFractionPerHour);
+					_gameClient?.PerformSleepAdvance(_sleepLength, _comfort);
 					bool died = _gameClient?.PlayerIsDead ?? false;
 					_state = died ? EState.DeathHandoff : EState.Settling;
 				}

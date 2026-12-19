@@ -1,18 +1,14 @@
 using System.Collections.Generic;
 using Godot.Collections;
 
-// Pure recipe matcher. Given a station's experimentation inputs (any number of
-// slots, each holding an ItemState or null) and its recipe list, returns what
-// those ingredients make: a meal at a cookpot (SimData.meals, RecipeData), a
-// crafted item at a station (SimData.recipes, CraftRecipeData). Both reduce to
-// the same rows — an item and the [low, high] amount it accepts — so one set of
-// rules serves both; a crafting row is an exact amount (low == high).
+// Pure recipe matcher. Given a station's experiment slots (any number, each
+// holding an ItemState or null) and the recipe list (SimData.recipes), returns the
+// item those ingredients make.
 // Match rules:
 //   * Every authored ingredient must satisfy the provided count being inside
-//     [count - range, count + range] (low bound clamped at 0). An ingredient
-//     is OPTIONAL when its low bound is <= 0 — absence then counts as a
-//     provided amount of 0 and the recipe still matches. Required
-//     ingredients (low > 0) must appear in the inputs.
+//     [count, count + range]. An ingredient is OPTIONAL when its count is 0 —
+//     absence then counts as a provided amount of 0 and the recipe still
+//     matches. Any other ingredient must appear in the inputs.
 //   * The inputs must contain NO ingredient kinds outside the recipe.
 //
 // Ingredient identity is matched up the ItemData.parent chain: a supplied
@@ -30,67 +26,11 @@ using Godot.Collections;
 // resolves to whichever appears first.
 public static class Recipes
 {
-	public static MealData TryMatch(IReadOnlyList<ItemState> inputs, Array<MealData> meals)
+	// The item `inputs` make among `recipes` (each an ItemData carrying a
+	// RecipeData) that are `cooked`, or that aren't. Null when nothing matches.
+	public static ItemData TryMatch(IReadOnlyList<ItemState> inputs, Array<ItemData> recipes, bool cooked)
 	{
-		return TryMatch(inputs, meals, (meal, rows) => MealRows(meal?.recipe, rows));
-	}
-
-	// The item a crafting station makes from `inputs` among `recipes` (each an
-	// ItemData carrying a CraftRecipeData), or null. Amounts are exact.
-	public static ItemData TryMatchCraft(IReadOnlyList<ItemState> inputs, Array<ItemData> recipes)
-	{
-		return TryMatch(inputs, recipes, (item, rows) => CraftRows(item?.recipe, rows));
-	}
-
-	// One ingredient as the matcher reads it: `item` (matched up its parent
-	// chain) supplied in an amount within [low, high].
-	readonly struct Row
-	{
-		public readonly ItemData item;
-		public readonly int low;
-		public readonly int high;
-
-		public Row(ItemData item, int low, int high)
-		{
-			this.item = item;
-			this.low = low;
-			this.high = high;
-		}
-	}
-
-	// Fill `rows` from a meal recipe; returns its priority. False-y (no rows)
-	// when it has no inputs.
-	static int MealRows(RecipeData recipe, List<Row> rows)
-	{
-		if (recipe?.inputs == null)
-		{
-			return 0;
-		}
-		foreach (RecipeInput ri in recipe.inputs)
-		{
-			rows.Add(new Row(ri?.item, ri?.count ?? 0, (ri?.count ?? 0) + (ri?.range ?? 0)));
-		}
-		return recipe.priority;
-	}
-
-	static int CraftRows(CraftRecipeData recipe, List<Row> rows)
-	{
-		if (recipe?.inputs == null)
-		{
-			return 0;
-		}
-		foreach (MaterialCount mc in recipe.inputs)
-		{
-			rows.Add(new Row(mc?.item, mc?.count ?? 0, mc?.count ?? 0));
-		}
-		return 0;
-	}
-
-	// What `inputs` make among `candidates`, or null when nothing matches.
-	// `rowsOf` fills a candidate's rows and returns its priority.
-	static T TryMatch<[Godot.MustBeVariant] T>(IReadOnlyList<ItemState> inputs, Array<T> candidates, System.Func<T, List<Row>, int> rowsOf) where T : Godot.GodotObject
-	{
-		if (inputs == null || candidates == null || candidates.Count == 0)
+		if (inputs == null || recipes == null || recipes.Count == 0)
 		{
 			return null;
 		}
@@ -118,47 +58,45 @@ public static class Recipes
 		{
 			return null;
 		}
-		T bestRecipe = null;
+		ItemData best = null;
 		int bestPriority = int.MinValue;
 		int bestSpecificity = int.MaxValue;
-		var rows = new List<Row>();
-		int candidateCount = candidates.Count;
-		for (int r = 0; r < candidateCount; r++)
+		int recipeCount = recipes.Count;
+		for (int r = 0; r < recipeCount; r++)
 		{
-			T made = candidates[r];
-			rows.Clear();
-			int priority = rowsOf(made, rows);
-			if (!Matches(rows, totals, suppliedKinds))
+			ItemData made = recipes[r];
+			RecipeData recipe = made?.recipe;
+			if (recipe == null || !recipe.HasInputs || recipe.cooked != cooked)
 			{
 				continue;
 			}
-			int spec = TotalRange(rows);
-			if (priority > bestPriority || (priority == bestPriority && spec < bestSpecificity))
+			if (!Matches(recipe, totals, suppliedKinds))
 			{
-				bestPriority = priority;
+				continue;
+			}
+			int spec = TotalRange(recipe);
+			if (recipe.priority > bestPriority || (recipe.priority == bestPriority && spec < bestSpecificity))
+			{
+				bestPriority = recipe.priority;
 				bestSpecificity = spec;
-				bestRecipe = made;
+				best = made;
 			}
 		}
-		return bestRecipe;
+		return best;
 	}
 
-	static bool Matches(List<Row> rows, System.Collections.Generic.Dictionary<ItemData, int> totals, HashSet<ItemData> suppliedKinds)
+	static bool Matches(RecipeData recipe, System.Collections.Generic.Dictionary<ItemData, int> totals, HashSet<ItemData> suppliedKinds)
 	{
-		if (rows.Count == 0)
+		foreach (RecipeInput row in recipe.inputs)
 		{
-			return false;
-		}
-		foreach (Row row in rows)
-		{
-			if (row.item == null)
+			if (row?.item == null)
 			{
 				return false;
 			}
-			// An absent ingredient counts as provided 0 — in range iff low <= 0,
+			// An absent ingredient counts as provided 0 — in range iff count is 0,
 			// which is the signal that the ingredient is optional.
 			totals.TryGetValue(row.item, out int provided);
-			if (provided < row.low || provided > row.high)
+			if (provided < row.count || provided > row.count + row.range)
 			{
 				return false;
 			}
@@ -168,7 +106,7 @@ public static class Recipes
 		// when the recipe names its species meat).
 		foreach (ItemData kind in suppliedKinds)
 		{
-			if (!CoveredBy(rows, kind))
+			if (!CoveredBy(recipe, kind))
 			{
 				return false;
 			}
@@ -178,11 +116,11 @@ public static class Recipes
 
 	// True if the supplied item or any of its ancestors is an authored
 	// ingredient of the recipe.
-	static bool CoveredBy(List<Row> rows, ItemData kind)
+	static bool CoveredBy(RecipeData recipe, ItemData kind)
 	{
 		foreach (ItemData d in Chain(kind))
 		{
-			foreach (Row row in rows)
+			foreach (RecipeInput row in recipe.inputs)
 			{
 				if (row.item == d)
 				{
@@ -227,12 +165,12 @@ public static class Recipes
 	// Sum of per-ingredient range. Lower = more specific. A recipe with
 	// every input pinned to range 0 has specificity 0, so it always wins
 	// over a looser recipe sharing the same ingredients.
-	static int TotalRange(List<Row> rows)
+	static int TotalRange(RecipeData recipe)
 	{
 		int total = 0;
-		foreach (Row row in rows)
+		foreach (RecipeInput row in recipe.inputs)
 		{
-			total += row.high - row.low;
+			total += row.range;
 		}
 		return total;
 	}

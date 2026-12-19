@@ -53,6 +53,8 @@ public partial class GuiMainMenu : Node
 	[Export] public string newSceneLabel = "New Scene";
 	[Export] public string newWorldMapLabel = "New World Map…";
 	[Export] public string openDocumentLabel = "Open…";
+	// Development only: hidden in an exported build.
+	[Export] public Control scenariosButton;
 	// The Scenarios list, in order. Each names its own world.
 	[Export] public TestScenarioData[] scenarios = System.Array.Empty<TestScenarioData>();
 	// Where a scenario run autosaves, so it never writes over a profile slot.
@@ -96,6 +98,10 @@ public partial class GuiMainMenu : Node
 		if (versionLabel != null)
 		{
 			versionLabel.Text = Version.Display;
+		}
+		if (scenariosButton != null)
+		{
+			scenariosButton.Visible = !OS.HasFeature("template");
 		}
 		if (profileScreen != null)
 		{

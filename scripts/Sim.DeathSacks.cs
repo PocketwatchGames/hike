@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Godot;
 
 // Death sacks: a fallen member's gear, left where they died. The party never loses
-// a member — death wakes them at the campfire — so walking back to the sack is the
+// a member — death wakes them at home — so walking back to the sack is the
 // whole price of dying.
 public partial class Sim
 {

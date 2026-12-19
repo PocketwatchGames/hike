@@ -260,6 +260,10 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	// places that drop _health.
 	public Action<Player> onDied;
 
+	// Fired when a hit or a status tick lands and the player survives it, soaked by
+	// armor or not. Not for parries, or for blood the player spends.
+	public Action onDamaged;
+
 	// Fired when bird's-eye view begins (true) or the return animation begins
 	// (false). GameClient subscribes to drive the camera fly-up/down and the
 	// post-process motion blur. Movement stays locked from the begin firing
@@ -1288,7 +1292,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	public System.Collections.Generic.IEnumerable<ItemState> CarriedMaterials() => Materials(null);
 
 	// The carried materials, then those in `stash` when given — cooking at camp
-	// draws on the party stash as well.
+	// draws on the campsite's stash as well.
 	public System.Collections.Generic.IEnumerable<ItemState> Materials(ItemGrid stash)
 	{
 		if (_inventory != null)
@@ -1737,7 +1741,10 @@ public partial class Player : CharacterBody3D, IHudAnchored
 						int n = System.Math.Min(remaining, stackSize);
 						ItemState state = ic.descriptor.CreateState();
 						state.SetCount(n);
-						_inventory.TryAdd(state);
+						if (_inventory.TryAdd(state) < n)
+						{
+							_startingOverflow.Add(state);
+						}
 						remaining -= n;
 					}
 				}
@@ -1906,10 +1913,28 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		return true;
 	}
 
+	// Starting gear the backpack had no room for, until DropStartingOverflow.
+	private readonly System.Collections.Generic.List<ItemState> _startingOverflow = new();
+
+	// Waits for the chunk underfoot: a member is seeded before any entity is
+	// streamed in, and a drop would mark the chunk's entities as already loaded.
+	private void DropStartingOverflow()
+	{
+		if (_startingOverflow.Count == 0 || _world == null || !_world.AreEntitiesResidentAt(GlobalPosition))
+		{
+			return;
+		}
+		foreach (ItemState item in _startingOverflow)
+		{
+			DropAtFeet(item);
+		}
+		_startingOverflow.Clear();
+	}
+
 	// Seed one entry of this member's authored equipped loadout: equipped when
 	// its slot is still free, else into the backpack — so a loadout authored with
 	// two melee weapons carries the spare unequipped. A lantern is lit if none is
-	// yet. One that doesn't fit goes to the party stash rather than being lost.
+	// yet. What doesn't fit is dropped beside them (DropStartingOverflow).
 	private void SeedStartingItem(ItemState item)
 	{
 		if (item?.data == null)
@@ -1919,11 +1944,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		int wanted = item.stackCount;
 		if (_inventory.Acquire(item) < wanted)
 		{
-			ItemState unplaced = _inventory.PushToStash(item);
-			if (unplaced != null)
-			{
-				GD.PushError($"Player: no room in the backpack or the party stash for starting item '{unplaced.data.ResourcePath}' — it is lost.");
-			}
+			_startingOverflow.Add(item);
 			return;
 		}
 		if (item is LanternState && _inventory.LitLight == null)
@@ -1976,6 +1997,8 @@ public partial class Player : CharacterBody3D, IHudAnchored
 		{
 			return;
 		}
+
+		DropStartingOverflow();
 
 		// Ahead of every early return below — riding, mantling and climbing all
 		// own the tick, and the let-go prompt has to keep updating (and clear

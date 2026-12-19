@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TestScenarioData" format=3 uid="uid://cmrtt578uly30"]
+
+[ext_resource type="Script" uid="uid://ctiaf4vfs0xoh" path="res://scripts/data/world/TestScenarioData.cs" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+scenarioName = "cooking"
+description = "A lit cookpot 2m ahead and raw ingredients. Staging 1, 2 or 3 kun kun meat makes Grilled Kun Kun on the spot, into the backpack. 2 drake meat + 3 orange mushrooms queues a Savage Drake Stew (1 hour), which goes to the open inventory tab if you are at the pot, else waits there until you next open it; a timer floats over it meanwhile, then a gold mark. Both recipes are then listed, and meals never stack."
+commands = "spawn_heat cookpot 2
+give kun_kun_meat 5
+give drake_meat 6
+give mushroom_orange 6"
+metadata/_custom_type_script = "uid://ctiaf4vfszxoh"

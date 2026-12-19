@@ -1,0 +1,110 @@
+[gd_scene format=3 uid="uid://dao4yibfaq1s3"]
+
+[ext_resource type="Script" uid="uid://c8dnuepwlvc6h" path="res://scripts/gui/CraftQueuePanel.cs" id="1_queue"]
+[ext_resource type="PackedScene" uid="uid://v4mo1ix03sv0" path="res://scenes/gui/button_hint.tscn" id="2_hint"]
+[ext_resource type="PackedScene" uid="uid://blg3pgh6i7iea" path="res://scenes/gui/item_slot_panel.tscn" id="5_1h1oi"]
+
+[node name="CraftQueuePanel" type="MarginContainer" unique_id=1483821917 node_paths=PackedStringArray("_slots", "_headProgress", "_removeHint", "_announcementContainer", "_announcementLabel", "_announcementIcon")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_queue")
+_slots = [NodePath("VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer/QueueSlot1"), NodePath("VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer/QueueSlot2"), NodePath("VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer/QueueSlot3"), NodePath("VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer/QueueSlot4"), NodePath("VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer/QueueSlot5"), NodePath("VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer/QueueSlot6"), NodePath("VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer/QueueSlot7"), NodePath("VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer/QueueSlot8")]
+_headProgress = NodePath("VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer/QueueSlot1/HeadProgress")
+_removeHint = NodePath("VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/Header/RemoveHint")
+_announcementContainer = NodePath("")
+_announcementLabel = NodePath("")
+_announcementIcon = NodePath("")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=710426881]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer" unique_id=1114056564]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="QueuePanel" type="PanelContainer" parent="VBoxContainer/HBoxContainer" unique_id=908092718]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+
+[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/HBoxContainer/QueuePanel" unique_id=801504852]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="VBoxContainer" type="VBoxContainer" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer" unique_id=2699308]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 10
+
+[node name="Header" type="MarginContainer" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer" unique_id=1642150472]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Label" type="Label" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/Header" unique_id=590633640]
+layout_mode = 2
+text = "Queue"
+horizontal_alignment = 1
+
+[node name="RemoveHint" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/Header" unique_id=1818051920 instance=ExtResource("2_hint")]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 8
+ActionName = "Remove"
+InputAction = "ui_select"
+
+[node name="GridContainer" type="HBoxContainer" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer" unique_id=800819789]
+layout_mode = 2
+size_flags_horizontal = 4
+alignment = 1
+
+[node name="QueueSlot1" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer" unique_id=599140270 instance=ExtResource("5_1h1oi")]
+custom_minimum_size = Vector2(70, 70)
+layout_mode = 2
+
+[node name="HeadProgress" type="ProgressBar" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer/QueueSlot1" unique_id=1970726647]
+visible = false
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="QueueSlot2" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer" unique_id=1238771396 instance=ExtResource("5_1h1oi")]
+custom_minimum_size = Vector2(70, 70)
+layout_mode = 2
+
+[node name="QueueSlot3" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer" unique_id=1216197805 instance=ExtResource("5_1h1oi")]
+custom_minimum_size = Vector2(70, 70)
+layout_mode = 2
+
+[node name="QueueSlot4" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer" unique_id=2075458243 instance=ExtResource("5_1h1oi")]
+custom_minimum_size = Vector2(70, 70)
+layout_mode = 2
+
+[node name="QueueSlot5" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer" unique_id=1711456794 instance=ExtResource("5_1h1oi")]
+custom_minimum_size = Vector2(70, 70)
+layout_mode = 2
+
+[node name="QueueSlot6" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer" unique_id=603417304 instance=ExtResource("5_1h1oi")]
+custom_minimum_size = Vector2(70, 70)
+layout_mode = 2
+
+[node name="QueueSlot7" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer" unique_id=1127064220 instance=ExtResource("5_1h1oi")]
+custom_minimum_size = Vector2(70, 70)
+layout_mode = 2
+
+[node name="QueueSlot8" parent="VBoxContainer/HBoxContainer/QueuePanel/MarginContainer/VBoxContainer/GridContainer" unique_id=1282617600 instance=ExtResource("5_1h1oi")]
+custom_minimum_size = Vector2(70, 70)
+layout_mode = 2

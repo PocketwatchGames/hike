@@ -371,7 +371,7 @@ public partial class WorldMapScreen : Control
 	}
 
 	// A region's map, or the whole world's: north-up, showing what the party has
-	// charted. The whole world shows ground, region names and the lone campfire; a
+	// charted. The whole world shows ground, region names and home; a
 	// region's map shows what blocks the way and every marker instead.
 	void RenderChart(ShaderMaterial material, Minimap minimap, WorldState ws, float delta)
 	{
@@ -412,7 +412,7 @@ public partial class WorldMapScreen : Control
 			}
 		}
 		_markers.Visible = true;
-		_markers.ActiveCampfireOnly = wholeWorld;
+		_markers.HomeOnly = wholeWorld;
 		_markers.SetFraming(center, viewRadius, NorthMapRotation);
 		_markers.SetCut(minimap, surface, cutaway, cutBlend);
 		_xMarker.Visible = false;

@@ -85,10 +85,14 @@ script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_guts_01"
 startActions = Array[Object]([ExtResource("Act_vocalize")])
 
+[sub_resource type="Resource" id="Line_guts_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_guts_02"
+
 [sub_resource type="Resource" id="Branch_guts"]
 script = ExtResource("Script_ConversationBranch")
 name = &"guts"
-lines = [SubResource("Line_guts_1")]
+lines = [SubResource("Line_guts_1"), SubResource("Line_guts_2")]
 
 [sub_resource type="Resource" id="Line_melee_1"]
 script = ExtResource("Script_ConversationLine")
@@ -295,10 +299,14 @@ script = ExtResource("Script_ConversationLine")
 locKey = &"intro_fairy_shield_01"
 startActions = Array[Object]([ExtResource("Act_vocalize")])
 
+[sub_resource type="Resource" id="Line_shield_2"]
+script = ExtResource("Script_ConversationLine")
+locKey = &"intro_fairy_shield_02"
+
 [sub_resource type="Resource" id="Branch_shield"]
 script = ExtResource("Script_ConversationBranch")
 name = &"shield"
-lines = [SubResource("Line_shield_1")]
+lines = [SubResource("Line_shield_1"), SubResource("Line_shield_2")]
 dismissable = false
 
 [sub_resource type="Resource" id="Resp_trait1_1"]

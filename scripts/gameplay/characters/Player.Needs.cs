@@ -28,9 +28,9 @@ public enum ESleepQuality
 // The flasks are drunk first, so the body — which the penalties and the HUD
 // meter read — stays watered until they run dry.
 //
-// A need can also hold a RESERVE (stages), spent before anything else: a meal a
-// good cook made (EStat.CookedSatiation) keeps the eater satiated that much
-// longer, with the meter still reading full.
+// A need can also hold a RESERVE (stages), spent before anything else, with the
+// meter still reading full. Nothing grants one now: it was the good cook's bonus
+// (EStat.CookedSatiation), kept for when that returns.
 public partial class Player
 {
 	private const int NeedCount = 3;
@@ -104,6 +104,17 @@ public partial class Player
 		{
 			flask.amount = flask.data.capacity;
 		}
+	}
+
+	// Drink all there is room for, as at a well: thirst gone, every flask full.
+	public void DrinkFill()
+	{
+		if (IsDead)
+		{
+			return;
+		}
+		RestoreNeedFully(ENeed.Thirst);
+		RefillWaterFlasks();
 	}
 
 	// Take `stages` of deprivation away.

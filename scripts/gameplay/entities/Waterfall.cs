@@ -1,13 +1,66 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Godot;
 
 // A cascade: the falling ribbon of water, the spray at either end of it, and the
 // loop of noise it makes at the bottom. The drop is air, so there is no
 // collision and no path blocking, and the player falls through it. The one
 // thing to interact with is the plunge pool (WaterfallDrink, a child).
+//
+// Each tier is a scene rooted here (WaterfallTierData.scene, inheriting
+// scenes/interactives/waterfalls/waterfall.tscn). Falls are FOUND, not placed,
+// so the scene is picked by height at spawn and only the geometry is built in
+// code: the sheet mesh, where the spray and the ambience sit, the drink box.
 [GlobalClass]
 public partial class Waterfall : Node3D, IWorldEntity, IClipAnchored
 {
+    [Export] private MeshInstance3D _sheet;
+    // Optional: a tier with no ambience leaves it out.
+    [Export] private AudioStreamPlayer3D _audio;
+    // Optional: freed at spawn when WaterfallData authors no drink.
+    [Export] private WaterfallDrink _drink;
+
+    // The ribbon's surface, on shaders/waterfall.gdshader. Null draws no sheet.
+    [Export] private Material _sheetMaterial;
+
+    // The drawdown run, on shaders/waterfall_drawdown.gdshader. A second material
+    // rather than a second look: it is the same shading code, and the two exist
+    // only because they SORT in opposite directions around the pool — the sheet
+    // writes depth and draws before it, this composites over it and writes none.
+    // render_mode cannot vary per material, so it cannot be one shader.
+    //
+    // Their shader parameters are therefore the same tuning twice over and have
+    // to be edited together. Null just costs the fall its drawdown.
+    [Export] private Material _drawdownMaterial;
+
+    // How much water the curtain is carrying, in metres of optical depth. The
+    // sheet has no scene geometry behind it to measure against (unlike a pool,
+    // which reads its depth off the depth buffer), so this authored thickness IS
+    // what drives the Beer-Lambert extinction in the shader — raise it and the
+    // fall goes from a translucent veil to a solid white-green wall.
+    [Export(PropertyHint.Range, "0.05,4,0.05")] private float _sheetThickness = 0.5f;
+
+    // Whitewater coverage over the sheet, 0..1. Turbulent big falls are mostly
+    // foam; a trickle is mostly clear water.
+    [Export(PropertyHint.Range, "0,1,0.01")] private float _foam = 0.5f;
+
+    // Spray thrown off the LIP, where the water leaves the ground and starts to
+    // break up. Instanced along the top edge of the sheet.
+    [Export] private PackedScene _lipFx;
+
+    // Mist and splash at the LANDING. Instanced along the bottom edge. This is
+    // what hides the seam where the ribbon meets the pool, so it should read as
+    // a plume rather than a thin puff.
+    [Export] private PackedScene _baseFx;
+
+    // Spacing of spray emitters along the lip and the landing line. A five-wide
+    // sheet wants more than one plume, and a one-wide sheet wants exactly one;
+    // spacing rather than a count is what makes both fall out of the same rule.
+    [Export(PropertyHint.Range, "1,16,0.5")] private float _metersPerEmitter = 3f;
+
+    // Hard cap on emitters per edge, so a freak 40-column sheet can't spawn
+    // forty particle systems.
+    [Export(PropertyHint.Range, "1,8,1")] private int _maxEmittersPerEdge = 4;
+
     // The cutaway is decided at the LANDING, not at the node's own origin up on
     // the lip. A cascade spans everything between the two, and the sheet already
     // cuts itself per fragment, so the only question left for the node is whether
@@ -27,7 +80,6 @@ public partial class Waterfall : Node3D, IWorldEntity, IClipAnchored
     // at the attenuation edge doesn't thrash the stream.
     private const float EARSHOT_SLACK = 4f;
 
-    private AudioStreamPlayer3D _audio;
     private float _earshot;
     private double _sweepAccumSec;
 
@@ -40,54 +92,56 @@ public partial class Waterfall : Node3D, IWorldEntity, IClipAnchored
         // ShouldSpawn already refuses these, but CreateEntity is reachable from
         // paths that don't consult it (editor placement, respawn), and a fall
         // with no authored tier has nothing to be.
-        if (style == null || tier == null) { return null; }
-        var instance = new Waterfall();
+        if (tier?.scene == null) { return null; }
+        var instance = tier.scene.Instantiate<Waterfall>();
         // Before AddChild, like every other entity — _Ready reads the transform.
         data.SeatTransform(instance);
-        instance.Build(data, style, tier);
+        instance.Build(data, style);
         sim.AddChild(instance);
         return instance;
     }
 
-    private void Build(WaterfallSimState data, WaterfallData style, WaterfallTierData tier)
+    private void Build(WaterfallSimState data, WaterfallData style)
     {
         _clipAnchorY = data.BottomY;
-        WaterfallMesh sheet = WaterfallMeshBuilder.Build(data, style);
-        if (sheet.Mesh != null)
-        {
-            var visual = new MeshInstance3D();
-            visual.Mesh = sheet.Mesh;
-            // Per SURFACE, not a MaterialOverride: the sheet and the drawdown run
-            // the same shading but sort in opposite directions around the pool,
-            // which is a render_mode difference and so a different material. Still
-            // one MeshInstance3D, because the instance uniforms below are per
-            // instance and both surfaces want the same ones.
-            visual.SetSurfaceOverrideMaterial(sheet.SheetSurface, style.sheetMaterial);
-            if (sheet.DrawdownSurface >= 0)
-            {
-                visual.SetSurfaceOverrideMaterial(sheet.DrawdownSurface, style.drawdownMaterial);
-            }
-            visual.Layers = GameCamera.MainSceneLayer;
-            // Water casts no shadow, and a curtain of it casting one would put a
-            // black slab across the cliff behind the fall.
-            visual.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-            AddChild(visual);
-            // Per-instance rather than per-tier materials, so every fall in the
-            // world shares one material and still carries its own weight.
-            visual.SetInstanceShaderParameter("sheet_thickness", tier.sheetThickness);
-            visual.SetInstanceShaderParameter("sheet_foam", tier.foam);
-            visual.SetInstanceShaderParameter("fall_top_y", data.TopY);
-            visual.SetInstanceShaderParameter("fall_bottom_y", data.BottomY);
-            visual.SetInstanceShaderParameter("drawdown_length", style.drawdownLength);
-        }
-
-        SpawnEdgeFx(data, style, tier.lipFx, top: true);
-        SpawnEdgeFx(data, style, tier.baseFx, top: false);
-        SpawnAudio(data, style, tier);
-        SpawnDrink(data, style);
+        BuildSheet(data, style);
+        SpawnEdgeFx(data, style, _lipFx, top: true);
+        SpawnEdgeFx(data, style, _baseFx, top: false);
+        PlaceAudio(data, style);
+        PlaceDrink(data, style);
         // The only thing _Process does is the earshot sweep, so a silent fall
         // stays out of the process list entirely.
         SetProcess(_audio != null);
+    }
+
+    private void BuildSheet(WaterfallSimState data, WaterfallData style)
+    {
+        if (_sheet == null) { return; }
+        WaterfallMesh sheet = _sheetMaterial != null ? WaterfallMeshBuilder.Build(data, style) : default;
+        if (sheet.Mesh == null)
+        {
+            FreeChild(_sheet);
+            _sheet = null;
+            return;
+        }
+        _sheet.Mesh = sheet.Mesh;
+        // Per SURFACE, not a MaterialOverride: the sheet and the drawdown run
+        // the same shading but sort in opposite directions around the pool,
+        // which is a render_mode difference and so a different material. Still
+        // one MeshInstance3D, because the instance uniforms below are per
+        // instance and both surfaces want the same ones.
+        _sheet.SetSurfaceOverrideMaterial(sheet.SheetSurface, _sheetMaterial);
+        if (sheet.DrawdownSurface >= 0)
+        {
+            _sheet.SetSurfaceOverrideMaterial(sheet.DrawdownSurface, _drawdownMaterial);
+        }
+        // Per-instance rather than per-tier materials, so every fall in the
+        // world shares one material and still carries its own weight.
+        _sheet.SetInstanceShaderParameter("sheet_thickness", _sheetThickness);
+        _sheet.SetInstanceShaderParameter("sheet_foam", _foam);
+        _sheet.SetInstanceShaderParameter("fall_top_y", data.TopY);
+        _sheet.SetInstanceShaderParameter("fall_bottom_y", data.BottomY);
+        _sheet.SetInstanceShaderParameter("drawdown_length", style.drawdownLength);
     }
 
     // Spray along one horizontal edge of the sheet. Emitters are spaced along the
@@ -100,8 +154,8 @@ public partial class Waterfall : Node3D, IWorldEntity, IClipAnchored
         if (edge.Count == 0) { return; }
 
         int count = Mathf.Clamp(
-            Mathf.RoundToInt(edge.Count / Mathf.Max(style.metersPerEmitter, 1f)),
-            1, Mathf.Max(style.maxEmittersPerEdge, 1));
+            Mathf.RoundToInt(edge.Count / Mathf.Max(_metersPerEmitter, 1f)),
+            1, Mathf.Max(_maxEmittersPerEdge, 1));
         for (int i = 0; i < count; i++)
         {
             // Centres of `count` equal slices of the edge, so the emitters sit
@@ -133,41 +187,51 @@ public partial class Waterfall : Node3D, IWorldEntity, IClipAnchored
         return positions;
     }
 
-    private void SpawnDrink(WaterfallSimState data, WaterfallData style)
+    private List<Vector3> LandingLocal(WaterfallSimState data, WaterfallData style)
     {
         List<Vector3> landing = EdgePositions(data, style, top: false);
         for (int i = 0; i < landing.Count; i++)
         {
             landing[i] -= data.WorldPosition;
         }
-        WaterfallDrink drink = WaterfallDrink.Create(style, landing);
-        if (drink != null)
+        return landing;
+    }
+
+    private void PlaceDrink(WaterfallSimState data, WaterfallData style)
+    {
+        if (_drink == null) { return; }
+        if (!_drink.Fit(style, LandingLocal(data, style)))
         {
-            AddChild(drink);
+            FreeChild(_drink);
+            _drink = null;
         }
     }
 
     // The plunge pool is where a waterfall is loud, so the one ambience source
     // sits at the middle of the landing line rather than at the entity origin up
     // on the lip.
-    private void SpawnAudio(WaterfallSimState data, WaterfallData style, WaterfallTierData tier)
+    private void PlaceAudio(WaterfallSimState data, WaterfallData style)
     {
-        if (tier.sound == null) { return; }
-        List<Vector3> landing = EdgePositions(data, style, top: false);
-        if (landing.Count == 0) { return; }
+        if (_audio == null) { return; }
+        List<Vector3> landing = LandingLocal(data, style);
+        if (_audio.Stream == null || landing.Count == 0)
+        {
+            FreeChild(_audio);
+            _audio = null;
+            return;
+        }
         Vector3 centre = Vector3.Zero;
         foreach (Vector3 p in landing) { centre += p; }
-        centre /= landing.Count;
+        _audio.Position = centre / landing.Count;
+        _earshot = _audio.MaxDistance + EARSHOT_SLACK;
+    }
 
-        _audio = new AudioStreamPlayer3D();
-        _audio.Stream = tier.sound;
-        _audio.Bus = "World3D";
-        _audio.VolumeDb = tier.volumeDb;
-        _audio.UnitSize = tier.unitSize;
-        _audio.MaxDistance = tier.maxDistance;
-        _audio.Position = centre - data.WorldPosition;
-        _earshot = tier.maxDistance + EARSHOT_SLACK;
-        AddChild(_audio);
+    // Build runs before the instance is in the tree, so QueueFree has no tree to
+    // queue on.
+    private void FreeChild(Node child)
+    {
+        RemoveChild(child);
+        child.Free();
     }
 
     // The entity is built before it is added to the world (its transform has to

@@ -7,9 +7,9 @@ using Godot;
 // RefillLanternOilEffect); effects that read runtime item state off the action
 // context (SummonPetEffect) run from the actionProfile timeline instead.
 //
-// A meal (meal_*) is a consumable with a cooking recipe (ItemData.recipe) whose
-// effect is an EEffectCategory.Meal status, so eating it
-// replaces whatever meal the character last ate.
+// A meal is a consumable like any other, unstacked and with a recipe. Its effects
+// fill hunger (RestoreNeedsEffect) and may grant an EEffectCategory.Meal status,
+// which replaces whatever meal the character last ate.
 //
 // With an actionProfile the consumable takes time: the hotbar runs that timeline
 // (a potion's drinking pose) and its UseConsumable event applies the

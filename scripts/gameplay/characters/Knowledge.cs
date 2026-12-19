@@ -31,9 +31,8 @@ public enum EKnowledgeCategory
 public class Knowledge
 {
     public readonly HashSet<ItemData> IdentifiedItems = new();
-    // Keyed by what the recipe makes: an ItemData crafted at a station, or a
-    // MealData cooked in a pot.
-    public readonly HashSet<Resource> DiscoveredRecipes = new();
+    // Keyed by the item the recipe makes.
+    public readonly HashSet<ItemData> DiscoveredRecipes = new();
     // Per-species bestiary discovery — the set of species this store has charted.
     // Unioned across party+individual on read and on merge.
     public readonly HashSet<SpeciesData> DiscoveredSpecies = new();

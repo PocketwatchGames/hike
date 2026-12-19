@@ -2,13 +2,13 @@ using Godot;
 using System.Collections.Generic;
 
 // Reusable slot-grid view over a flat list of items — a member's belt and
-// backpack, the party stash, the cooking screen's materials. The grid shows
+// backpack, a campsite's stash, the cooking screen's materials. The grid shows
 // exactly one slot per list entry, so the list's length (a grid's capacity) is
 // the only thing that sizes it: slots are instanced from `_slotScene` into
 // `_slotContainer` on demand, and ones past the end are hidden, kept for reuse.
 // The panel owns NO verb behaviour: it wires each ItemSlotPanel's raw
 // focus/press events and forwards them with the slot's grid index, so the
-// controlling screen (InventoryScreen / StashScreen / CookingScreen) drives
+// controlling screen (InventoryScreen / CampScreen's tabs) drives
 // select / drop / use / equip against whatever list it bound.
 [GlobalClass]
 public partial class BackpackPanel : Control
@@ -181,6 +181,44 @@ public partial class BackpackPanel : Control
 			p.SetDimmed(false);
 		}
 	}
+
+	// Where pressing left from the first column goes; null leaves it to the engine,
+	// which picks by distance and can prefer a tab bar over the next column.
+	public void LinkLeft(Control target)
+	{
+		for (int i = 0; i < _slots.Count; i++)
+		{
+			Control slot = i % Columns == 0 ? _slots[i].FocusTarget : null;
+			if (slot != null)
+			{
+				slot.FocusNeighborLeft = target != null ? slot.GetPathTo(target) : new NodePath();
+			}
+		}
+	}
+
+	// Right from this grid's last column goes to the same row of `right`, and left
+	// from there comes back; a row the other lacks goes to its last one.
+	public void LinkRows(BackpackPanel right)
+	{
+		if (right == null || _shown == 0 || right._shown == 0)
+		{
+			return;
+		}
+		for (int i = Columns - 1; i < _shown; i += Columns)
+		{
+			int row = Mathf.Min(i / Columns, (right._shown - 1) / right.Columns);
+			Control slot = _slots[i].FocusTarget;
+			slot.FocusNeighborRight = slot.GetPathTo(right._slots[row * right.Columns].FocusTarget);
+		}
+		for (int i = 0; i < right._shown; i += right.Columns)
+		{
+			int row = Mathf.Min(i / right.Columns, (_shown - 1) / Columns);
+			Control slot = right._slots[i].FocusTarget;
+			slot.FocusNeighborLeft = slot.GetPathTo(_slots[Mathf.Min((row + 1) * Columns, _shown) - 1].FocusTarget);
+		}
+	}
+
+	int Columns => _slotContainer is GridContainer grid ? grid.Columns : 1;
 
 	// The live slots, in grid order.
 	public IEnumerable<ItemSlotPanel> EnumerateSlots()

@@ -282,6 +282,9 @@ public partial class ItemSlotPanel : PanelContainer
 		_itemTexture.Modulate = m;
 	}
 
+	// The control that takes focus for the slot, for an explicit focus neighbor.
+	public Control FocusTarget => _button;
+
 	public new void GrabFocus()
 	{
 		_button?.GrabFocus();

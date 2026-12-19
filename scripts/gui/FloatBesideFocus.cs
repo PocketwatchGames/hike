@@ -72,7 +72,7 @@ public partial class FloatBesideFocus : Node
 		_focus = focus;
 		// Content changes height (ingredients, salvage rows), so size to it first.
 		_target.ResetSize();
-		Vector2 size = _target.Size;
+		Vector2 size = ContentSize(_target);
 		Rect2 rect = anchor.GetGlobalRect();
 		if (anchor == _anchor && rect == _anchorRect && size == _size)
 		{
@@ -82,6 +82,22 @@ public partial class FloatBesideFocus : Node
 		_anchorRect = rect;
 		_size = size;
 		Place(rect, size);
+	}
+
+	// What the target draws over. A plain Control doesn't grow around its children
+	// as a Container does, so they are measured too.
+	static Vector2 ContentSize(Control target)
+	{
+		Vector2 size = target.Size;
+		int count = target.GetChildCount();
+		for (int i = 0; i < count; i++)
+		{
+			if (target.GetChild(i) is Control { Visible: true } child)
+			{
+				size = size.Max(child.Position + child.GetCombinedMinimumSize());
+			}
+		}
+		return size;
 	}
 
 	// The container holding the focused thing: an item slot's parent when focus

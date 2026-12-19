@@ -25,6 +25,6 @@ public partial class GearData : ItemData
 	// can't be repaired.
 	[Export] public Godot.Collections.Array<MaterialCount> repair = new();
 	// In-world hours a station spends restoring this piece from broken to full; a
-	// partly worn piece takes a share (GearState.ComposeRepairHours).
-	[Export(PropertyHint.Range, "0,48,0.25,or_greater")] public float repairHours = 1f;
+	// partly worn piece takes a share, in whole hours (GearState.ComposeRepairHours).
+	[Export(PropertyHint.Range, "1,48,1,or_greater")] public float repairHours = 1f;
 }

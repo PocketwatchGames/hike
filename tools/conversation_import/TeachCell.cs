@@ -69,13 +69,6 @@ static class TeachCell
 				reference.Target = index.Item(world, name);
 				where = $"no item .tres by that basename under resources/data/items/ or worlds/{world}/items/";
 				break;
-			case "meal":
-				reference.Teachable = "MealTeachable";
-				reference.Property = "meal";
-				reference.Prefix = "Meal";
-				reference.Target = index.Meal(world, name);
-				where = "no MealData .tres has that basename";
-				break;
 			case "region":
 				reference.Teachable = "RegionTeachable";
 				reference.Property = "region";

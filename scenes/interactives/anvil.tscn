@@ -1,0 +1,77 @@
+[gd_scene format=3 uid="uid://ci0kgsy88t3n6"]
+
+[ext_resource type="Script" uid="uid://bs5phmjw8thd7" path="res://scripts/gameplay/entities/CampStation.cs" id="1_station"]
+[ext_resource type="Script" uid="uid://cmw4pa3roleml" path="res://scripts/data/actions/ItemEvent.cs" id="2_event"]
+[ext_resource type="Script" uid="uid://ddmx167tqvo67" path="res://scripts/data/actions/InteractiveAction.cs" id="3_action"]
+[ext_resource type="Script" uid="uid://b0aim8x4d2h1m" path="res://scripts/data/actions/AreaIntervalSpec.cs" id="4_8c2pk"]
+[ext_resource type="Script" uid="uid://urfubfyfd34p" path="res://scripts/data/effects/ItemEffect.cs" id="5_u4ccq"]
+[ext_resource type="Script" uid="uid://dvqe1m6ugtppd" path="res://scripts/gameplay/entities/InteractiveBox.cs" id="6_ibox"]
+[ext_resource type="Script" uid="uid://qffm2f5q1svb" path="res://scripts/gameplay/entities/InteractiveMeshHighlight.cs" id="7_meshhl"]
+[ext_resource type="Script" uid="uid://7alstngwip3e" path="res://scripts/data/items/RecipeInput.cs" id="7_t07uy"]
+[ext_resource type="Script" uid="uid://b2fkvr3ckw30e" path="res://scripts/gameplay/entities/PorousBody.cs" id="8_porous"]
+[ext_resource type="Script" uid="uid://djnuloo7jgw0k" path="res://scripts/data/actions/ActionRequirement.cs" id="8_tie5h"]
+[ext_resource type="Texture2D" uid="uid://bna05g3ywr0ca" path="res://assets/textures/items/weapons/Hammer.png" id="13_repair"]
+[ext_resource type="PackedScene" uid="uid://b0jhn8khxi6v7" path="res://assets/models/anvil/anvil.fbx" id="anvil"]
+[ext_resource type="PackedScene" uid="uid://cvbt8yp58ey87" path="res://assets/models/anvil/SM_Gen_Env_Stump_03.fbx" id="stump"]
+[ext_resource type="Script" uid="uid://5qbiwb50n0qo" path="res://scripts/gameplay/entities/InteractiveXray.cs" id="xray"]
+
+[sub_resource type="Resource" id="Resource_station_event"]
+script = ExtResource("2_event")
+type = 256
+
+[sub_resource type="Resource" id="Resource_station_action_repair"]
+script = ExtResource("3_action")
+verb = 14
+displayName = &"Repair"
+icon = ExtResource("13_repair")
+completionEvents = Array[ExtResource("2_event")]([SubResource("Resource_station_event")])
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ae6xp"]
+height = 1.8
+radius = 0.7
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_6jc8e"]
+radius = 2.0
+
+[node name="Anvil" type="Node3D" unique_id=2003031287 node_paths=PackedStringArray("_hudNode")]
+script = ExtResource("1_station")
+_litActions = Array[ExtResource("3_action")]([SubResource("Resource_station_action_repair")])
+_hudNode = NodePath("HUDNode")
+
+[node name="Body" type="StaticBody3D" parent="." unique_id=1701877051]
+collision_layer = 2048
+script = ExtResource("8_porous")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body" unique_id=886001293]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CylinderShape3D_ae6xp")
+
+[node name="InteractiveBox" type="Area3D" parent="." unique_id=1201789253 node_paths=PackedStringArray("_interactiveNode")]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("6_ibox")
+_interactiveNode = NodePath("..")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractiveBox" unique_id=1832877403]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CylinderShape3D_6jc8e")
+
+[node name="Model" type="Node3D" parent="." unique_id=425266896]
+
+[node name="Stump" parent="Model" unique_id=238944636 instance=ExtResource("stump")]
+transform = Transform3D(2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0)
+
+[node name="Anvil" parent="Model" unique_id=95445022 instance=ExtResource("anvil")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 1.0707645, -0.02)
+
+[node name="HUDNode" type="Node3D" parent="." unique_id=874186526]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+
+[node name="InteractiveMeshHighlight" type="Node3D" parent="." unique_id=1057964736 node_paths=PackedStringArray("_collectFrom")]
+script = ExtResource("7_meshhl")
+_collectFrom = NodePath("../Model")
+
+[node name="InteractiveXray" type="Node3D" parent="." unique_id=1039304038 node_paths=PackedStringArray("_meshRoots")]
+script = ExtResource("xray")
+_meshRoots = [NodePath("../Model")]

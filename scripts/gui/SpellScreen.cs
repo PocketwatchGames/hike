@@ -3,9 +3,7 @@ using Godot;
 using Godot.Collections;
 
 // Recipe tab rendered inside AlmanacScreen. Lists every recipe the party knows
-// (SimState.IsRecipeDiscovered): crafted items (SimData.recipes), then cookpot
-// meals (SimData.meals). Focusing a row shows what it makes and its inputs —
-// an item in the item info panel, a meal in the meal info panel in its place.
+// (SimState.IsRecipeDiscovered). Focusing a row shows the item and its inputs.
 //
 // View only — recipes are learned out in the world (scrolls / teaching). The Almanac wrapper
 // owns InputSuppressed / hud-visibility / ui_cancel handling; this screen just
@@ -17,7 +15,6 @@ public partial class SpellScreen : Control
 	[Export] PackedScene _spellButtonScene;
 	[Export] Control _spellListContainer;
 	[Export] ItemInfoPanel _itemInfoPanel;
-	[Export] MealInfoPanel _mealInfoPanel;
 	[Export] Label _noSpellsLabel;
 
 	public void Initialize(GameClient gameClient)
@@ -39,7 +36,7 @@ public partial class SpellScreen : Control
 		}
 	}
 
-	// One button per known recipe, items then meals. The container also owns
+	// One button per known recipe. The container also owns
 	// the "No Recipes Known!" label, so only Button children are freed.
 	void Rebuild()
 	{
@@ -71,22 +68,6 @@ public partial class SpellScreen : Control
 				}
 				Action show = () => ShowItemDetail(item);
 				Button b = CreateRecipeButton(worldSim.GetItemDisplayName(item), item.inventorySprite, show);
-				if (b != null && firstButton == null)
-				{
-					firstButton = b;
-					showFirst = show;
-				}
-			}
-			int mealCount = simData.meals?.Count ?? 0;
-			for (int i = 0; i < mealCount; i++)
-			{
-				MealData meal = simData.meals[i];
-				if (meal == null || !meal.HasRecipe || !worldSim.IsRecipeDiscovered(meal))
-				{
-					continue;
-				}
-				Action show = () => ShowMealDetail(meal);
-				Button b = CreateRecipeButton(meal.displayName.ToString(), meal.icon, show);
 				if (b != null && firstButton == null)
 				{
 					firstButton = b;
@@ -138,19 +119,11 @@ public partial class SpellScreen : Control
 	// A known recipe's output reads identified.
 	void ShowItemDetail(ItemData item)
 	{
-		_mealInfoPanel?.SetMeal(null);
 		_itemInfoPanel?.SetItem(item.CreateState(), forceIdentified: true, reagents: item.recipe?.inputs);
-	}
-
-	void ShowMealDetail(MealData meal)
-	{
-		_itemInfoPanel?.SetItem(null);
-		_mealInfoPanel?.SetMeal(meal, meal.recipe?.inputs);
 	}
 
 	void ShowNothing()
 	{
 		_itemInfoPanel?.SetItem(null);
-		_mealInfoPanel?.SetMeal(null);
 	}
 }

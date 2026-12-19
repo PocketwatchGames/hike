@@ -369,7 +369,7 @@ public class Inventory : IItemSource
 	// (a reagent naming goblin_meat draws from any goblin subspecies meat) — the
 	// backpack with the sacks it holds. Emptied stacks free their slot. Returns
 	// how many units were actually spent (may be < count if the member ran short
-	// — the caller covers the remainder from the party stash). Used by the
+	// — the caller covers the remainder from a campsite's stash). Used by the
 	// alchemy cast path. `spentItems`, when given, collects the items drawn.
 	public int SpendMaterial(ItemData reagentItem, int count, List<SpentItem> spentItems = null)
 	{
@@ -445,21 +445,6 @@ public class Inventory : IItemSource
 			skeleton ??= s;
 		}
 		return null;
-	}
-
-	// Null before the player has a live world (never during normal play).
-	private ItemGrid PartyStash => _owner?.Sim?.WorldState?.SimState?.PartyStash;
-
-	// Hand an item the player owns but can't carry (a starting loadout that
-	// overflows the backpack) to the party stash. Returns what the stash had no
-	// room for.
-	public ItemState PushToStash(ItemState item)
-	{
-		if (item == null)
-		{
-			return null;
-		}
-		return PartyStash != null ? PartyStash.Add(item) : item;
 	}
 
 	// Add an item to the member's grids: a sack that accepts it before the
@@ -856,9 +841,19 @@ public class Inventory : IItemSource
 
 	// ---- Capacity --------------------------------------------------------------
 
-	// Set while the party sleeps (Sim.Sleep): what a shrinking backpack can't hold
-	// goes to the party stash, because a rest sweeps anything dropped on the ground.
-	public bool OverflowToStash { get; set; }
+	// Non-null while the party sleeps (Sim.Sleep): what a shrinking backpack can't
+	// hold waits here, because a rest sweeps anything dropped on the ground.
+	private List<ItemState> _heldOverflow;
+
+	public void HoldOverflow() => _heldOverflow = new List<ItemState>();
+
+	// Stop holding, handing over what there was no room for.
+	public List<ItemState> ReleaseOverflow()
+	{
+		List<ItemState> held = _heldOverflow ?? new List<ItemState>();
+		_heldOverflow = null;
+		return held;
+	}
 
 	// The slot counts the base data and every modifier source add up to.
 	private void ComposeCapacity(out int belt, out int backpack)
@@ -885,8 +880,7 @@ public class Inventory : IItemSource
 	// Resize the belt and the backpack to the composed slot counts. Run on every
 	// change, so no equip path has to remember it. A lost belt slot only loses its
 	// pointer. What sat in a lost backpack slot is repacked into free slots, and
-	// what doesn't fit is dropped at the member's feet (or stashed, see
-	// OverflowToStash). True when the backpack changed size.
+	// what doesn't fit is dropped at the member's feet (or held, see HoldOverflow). True when the backpack changed size.
 	private bool ApplyCapacity()
 	{
 		ComposeCapacity(out int belt, out int backpack);
@@ -905,12 +899,13 @@ public class Inventory : IItemSource
 		foreach (ItemState item in evicted)
 		{
 			ItemState leftover = AddPreferring(Backpack, item);
-			if (leftover != null && OverflowToStash)
-			{
-				leftover = PushToStash(leftover);
-			}
 			if (leftover == null)
 			{
+				continue;
+			}
+			if (_heldOverflow != null)
+			{
+				_heldOverflow.Add(leftover);
 				continue;
 			}
 			if (_owner != null)

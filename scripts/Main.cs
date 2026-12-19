@@ -229,7 +229,7 @@ public partial class Main : Node
 	}
 
 	// A save names its own world, so this starts THAT world — not the menu's
-	// selection — and the party wakes at the campfire it slept at.
+	// selection — and the party wakes where it last slept.
 	async void LoadGame(string savePath)
 	{
 		SaveFile save;

@@ -11,11 +11,12 @@
 [ext_resource type="Texture2D" uid="uid://cg3gcmvmdke8e" path="res://assets/textures/items/Potion_green.png" id="7_inv"]
 [ext_resource type="Script" uid="uid://mdffi1hq8u6y" path="res://scripts/data/actions/ActionRepeatOverride.cs" id="7_vtyfs"]
 [ext_resource type="PackedScene" uid="uid://dr1nk2lk5q8wn" path="res://scenes/fx/drink_loop.tscn" id="9_drinkfx"]
-[ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="10_input"]
 [ext_resource type="Resource" uid="uid://cdm4baa15wp3w" path="res://resources/data/items/food/mushroom_blue.tres" id="11_blue"]
 [ext_resource type="Resource" uid="uid://chpmfha5lvycx" path="res://resources/data/items/food/mushroom_purple.tres" id="12_purple"]
+[ext_resource type="Script" uid="uid://k8dac546ptjn" path="res://scripts/data/items/MaterialCount.cs" id="15_pkh1n"]
 [ext_resource type="Script" uid="uid://8epnr6857hsm" path="res://scripts/data/items/ToolUse.cs" id="16_wjbhy"]
-[ext_resource type="Script" uid="uid://ci8leenexn3d1" path="res://scripts/data/items/CraftRecipeData.cs" id="recipe_data"]
+[ext_resource type="Script" uid="uid://cy238vqb2k86o" path="res://scripts/data/items/RecipeData.cs" id="recipe_data"]
+[ext_resource type="Script" uid="uid://7alstngwip3e" path="res://scripts/data/items/RecipeInput.cs" id="recipe_input"]
 
 [sub_resource type="Resource" id="Resource_event_anim"]
 script = ExtResource("4_event")
@@ -46,18 +47,18 @@ chargeEvents = Array[ExtResource("4_event")]([SubResource("Resource_event_anim")
 requireFullCharge = true
 
 [sub_resource type="Resource" id="Resource_reagent_blue"]
-script = ExtResource("10_input")
+script = ExtResource("recipe_input")
 item = ExtResource("11_blue")
 count = 2
 
 [sub_resource type="Resource" id="Resource_reagent_purple"]
-script = ExtResource("10_input")
+script = ExtResource("recipe_input")
 item = ExtResource("12_purple")
 count = 2
 
 [sub_resource type="Resource" id="Recipe"]
 script = ExtResource("recipe_data")
-inputs = Array[ExtResource("10_input")]([SubResource("Resource_reagent_blue"), SubResource("Resource_reagent_purple")])
+inputs = Array[ExtResource("recipe_input")]([SubResource("Resource_reagent_blue"), SubResource("Resource_reagent_purple")])
 
 [resource]
 script = ExtResource("1_consumable")

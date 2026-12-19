@@ -6,6 +6,6 @@
 [resource]
 script = ExtResource("2_q7jb3")
 textKey = &"inscription_southfork_book01"
-titleKey = &"inscription_southfork_book01_titleinscription_scritch4_title"
+titleKey = &"inscription_southfork_book01_title"
 language = ExtResource("1_bfnqg")
 percent = 15.0
