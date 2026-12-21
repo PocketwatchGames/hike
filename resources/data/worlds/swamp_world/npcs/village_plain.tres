@@ -2,13 +2,11 @@
 
 [ext_resource type="Script" uid="uid://byjf6k4auvxok" path="res://scripts/data/characters/NpcData.cs" id="1_npcdata"]
 [ext_resource type="Resource" uid="uid://ck46or2f3b77r" path="res://resources/data/worlds/shared/languages/scritch.tres" id="7_lang"]
-[ext_resource type="Resource" uid="uid://bn24251j6okt0" path="res://resources/data/worlds/swamp_world/conversations/swamp_villager01_conversation.tres" id="8_conv"]
 [ext_resource type="Resource" uid="uid://bq0mcgi2vutk4" path="res://resources/data/worlds/shared/npcs/appearances/villager_plain_m.tres" id="A_villager_plain_m"]
 
 [resource]
 script = ExtResource("1_npcdata")
 language = ExtResource("7_lang")
-conversation = ExtResource("8_conv")
 appearance = ExtResource("A_villager_plain_m")
 idleAnimation = &"idle_nervous"
 metadata/_custom_type_script = "uid://byjf6k4auvxok"

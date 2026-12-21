@@ -6,23 +6,15 @@ One section per build step of [dialogue-editor-spec.md](dialogue-editor-spec.md)
 
 Surveyed at commit 9e485af7. No code or content was changed.
 
-### Decisions for Andy
+### Decisions (Andy, 2026-12-21)
 
-**1. Should a row's empty trailing cells be written? (needed before step 3)**
+**1. `notes` goes before `text`, so `text` is the last column.** The spec put `notes` last, and since it is usually blank most rows would have ended in a tab. The column order is now:
 
-- **Spec:** fixed column order and no trailing whitespace. It also expects people to hand-edit the files in a spreadsheet, with clean diffs.
-- **The conflict:** `notes` is the last column and is usually blank, so most rows would end in a tab. Trimming that tab satisfies "no trailing whitespace". But a spreadsheet writes every column on every row, as today's sheets show (all 12 columns on every line), so one hand edit in a spreadsheet would change almost every line of the file.
-- **Options:**
-  - (a) Trim. This is the spec's literal rule. Spreadsheet edits make whole-file diffs until the tool next saves the file.
-  - (b) Write all 14 columns on every row. Files saved by the tool and by a spreadsheet then have the same shape, but many lines end in tabs.
-- **Recommendation:** (b), because clean diffs are the reason for the rule. The reader accepts both either way.
+`id  name  description  options  player  conversation key  goto  language  condition  on start  on complete  notes  text`
 
-**2. What happens to the two conversations that have no sheet? (needed before step 5)**
+`text` is almost always filled, so rows rarely end in a tab. Rows with no text (`entry` rows, silent choices, rows that only set branch fields) still write every column, because that is what a spreadsheet writes. The reader accepts trimmed rows too.
 
-The tool lists characters from their TSV files, so it can't show either of these.
-
-- `resources/data/worlds/antica/conversations/northerner_conversation.tres`: nothing under `resources/` refers to it, and its text keys are in no loc file. **Recommendation:** delete it.
-- `resources/data/worlds/swamp_world/conversations/swamp_villager01_conversation.tres`: a stub whose only entry points at a branch that doesn't exist. Four swamp villagers use it (`village_archer`, `village_fighter`, `village_hunter`, `village_plain`), and so does Antica's `bear_corpse.tres`, which reaches into another world's folder. **Options:** (a) leave it; (b) clear the reference on `bear_corpse`, and give the villagers a real TSV or no conversation. **Recommendation:** (b). From the code, an NPC with no conversation is safe: it offers no Talk prompt unless it is a merchant (`Mob.cs:1539`, `1623`), and `SpeakDialogue` returns false (`Mob.cs:1893`). `bear_corpse` is placed dead, so it never offers Talk anyway. The baked `antica.hike` names the swamp file by path, so re-bake Antica before moving or deleting that file.
+**2. The two conversations with no sheet are deleted.** `northerner_conversation.tres` had no references. `swamp_villager01_conversation.tres` was a stub that opened nothing; it was removed from the four swamp villagers and from Antica's `bear_corpse`, and Antica was re-baked. There are now 25 compiled files to compare (24 conversations and `npc_variables.tres`), not 27.
 
 ### Contradictions resolved in favour of the code
 
