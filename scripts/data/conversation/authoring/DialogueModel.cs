@@ -36,8 +36,8 @@ public sealed class DialogueRow
 public sealed class DialogueLine
 {
 	public string Key;
-	public List<DialogueAction> StartActions;
-	public List<DialogueAction> CompleteActions;
+	public List<DialogueCommand> StartActions;
+	public List<DialogueCommand> CompleteActions;
 	public DialogueRow Row;
 }
 
@@ -51,7 +51,7 @@ public sealed class DialogueBranch
 	public List<DialogueLine> Lines = new List<DialogueLine>();
 	public string ExitGroup = "";
 	// Gates opening the conversation on this branch; null when unconditional.
-	public DialogueCondition Condition;
+	public DialogueCommand Condition;
 	public bool IsPrimaryGroupEntry;
 	// From the `options` cell: false when it says `undismissable`.
 	public bool Dismissable = true;
@@ -70,10 +70,10 @@ public sealed class DialogueResponse
 	public string Language;
 	// The file Language names, once resolved.
 	public DialogueResource LanguageFile;
-	public DialogueCondition Condition;
+	public DialogueCommand Condition;
 	public string Destination = "";
-	public List<DialogueAction> StartActions = new List<DialogueAction>();
-	public List<DialogueAction> CompleteActions = new List<DialogueAction>();
+	public List<DialogueCommand> StartActions = new List<DialogueCommand>();
+	public List<DialogueCommand> CompleteActions = new List<DialogueCommand>();
 	public DialogueRow Row;
 }
 
@@ -86,9 +86,9 @@ public sealed class DialogueGroup
 
 public sealed class DialogueEntry
 {
-	public DialogueCondition Condition;
+	public DialogueCommand Condition;
 	public string Branch;
-	public List<DialogueAction> Actions = new List<DialogueAction>();
+	public List<DialogueCommand> Actions = new List<DialogueCommand>();
 	public DialogueRow Row;
 }
 

@@ -1,50 +1,54 @@
+using System;
 using System.Collections.Generic;
 
-// One token of an action cell. DialogueBuilder fills in Token; DialogueResolver
-// fills in the rest, or reports why it cannot.
-public sealed class DialogueAction
+// One command of an action cell, or the one condition of an entry, branch or
+// response. DialogueBuilder fills in Token; DialogueResolver fills in the rest,
+// or reports why it cannot.
+public sealed class DialogueCommand
 {
 	public string Token;
 	// Null until resolved, and when the token is malformed.
 	public ActionCommand Command;
-	// What the command names: the item, quest, status effect, thing taught or
-	// authored action file. Null for a command that names no file.
-	public DialogueResource Target;
-	// The variable a `var:` / `npcvar:` writes, an npcvar's namespaced with its
-	// character.
+	// What each of Command.Arguments names; null for one that names no file, and
+	// for one that does not exist.
+	public DialogueResource[] Files;
+	// The variable it writes or tests, an npcvar's namespaced with its character.
 	public string VariableId;
 
 	// The `;`-separated commands of a cell.
-	public static List<DialogueAction> FromCell(string cell)
+	public static List<DialogueCommand> FromCell(string cell)
 	{
-		var actions = new List<DialogueAction>();
+		var commands = new List<DialogueCommand>();
 		foreach (string token in ActionCommand.SplitCell(cell))
 		{
-			actions.Add(new DialogueAction { Token = token });
+			commands.Add(new DialogueCommand { Token = token });
 		}
-		return actions;
+		return commands;
 	}
-}
 
-public enum EDialogueCondition
-{
-	Variable,
-	Understands,
-	// An authored condition file, by basename.
-	Named,
-}
+	public DialogueResource FileOf(string parameter)
+	{
+		return Files[Array.IndexOf(Command.Arguments, Command.Argument(parameter))];
+	}
 
-// The one condition of an entry, branch or response; filled in the same way.
-public sealed class DialogueCondition
-{
-	public string Token;
-	public EDialogueCondition Kind;
-	// Named: the condition file. Understands: the language, null for the
-	// speaker's own.
-	public DialogueResource Target;
-	// Variable: the parsed test, and the id it reads (see DialogueAction).
-	public ActionCommand Test;
-	public string VariableId;
-	// Understands.
-	public UnderstandsTest Understands;
+	// The authored file this names, or null for an inline command.
+	public DialogueResource AuthoredFile => Command?.Descriptor.Syntax == ECommandSyntax.File ? Files[0] : null;
+
+	// How it behaves: whether it needs a speaker, ends the conversation and so on.
+	// An authored file behaves as its class does. Null when unresolved, and for a
+	// file of an unregistered class.
+	public CommandDescriptor Behavior => Command?.Descriptor.Syntax == ECommandSyntax.File
+		? CommandRegistry.ForClass(AuthoredFile?.ClassName)
+		: Command?.Descriptor;
+
+	// Running it twice. Unsafe for anything unknown.
+	public ERepeatSafety Repeat => Command?.Descriptor.Syntax == ECommandSyntax.File
+		? Behavior?.Repeat ?? ERepeatSafety.Unsafe
+		: Command?.Repeat ?? ERepeatSafety.Unsafe;
+
+	// In plain English; the token itself while it cannot be read.
+	public string Describe()
+	{
+		return AuthoredFile?.Describe() ?? Command?.Describe() ?? Token;
+	}
 }

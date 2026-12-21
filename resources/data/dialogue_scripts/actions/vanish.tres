@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_script")
+description = "The speaker fades out and stays hidden until a script brings them back."

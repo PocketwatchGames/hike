@@ -279,15 +279,15 @@ public static class WorldMapCheck
             }
             foreach (ConversationAction action in actions)
             {
-                string target = action switch
+                CommandDescriptor descriptor = CommandRegistry.ForClass(action?.GetType().Name);
+                foreach (CommandField field in descriptor?.Resource.Fields ?? System.Array.Empty<CommandField>())
                 {
-                    SetEntityDisabledAction disable => disable.entity?.ToString(),
-                    ReappearAction reappear => reappear.place?.ToString(),
-                    _ => null,
-                };
-                if (action is SetEntityDisabledAction or ReappearAction)
-                {
+                    if (field.Parameter == null || descriptor.Parameter(field.Parameter).Type != ECommandParameter.Placement)
+                    {
+                        continue;
+                    }
                     checkedNames++;
+                    string target = action.Get(field.Property).AsString();
                     if (string.IsNullOrEmpty(target) || !Exists(target))
                     {
                         Error($"{where}: '{target}' is not a named placement in this world");
@@ -405,12 +405,16 @@ public static class WorldMapCheck
                 foreach (string token in ActionCommand.SplitCell(hook?.commands))
                 {
                     ActionCommand command = ActionCommand.Parse(token, out _);
-                    if (command?.Kind is EActionCommand.Disable or EActionCommand.Enable)
+                    foreach (CommandArgument argument in command?.Arguments ?? System.Array.Empty<CommandArgument>())
                     {
-                        checkedNames++;
-                        if (!Exists(command.Name))
+                        if (argument.Parameter.Type != ECommandParameter.Placement || command.Descriptor.HookId == null)
                         {
-                            Error($"hook {where}: '{command.Name}' is not a named placement in this world");
+                            continue;
+                        }
+                        checkedNames++;
+                        if (!Exists(argument.Text))
+                        {
+                            Error($"hook {where}: '{argument.Text}' is not a named placement in this world");
                         }
                     }
                 }

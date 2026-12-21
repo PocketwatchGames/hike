@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 // Looks up everything a character's cells name - languages, conditions, actions
@@ -57,173 +58,114 @@ public sealed class DialogueResolver
 		DialogueResource language = _index.Language(character.World, name);
 		if (language == null)
 		{
-			_problems.Error(row, $"unknown language '{name}' - no LanguageData under resources/ declares it");
+			_problems.Error(row, UnknownLanguage(name));
 		}
 		return language;
 	}
 
-	void ResolveCondition(DialogueCharacter character, DialogueCondition condition, DialogueRow row)
+	void ResolveCondition(DialogueCharacter character, DialogueCommand condition, DialogueRow row)
 	{
 		if (condition == null)
 		{
 			return;
 		}
-		string token = condition.Token;
-		if (ActionCommand.IsInlineActionToken(token))
-		{
-			_problems.Error(row, $"'{token}' is an action, not a condition (the gate for 'does the player know it yet' is e.g. 'understands<100%')");
-			return;
-		}
-		if (UnderstandsTest.IsToken(token))
-		{
-			condition.Kind = EDialogueCondition.Understands;
-			condition.Understands = UnderstandsTest.Parse(token, out string error);
-			if (condition.Understands == null)
-			{
-				_problems.Error(row, error);
-				return;
-			}
-			condition.Target = ResolveLanguage(character, condition.Understands.Language, row);
-			return;
-		}
-		if (ActionCommand.IsVarToken(token))
-		{
-			condition.Kind = EDialogueCondition.Variable;
-			condition.Test = ActionCommand.ParseVarTest(token, out string error);
-			if (condition.Test == null)
-			{
-				_problems.Error(row, error);
-				return;
-			}
-			condition.VariableId = ResolveVariable(character, condition.Test, row);
-			return;
-		}
-		condition.Kind = EDialogueCondition.Named;
-		condition.Target = _index.Condition(character.World, token);
-		if (condition.Target == null)
-		{
-			_problems.Error(row, $"unknown condition '{token}' - no .tres by that name in {ScriptFolders(character.World, "conditions")}");
-		}
+		condition.Command = ActionCommand.ParseCondition(condition.Token, out string error);
+		ResolveArguments(character, condition, error, row);
 	}
 
-	void ResolveActions(DialogueCharacter character, List<DialogueAction> actions, DialogueRow row)
+	void ResolveActions(DialogueCharacter character, List<DialogueCommand> actions, DialogueRow row)
 	{
-		foreach (DialogueAction action in actions)
+		foreach (DialogueCommand action in actions)
 		{
 			action.Command = ActionCommand.Parse(action.Token, out string error);
-			if (action.Command == null)
+			ResolveArguments(character, action, error, row);
+		}
+	}
+
+	// Looks up what a parsed command names, by the type of each parameter. A brain
+	// node depends on the species and a placement on the map, neither of which is
+	// known here, so those stay text.
+	void ResolveArguments(DialogueCharacter character, DialogueCommand command, string error, DialogueRow row)
+	{
+		if (command.Command == null)
+		{
+			_problems.Error(row, error);
+			return;
+		}
+		CommandArgument[] arguments = command.Command.Arguments;
+		command.Files = new DialogueResource[arguments.Length];
+		for (int i = 0; i < arguments.Length; i++)
+		{
+			CommandParameter parameter = arguments[i].Parameter;
+			if (parameter.Type is ECommandParameter.Variable or ECommandParameter.SpeakerVariable)
 			{
-				_problems.Error(row, error);
+				command.VariableId = ResolveVariable(character, command.Command, arguments[i], row);
 				continue;
 			}
-			if (action.Command.Kind == EActionCommand.SetVar)
+			if (parameter.FileClass == null || arguments[i].Text == null)
 			{
-				action.VariableId = ResolveVariable(character, action.Command, row);
 				continue;
 			}
-			action.Target = FindTarget(character.World, action.Command, out string unknown);
-			if (unknown != null)
+			command.Files[i] = _index.Find(parameter.Type, character.World, arguments[i].Text);
+			if (command.Files[i] == null)
 			{
-				_problems.Error(row, unknown);
+				_problems.Error(row, Unknown(command.Command, arguments[i], character.World));
 			}
 		}
 	}
 
-	// The file a command names, or null with `unknown` saying what is missing.
-	// Both null for a command that names no file: a brain node depends on the
-	// species and a placement on the map, neither of which is known here.
-	DialogueResource FindTarget(string world, ActionCommand command, out string unknown)
+	// What is missing, and where it was looked for.
+	static string Unknown(ActionCommand command, CommandArgument argument, string world)
 	{
-		unknown = null;
-		DialogueResource target;
-		string complaint;
-		switch (command.Kind)
+		string name = argument.Text;
+		switch (argument.Parameter.Type)
 		{
-			case EActionCommand.Behavior:
-			case EActionCommand.Reappear:
-			case EActionCommand.Disable:
-			case EActionCommand.Enable:
-				return null;
-			case EActionCommand.SpawnLoot:
-				target = _index.Item(world, command.Name);
-				complaint = $"unknown item '{command.Name}' - {NoItem(world)} (the same names `spawn_loot ?` lists in the console)";
-				break;
-			case EActionCommand.StartQuest:
-			case EActionCommand.CompleteQuest:
-				target = _index.Quest(world, command.Name);
-				complaint = $"unknown quest '{command.Name}' - no .tres by that basename under worlds/shared/quests/ or worlds/{world}/quests/";
-				break;
-			case EActionCommand.AddStatus:
-				target = _index.StatusEffect(world, command.Name);
-				complaint = $"unknown status effect '{command.Name}' - no StatusEffectData .tres by that basename under resources/ (or worlds/{world}/)";
-				break;
-			case EActionCommand.Teach:
-				target = FindTaught(world, command, out complaint);
-				break;
+			case ECommandParameter.Item:
+				return $"unknown item '{name}' - no .tres by that basename under resources/data/items/ or worlds/{world}/items/ (the same names `spawn_loot ?` lists in the console)";
+			case ECommandParameter.Recipe:
+				return $"unknown recipe '{name}' - no item .tres by that basename under resources/data/items/ or worlds/{world}/items/";
+			case ECommandParameter.Quest:
+				return $"unknown quest '{name}' - no .tres by that basename under worlds/shared/quests/ or worlds/{world}/quests/";
+			case ECommandParameter.StatusEffect:
+				return $"unknown status effect '{name}' - no StatusEffectData .tres by that basename under resources/ (or worlds/{world}/)";
+			case ECommandParameter.Language:
+				return command.Descriptor.Kind != null
+					? $"unknown language '{name}' - no LanguageData under resources/ declares that id"
+					: UnknownLanguage(name);
+			case ECommandParameter.Region:
+				return $"unknown region '{name}' - no RegionData .tres has that basename";
+			case ECommandParameter.Bestiary:
+				return $"unknown bestiary '{name}' - no SpeciesData .tres has that basename";
+			case ECommandParameter.ActionFile:
+				return $"unknown action '{name}' - no .tres by that name in {ScriptFolders(world, "actions")}";
+			case ECommandParameter.ConditionFile:
+				return $"unknown condition '{name}' - no .tres by that name in {ScriptFolders(world, "conditions")}";
 			default:
-				target = _index.Action(world, command.Name);
-				complaint = $"unknown action '{command.Name}' - no .tres by that name in {ScriptFolders(world, "actions")}";
-				break;
+				throw new ArgumentException($"a {argument.Parameter.Type} names no file", nameof(argument));
 		}
-		if (target == null)
-		{
-			unknown = complaint;
-		}
-		return target;
 	}
 
-	// What a `teach:` names. The kind picks the folder, because the five kinds
-	// are drawn from different ones and may share a basename.
-	DialogueResource FindTaught(string world, ActionCommand command, out string complaint)
+	static string UnknownLanguage(string name)
 	{
-		string name = command.Name;
-		DialogueResource target;
-		string where;
-		switch (command.TeachKind)
-		{
-			case "language":
-				target = _index.Language(world, name);
-				where = "no LanguageData under resources/ declares that id";
-				break;
-			case "recipe":
-				target = _index.Item(world, name);
-				where = $"no item .tres by that basename under resources/data/items/ or worlds/{world}/items/";
-				break;
-			case "region":
-				target = _index.Region(world, name);
-				where = "no RegionData .tres has that basename";
-				break;
-			case "item":
-				target = _index.Item(world, name);
-				where = $"{NoItem(world)} (the same names `spawn_loot ?` lists in the console)";
-				break;
-			case "bestiary":
-				target = _index.Species(world, name);
-				where = "no SpeciesData .tres has that basename";
-				break;
-			default:
-				complaint = $"'{command.Token}' teaches a '{command.TeachKind}', which this importer has no concept for";
-				return null;
-		}
-		complaint = $"unknown {command.TeachKind} '{name}' - {where}";
-		return target;
+		return $"unknown language '{name}' - no LanguageData under resources/ declares it";
 	}
 
 	// The variable's saved id, or null once reported. An npcvar is declared by
 	// this use of it; a var: must already be authored, so a name that is not is
 	// the typo it looks like.
-	string ResolveVariable(DialogueCharacter character, ActionCommand command, DialogueRow row)
+	string ResolveVariable(DialogueCharacter character, ActionCommand command, CommandArgument variable, DialogueRow row)
 	{
-		string id = DialogueVariables.IdOf(command, character.Name);
+		string id = DialogueVariables.IdOf(variable, character.Name);
 		bool authored = _index.IsAuthoredVariable(id);
-		if (command.NpcVar)
+		if (variable.Parameter.Type == ECommandParameter.SpeakerVariable)
 		{
 			if (authored)
 			{
 				_problems.Error(row, $"npcvar '{id}' collides with a variable authored in resources/data/worlds/shared/script_variables/ - rename one of them");
 				return null;
 			}
-			_variables.Declare(id, command.IsBool, character.World, character.Name);
+			bool isBool = Array.Exists(command.Arguments, a => a.Parameter.Type == ECommandParameter.Value && a.IsBool);
+			_variables.Declare(id, isBool, character.World, character.Name);
 		}
 		else if (!authored)
 		{
@@ -231,11 +173,6 @@ public sealed class DialogueResolver
 			return null;
 		}
 		return id;
-	}
-
-	static string NoItem(string world)
-	{
-		return $"no .tres by that basename under resources/data/items/ or worlds/{world}/items/";
 	}
 
 	static string ScriptFolders(string world, string kind)

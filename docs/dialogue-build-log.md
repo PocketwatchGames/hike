@@ -69,10 +69,8 @@ Surveyed at commit 9e485af7. No code or content was changed. File and line refer
 
 **Step 2: command registry**
 
-- **Don't reorder `EActionCommand`** (`ActionCommand.cs:24`). `EntitySerializer` writes its values into `.hike` files. Append only, or bump the format.
-- **Users of the parser:** `EntityHookCommands.cs`, `EntityHook.cs`, `EntitySerializer.cs`, `WorldMapCheck.cs`, and in the shared model `DialogueBuilder`, `DialogueCommand`, `DialogueResolver` and `DialogueTresWriter`.
-- **Hooks are stricter than sheets.** They refuse speaker commands and `teach:` (`EntityHookCommands.cs:213`), and match names case-sensitively (243, 259). The importer ignores case. Keep both.
-- **`understands` is only recognised in `ActionCommand.cs`.** Its real parser is `UnderstandsTest.cs` in the shared model.
+- **`.hike` files store each hook command as a number.** Done: the number is now `HookId` in the registry, unchanged from the old `EActionCommand` values.
+- **Hooks are stricter than sheets.** They refuse speaker commands and `teach:`, and match names case-sensitively. The importer ignores case. Both kept.
 
 **Step 3: format and conversion**
 
@@ -127,7 +125,7 @@ Surveyed at commit 9e485af7. No code or content was changed. File and line refer
 - **Build:** `dotnet build hike.sln` passes with 0 errors and 128 warnings. All are existing analyzer warnings: HK001 24, HK002 24, HK004 1, HK005 4, HK006 4, HK007 14, HK008 57.
 - **Importer:** 24 conversations, 7 npcvars, 21 warnings, all orphan branches (19 `intro_fairy`, 2 `southfork_leader`). It prints these as plain text, so they aren't in the 128. It takes about 1s.
 - **Other build tools:** `loc_generator` wrote 151 keys with no warnings. `validate_script_vars` passed with 20 variables.
-- **`worldmap_check`:** Antica 68 name references, 0 broken, 27s. test_world 0 references, 17s. No errors in either.
+- **`worldmap_check`:** Antica 68 name references, 0 broken, 27s. test_world 0 references, 17s. Each prints one content error that is older than this work: Antica has an orphaned override (`bridge_entrance.hikescene` at (63, 161), entity 2), and test_world has a `buried_spot` at (-73, 119) with nothing buried.
 - **The build changed four committed files, until step 1.** The committed copies were re-saved by the Godot editor, and the importer wrote the same content back in its own layout:
   - `resources/data/worlds/default_world/conversations/friendly_villager_conversation.tres`
   - `resources/data/worlds/default_world/conversations/wanderer_conversation.tres`
@@ -152,7 +150,7 @@ The importer's code now lives in `scripts/data/conversation/authoring/` as plain
 | `DialogueModel.cs` | `DialogueWorld`, `DialogueRow`, `DialogueCharacter`, `DialogueBranch` and the rest | `Sheet*` classes |
 | `DialogueSheetReader.cs` | Reads the old sheets into rows. **Step 3 replaces this** | `ConversationSheet.ReadRows` |
 | `DialogueBuilder.cs` | Rows to characters: branches, groups, openings, loc keys. Reads no files | `ConversationSheet.Build` |
-| `DialogueCommand.cs`, `UnderstandsTest.cs` | One action or condition: its text, its parsed form, and the file it names | the `*Cell.cs` files |
+| `DialogueCommand.cs` | One action or condition: its text, its parsed form, and the files it names. Step 2 rewrote it | the `*Cell.cs` files |
 | `DialogueNameIndex.cs` | Finds files by name. Uses the game's `WorldScope` | `ResourceIndex` |
 | `DialogueResolver.cs` | Looks up everything the cells name, and reports what doesn't exist | half of `TresWriter` |
 | `DialogueVariables.cs` | The npcvars the rows declare | `VarDeclarations` |
@@ -193,13 +191,63 @@ DialogueCompiler.Write(result);                                  // the only cal
   - An unknown branch language is reported on the row that names it, not on the branch's first row.
   - Quotes and backslashes in a name are escaped in the `.tres`. They used to break the file.
 - **Outputs are written with LF.** They were CRLF on Windows. Git already normalised them, so there is no diff.
-- **One old error can't fire:** "teaches a ..., which this importer has no concept for". `ActionCommand` rejects an unknown `teach:` kind first. The message is kept but not tested.
 
 ### For the next steps
 
-- **`TresContent.Defaults` repeats the C# defaults of every class the writer emits.** A test compares it with the sources, so it fails if they drift. In step 2, adding `description` to `ConversationAction` and `ConversationCondition` will make it fail until each of their rows has it too. A command with a new class needs a new row.
-- **Step 2:** a command's behaviour is in three switches: `ActionCommand.Parse`, `DialogueResolver.FindTarget` and `DialogueTresWriter.AddAction`. The last two are what the descriptors should replace. For conditions, see `ResolveCondition` and `WriteCondition`.
-- **Step 2:** `DialogueResolver` visits cells in the order npcvars are declared, which sets the order in `npc_variables.tres`. Keep it, or expect a harmless reorder.
-- **Step 3:** give `DialogueRow` its `Id`. A problem already carries its row. Lesson names are built in `DialogueTresWriter.AddLesson` from `cell`.
+- **`TresContent.Defaults` repeats the C# defaults of every class the writer emits.** A test compares it with the sources, so it fails if they drift. A command with a new class needs a new row.
+- `DialogueResolver` visits cells in the order npcvars are declared, which sets the order in `npc_variables.tres`. Keep it, or expect a harmless reorder.
+- **Step 3:** give `DialogueRow` its `Id`. A problem already carries its row. Lesson names are built in `DialogueTresWriter.StableId` from `cell`.
 - **Step 5:** build one `DialogueNameIndex` and reuse it; call `Check` on each edit with a new problem list. Rebuild the index when a file it names is added or moved. `Compile` needs every world's rows, because `npc_variables.tres` comes from all of them.
 - **`validate_uids --fix` changed 178 unrelated files** when minting the new sidecars. They were restored.
+
+## Step 2: command registry
+
+Every action and condition is now one descriptor in a table. Sheets, placement hooks, `.tres` writing, `worldmap_check` and the plain-English previews all read that table. What each accepts, its error messages, the compiled files and the `.hike` bytes are the same as before.
+
+### What was built
+
+| File | What it does |
+| --- | --- |
+| `scripts/data/scripting/CommandRegistry.cs` | The table: `Actions` and `Conditions`. Look up by class with `ForClass`, by stored hook number with `ForHook` |
+| `scripts/data/scripting/CommandDescriptor.cs` | What a descriptor holds: written form, parameters and their types, preview wording, the resource it becomes, needs-speaker, repeat-safe, closes/holds, hook number, error wording |
+| `scripts/data/scripting/ActionCommand.cs` | Turns text into a descriptor plus arguments (`Parse`, `ParseCondition`), and `Describe()` for the preview. Conditions use it too |
+| `authoring/DialogueCommand.cs` | An `ActionCommand` in a sheet, with the files it names. One class for actions and conditions |
+| `authoring/DialogueNameIndex.cs` | `Find(parameter type, world, name)` replaces the method per kind. It also reads which class each authored action or condition file uses, and its description |
+| `scripts/data/scripting/EntityHookCommands.cs` | Builds a hook's action from its descriptor |
+
+- **`description`** is an optional field on `ConversationAction` and `ConversationCondition`, filled in on the 11 authored action files. A file without one shows its class's wording.
+- **Authored files:** a descriptor with no `Prefix` covers a class that only a file can use, such as `OpenShopAction`.
+
+**Getting a preview or a behaviour:** use `DialogueCommand.Describe()`, `.Behavior` and `.Repeat`. For an authored file they look through to the class inside it; `ActionCommand.Describe()` can only say "Runs 'open_shop'".
+
+### Adding a command
+
+1. Add its descriptor to `CommandRegistry.Actions` (or `Conditions`).
+2. Add its `ConversationAction` (or `ConversationCondition`) subclass, with a `.cs.uid`.
+
+That is enough for it to work in sheets and, with a `HookId`, on hooks. This was tried with a throwaway command. The tests then ask for up to three more lines:
+
+- **A row in `TresContent.Defaults`**, if the class is new. That code runs without Godot, so it can't ask the class for its defaults. Without the row, a file the Godot editor has re-saved may be rewritten when it didn't need to be.
+- **A row in `CompilerTests.Everything`**, the sample sheet.
+- **The pinned hook-number list in `CommandTests`**, if it has a `HookId`.
+
+Two cases need more:
+
+- **A new parameter type** (naming a kind of thing no command names yet) also needs its lookup in `DialogueNameIndex.Find`, its "unknown" message in `DialogueResolver`, and `EntityHookCommands.FindFile` if hooks use it.
+- **A hook command that doesn't fit the stored shape.** A `.hike` holds one name, one operator and one whole number per command. Anything more needs a format bump. A test checks this.
+
+**`HookId` numbers are stored in `.hike` files.** Never change or reuse one. 1, 2, 5 and 6 belonged to commands hooks refuse; the next free one is 11.
+
+### Differences from the spec
+
+- **Repeat-safe has a third answer, `DependsOnFile`.** `add_status:` depends on the effect's stacking, and `ApplyItemEffectsAction` on its effects. Step 4 must decide whether to look inside the file or stay quiet.
+- **`EActionCommand` is gone.** `HookId` carries its numbers.
+- **`ConversationAction.NeedsSpeaker` is gone.** The registry is the only place that says it. A test compares needs-speaker and closes/holds with each class's `Execute` source.
+- **`behavior:` counts as not closing the conversation,** though the brain node it starts may remove the speaker.
+
+### For the next steps
+
+- **Pickers (step 5):** `Parameters`, `Form` and `Template` say what to offer. Two things are missing: `DialogueNameIndex` can't list all names of a kind, only find one; and nothing turns an edited command back into text.
+- **Step 4:** a file whose class has no descriptor, or that can't be read, has a null `Behavior` and counts as `Unsafe` to repeat.
+- **Rebuild the name index when an authored file's content changes,** not only when files are added or moved, because it now holds classes and descriptions.
+- **`validate_uids --fix` changed the same 178 unrelated files** again. They were restored.

@@ -419,7 +419,7 @@ public static class EntitySerializer
             w.Write7BitEncodedInt(spec.Commands.Length);
             foreach (HookCommand command in spec.Commands)
             {
-                w.Write((byte)command.Kind);
+                w.Write((byte)command.Command.HookId.Value);
                 WriteInternedString(w, command.Ref ?? "");
                 w.Write(command.Op);
                 w.Write(command.Operand);
@@ -447,9 +447,10 @@ public static class EntitySerializer
             spec.Commands = new HookCommand[r.Read7BitEncodedInt()];
             for (int c = 0; c < spec.Commands.Length; c++)
             {
+                byte id = r.ReadByte();
                 spec.Commands[c] = new HookCommand
                 {
-                    Kind = (EActionCommand)r.ReadByte(),
+                    Command = CommandRegistry.ForHook(id) ?? throw new InvalidDataException($"placement hook runs command {id}, which CommandRegistry does not have"),
                     Ref = ReadInternedString(r),
                     Op = r.ReadInt32(),
                     Operand = r.ReadInt32(),

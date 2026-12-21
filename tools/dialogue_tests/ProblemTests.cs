@@ -188,9 +188,12 @@ static class ProblemTests
 		BadAction("teach:item lantern 2", "more than a kind and a name");
 		BadAction("teach:language scritch 10% 5%", "a partial lesson is");
 		BadAction("teach:language scritch 0%", "say how much of the language");
-		foreach (string kind in ActionCommand.TeachKinds)
+		foreach (CommandDescriptor lesson in CommandRegistry.Actions)
 		{
-			BadAction($"teach:{kind} none", $"unknown {kind} 'none'");
+			if (lesson.Kind != null)
+			{
+				BadAction($"teach:{lesson.Kind} none", $"unknown {lesson.Kind} 'none'");
+			}
 		}
 	}
 

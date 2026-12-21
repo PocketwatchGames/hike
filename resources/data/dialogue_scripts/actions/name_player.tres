@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_act")
+description = "Asks the player to name their character; the conversation waits for the answer."

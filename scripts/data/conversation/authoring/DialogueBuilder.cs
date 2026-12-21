@@ -184,7 +184,7 @@ public static class DialogueBuilder
 			}
 			else if (conditions.Count == 1)
 			{
-				branch.Condition = new DialogueCondition { Token = conditions[0] };
+				branch.Condition = new DialogueCommand { Token = conditions[0] };
 				branch.ConditionRow = row;
 			}
 		}
@@ -224,8 +224,8 @@ public static class DialogueBuilder
 		branch.Lines.Add(new DialogueLine
 		{
 			Key = key,
-			StartActions = DialogueAction.FromCell(row.OnStart),
-			CompleteActions = DialogueAction.FromCell(row.OnComplete),
+			StartActions = DialogueCommand.FromCell(row.OnStart),
+			CompleteActions = DialogueCommand.FromCell(row.OnComplete),
 			Row = row,
 		});
 		character.Strings.Add(new KeyValuePair<string, string>(key, row.Text));
@@ -257,8 +257,8 @@ public static class DialogueBuilder
 		{
 			Language = NullIfEmpty(row.Language),
 			Destination = row.Goto,
-			StartActions = DialogueAction.FromCell(row.OnStart),
-			CompleteActions = DialogueAction.FromCell(row.OnComplete),
+			StartActions = DialogueCommand.FromCell(row.OnStart),
+			CompleteActions = DialogueCommand.FromCell(row.OnComplete),
 			Row = row,
 		};
 		List<string> conditions = ActionCommand.SplitCell(row.Condition);
@@ -268,7 +268,7 @@ public static class DialogueBuilder
 		}
 		if (conditions.Count > 0)
 		{
-			response.Condition = new DialogueCondition { Token = conditions[0] };
+			response.Condition = new DialogueCommand { Token = conditions[0] };
 		}
 		if (row.Text.Length > 0)
 		{
@@ -302,7 +302,7 @@ public static class DialogueBuilder
 		var entry = new DialogueEntry
 		{
 			Branch = row.Goto,
-			Actions = DialogueAction.FromCell(row.OnStart),
+			Actions = DialogueCommand.FromCell(row.OnStart),
 			Row = row,
 		};
 		if (row.OnComplete.Length > 0)
@@ -316,7 +316,7 @@ public static class DialogueBuilder
 		}
 		if (conditions.Count > 0)
 		{
-			entry.Condition = new DialogueCondition { Token = conditions[0] };
+			entry.Condition = new DialogueCommand { Token = conditions[0] };
 		}
 		character.Entries.Add(entry);
 	}

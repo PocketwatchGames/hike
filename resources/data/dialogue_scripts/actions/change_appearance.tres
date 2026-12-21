@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_act")
+description = "Opens the appearance screen; the conversation waits until the player is done."

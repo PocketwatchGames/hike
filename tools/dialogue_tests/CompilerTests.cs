@@ -18,7 +18,7 @@ static class CompilerTests
 		Row("", "Bye.", start: "behavior:Escape;reappear:camp;disable:door;enable:door", complete: "open_shop"),
 		Row("ask", "Yes.", player: true, to: "bye", language: "scritch", condition: "npcvar:count>=2", start: "open_shop", complete: "npcvar:met=true"),
 		Row("ask", "", player: true, condition: "understands>=100%"),
-		Row("ask", "No.", player: true),
+		Row("ask", "No.", player: true, condition: "var:bridge_down"),
 		Row("bye", "Go."),
 		Row("shop:greet_trade", "Buy."),
 		Row("shop:trade_done", "Done."),
@@ -89,11 +89,11 @@ static class CompilerTests
 		tree.Resource("data/worlds/testworld/conversations/actions/wave.tres", "WaveAction");
 		tree.Resource("data/dialogue_scripts/actions/wave.tres", "WaveAction");
 		var index = new DialogueNameIndex(tree.Root, new DialogueProblemList());
-		Check.Equal("res://resources/data/worlds/testworld/items/lantern.tres", index.Item(World, "Lantern").ResPath, "own item");
-		Check.Equal("res://resources/data/items/lantern.tres", index.Item("otherworld", "lantern").ResPath, "unscoped item");
-		Check.True(index.Item(World, "crown") == null, "another world's item is not offered");
-		Check.Equal("res://resources/data/worlds/shared/conversation/actions/open_shop.tres", index.Action(World, "open_shop").ResPath, "shared action over dialogue_scripts");
-		Check.Equal("res://resources/data/worlds/testworld/conversations/actions/wave.tres", index.Action(World, "wave").ResPath, "own action");
+		Check.Equal("res://resources/data/worlds/testworld/items/lantern.tres", index.Find(ECommandParameter.Item, World, "Lantern").ResPath, "own item");
+		Check.Equal("res://resources/data/items/lantern.tres", index.Find(ECommandParameter.Item, "otherworld", "lantern").ResPath, "unscoped item");
+		Check.True(index.Find(ECommandParameter.Item, World, "crown") == null, "another world's item is not offered");
+		Check.Equal("res://resources/data/worlds/shared/conversation/actions/open_shop.tres", index.Find(ECommandParameter.ActionFile, World, "open_shop").ResPath, "shared action over dialogue_scripts");
+		Check.Equal("res://resources/data/worlds/testworld/conversations/actions/wave.tres", index.Find(ECommandParameter.ActionFile, World, "wave").ResPath, "own action");
 		Check.Equal("scritch", index.Language(World, "Scritchy").Name, "language by display name");
 	}
 

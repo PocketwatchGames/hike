@@ -22,9 +22,8 @@ public sealed class DialogueTresWriter
 	// Per file.
 	readonly List<DialogueResource> _externals = new List<DialogueResource>();
 	readonly Dictionary<string, string> _externalIds = new Dictionary<string, string>(StringComparer.Ordinal);
-	// Inline cells (npcvar: / var: / spawn_loot: / teach: / start_quest: /
-	// complete_quest: / behavior: / understands...) become sub-resources rather
-	// than named files, so they need ids of their own.
+	// Inline commands become sub-resources rather than named files, so they need
+	// ids of their own.
 	readonly StringBuilder _inline = new StringBuilder();
 	int _inlineCount;
 	readonly HashSet<string> _usedIds = new HashSet<string>(StringComparer.Ordinal);
@@ -228,191 +227,138 @@ public sealed class DialogueTresWriter
 		}
 	}
 
-	void WriteCondition(StringBuilder body, DialogueCondition condition)
+	void WriteCondition(StringBuilder body, DialogueCommand condition)
 	{
-		if (condition == null)
+		if (condition != null)
 		{
-			return;
+			Line(body, $"condition = {Reference(condition, "")}");
 		}
-		string value = condition.Kind switch
-		{
-			EDialogueCondition.Understands => $"SubResource(\"{AddUnderstands(condition)}\")",
-			EDialogueCondition.Variable => $"SubResource(\"{AddVariable("ScriptVarCondition", condition.VariableId, condition.Test)}\")",
-			_ => $"ExtResource(\"{ExternalId(condition.Target, "Cond")}\")",
-		};
-		Line(body, $"condition = {value}");
 	}
 
 	// `owner` is the id of the sub-resource the cell belongs to - deterministic,
 	// so anything generated under it can be named after it.
-	void WriteActions(StringBuilder body, string owner, string property, List<DialogueAction> actions)
+	void WriteActions(StringBuilder body, string owner, string property, List<DialogueCommand> actions)
 	{
 		if (actions.Count == 0)
 		{
 			return;
 		}
 		var references = new List<string>();
-		foreach (DialogueAction action in actions)
+		foreach (DialogueCommand action in actions)
 		{
-			references.Add(action.Command.Kind == EActionCommand.Named
-				? $"ExtResource(\"{ExternalId(action.Target, "Act")}\")"
-				: $"SubResource(\"{AddAction(action, $"{owner}_{property}")}\")");
+			references.Add(Reference(action, $"{owner}_{property}"));
 		}
 		Line(body, $"{property} = Array[Object]([{string.Join(", ", references)}])");
 	}
 
-	// The sub-resource for one inline command; returns its id. `cell` names where
-	// it was written, e.g. Line_greeting_2_completeActions.
-	string AddAction(DialogueAction action, string cell)
+	// An authored file by reference, anything else as a sub-resource. `cell` names
+	// where it was written, e.g. Line_greeting_2_completeActions.
+	string Reference(DialogueCommand command, string cell)
 	{
-		ActionCommand command = action.Command;
-		switch (command.Kind)
+		CommandResource resource = command.Command.Descriptor.Resource;
+		return resource != null
+			? $"SubResource(\"{AddResource(command, resource, cell)}\")"
+			: $"ExtResource(\"{ExternalId(command.AuthoredFile, IdPrefix(command.Command.Arguments[0].Parameter.Type))}\")";
+	}
+
+	// The sub-resource a command's descriptor describes, after any it contains;
+	// returns its id.
+	string AddResource(DialogueCommand command, CommandResource resource, string cell)
+	{
+		var children = new Dictionary<CommandField, string>();
+		foreach (CommandField field in resource.Fields)
 		{
-			case EActionCommand.SetVar:
-				return AddVariable("SetScriptVarAction", action.VariableId, command);
-			case EActionCommand.SpawnLoot:
-				return AddGift(action);
-			case EActionCommand.Teach:
-				return AddLesson(action, cell);
-			case EActionCommand.StartQuest:
-				return AddTargeted("StartQuestAction", "quest", action.Target, "Quest");
-			case EActionCommand.CompleteQuest:
-				return AddTargeted("CompleteQuestAction", "quest", action.Target, "Quest");
-			case EActionCommand.AddStatus:
-				return AddTargeted("AddStatusEffectAction", "effect", action.Target, "Status");
-			case EActionCommand.Behavior:
-				return AddInline("SetSpeakerBehaviorAction", $"behavior = {Name(command.Name)}");
-			case EActionCommand.Reappear:
-				return AddInline("ReappearAction", $"place = {Name(command.Name)}");
-			case EActionCommand.Disable:
-				return AddInline("SetEntityDisabledAction", $"entity = {Name(command.Name)}");
-			case EActionCommand.Enable:
-				return AddInline("SetEntityDisabledAction", $"entity = {Name(command.Name)}", "disabled = false");
-			default:
-				throw new ArgumentException($"{command.Kind} has no inline resource", nameof(action));
+			if (field.Child != null)
+			{
+				children[field] = AddResource(command, field.Child, cell);
+			}
 		}
-	}
 
-	string AddVariable(string className, string id, ActionCommand command)
-	{
-		return AddInline(className, $"variable = {Name(id)}", $"op = {command.Op}", $"operand = {command.Operand}");
-	}
-
-	string AddTargeted(string className, string property, DialogueResource target, string prefix)
-	{
-		string id = NextInlineId();
-		string script = ScriptId(className);
-		AddInlineAs(id, script, $"{property} = ExtResource(\"{ExternalId(target, prefix)}\")");
-		return id;
-	}
-
-	// One anonymous gift as the three nested resources a DropLootAction needs.
-	// Written flat here because there is nothing to author: the item's name and
-	// a count are the whole content, and anything richer (mods, a level) has
-	// earned an authored .tres of its own.
-	string AddGift(DialogueAction action)
-	{
-		string descriptorId = AddTargeted("ItemDescriptor", "item", action.Target, "Item");
-
-		var count = new List<string> { $"descriptor = SubResource(\"{descriptorId}\")" };
-		if (action.Command.Count != 1)
-		{
-			count.Add($"count = {action.Command.Count}");
-		}
-		string countId = AddInline("ItemCount", count.ToArray());
-
-		string dropId = NextInlineId();
-		string dropScript = ScriptId("DropLootAction");
-		AddInlineAs(dropId, dropScript, $"loot = Array[ExtResource(\"{ScriptId("ItemCount")}\")]([SubResource(\"{countId}\")])");
-		return dropId;
-	}
-
-	// One anonymous lesson as the TeachAction and the single TeachableConcept it
-	// grants. Written flat here for the same reason a gift is: naming the thing
-	// taught is the whole content. An authored .tres is still the answer for a
-	// lesson reused across NPCs, one that grants several things, or one whose
-	// payload is authored text.
-	//
-	// The concept's id is named after the cell it came from rather than counted:
-	// a language lesson is identified by its resource path
-	// (Player.LessonSourceKey), so a counted id would make an unrelated edit
-	// higher in the sheet re-teach every lesson below it.
-	string AddLesson(DialogueAction action, string cell)
-	{
-		(string teachable, string property, string prefix) = action.Command.TeachKind switch
-		{
-			"language" => ("LanguageTeachable", "language", "Lang"),
-			"recipe" => ("RecipeTeachable", "recipe", "Recipe"),
-			"region" => ("RegionTeachable", "region", "Region"),
-			"item" => ("ItemTeachable", "item", "Item"),
-			"bestiary" => ("MobTeachable", "species", "Species"),
-			_ => throw new ArgumentException($"no concept teaches a '{action.Command.TeachKind}'", nameof(action)),
-		};
-		string conceptId = UniqueId($"Teach_{cell}_{prefix}_{action.Target.Name}");
-		string conceptScript = ScriptId(teachable);
-		var concept = new List<string> { $"{property} = ExtResource(\"{ExternalId(action.Target, prefix)}\")" };
-		if (action.Command.Percent >= 0f)
-		{
-			concept.Add($"percent = {action.Command.Percent.ToString(CultureInfo.InvariantCulture)}");
-		}
-		AddInlineAs(conceptId, conceptScript, concept.ToArray());
-
-		string teachId = NextInlineId();
-		string teachScript = ScriptId("TeachAction");
-		AddInlineAs(teachId, teachScript, $"concepts = Array[ExtResource(\"{ScriptId("TeachableConcept")}\")]([SubResource(\"{conceptId}\")])");
-		return teachId;
-	}
-
-	string AddUnderstands(DialogueCondition condition)
-	{
-		string id = NextInlineId();
-		string script = ScriptId("UnderstandsLanguageCondition");
+		string id = resource.StableId != null ? StableId(command, resource, cell) : NextInlineId();
+		string script = ScriptId(resource.ClassName);
 		var properties = new List<string>();
-		if (condition.Target != null)
+		foreach (CommandField field in resource.Fields)
 		{
-			properties.Add($"language = ExtResource(\"{ExternalId(condition.Target, "Lang")}\")");
+			string value = field.Child == null ? Value(command, field)
+				: field.ArrayOf != null ? $"Array[ExtResource(\"{ScriptId(field.ArrayOf)}\")]([SubResource(\"{children[field]}\")])"
+				: $"SubResource(\"{children[field]}\")";
+			if (value != null)
+			{
+				properties.Add($"{field.Property} = {value}");
+			}
 		}
-		properties.Add($"threshold = {condition.Understands.Threshold.ToString("0.##", CultureInfo.InvariantCulture)}");
-		if (condition.Understands.Below)
-		{
-			properties.Add("below = true");
-		}
-		AddInlineAs(id, script, properties.ToArray());
-		return id;
-	}
 
-	string AddInline(string className, params string[] properties)
-	{
-		string id = NextInlineId();
-		AddInlineAs(id, ScriptId(className), properties);
-		return id;
-	}
-
-	void AddInlineAs(string id, string scriptId, params string[] properties)
-	{
-		Open(_inline, id, scriptId);
+		Open(_inline, id, script);
 		foreach (string property in properties)
 		{
 			Line(_inline, property);
 		}
 		Line(_inline);
+		return id;
 	}
 
-	string NextInlineId()
+	// A property's literal, or null to leave it at its default.
+	string Value(DialogueCommand command, CommandField field)
 	{
-		_inlineCount++;
-		return $"Inline_{_inlineCount}";
+		if (field.Parameter != null)
+		{
+			CommandParameter parameter = command.Command.Argument(field.Parameter).Parameter;
+			if (parameter.FileClass != null)
+			{
+				DialogueResource file = command.FileOf(field.Parameter);
+				return file != null ? $"ExtResource(\"{ExternalId(file, IdPrefix(parameter.Type))}\")" : null;
+			}
+			if (parameter.Type is ECommandParameter.Variable or ECommandParameter.SpeakerVariable)
+			{
+				return Name(command.VariableId);
+			}
+		}
+		return command.Command.ValueOf(field) switch
+		{
+			null => null,
+			string name => Name(name),
+			bool flag => flag ? "true" : "false",
+			int number => number.ToString(CultureInfo.InvariantCulture),
+			float number => number.ToString(CultureInfo.InvariantCulture),
+			object other => throw new ArgumentException($"{field.Property} holds a {other.GetType().Name}, which has no .tres literal here", nameof(field)),
+		};
 	}
 
-	// `id`, or `id_2`, `id_3`... if this file already used it.
-	string UniqueId(string id)
+	// Named after the cell it came from rather than counted: a language lesson is
+	// identified by its resource path (Player.LessonSourceKey), so a counted id
+	// would make an unrelated edit higher in the sheet re-teach every lesson below
+	// it.
+	string StableId(DialogueCommand command, CommandResource resource, string cell)
 	{
+		int named = Array.FindIndex(command.Files, f => f != null);
+		string prefix = IdPrefix(command.Command.Arguments[named].Parameter.Type);
+		string id = $"{resource.StableId}_{cell}_{prefix}_{command.Files[named].Name}";
 		string candidate = id;
 		for (int n = 2; !_usedIds.Add(candidate); n++)
 		{
 			candidate = $"{id}_{n}";
 		}
 		return candidate;
+	}
+
+	// How the [ext_resource] id of a file starts, by what it was named as.
+	static string IdPrefix(ECommandParameter type)
+	{
+		return type switch
+		{
+			ECommandParameter.ActionFile => "Act",
+			ECommandParameter.ConditionFile => "Cond",
+			ECommandParameter.StatusEffect => "Status",
+			ECommandParameter.Language => "Lang",
+			ECommandParameter.Bestiary => "Species",
+			_ => type.ToString(),
+		};
+	}
+
+	string NextInlineId()
+	{
+		_inlineCount++;
+		return $"Inline_{_inlineCount}";
 	}
 
 	DialogueResource Script(string className)

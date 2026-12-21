@@ -17,11 +17,11 @@ public sealed class DialogueVariables
 	readonly Dictionary<string, Declaration> _byId = new Dictionary<string, Declaration>(StringComparer.Ordinal);
 	readonly List<string> _order = new List<string>();
 
-	// The id a command's variable is saved under: `npcvar:customs` on
+	// The id a variable is saved under: `npcvar:customs` on
 	// intro_watchman is `intro_watchman_customs`.
-	public static string IdOf(ActionCommand command, string character)
+	public static string IdOf(CommandArgument variable, string character)
 	{
-		return command.NpcVar ? character + "_" + command.Name : command.Name;
+		return variable.Parameter.Type == ECommandParameter.SpeakerVariable ? character + "_" + variable.Text : variable.Text;
 	}
 
 	public void Declare(string id, bool isBool, string world, string character)

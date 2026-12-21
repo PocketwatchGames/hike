@@ -11,9 +11,6 @@ public partial class SetSpeakerBehaviorAction : ConversationAction
 {
     [Export] public StringName behavior;
 
-    public override bool NeedsSpeaker => true;
-
-
     public override void Execute(ConversationContext ctx)
     {
         if (ctx.speaker is not Mob mob)

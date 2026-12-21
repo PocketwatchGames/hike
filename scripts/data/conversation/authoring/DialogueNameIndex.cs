@@ -14,6 +14,22 @@ public sealed class DialogueResource
 	public string Name;
 	// The world this file belongs to, or null for one every world may name.
 	public string World;
+	// Only on an authored action or condition: the C# class it holds (its
+	// behavior is CommandRegistry.ForClass), and its author's description, null
+	// when it has none.
+	public string ClassName;
+	public string Description;
+
+	// What an authored action or condition does, in plain English.
+	public string Describe()
+	{
+		if (Description != null)
+		{
+			return Description;
+		}
+		CommandDescriptor behavior = CommandRegistry.ForClass(ClassName);
+		return behavior?.FileTemplate ?? behavior?.Template ?? $"Runs '{Name}'";
+	}
 
 	public DialogueResource(string resPath, string uid, string name)
 	{
@@ -87,16 +103,6 @@ public sealed class DialogueNameIndex
 		IndexScripted("actions", _actions, worlds);
 	}
 
-	public DialogueResource Quest(string world, string basename)
-	{
-		return Pick(_quests, world, basename);
-	}
-
-	public DialogueResource Item(string world, string basename)
-	{
-		return Pick(_items, world, basename);
-	}
-
 	public bool IsAuthoredVariable(string id)
 	{
 		return _authoredVariables.Contains(id);
@@ -110,21 +116,6 @@ public sealed class DialogueNameIndex
 	public DialogueResource Language(string world, string name)
 	{
 		return Pick(_languages, world, name);
-	}
-
-	public DialogueResource Region(string world, string basename)
-	{
-		return ByScriptClass("RegionData", world, basename);
-	}
-
-	public DialogueResource Species(string world, string basename)
-	{
-		return ByScriptClass("SpeciesData", world, basename);
-	}
-
-	public DialogueResource StatusEffect(string world, string basename)
-	{
-		return ByScriptClass("StatusEffectData", world, basename);
 	}
 
 	DialogueResource ByScriptClass(string scriptClass, string world, string basename)
@@ -168,14 +159,21 @@ public sealed class DialogueNameIndex
 		carriers.Add(reference);
 	}
 
-	public DialogueResource Condition(string world, string name)
+	// The file a command's parameter names, or null. `type` must name a file.
+	public DialogueResource Find(ECommandParameter type, string world, string name)
 	{
-		return Pick(_conditions, world, name);
-	}
-
-	public DialogueResource Action(string world, string name)
-	{
-		return Pick(_actions, world, name);
+		return type switch
+		{
+			ECommandParameter.Item or ECommandParameter.Recipe => Pick(_items, world, name),
+			ECommandParameter.Quest => Pick(_quests, world, name),
+			ECommandParameter.StatusEffect => ByScriptClass("StatusEffectData", world, name),
+			ECommandParameter.Language => Language(world, name),
+			ECommandParameter.Region => ByScriptClass("RegionData", world, name),
+			ECommandParameter.Bestiary => ByScriptClass("SpeciesData", world, name),
+			ECommandParameter.ActionFile => Pick(_actions, world, name),
+			ECommandParameter.ConditionFile => Pick(_conditions, world, name),
+			_ => throw new ArgumentException($"a {type} names no file", nameof(type)),
+		};
 	}
 
 	// Every folder under worlds/, shared included, in name order.
@@ -198,11 +196,40 @@ public sealed class DialogueNameIndex
 	// indexed wins, so shared goes first.
 	void IndexScripted(string kind, Dictionary<string, List<DialogueResource>> table, List<string> worlds)
 	{
-		IndexFolder(Path.Combine(DialoguePaths.Worlds(_repoRoot), "shared", "conversation", kind), SearchOption.TopDirectoryOnly, table);
-		IndexFolder(Path.Combine(_repoRoot, "resources", "data", "dialogue_scripts", kind), SearchOption.TopDirectoryOnly, table);
+		IndexScriptedFolder(Path.Combine(DialoguePaths.Worlds(_repoRoot), "shared", "conversation", kind), table);
+		IndexScriptedFolder(Path.Combine(_repoRoot, "resources", "data", "dialogue_scripts", kind), table);
 		foreach (string world in worlds)
 		{
-			IndexFolder(Path.Combine(world, "conversations", kind), SearchOption.TopDirectoryOnly, table);
+			IndexScriptedFolder(Path.Combine(world, "conversations", kind), table);
+		}
+	}
+
+	// Read whole, for the class and description each file holds. The header's
+	// script_class is only a fallback: files exist without one.
+	void IndexScriptedFolder(string dir, Dictionary<string, List<DialogueResource>> table)
+	{
+		if (!Directory.Exists(dir))
+		{
+			return;
+		}
+		foreach (string path in Directory.EnumerateFiles(dir, "*.tres", SearchOption.TopDirectoryOnly))
+		{
+			if (!TryReadText(path, out string text))
+			{
+				continue;
+			}
+			string name = Path.GetFileNameWithoutExtension(path);
+			TresDocument document = TresDocument.Parse(text);
+			var reference = new DialogueResource(ResPath(path), UidOf(text.Split('\n', 2)[0]), name)
+			{
+				ClassName = document?.Root.ClassName ?? document?.ScriptClass,
+			};
+			if (document != null && document.Root.Properties.TryGetValue("description", out TresValue description)
+				&& description.Kind == ETresValue.String && description.Text.Length > 0)
+			{
+				reference.Description = description.Text;
+			}
+			Add(table, name, reference);
 		}
 	}
 
