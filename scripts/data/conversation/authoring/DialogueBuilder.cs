@@ -12,7 +12,7 @@ public static class DialogueBuilder
 
 	// `options` keyword: the player cannot close the conversation while this
 	// branch is showing (its lines, then its chooser).
-	const string UndismissableOption = "undismissable";
+	public const string UndismissableOption = "undismissable";
 
 	// `options` keyword: a world script raises this branch. It only silences the
 	// warning that nothing reaches it.

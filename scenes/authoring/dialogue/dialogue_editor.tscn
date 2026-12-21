@@ -1,0 +1,160 @@
+[gd_scene format=3 uid="uid://1brp75cw5njuk"]
+
+[ext_resource type="Script" uid="uid://euy6lnzufaecj" path="res://scripts/authoring/dialogue/DialogueEditor.cs" id="1"]
+[ext_resource type="Resource" uid="uid://4s4aicwalrh55" path="res://resources/data/world_authoring/editor/dialogue_editor.tres" id="2"]
+[ext_resource type="PackedScene" uid="uid://a3gktu7xp0dfd" path="res://scenes/authoring/dialogue/dialogue_character_list.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://7eeowa02gnq4r" path="res://scenes/authoring/dialogue/dialogue_row_list.tscn" id="4"]
+[ext_resource type="PackedScene" uid="uid://h58y73wr10sde" path="res://scenes/authoring/dialogue/dialogue_inspector.tscn" id="5"]
+[ext_resource type="PackedScene" uid="uid://vpjfe5my6d8qr" path="res://scenes/authoring/dialogue/dialogue_problems_panel.tscn" id="6"]
+[ext_resource type="PackedScene" uid="uid://ennamkvowggyk" path="res://scenes/authoring/dialogue/dialogue_picker.tscn" id="7"]
+[ext_resource type="PackedScene" uid="uid://kwp61f6f7sqfs" path="res://scenes/authoring/dialogue/dialogue_name_prompt.tscn" id="8"]
+
+[node name="DialogueEditor" type="Control" node_paths=PackedStringArray("characterList", "rowList", "inspector", "problemsPanel", "backButton", "saveButton", "undoButton", "redoButton", "status", "diskBar", "diskLabel", "reloadButton", "keepButton", "diskTimer", "picker", "namePrompt", "message", "question", "unsavedQuestion")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+settings = ExtResource("2")
+characterList = NodePath("Margin/Column/Views/Top/CharacterList")
+rowList = NodePath("Margin/Column/Views/Top/Rows/RowList")
+inspector = NodePath("Margin/Column/Views/Top/Rows/Inspector")
+problemsPanel = NodePath("Margin/Column/Views/ProblemsPanel")
+backButton = NodePath("Margin/Column/Toolbar/BackButton")
+saveButton = NodePath("Margin/Column/Toolbar/SaveButton")
+undoButton = NodePath("Margin/Column/Toolbar/UndoButton")
+redoButton = NodePath("Margin/Column/Toolbar/RedoButton")
+status = NodePath("Margin/Column/Toolbar/Status")
+diskBar = NodePath("Margin/Column/DiskBar")
+diskLabel = NodePath("Margin/Column/DiskBar/Label")
+reloadButton = NodePath("Margin/Column/DiskBar/ReloadButton")
+keepButton = NodePath("Margin/Column/DiskBar/KeepButton")
+diskTimer = NodePath("DiskTimer")
+picker = NodePath("Picker")
+namePrompt = NodePath("NamePrompt")
+message = NodePath("Message")
+question = NodePath("Question")
+unsavedQuestion = NodePath("UnsavedQuestion")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.23, 0.23, 0.26, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Column" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Toolbar" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackButton" type="Button" parent="Margin/Column/Toolbar"]
+layout_mode = 2
+text = "Back"
+
+[node name="SaveButton" type="Button" parent="Margin/Column/Toolbar"]
+layout_mode = 2
+tooltip_text = "Save every changed character and compile (Ctrl+S)"
+text = "Save"
+
+[node name="UndoButton" type="Button" parent="Margin/Column/Toolbar"]
+layout_mode = 2
+text = "Undo"
+
+[node name="RedoButton" type="Button" parent="Margin/Column/Toolbar"]
+layout_mode = 2
+text = "Redo"
+
+[node name="Status" type="Label" parent="Margin/Column/Toolbar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="DiskBar" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+visible = false
+
+[node name="Label" type="Label" parent="Margin/Column/DiskBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+clip_text = true
+
+[node name="ReloadButton" type="Button" parent="Margin/Column/DiskBar"]
+layout_mode = 2
+text = "Reload"
+
+[node name="KeepButton" type="Button" parent="Margin/Column/DiskBar"]
+layout_mode = 2
+tooltip_text = "The next save replaces what is on disk"
+text = "Keep mine"
+
+[node name="Views" type="VSplitContainer" parent="Margin/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Top" type="HSplitContainer" parent="Margin/Column/Views"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="CharacterList" parent="Margin/Column/Views/Top" instance=ExtResource("3")]
+layout_mode = 2
+
+[node name="Rows" type="HSplitContainer" parent="Margin/Column/Views/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="RowList" parent="Margin/Column/Views/Top/Rows" instance=ExtResource("4")]
+layout_mode = 2
+
+[node name="Inspector" parent="Margin/Column/Views/Top/Rows" instance=ExtResource("5")]
+layout_mode = 2
+
+[node name="ProblemsPanel" parent="Margin/Column/Views" instance=ExtResource("6")]
+layout_mode = 2
+
+[node name="DiskTimer" type="Timer" parent="."]
+wait_time = 2.0
+
+[node name="Picker" parent="." instance=ExtResource("7")]
+visible = false
+
+[node name="NamePrompt" parent="." instance=ExtResource("8")]
+visible = false
+
+[node name="Message" type="AcceptDialog" parent="."]
+title = "Dialogue"
+size = Vector2i(900, 240)
+dialog_autowrap = true
+
+[node name="Question" type="ConfirmationDialog" parent="."]
+title = "Dialogue"
+size = Vector2i(900, 240)
+dialog_autowrap = true
+
+[node name="UnsavedQuestion" type="ConfirmationDialog" parent="."]
+title = "Unsaved changes"
+size = Vector2i(900, 240)
+ok_button_text = "Save"
+dialog_autowrap = true

@@ -2687,6 +2687,11 @@ public static class CVars
     // data-side twin of shader_check / block_check.
     public static CVarBool resourceCheck = new CVarBool("resource_check", false);
 
+    // Dialogue editor check: `--headless -- "dialogue_check 1"` drives the real
+    // screen over every conversation, on a scratch copy, then quits. Run windowed
+    // with a folder instead of 1, it also saves pictures of the screen there.
+    public static CVarString dialogueCheck = new CVarString("dialogue_check", "");
+
     // Unattended driver for the setup verbs. CLI cvar args run in Main._Ready,
     // before a world exists, so a launch line cannot call tp / spawn / give /
     // setup directly — they need a running game. `exec` holds a semicolon-

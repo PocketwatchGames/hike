@@ -20,6 +20,26 @@ public sealed class DialogueResolver
 		_problems = problems;
 	}
 
+	// One command as `document` would read it, for showing on its own. `error` is
+	// what is wrong with it, or null.
+	public static DialogueCommand Read(DialogueNameIndex index, DialogueDocument document, DialogueRow row, string token, bool isCondition, out string error)
+	{
+		var problems = new DialogueProblemList();
+		var resolver = new DialogueResolver(index, new DialogueVariables(), problems);
+		var character = new DialogueCharacter { Document = document };
+		var command = new DialogueCommand { Token = token };
+		if (isCondition)
+		{
+			resolver.ResolveCondition(character, command, row);
+		}
+		else
+		{
+			resolver.ResolveActions(character, new List<DialogueCommand> { command }, row);
+		}
+		error = problems.All.Count > 0 ? problems.All[0].Message : null;
+		return command;
+	}
+
 	public void Resolve(DialogueCharacter character)
 	{
 		foreach (DialogueEntry entry in character.Entries)

@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://1u2k0e8aqpwsr"]
+
+[ext_resource type="Script" uid="uid://w8627fiyb372b" path="res://scripts/authoring/dialogue/DialogueField.cs" id="1"]
+
+[node name="DialogueField" type="VBoxContainer" node_paths=PackedStringArray("titleLabel", "hintLabel", "line", "pickButton")]
+size_flags_horizontal = 3
+script = ExtResource("1")
+titleLabel = NodePath("Header/Title")
+hintLabel = NodePath("Header/Hint")
+line = NodePath("Body/Box")
+pickButton = NodePath("Body/PickButton")
+
+[node name="Header" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.75, 0.8, 1)
+
+[node name="Hint" type="Label" parent="Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+
+[node name="Body" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Box" type="LineEdit" parent="Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PickButton" type="Button" parent="Body"]
+layout_mode = 2
+visible = false
+size_flags_vertical = 0
+text = "..."

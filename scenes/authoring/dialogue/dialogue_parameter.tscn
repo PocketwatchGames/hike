@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://44res7ka7dvt3"]
+
+[ext_resource type="Script" uid="uid://esn2gj502jtxk" path="res://scripts/authoring/dialogue/DialogueParameter.cs" id="1"]
+
+[node name="DialogueParameter" type="HBoxContainer" node_paths=PackedStringArray("box", "pickButton")]
+size_flags_horizontal = 3
+script = ExtResource("1")
+box = NodePath("Box")
+pickButton = NodePath("PickButton")
+
+[node name="Box" type="LineEdit" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(110, 0)
+size_flags_horizontal = 3
+
+[node name="PickButton" type="Button" parent="."]
+layout_mode = 2
+text = "..."

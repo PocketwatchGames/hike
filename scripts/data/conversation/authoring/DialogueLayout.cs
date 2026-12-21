@@ -50,6 +50,22 @@ public sealed class DialogueLayout
 		}
 	}
 
+	public DialogueLayout Copy()
+	{
+		var copy = new DialogueLayout();
+		copy.CopyFrom(this);
+		return copy;
+	}
+
+	public void CopyFrom(DialogueLayout other)
+	{
+		_positions.Clear();
+		foreach (KeyValuePair<string, (int X, int Y)> node in other._positions)
+		{
+			_positions.Add(node.Key, node.Value);
+		}
+	}
+
 	static int Round(double value)
 	{
 		return (int)Math.Round(value, MidpointRounding.AwayFromZero);

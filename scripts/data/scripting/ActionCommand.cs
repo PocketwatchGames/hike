@@ -90,6 +90,12 @@ public sealed class ActionCommand
         return tokens;
     }
 
+    // The reverse: a cell holding these tokens.
+    public static string JoinCell(IEnumerable<string> tokens)
+    {
+        return string.Join(";", tokens);
+    }
+
     // One action token, or null with `error` saying why.
     public static ActionCommand Parse(string token, out string error)
     {
@@ -133,7 +139,7 @@ public sealed class ActionCommand
     }
 
     // The first inline form `token` starts as, or null.
-    private static CommandDescriptor Find(IReadOnlyList<CommandDescriptor> commands, string token)
+    internal static CommandDescriptor Find(IReadOnlyList<CommandDescriptor> commands, string token)
     {
         foreach (CommandDescriptor descriptor in commands)
         {
@@ -289,16 +295,13 @@ public sealed class ActionCommand
     // Longest first so "+=" is not read as "=" and ">=" is not read as ">".
     private static readonly string[] Operators = { "+=", "!=", ">=", "<=", "==", "=", ">", "<" };
 
-    // `<name><op><value>`. A write takes `=true`, `=false`, `=<int>` or `+=<int>`;
-    // a test takes every operator but `+=`, or a bare name for `=true`.
-    private static ActionCommand ReadVariable(CommandDescriptor descriptor, string token, out string error)
+    // `op` is empty when there is none.
+    internal static void SplitVariable(string body, out string name, out string op, out string value)
     {
-        error = null;
-        string body = token.Substring(descriptor.Prefix.Length).Trim();
         // Earliest operator wins; on a tie the longest does, so "customs+=1"
         // splits on "+=" rather than on the "=" one character later.
         int split = body.Length;
-        string op = "";
+        op = "";
         foreach (string candidate in Operators)
         {
             int at = body.IndexOf(candidate, StringComparison.Ordinal);
@@ -308,8 +311,17 @@ public sealed class ActionCommand
                 op = candidate;
             }
         }
-        string name = body.Substring(0, split).Trim();
-        string value = body.Substring(split + op.Length).Trim();
+        name = body.Substring(0, split).Trim();
+        value = body.Substring(split + op.Length).Trim();
+    }
+
+    // `<name><op><value>`. A write takes `=true`, `=false`, `=<int>` or `+=<int>`;
+    // a test takes every operator but `+=`, or a bare name for `=true`.
+    private static ActionCommand ReadVariable(CommandDescriptor descriptor, string token, out string error)
+    {
+        error = null;
+        string body = token.Substring(descriptor.Prefix.Length).Trim();
+        SplitVariable(body, out string name, out string op, out string value);
         if (name.Length == 0)
         {
             return Fail(token, "names no variable", out error);
@@ -370,9 +382,28 @@ public sealed class ActionCommand
     // ---- Understanding --------------------------------------------------------
 
     // Anything else starting with the word is the name of a condition file.
-    private static bool IsUnderstandsTest(string token, string prefix)
+    internal static bool IsUnderstandsTest(string token, string prefix)
     {
         return token.Length > prefix.Length && ":><=!".Contains(token[prefix.Length]);
+    }
+
+    // `:<language>`, the operator and the rest; false when there is no operator.
+    internal static bool SplitUnderstands(string body, out string language, out string op, out string value)
+    {
+        int at = body.IndexOfAny(new[] { '>', '<', '=', '!' });
+        language = at < 0 ? body.Trim() : body.Substring(0, at).Trim();
+        op = null;
+        value = "";
+        if (at < 0)
+        {
+            return false;
+        }
+        string rest = body.Substring(at);
+        op = rest.StartsWith(">=", StringComparison.Ordinal) ? ">="
+            : rest.StartsWith("<", StringComparison.Ordinal) && !rest.StartsWith("<=", StringComparison.Ordinal) ? "<"
+            : null;
+        value = op == null ? rest : rest.Substring(op.Length).Trim().TrimEnd('%').Trim();
+        return true;
     }
 
     // Only >= and < exist: the gate and its negation, which is every way the two
@@ -381,25 +412,18 @@ public sealed class ActionCommand
     {
         error = null;
         string body = token.Substring(descriptor.Prefix.Length).Trim();
-        int opAt = body.IndexOfAny(new[] { '>', '<', '=', '!' });
-        if (opAt < 0)
+        if (!SplitUnderstands(body, out string languagePart, out string op, out string value))
         {
             return Fail(token, "has no threshold - say e.g. 'understands>=60%'", out error);
         }
-        string languagePart = body.Substring(0, opAt).Trim();
         if (languagePart.Length > 0 && (languagePart[0] != ':' || languagePart.Length == 1))
         {
             return Fail(token, "- name a language as 'understands:<id>>=60%'", out error);
         }
-        string rest = body.Substring(opAt);
-        string op = rest.StartsWith(">=", StringComparison.Ordinal) ? ">="
-            : rest.StartsWith("<", StringComparison.Ordinal) && !rest.StartsWith("<=", StringComparison.Ordinal) ? "<"
-            : null;
         if (op == null)
         {
             return Fail(token, "- an understanding gate is '>=' or '<' (the gate and its negation)", out error);
         }
-        string value = rest.Substring(op.Length).Trim().TrimEnd('%').Trim();
         if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int percent) || percent < 0 || percent > 100)
         {
             return Fail(token, $"compares against '{value}', which is not a whole percent from 0 to 100", out error);

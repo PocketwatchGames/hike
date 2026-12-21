@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using static TestTree;
 
@@ -366,6 +367,63 @@ static class CommandTests
 			count++;
 		}
 		Check.True(count >= 50, $"only {count} commands found");
+	}
+
+	// What the dialogue tool's pickers do to a cell: read it, set each value to what
+	// it already is, write it back.
+	public static void ADraftWritesBackWhatItRead()
+	{
+		var tokens = new HashSet<(string, bool)>();
+		void Add(DialogueRow row)
+		{
+			ActionCommand.SplitCell(row.Condition).ForEach(t => tokens.Add((t, true)));
+			ActionCommand.SplitCell(row.OnStart).ForEach(t => tokens.Add((t, false)));
+			ActionCommand.SplitCell(row.OnComplete).ForEach(t => tokens.Add((t, false)));
+		}
+		using var tree = new TestTree();
+		tree.Guard(CompilerTests.Everything);
+		foreach (DialogueDocument document in DialogueReader.ReadWorlds(Check.RepoRoot, new DialogueProblemList()).Concat(tree.Read(new DialogueProblemList())).SelectMany(w => w.Documents))
+		{
+			document.Rows.ToList().ForEach(Add);
+		}
+		foreach ((string token, bool condition) in tokens)
+		{
+			CommandDraft draft = CommandDraft.Read(token, condition);
+			Check.True(draft != null, $"'{token}' cannot be drafted");
+			for (int i = 0; i < draft.Values.Count; i++)
+			{
+				draft.Set(i, draft.Values[i]);
+			}
+			Check.Equal(token.Replace(" ", "").Replace("=true", ""), draft.Write().Replace(" ", "").Replace("=true", ""), "written back");
+			CommandDraft again = CommandDraft.Read(draft.Write(), condition);
+			Check.Equal(draft.Write(), again?.Write(), "read again");
+		}
+		Check.True(tokens.Count > 30, $"only {tokens.Count} commands");
+	}
+
+	// Picking a kind must not lose the row to an unreadable cell, or let one value
+	// spill into the next.
+	public static void ANewDraftCanBeReadBack()
+	{
+		foreach (CommandDescriptor descriptor in CommandRegistry.Actions.Concat(CommandRegistry.Conditions))
+		{
+			if (descriptor.Prefix == null)
+			{
+				continue;
+			}
+			bool condition = CommandRegistry.Conditions.Contains(descriptor);
+			CommandDraft draft = CommandDraft.New(descriptor);
+			CommandDraft again = CommandDraft.Read(draft.Write(), condition);
+			Check.True(again != null && again.Descriptor == descriptor, $"a new {descriptor.Template} writes '{draft.Write()}'");
+			for (int i = 0; i < draft.Values.Count; i++)
+			{
+				if (descriptor.Parameters[i].Type != ECommandParameter.Operator)
+				{
+					draft.Set(i, "a b;c\"");
+				}
+			}
+			Check.Equal(1, ActionCommand.SplitCell(draft.Write()).Count, $"{descriptor.Template} is one command whatever is typed");
+		}
 	}
 
 	// Placement hooks, the actions authored inline on trigger boxes, and every

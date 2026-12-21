@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 
 // What a world script's string constant NAMES, so worldmap_check can hold it
 // against the world it scripts. A name in C# is otherwise invisible to every
@@ -36,5 +38,21 @@ public sealed class ConversationKeyAttribute : Attribute
     public ConversationKeyAttribute(string speaker)
     {
         Speaker = speaker;
+    }
+}
+
+// The string constants a world script declares, tagged or not.
+public static class WorldScriptNames
+{
+    public static IEnumerable<(FieldInfo Field, string Value)> In(WorldScriptData script)
+    {
+        const BindingFlags Statics = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
+        foreach (FieldInfo field in script?.GetType().GetFields(Statics) ?? Array.Empty<FieldInfo>())
+        {
+            if (field.IsLiteral && field.GetRawConstantValue() is string value)
+            {
+                yield return (field, value);
+            }
+        }
     }
 }

@@ -77,6 +77,14 @@ public sealed class DialogueProblemList
 		Add(EDialogueSeverity.Warning, file, line, null, message);
 	}
 
+	// Adds everything `other` holds.
+	public void Add(DialogueProblemList other)
+	{
+		_problems.AddRange(other._problems);
+		Errors += other.Errors;
+		Warnings += other.Warnings;
+	}
+
 	void Add(EDialogueSeverity severity, string file, int line, DialogueRow row, string message)
 	{
 		_problems.Add(new DialogueProblem { Severity = severity, File = file, Line = line, Row = row, Message = message });

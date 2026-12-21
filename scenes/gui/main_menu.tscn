@@ -10,7 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/gui/credits_screen.tscn" id="9_credits"]
 [ext_resource type="Resource" uid="uid://p5uvvad4km0p" path="res://resources/data/test_scenarios/across_bridge.tres" id="10_bridge"]
 
-[node name="MainMenu" type="Control" unique_id=316901958 node_paths=PackedStringArray("versionLabel", "buttonPanel", "fileSelector", "controlsScreen", "creditsScreen", "creditsCorner", "profileScreen", "worldList", "openDialog", "newDialog", "errorDialog", "scenariosButton")]
+[node name="MainMenu" type="Control" unique_id=316901958 node_paths=PackedStringArray("versionLabel", "buttonPanel", "fileSelector", "controlsScreen", "creditsScreen", "creditsCorner", "profileScreen", "worldList", "openDialog", "newDialog", "errorDialog", "scenariosButton", "dialogueEditorButton")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -34,6 +34,7 @@ worldOptions = [ExtResource("3_worldgen"), ExtResource("5_swampgen")]
 worldOptionLabels = PackedStringArray("Default", "Swamp")
 newWorldMapTemplate = ExtResource("8_newmap")
 scenariosButton = NodePath("HBoxContainer/PanelContainer/VBoxContainer/ScenariosButton")
+dialogueEditorButton = NodePath("HBoxContainer/PanelContainer/VBoxContainer/DialogueEditorButton")
 scenarios = [ExtResource("10_bridge")]
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=78349871]
@@ -99,6 +100,11 @@ text = "World Editor"
 layout_mode = 2
 theme_type_variation = &"ParchmentButton"
 text = "World Map Painter"
+
+[node name="DialogueEditorButton" type="Button" parent="HBoxContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_type_variation = &"ParchmentButton"
+text = "Dialogue Editor"
 
 [node name="ControlsButton" type="Button" parent="HBoxContainer/PanelContainer/VBoxContainer" unique_id=1112579681]
 layout_mode = 2
@@ -217,6 +223,7 @@ title = "Can't do that"
 [connection signal="pressed" from="HBoxContainer/PanelContainer/VBoxContainer/ScenariosButton" to="." method="ShowScenarioOptions"]
 [connection signal="pressed" from="HBoxContainer/PanelContainer/VBoxContainer/WorldEditorButton" to="." method="ShowEditorOptions"]
 [connection signal="pressed" from="HBoxContainer/PanelContainer/VBoxContainer/WorldMapPainterButton" to="." method="ShowPainterOptions"]
+[connection signal="pressed" from="HBoxContainer/PanelContainer/VBoxContainer/DialogueEditorButton" to="." method="OpenDialogueEditor"]
 [connection signal="pressed" from="HBoxContainer/PanelContainer/VBoxContainer/ControlsButton" to="." method="ShowControls"]
 [connection signal="pressed" from="CreditsContainer/CreditsButton" to="." method="ShowCredits"]
 [connection signal="item_activated" from="File Selector/VBoxContainer/ItemList" to="." method="OnWorldActivated"]

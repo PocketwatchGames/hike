@@ -40,6 +40,21 @@ public sealed class DialogueResource
 	}
 }
 
+// Something a cell can name, as a picker offers it.
+public sealed class DialogueName
+{
+	// What goes in the cell.
+	public readonly string Text;
+	// What it is, in plain English; empty when the name says it.
+	public readonly string Description;
+
+	public DialogueName(string text, string description = "")
+	{
+		Text = text;
+		Description = description;
+	}
+}
+
 // A variable declared by hand under worlds/shared/script_variables/.
 public sealed class DialogueAuthoredVariable
 {
@@ -202,6 +217,64 @@ public sealed class DialogueNameIndex
 			ECommandParameter.ConditionFile => Pick(_conditions, world, name),
 			_ => throw new ArgumentException($"a {type} names no file", nameof(type)),
 		};
+	}
+
+	// Every name Find would accept from `world`'s dialogue for this kind of thing,
+	// each once, in name order. Empty for a kind nothing indexes: a placement, a
+	// behavior node, the speaker's own variables.
+	public List<DialogueName> Names(ECommandParameter type, string world)
+	{
+		var names = new List<DialogueName>();
+		void AddFiles(Dictionary<string, List<DialogueResource>> table)
+		{
+			foreach (string name in table.Keys)
+			{
+				DialogueResource file = Pick(table, world, name);
+				if (file != null)
+				{
+					bool describes = type is ECommandParameter.ActionFile or ECommandParameter.ConditionFile;
+					names.Add(new DialogueName(file.Name, describes ? file.Describe() : ""));
+				}
+			}
+		}
+		switch (type)
+		{
+			case ECommandParameter.Item or ECommandParameter.Recipe:
+				AddFiles(_items);
+				break;
+			case ECommandParameter.Quest:
+				AddFiles(_quests);
+				break;
+			case ECommandParameter.ActionFile:
+				AddFiles(_actions);
+				break;
+			case ECommandParameter.ConditionFile:
+				AddFiles(_conditions);
+				break;
+			case ECommandParameter.StatusEffect or ECommandParameter.Region or ECommandParameter.Bestiary:
+				if (_byScriptClass.TryGetValue(new CommandParameter(type, "").FileClass, out Dictionary<string, List<DialogueResource>> files))
+				{
+					AddFiles(files);
+				}
+				break;
+			case ECommandParameter.Language:
+				foreach (string id in _languageIds)
+				{
+					if (Language(world, id) != null)
+					{
+						names.Add(new DialogueName(id));
+					}
+				}
+				break;
+			case ECommandParameter.Variable:
+				foreach (string id in _authoredVariables.Keys)
+				{
+					names.Add(new DialogueName(id));
+				}
+				break;
+		}
+		names.Sort((a, b) => string.CompareOrdinal(a.Text, b.Text));
+		return names;
 	}
 
 	// Every folder under worlds/, shared included, in name order.

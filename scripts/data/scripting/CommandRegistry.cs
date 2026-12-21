@@ -270,6 +270,7 @@ public static class CommandRegistry
     // or false has two ordinals of its own, IsTrue and IsFalse, before these.
     public static readonly string[] WriteOperators = { "=", "+=" };
     public static readonly string[] TestOperators = { "=", "!=", ">", ">=", "<", "<=" };
+    public static readonly string[] UnderstandsOperators = { ">=", "<" };
     private const int IsTrueOp = 0;
     private const int IsFalseOp = 1;
     private const int FirstNumberOp = 2;

@@ -387,3 +387,57 @@ A new command that can take the speaker away for good needs `MayRemoveSpeaker` i
 - **Telling the two length warnings apart:** `DialogueProblem.Length` is `OverTarget` or `OverCeiling`; every other problem has `Fits`. For a live badge use `limits.Judge(TextMarkup.CountWords(text))`. Export the limits as settings and pass them to `Check`.
 - **Step 7:** `DialogueValidator.ReachedBranches(character)` gives the branches a conversation can get to.
 - **Step 8:** the preview is where the comprehension gate can be seen. An `understands>=N` choice in a foreign language can still be hidden by the gate even when its condition passes.
+
+## Step 5: tool shell
+
+"Dialogue Editor" on the main menu opens a screen with every character on the left, the selected character's rows in the middle, the selected row's fields on the right and the problems below. Everything the later views need (edits, undo, selection, saving) is one object they share.
+
+### What was built
+
+**The model**, plain C#, in `scripts/data/conversation/authoring/` unless a path is given:
+
+| File | What it does |
+| --- | --- |
+| `DialogueWorkspace.cs` | Everything open in the tool: files, selection, edits, renames, new and deleted characters, saving, changes on disk, problems |
+| `DialogueFile.cs` | One character's file and layout, as they are now and as they are on disk |
+| `DialogueHistory.cs` | Undo and redo, as whole-file snapshots that keep each row's identity |
+| `DialogueRename.cs` | Renames a branch or choice group and every `goto` to it |
+| `DialogueReferences.cs` | Finds the resources and scenes that use a conversation, before it is deleted |
+| `DialogueFields.cs` | Which row holds a branch's value, which columns a row uses, what a `goto` can lead to |
+| `scripts/data/scripting/CommandDraft.cs` | One action or condition as a verb and parameters, from its text and back. Text it can't take apart stays plain text |
+
+**The screen** is in `scripts/authoring/dialogue/`, with its scenes in `scenes/authoring/dialogue/`. `DialogueEditor` holds the workspace, buttons, keys and dialogs. `DialogueCharacterList`, `DialogueRowList`, `DialogueInspector` and `DialogueProblemsPanel` are its views. Word limits, colours and undo depth are in `resources/data/world_authoring/editor/dialogue_editor.tres`.
+
+**`DialogueScriptNames`** finds the script that names a branch, using `WorldScriptNames.In`, which `worldmap_check` now uses too.
+
+**`dialogue_check`** (`--headless -- "dialogue_check 1"`, about 80s) copies the content to a temp folder, opens the real screen on the copy, types in every box of every row, undoes it, saves, and compares the files byte for byte. It also tries renaming, refusals, new and deleted characters, files changed on disk and closing with unsaved work. Run windowed with a folder instead of `1`, it saves pictures there.
+
+**Speed**, on the real content: opens in 0.8s, 5 to 7 ms per key press, checking included.
+
+### Differences from the spec
+
+- **`id` can't be typed.** It is permanent, so the box is locked. A broken or copied id gets a "New id" button.
+- **Saving compiles every character**, as the build does, and writes only files whose content changed. If any character has an error, the edited files are still saved but nothing is compiled, and the status line says so.
+- **A file changed on disk** shows a bar with Reload and Keep mine, not a dialog, and nothing saves until one is chosen. Undo brings back unsaved work that Reload replaced.
+- **A file that can't be read properly** (a tab in a value, a broken header) is listed with its problem but can't be edited, because saving it would lose text.
+- **Deleting a character** is refused while any resource or scene uses its conversation, not only an `NpcData`.
+- **A script constant whose speaker can't be found** blocks renaming that branch for every character in its world.
+- **An unknown column** is kept through a save but not shown.
+
+### Not done
+
+- **Rows can't be added, split, moved or deleted yet.** Step 6 has adding and splitting. No step has deleting.
+- **Markup colouring and completion** in the text box. No step names it; step 6 is the natural place.
+- **Word badges, the amber and red fields, and quotes changing as you type** are step 6's. Curly quotes are already converted in the row; the box keeps showing what was typed until it is left.
+- **The build always uses limits of 18 and 25.** Changing them in `dialogue_editor.tres` changes only the tool.
+
+### For the next steps
+
+- **Adding a view:** implement `IDialogueView`, give `DialogueEditor` an `[Export]` for it and add it to `Views`. `Repaint` runs at most once a frame after any change.
+- **Changing rows:** always inside `Workspace.Edit`, or `Workspace.Type` for a box being typed in, which makes the whole visit one undo step. Call `Commit` when the box loses focus. Change `Layout` inside `Edit` too, and it undoes with the rest.
+- **Filling a text box:** use `DialogueWidgets.Show`, which leaves the caret alone unless the value really changed.
+- **A branch's `goto`, `language`, `condition` and `options`** can sit on any of its rows. Use `DialogueFields.Home` to find the one to read or write.
+- **Shared parts:** `picker`, `namePrompt`, `Say` (status line), `Tell` and `Confirm` on `DialogueEditor`.
+- **New rows** can be left without an id. They get one when the edit is committed.
+- **Undo goes back to the row that was selected when the edit was made.** Redoing an insert therefore selects the old row, not the new one.
+- **Extend `DialogueCheck`** for each new view.

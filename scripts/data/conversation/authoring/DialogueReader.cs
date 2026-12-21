@@ -12,32 +12,53 @@ public static class DialogueReader
 	// description and its npcvars.
 	static readonly Regex CharacterName = new Regex("^[a-z][a-z0-9]*(_[a-z0-9]+)*$", RegexOptions.CultureInvariant);
 
-	// Every world that has dialogue, by name, each with its characters by name.
-	public static List<DialogueWorld> ReadWorlds(string repoRoot, DialogueProblemList problems)
+	public static bool IsCharacterName(string name)
 	{
-		var worlds = new List<DialogueWorld>();
+		return CharacterName.IsMatch(name);
+	}
+
+	// Every world folder in name order, shared/ included.
+	public static List<string> WorldNames(string repoRoot, DialogueProblemList problems)
+	{
+		var names = new List<string>();
 		string worldsDir = DialoguePaths.Worlds(repoRoot);
 		if (!Directory.Exists(worldsDir))
 		{
 			problems.Error(worldsDir, 0, $"worlds folder not found: {worldsDir}");
-			return worlds;
+			return names;
 		}
-		var directories = new List<string>(Directory.GetDirectories(worldsDir));
-		directories.Sort(StringComparer.Ordinal);
-		foreach (string directory in directories)
+		foreach (string directory in Directory.GetDirectories(worldsDir))
 		{
-			string name = Path.GetFileName(directory);
-			string conversations = DialoguePaths.Conversations(repoRoot, name);
-			if (!Directory.Exists(conversations))
-			{
-				continue;
-			}
-			var files = new List<string>(Directory.GetFiles(conversations, "*.tsv", SearchOption.TopDirectoryOnly));
+			names.Add(Path.GetFileName(directory));
+		}
+		names.Sort(StringComparer.Ordinal);
+		return names;
+	}
+
+	// The full paths of a world's dialogue files, in the order they are compiled.
+	public static List<string> FilesOf(string repoRoot, string world)
+	{
+		string conversations = DialoguePaths.Conversations(repoRoot, world);
+		var files = new List<string>();
+		if (Directory.Exists(conversations))
+		{
+			files.AddRange(Directory.GetFiles(conversations, "*.tsv", SearchOption.TopDirectoryOnly));
+			files.Sort(StringComparer.Ordinal);
+		}
+		return files;
+	}
+
+	// Every world that has dialogue, by name, each with its characters by name.
+	public static List<DialogueWorld> ReadWorlds(string repoRoot, DialogueProblemList problems)
+	{
+		var worlds = new List<DialogueWorld>();
+		foreach (string name in WorldNames(repoRoot, problems))
+		{
+			List<string> files = FilesOf(repoRoot, name);
 			if (files.Count == 0)
 			{
 				continue;
 			}
-			files.Sort(StringComparer.Ordinal);
 			var world = new DialogueWorld { Name = name };
 			foreach (string file in files)
 			{

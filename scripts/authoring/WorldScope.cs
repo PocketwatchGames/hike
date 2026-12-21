@@ -16,7 +16,7 @@
 // applies this same rule to the names in a sheet, and tools/ compiles it too.
 public static class WorldScope
 {
-    private const string WorldsRoot = "res://resources/data/worlds/";
+    public const string WorldsRoot = "res://resources/data/worlds/";
     private const string Shared = "shared";
 
     // The folder a world's own files live in.

@@ -113,6 +113,22 @@ public sealed class DialogueDocument
 		Insert(index, row);
 	}
 
+	// Replaces every row. A row in both lists stays the same object.
+	public void SetRows(IEnumerable<DialogueRow> rows)
+	{
+		foreach (DialogueRow row in _rows)
+		{
+			row.Document = null;
+		}
+		_rows.Clear();
+		foreach (DialogueRow row in rows)
+		{
+			_rows.Add(row);
+			row.Document = this;
+		}
+		NumberLines();
+	}
+
 	// Where each row lands when the document is written: one line each, under the
 	// header.
 	public void NumberLines()
@@ -176,6 +192,37 @@ public sealed class DialogueRow
 			_extras.Add("");
 		}
 		_extras[index] = DialogueText.SingleLine(value);
+	}
+
+	// Another row holding the same values, in no document.
+	public DialogueRow Copy()
+	{
+		var copy = new DialogueRow();
+		copy.CopyFrom(this);
+		return copy;
+	}
+
+	public void CopyFrom(DialogueRow other)
+	{
+		Array.Copy(other._cells, _cells, _cells.Length);
+		_extras.Clear();
+		_extras.AddRange(other._extras);
+	}
+
+	public bool HasSameValues(DialogueRow other)
+	{
+		if (!_cells.AsSpan().SequenceEqual(other._cells))
+		{
+			return false;
+		}
+		for (int i = 0; i < Math.Max(_extras.Count, other._extras.Count); i++)
+		{
+			if (Extra(i) != other.Extra(i))
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	public string File => Document.File;

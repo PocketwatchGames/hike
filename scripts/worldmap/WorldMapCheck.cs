@@ -306,16 +306,9 @@ public static class WorldMapCheck
         if (script != null)
         {
             string[] declared = EntityHookCommands.DeclaredVariables();
-            const System.Reflection.BindingFlags Statics = System.Reflection.BindingFlags.Static
-                | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
-                | System.Reflection.BindingFlags.FlattenHierarchy;
             string type = script.GetType().Name;
-            foreach (System.Reflection.FieldInfo field in script.GetType().GetFields(Statics))
+            foreach ((System.Reflection.FieldInfo field, string value) in WorldScriptNames.In(script))
             {
-                if (!field.IsLiteral || field.GetRawConstantValue() is not string value)
-                {
-                    continue;
-                }
                 string where = $"{type}.{field.Name} = \"{value}\"";
                 if (field.IsDefined(typeof(PlacementNameAttribute), false))
                 {
