@@ -79,6 +79,7 @@ Measured warm on this machine, so the choice is by cost rather than by feel:
 | `spawn_check` (boot + every spawn list resolved) | ~4s |
 | `resource_check` (boot + all 776 `.tres` loaded) | ~7s |
 | `font_check` (boot + UI font + every language's glyph block) | ~3s |
+| `dialogue_check` (types in every field of every conversation row through the real Dialogue Editor, on a scratch copy) | ~80s |
 | `autostart` to `[Load] Total (to fade start)`, worldgen cache HIT | ~4.5s (world load ~0.9s, chunk-mesh fill ~1.5s, entity spawn ~1.2s) |
 | a full self-quitting headless smoke run (`exec ...; quit`), cache HIT | ~10s wall |
 | A full `.hike` bake of the painted world (`worldmap_bake`, 6.9k chunks) | ~33s |
@@ -949,6 +950,12 @@ wants falls straight out of it:
   `DialogueCompiler`). It must stay plain C#, because tools compile it without Godot.
 - **`<character>.layout.json`** beside a file holds node positions for the dialogue
   editor. The build never reads it.
+- **The Dialogue Editor** (main menu; `scripts/authoring/dialogue/`) is thin views over
+  one `DialogueWorkspace`. A view implements `IDialogueView` and changes rows only
+  inside `Workspace.Edit` / `Type`, which is what gives it undo, saving and the other
+  views' repaint. Logic that needs no Godot goes in the workspace and its tests
+  (`tools/dialogue_tests`); `dialogue_check` drives the real screen. It refuses to
+  rename a branch a world script names, so tag such constants `[ConversationKey]`.
 - **`name` and `description` describe the CHARACTER**, once each, on any of its rows
   (`ConversationData.nameLocKey` / `descriptionLocKey`, text under `<character>_name` /
   `_description`). The panel's name box shows the description until the party knows
