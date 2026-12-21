@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TestScenarioData" format=3]
+
+[ext_resource type="Script" uid="uid://ctiaf4vfszxoh" path="res://scripts/data/world/TestScenarioData.cs" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+scenarioName = "spider_nest"
+description = "A forest spider nest beside you, the spider twin of rat_nest: its starting brood appears in a ring around it, and every 45s a missing spider comes out until there are five. Break the nest and no more come."
+commands = "spawn_mob spider_nest_forest"
+metadata/_custom_type_script = "uid://ctiaf4vfszxoh"
