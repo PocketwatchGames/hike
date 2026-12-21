@@ -1,41 +1,17 @@
 using System.Collections.Generic;
-using System.IO;
 
-// The rows of one world, in sheet order: the authored document the rest of this
-// folder turns into a graph and then into the compiled files.
+// Every character of one world: the authored documents the rest of this folder
+// turns into graphs and then into the compiled files.
 public sealed class DialogueWorld
 {
 	public string Name;
-	public List<DialogueRow> Rows = new List<DialogueRow>();
+	public List<DialogueDocument> Documents = new List<DialogueDocument>();
 }
 
-// One row of an authored conversation sheet, columns resolved by header name.
-public sealed class DialogueRow
-{
-	public string File;
-	public int Line;
-	public string Character = "";
-	public string Name = "";
-	public string Description = "";
-	public string Options = "";
-	public string Player = "";
-	public string Key = "";
-	public string Goto = "";
-	public string Language = "";
-	public string Condition = "";
-	public string OnStart = "";
-	public string OnComplete = "";
-	public string Text = "";
-
-	public bool IsPlayer => Player.Trim().Length > 0;
-	public string Where => $"{Path.GetFileName(File)}:{Line}";
-}
-
-// One paragraph of an NPC turn: its generated loc key and the actions that
-// bracket it.
+// One paragraph of an NPC turn and the actions that bracket it. Its loc key is
+// its row's id.
 public sealed class DialogueLine
 {
-	public string Key;
 	public List<DialogueCommand> StartActions;
 	public List<DialogueCommand> CompleteActions;
 	public DialogueRow Row;
@@ -55,6 +31,9 @@ public sealed class DialogueBranch
 	public bool IsPrimaryGroupEntry;
 	// From the `options` cell: false when it says `undismissable`.
 	public bool Dismissable = true;
+	// From the `options` cell: a world script raises this branch, so nothing in the
+	// dialogue has to reach it.
+	public bool Scripted;
 	// First row of the branch, and the rows that claimed its one-per-branch
 	// fields - kept so a second claim can name where the first one was.
 	public DialogueRow Row;
@@ -66,7 +45,9 @@ public sealed class DialogueBranch
 
 public sealed class DialogueResponse
 {
-	public string LocKey = "";
+	// Empty for a silent choice, which the game draws as "...": its row still has
+	// an id, but no text to key.
+	public string LocKey => Row.Text.Length > 0 ? Row.Id : "";
 	public string Language;
 	// The file Language names, once resolved.
 	public DialogueResource LanguageFile;
@@ -97,7 +78,6 @@ public sealed class DialogueEntry
 public sealed class DialogueShopLine
 {
 	public string Moment;
-	public string Key;
 	public DialogueRow Row;
 }
 
@@ -105,18 +85,46 @@ public sealed class DialogueShopLine
 // written from, and the loc rows its text becomes.
 public sealed class DialogueCharacter
 {
-	public string Name;
-	public string World;
+	public DialogueDocument Document;
 	public List<DialogueBranch> Branches = new List<DialogueBranch>();
 	public List<DialogueGroup> Groups = new List<DialogueGroup>();
 	public List<DialogueEntry> Entries = new List<DialogueEntry>();
 	public List<DialogueShopLine> ShopLines = new List<DialogueShopLine>();
-	public List<KeyValuePair<string, string>> Strings = new List<KeyValuePair<string, string>>();
-	public DialogueRow FirstRow;
-	// Loc keys of the speaker's name and description, empty when unset; the
-	// rows that claimed them, so a second claim can name the first.
-	public string NameKey = "";
-	public string DescriptionKey = "";
+	// Rows whose text the game shows, in file order.
+	public List<DialogueRow> TextRows = new List<DialogueRow>();
+	// The rows that give the speaker's name and description; null when none does.
 	public DialogueRow NameRow;
 	public DialogueRow DescriptionRow;
+
+	public string Name => Document.Character;
+	public string World => Document.World;
+
+	public static string NameKeyOf(string character)
+	{
+		return character + "_name";
+	}
+
+	public static string DescriptionKeyOf(string character)
+	{
+		return character + "_description";
+	}
+
+	// The loc rows, key then text. Every row needs its id by now.
+	public List<KeyValuePair<string, string>> Strings()
+	{
+		var strings = new List<KeyValuePair<string, string>>();
+		if (NameRow != null)
+		{
+			strings.Add(new KeyValuePair<string, string>(NameKeyOf(Name), NameRow.Name));
+		}
+		if (DescriptionRow != null)
+		{
+			strings.Add(new KeyValuePair<string, string>(DescriptionKeyOf(Name), DescriptionRow.Description));
+		}
+		foreach (DialogueRow row in TextRows)
+		{
+			strings.Add(new KeyValuePair<string, string>(row.Id, row.Text));
+		}
+		return strings;
+	}
 }

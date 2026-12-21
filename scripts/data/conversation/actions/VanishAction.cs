@@ -2,7 +2,7 @@ using Godot;
 
 // The speaker rises, fades out and stays hidden until a world script brings it
 // back (WorldScriptApi.Reappear) — the escape a story needs, where the fairy's
-// own Escape behavior removes her for good. Named in a sheet's action cell as
+// own Escape behavior removes her for good. Named in an action cell as
 // `vanish` (dialogue_scripts/actions/vanish.tres).
 //
 // Requires ctx.speaker to be a Mob; errors otherwise.

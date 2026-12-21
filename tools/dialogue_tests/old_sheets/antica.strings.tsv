@@ -1,0 +1,115 @@
+key	value
+intro_fairy_description	Glowing Figure
+intro_fairy_greeting_01	It moves! But its eyes are soggy. So soggy.
+intro_fairy_greeting_02	Your friends ran off. The rats ate one. His guts are just ahead!
+intro_fairy_climb_01	Can you fly? No? Climb, then! Press [input:interact] over here.
+intro_fairy_guts_01	Oooh! The rats eated your friend's guts. I tasted too. Only a teensy bit.
+intro_fairy_guts_02	He's still got things in his pockets, though. Come here and press [input:interact]!
+intro_fairy_melee_01	Stinky rats! Bonk 'em with [input:melee]!
+intro_fairy_sneak_01	Or do the sneaky sneaky! Hold [input:sneak] and tiptoe past him!
+intro_fairy_ranged_01	Did you take the pistol out of your friend's guts? Aim it with [input:aim] and go bang with [input:ranged]!
+intro_fairy_this_way_01	Your crewmate went west. Let's hold hands!
+intro_fairy_this_way2_01	Have you heard of the Sanctuary? It sounds so cozy. Will you help me find it? Pleeease?
+intro_fairy_smell_01	Sniff sniff! Your friend went in that house.
+intro_fairy_gross_man_01	There's a man in there. Not your crewmate. Way too hairy.
+intro_fairy_look_01	Hey, Soggy! Open this! Then look around with [input:camera]!
+intro_fairy_tasty_01	Ooh, your friend let her guts out too! She's tasty! Try some!
+intro_fairy_bridge_01	Hello again! Where are you going? Wanna be friends? Let's be friends. Best friends.
+intro_fairy_bridge2_01	If we're best friends I need to know about you and your bits.
+intro_fairy_bridge2_02	Like, how many ponies did you have? Allergic to bees? What are you? Why are you here?
+intro_fairy_trait1_end	Our city is crumbling. I came to find my people refuge. (heroic)
+intro_fairy_trait1_end_2	They sank my ship and pressed me into service. I've nothing left. (survivor)
+intro_fairy_trait1_end_3	The company promised wages and a share. There's something in these lands worth digging up. (opportunistic)
+intro_fairy_bridge3_01	But... what do you like to do? Wanna make bracelets?
+intro_fairy_trait2_end	I'm a fair cook.
+intro_fairy_trait2_end_2	I'm a smith. Find me metal and I'll make you one.
+intro_fairy_trait2_end_3	I was ship's surgeon. Now there's nobody left to heal.
+intro_fairy_bridge4_01	You don't have hair on your shoulders... are you bald all over? What's your name again?
+intro_fairy_bridge4_02	[player_name]! That's a squishy sort of name. I'm Brackish!
+intro_fairy_bridge5_01	But here's the thing: I don't like your face. Want me to fix it? I'm very good at faces.
+intro_fairy_charged_attack_01	Oooh, that weapon's got zip! Hold [input:melee] for magic stuff! Sparkly stuff!
+intro_fairy_charged_attack_02	Charging up drinks oil, though. Y'know, the lantern kind?
+intro_fairy_oil_why_oil	Why oil?
+intro_fairy_why_oil_01	It's squeezed from fossil bones. The hairy people call 'em Primes. But they're fossils. And there's still power in 'em.
+intro_fairy_why_oil_02	So hold it down and go zappy zap!
+intro_fairy_charged_ranged_01	Don't forget, most weapons can charge up for a magic attack! Just keep your oil topped up.
+intro_fairy_shield_01	Oh, what's that? A shield? Hold [input:sneak] and the nasties can't touch you!
+intro_fairy_shield_02	Press [input:sneak] at just the right moment and you'll bash 'em right back!
+festering_man_description	The Festering Man
+festering_man_greeting_01	Another! Sea spat you out too, eh?
+festering_man_greeting_return_01	Hee! The sodden one returns.
+festering_man_language_gestures	Your language is foreign to me. Do you speak the common tongue?
+festering_man_language_convo	Aye. Even her hungry gullet wouldn't keep my flesh down.
+festering_man_gestures_01	[narrate]He shakes his head and points to the library upstairs.[/narrate]
+festering_man_convo_01	My cookpot's empty as my belly. Cook 3 cuts of goblin flesh and we'll both eat! [narrate]He holds up 3 fingers.[/narrate]
+festering_man_mates_impatient	One of my mates came this way. Have you seen her?
+festering_man_mates_hiding	My last crewmate died in the caves, holding your map and your shovel. What are you hiding?
+festering_man_impatient_01	Oh aye, she couldn't wait to quit my little island. Went hunting the bridge key, hee hee!
+festering_man_impatient_02	But I buried it long ago. She traded me her shiny hammer for a spade and a clue!
+festering_man_topics_where	Where did she go?
+festering_man_topics_clue	A clue about the bridge key?
+festering_man_topics_hammer	Trade?
+festering_man_topics_cookpot	What was that about the cookpot?
+festering_man_where_01	Last I saw, she was walking the beach westward.
+festering_man_where_02	Likely ducked out of the rain in the sea caves along the shore.
+festering_man_clue_01	Just a scribble on a scrap. She'll need that shovel to dig it up.
+festering_man_hammer_01	Yes, yes! What've you got? Something shiny?
+festering_man_cookpot_01	Cook 3 cuts of goblin flesh and we'll both eat! [narrate]He holds up 3 fingers.[/narrate]
+festering_man_hiding_01	Hiding? Bah! This island's misery, but that bridge is death. The purple mist waits across the channel.
+festering_man_hiding_02	I buried that key so fools like you would stay put. Go if you must. Follow the map and dig.
+festering_man_hiding_topics_mist	Purple mist?
+festering_man_hiding_topics_end	Trade?
+festering_man_hiding_topics_hiding_cookpot	What was that about the cookpot?
+festering_man_hiding_cookpot_01	Cook 3 cuts of goblin flesh and we'll both eat! [narrate]He holds up 3 fingers.[/narrate]
+festering_man_mist_01	Comes and goes. Hums like cicadas. Worse after dark.
+southfork_guard_name	Southfork Lookout
+southfork_guard_greetings_01	Halt! Who goes there?
+southfork_guard_greeting_response_dangers	I'm [player_name]. My ship struck the shoal, and that island finished what was left of my crew.
+southfork_guard_dangers_01	Ihlani's Rock? If a few nibbling rats did them in, they'd not have lasted long out here anyhow.
+southfork_guard_dangers_02	Southfork's crawling with gobblers. We're all holed up in this tower, and our stores are running thin.
+southfork_guard_topics_southfork	Southfork?
+southfork_guard_topics_gobblers	Gobblers?
+southfork_guard_topics_supplies	Supplies?
+southfork_guard_southfork_01	If there's other settlements out there, we've heard nothing.
+southfork_guard_southfork_02	A hundred years since the Primes left us, and the land's gone to rot.
+southfork_guard_southfork_03	When Southfork falls, won't be a soul left to bury us.
+southfork_guard_southfork_04	Even Bortham's well ain't safe no more, so we haul our water from the falls down in the delta.
+southfork_guard_gobblers_01	Arxfort sits up on the hill. The nobles holed up there, till their water turned black and their servants turned on 'em.
+southfork_guard_gobblers_02	Those servants shriveled up and took the place. A gobbler king sits the throne now.
+southfork_guard_gobblers_03	They've got supplies aplenty, but the gate's too well guarded.
+southfork_guard_gobblers_04	Want in? There's a weak spot in the wall. Found it foraging carrots near Bortham. Bring a hammer.
+southfork_guard_supplies_01	Rats took near everything. Father Beems'll pay dear for his old relics, if you can find 'em. Rats took those too.
+southfork_guard_supplies_02	All I've got left is this pot lid. Makes a fair shield in a pinch. Want it?
+southfork_leader_name	Father Beems
+southfork_leader_greeting_01	Hail, traveller. I am Father Beems. Whence come you?
+southfork_leader_where_shipwrecked	Shipwrecked off Ihlani's Rock.
+southfork_leader_where_refuge	My people seek refuge.
+southfork_leader_shipwrecked_01	Then you've washed up in purgatory, child. The Primes won't help you, and if you hunger, ask the rats.
+southfork_leader_refuge_01	Refuge! Ha! The Primes forsook us long ago. All they left were relics, and the rats have stolen even those.
+southfork_leader_topics_rats	Rats?
+southfork_leader_topics_primes	Primes?
+southfork_leader_topics_end	Trade?
+southfork_leader_rats_01	Overrun, yes. We'll starve before long, but at least we'll be too lean to make the rats a hearty supper.
+southfork_leader_rats_02	Worse, they took what mattered: the relics of our reliquary. Holy objects, child. Objects of great protection.
+southfork_leader_rats_03	If you find any in the rats' nests, I beg you, bring them home.
+southfork_leader_primes_01	Ihlani? Mettex? Roon? You know them not? They made this land. They made YOU. Then they vanished, and left their world to crumble.
+southfork_leader_primes_02	Without them the world has befouled, and something is devouring it. Our slow abandonment gives way to a swifter, crueler end.
+southfork_leader_reward_progress_01	A relic! Praise Ihlani! Have you more?
+southfork_leader_reward_01	My relics! Bless you, child! We may leave the tower again and walk abroad in safety! Praise Ihlani!
+southfork_leader_reward_02	I've a confession, if you'll keep it close. Potie and I quarreled over how to guard against the gobblers.
+southfork_leader_reward_03	He wanted weapons. The... mystical sort. I trusted my relics.
+southfork_leader_reward_04	So I buried his book and reagents on an island in Ihlani's Gift.
+southfork_leader_reward_05	With my relics returned, we'll never need his magic. Here's a map to where it lies.
+southfork_merchant_name	Potie
+southfork_merchant_greeting_01	Ach, a stranger. If it's food ya want, we've none to spare. But I've still got me anvil, if aught needs mendin'.
+southfork_merchant_feed_help	I can fend for myself.
+southfork_merchant_feed_anvil	Anvil?
+southfork_merchant_feed_trade	Trade?
+southfork_merchant_help_01	There's still a patch o' wild carrots over Bortham way, I reckon. But we don't dare go.
+southfork_merchant_help_02	Giant spiders. Not a one of us fancies gettin'... webbed up an'... bitten.
+southfork_merchant_anvil_01	Not that it does me much good now. Can barely leave the tower, what with the rats an' gobblers about.
+southfork_merchant_tower_beem	Rats? Gobblers?
+southfork_merchant_beem_01	Aye. See the old man in the tower? Father Beems. Swore his relics would keep us safe, made me scrap me weapons.
+southfork_merchant_beem_02	Well, the rats took his relics, and now we've got nothin'.
+southfork_merchant_beem_03	Ever since the rats took them relics, the befoulment's been creepin' in. Even the tower stinks of it now.
+southfork_merchant_trade_01	Aye, I've a few bits to trade. Food's what we need most, though, if ya have any.

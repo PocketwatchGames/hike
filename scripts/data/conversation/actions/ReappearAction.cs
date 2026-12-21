@@ -1,6 +1,6 @@
 using Godot;
 
-// The speaker vanishes and fades back in at a named place — the sheet's
+// The speaker vanishes and fades back in at a named place — dialogue's
 // `reappear:<place>` cell. The place is any named painter placement (a
 // `waypoint` is one made for the purpose), looked up in the world's points of
 // interest, so a typo is an error when the action fires.

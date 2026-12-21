@@ -1,0 +1,20 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+southfork_leader_greeting_01	Father Beems				greeting	where						Hail, traveller. I am Father Beems. Whence come you?
+southfork_leader_where_shipwrecked				x	where	shipwrecked						Shipwrecked off Ihlani's Rock.
+southfork_leader_where_refuge				x	where	refuge						My people seek refuge.
+southfork_leader_shipwrecked_01					shipwrecked	topics						Then you've washed up in purgatory, child. The Primes won't help you, and if you hunger, ask the rats.
+southfork_leader_refuge_01					refuge	topics						Refuge! Ha! The Primes forsook us long ago. All they left were relics, and the rats have stolen even those.
+southfork_leader_topics_rats				x	topics	rats						Rats?
+southfork_leader_topics_primes				x	topics	primes						Primes?
+southfork_leader_topics_end				x	topics					open_shop		Trade?
+southfork_leader_rats_01					rats							Overrun, yes. We'll starve before long, but at least we'll be too lean to make the rats a hearty supper.
+southfork_leader_rats_02						topics						Worse, they took what mattered: the relics of our reliquary. Holy objects, child. Objects of great protection.
+southfork_leader_rats_03												If you find any in the rats' nests, I beg you, bring them home.
+southfork_leader_primes_01					primes							Ihlani? Mettex? Roon? You know them not? They made this land. They made YOU. Then they vanished, and left their world to crumble.
+southfork_leader_primes_02						topics						Without them the world has befouled, and something is devouring it. Our slow abandonment gives way to a swifter, crueler end.
+southfork_leader_reward_progress_01			scripted		reward_progress							A relic! Praise Ihlani! Have you more?
+southfork_leader_reward_01			scripted		reward							My relics! Bless you, child! We may leave the tower again and walk abroad in safety! Praise Ihlani!
+southfork_leader_reward_02												I've a confession, if you'll keep it close. Potie and I quarreled over how to guard against the gobblers.
+southfork_leader_reward_03												He wanted weapons. The... mystical sort. I trusted my relics.
+southfork_leader_reward_04												So I buried his book and reagents on an island in Ihlani's Gift.
+southfork_leader_reward_05										spawn_loot:map_poties_spellbook		With my relics returned, we'll never need his magic. Here's a map to where it lies.

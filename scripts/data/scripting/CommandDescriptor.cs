@@ -128,8 +128,10 @@ public sealed class CommandResource
     public readonly string ClassName;
     public readonly CommandField[] Fields;
     // Set on a resource the game saves by its id in the file: the id is this, the
-    // cell it was written in and what it names, so an unrelated edit cannot move it.
+    // id of its dialogue row and what it names, so an unrelated edit cannot move it.
     public string StableId;
+    // True when this or anything inside it has one, so its row needs an id.
+    public bool HasStableId => StableId != null || Array.Exists(Fields, f => f.Child != null && f.Child.HasStableId);
 
     public CommandResource(string className, params CommandField[] fields)
     {

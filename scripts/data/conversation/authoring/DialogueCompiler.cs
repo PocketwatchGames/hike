@@ -22,16 +22,20 @@ public sealed class DialogueCompilation
 // conversation .tres in the Godot inspector - the next compile overwrites it.
 public static class DialogueCompiler
 {
-	// Everything that can be wrong with the rows, without producing any output.
+	// Everything that can be wrong with the rows, without producing any output. A
+	// row with no id yet is not wrong: it gets one when its file is next saved or
+	// built.
 	// `index` may be reused across calls until a file it names is added or moved.
 	public static DialogueCompilation Check(IEnumerable<DialogueWorld> worlds, DialogueNameIndex index, DialogueProblemList problems)
 	{
 		var compilation = new DialogueCompilation { Problems = problems };
 		var resolver = new DialogueResolver(index, compilation.Variables, problems);
+		DialogueIds.Check(worlds, index, problems);
 		foreach (DialogueWorld world in worlds)
 		{
-			foreach (DialogueCharacter character in DialogueBuilder.Build(world.Rows, world.Name, problems))
+			foreach (DialogueDocument document in world.Documents)
 			{
+				DialogueCharacter character = DialogueBuilder.Build(document, problems);
 				resolver.Resolve(character);
 				compilation.Characters.Add(character);
 			}
@@ -43,24 +47,36 @@ public static class DialogueCompiler
 	public static DialogueCompilation Compile(IReadOnlyList<DialogueWorld> worlds, DialogueNameIndex index, string repoRoot, DialogueProblemList problems)
 	{
 		DialogueCompilation compilation = Check(worlds, index, problems);
-		if (problems.Errors > 0)
+		if (problems.Errors == 0)
 		{
-			return compilation;
+			Emit(compilation, index, repoRoot);
 		}
+		return compilation;
+	}
 
+	// Turns a Check that found no errors into output text, still only in memory.
+	public static void Emit(DialogueCompilation compilation, DialogueNameIndex index, string repoRoot)
+	{
+		DialogueProblemList problems = compilation.Problems;
 		var writer = new DialogueTresWriter(index);
 		var outputs = new Dictionary<string, string>(StringComparer.Ordinal);
-		// A world whose sheet is empty still gets its (empty) string table.
 		var strings = new Dictionary<string, StringBuilder>(StringComparer.Ordinal);
-		foreach (DialogueWorld world in worlds)
-		{
-			strings[world.Name] = new StringBuilder("key\tvalue\n");
-		}
 		foreach (DialogueCharacter character in compilation.Characters)
 		{
+			foreach (DialogueRow row in character.Document.Rows)
+			{
+				if (row.Id.Length == 0 && DialogueIds.IsNeeded(row))
+				{
+					problems.Error(row, "this row has no id yet");
+				}
+			}
 			string path = DialoguePaths.CompiledConversation(repoRoot, character.World, character.Name);
 			outputs[path] = writer.WriteConversation(character, ExistingUid(path, problems));
-			foreach (KeyValuePair<string, string> line in character.Strings)
+			if (!strings.ContainsKey(character.World))
+			{
+				strings[character.World] = new StringBuilder("key\tvalue\n");
+			}
+			foreach (KeyValuePair<string, string> line in character.Strings())
 			{
 				strings[character.World].Append(line.Key).Append('\t').Append(line.Value).Append('\n');
 			}
@@ -69,7 +85,7 @@ public static class DialogueCompiler
 		{
 			outputs[DialoguePaths.CompiledStrings(repoRoot, world.Key)] = world.Value.ToString();
 		}
-		// Written even when no sheet names an npcvar, so SimData's reference to it
+		// Written even when nothing names an npcvar, so SimData's reference to it
 		// never dangles.
 		string variablesPath = DialoguePaths.CompiledVariables(repoRoot);
 		outputs[variablesPath] = writer.WriteVariables(compilation.Variables, ExistingUid(variablesPath, problems));
@@ -82,7 +98,6 @@ public static class DialogueCompiler
 		{
 			compilation.Outputs = outputs;
 		}
-		return compilation;
 	}
 
 	// Writes the outputs whose content differs from what is on disk and returns

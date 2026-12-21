@@ -1,0 +1,5 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+intro_hermit_greeting_01		Hermit			greeting							Hello, traveler. The mold in this valley makes my lungs ache.
+intro_hermit_greeting_02						topics						I long to leave.
+intro_hermit_recruit_01					recruit					recruit_to_party		Yes
+intro_hermit_topics_recruit				x	topics	recruit						Then come with me!

@@ -1,0 +1,4 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+intro_wanderer_seer_again_01		Wanderer			seer_again			npcvar:key_given				Yes, wanderer, if you seek the seer she is amidst the mudflats. You'll have to traverse the caves, and scale down the cliffs to get there. Be cautious, this is a land of savagery.
+intro_wanderer_seer_01					seer			understands>=60%		spawn_loot:key_gate_whittlebone;npcvar:key_given=true		Yes, wanderer, if you seek the seer she is amidst the mudflats. You'll have to traverse the caves, and scale down the cliffs to get there. Be cautious, this is a land of savagery. Take this.
+intro_wanderer_greeting_01					greeting		common					I speak little common. Ulga can help you.

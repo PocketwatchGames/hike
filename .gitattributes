@@ -7,3 +7,8 @@
 *.exr binary
 *.png binary
 *.hike binary
+
+# Compiled from worlds/*/conversations/*.tsv by the build: collapsed in diffs.
+resources/data/worlds/*/conversations/*_conversation.tres linguist-generated
+resources/data/worlds/shared/script_variables/npc_variables.tres linguist-generated
+resources/localization/english/dialogue/*.tsv linguist-generated

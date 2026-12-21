@@ -47,6 +47,6 @@ public partial class ConversationBranch : Resource
 
     // False = ui_cancel does nothing while this branch is showing — its lines
     // and then its chooser — so the player can only read it through. Set by the
-    // sheet's `options` column (`undismissable`).
+    // dialogue file's `options` column (`undismissable`).
     [Export] public bool dismissable = true;
 }

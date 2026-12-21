@@ -1,6 +1,6 @@
 using Godot;
 
-// Adds `quest` to the log — the sheet's `start_quest:<name>` cell. Does nothing
+// Adds `quest` to the log — dialogue's `start_quest:<name>` cell. Does nothing
 // while the quest is already active, or once it has been completed (its
 // completedVariable is set), so a repeatable response cannot restart it.
 [GlobalClass]

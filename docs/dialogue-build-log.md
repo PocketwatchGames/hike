@@ -53,7 +53,7 @@ Surveyed at commit 9e485af7. No code or content was changed. File and line refer
 **Unassigned in the spec's build order**
 
 - **The "leave equal files alone" comparison: do it in step 1.** Done: a build no longer changes any committed file.
-- **The `.gitattributes` entry for compiled outputs: do it in step 3.** The file already sets `* text=auto eol=lf`.
+- **The `.gitattributes` entry for compiled outputs: do it in step 3.** Done.
 
 **Step 1: shared model**
 
@@ -64,7 +64,7 @@ Surveyed at commit 9e485af7. No code or content was changed. File and line refer
 - **Line endings:** the writer uses `Environment.NewLine`, so it writes CRLF on Windows, and `WriteIfChanged` compares raw text (`TresWriter.cs:562-571`). Write LF and compare without regard to line endings.
 - **`WorldScope.cs` has no Godot types**, so the importer can link it and drop its own copy of the rule (`ResourceIndex.cs:138-157`).
 - **Compiler settings:** the game and importer have nullable off and no implicit usings. `validate_script_vars` has nullable on, so linked files need `#nullable disable` there.
-- **Every new `.cs`** under `scripts/` or `tools/` needs a `.cs.uid` made by `validate_uids --fix`. That command also edits unrelated files; revert those.
+- **Every new `.cs`** under `scripts/` or `tools/` needs a `.cs.uid` made by `validate_uids --fix`. On the real tree that also edits 178 unrelated files; step 3 below says how to avoid it.
 - **Tests go under `tools/`.** `hike.csproj` excludes only `tools/**`, so a test project anywhere else would compile into the game. No test framework is in the NuGet cache. A console project that exits non-zero on failure matches the other tools and needs no download. SDKs 9.0.306 and 10.0.102 are installed with the .NET 8 runtime, and there is no `global.json`.
 
 **Step 2: command registry**
@@ -72,19 +72,17 @@ Surveyed at commit 9e485af7. No code or content was changed. File and line refer
 - **`.hike` files store each hook command as a number.** Done: the number is now `HookId` in the registry, unchanged from the old `EActionCommand` values.
 - **Hooks are stricter than sheets.** They refuse speaker commands and `teach:`, and match names case-sensitively. The importer ignores case. Both kept.
 
-**Step 3: format and conversion**
+**Step 3: format and conversion** (done; these are facts about the old sheets)
 
-- **Remove each old sheet in the same step.** The importer reads every `*.tsv` in a conversations folder (`DialogueSheetReader.ReadWorlds`), so a leftover sheet would be compiled twice.
-- **Names:** sheets write characters with a trailing underscore (`intro_mayor_`). File names drop it, as `DialogueSheetReader.ReadRows` does.
+- **Names:** sheets wrote characters with a trailing underscore (`intro_mayor_`). File names drop it.
 - **Expected counts:** 24 characters, 218 text rows (22 of them shop lines), 60 choices, 243 loc keys, 7 npcvars.
 - **No awkward cases in today's content:** no character is in two sheets, no extra columns, no silent choices, and all names and descriptions are on first rows. One blank row (test_world line 50) is dropped.
 - **Ids:** all 243 keys match `[a-z][a-z0-9_]*`. Nine already look like the new `<character>_<6 base32>` form, so check uniqueness, never shape. Check against all loc files, because keys share one namespace. File names must be unique across worlds for the same reason (`<character>_name`, npcvar names).
 - **`scripted` marks:** the importer can't reflect on game classes. Read `[ConversationKey]` constants from the source text. All 21 are in `WorldScriptAntica.cs:112-134`, and they match today's 21 orphan warnings exactly.
-- **Id assignment during a build** can hit a file locked by a spreadsheet. Report that; don't crash.
 
 **Step 4: validator**
 
-- **The seven lines over 25 words** (line: words): swamp_world 6: 26. test_world 15: 36, 25: 26, 34: 30, 35: 27, 62: 34, 63: 36. Counted with markup removed. 35 lines are over 18.
+- **The seven lines over 25 words**, counted with markup removed: `hermit_join_01` 26, `intro_librarian_about_01` 36, `intro_librarian_watchfolk_01` 26, `intro_mayor_village_01` 30, `intro_mayor_sanctuary_01` 27, `intro_wanderer_seer_again_01` 34, `intro_wanderer_seer_01` 36. 35 lines are over 18. The exact counts depend on what counts as a word (a dash on its own, for example).
 - **Empty-chooser check:** the librarian's `city` group should warn, because its one response needs `npcvar:map=false`. Festering man's `language` and `mates` groups have complementary conditions and shouldn't, so the check must understand complements.
 - **The new `Say` flag** goes on the 12 `Say*` constants. The 9 `Talk*` constants are script-opened and exempt.
 - **Existing standing-line rules** are in `Mob.Scripted.cs:489-517` (`IsSpeakable`). Match them.
@@ -123,7 +121,7 @@ Surveyed at commit 9e485af7. No code or content was changed. File and line refer
 ### Baseline
 
 - **Build:** `dotnet build hike.sln` passes with 0 errors and 128 warnings. All are existing analyzer warnings: HK001 24, HK002 24, HK004 1, HK005 4, HK006 4, HK007 14, HK008 57.
-- **Importer:** 24 conversations, 7 npcvars, 21 warnings, all orphan branches (19 `intro_fairy`, 2 `southfork_leader`). It prints these as plain text, so they aren't in the 128. It takes about 1s.
+- **Importer:** 24 conversations, 7 npcvars, 21 warnings, all orphan branches (19 `intro_fairy`, 2 `southfork_leader`). Step 3 marked those 21 `scripted`, so it is now 0. It prints these as plain text, so they aren't in the 128. It takes about 1s.
 - **Other build tools:** `loc_generator` wrote 151 keys with no warnings. `validate_script_vars` passed with 20 variables.
 - **`worldmap_check`:** Antica 68 name references, 0 broken, 27s. test_world 0 references, 17s. Each prints one content error that is older than this work: Antica has an orphaned override (`bridge_entrance.hikescene` at (63, 161), entity 2), and test_world has a `buried_spot` at (-73, 119) with nothing buried.
 - **The build changed four committed files, until step 1.** The committed copies were re-saved by the Godot editor, and the importer wrote the same content back in its own layout:
@@ -140,7 +138,7 @@ Surveyed at commit 9e485af7. No code or content was changed. File and line refer
 
 ## Step 1: shared model
 
-The importer's code now lives in `scripts/data/conversation/authoring/` as plain C#, compiled into the game and into the tools. The build still reads the old sheets, and every compiled file comes out the same as before.
+The importer's code now lives in `scripts/data/conversation/authoring/` as plain C#, compiled into the game and into the tools. Every compiled file comes out the same as before. The old sheets it still read are gone since step 3.
 
 ### What was built
 
@@ -148,8 +146,7 @@ The importer's code now lives in `scripts/data/conversation/authoring/` as plain
 | --- | --- | --- |
 | `DialogueProblem.cs` | `DialogueProblem` (severity, message, file, line, row) and `DialogueProblemList` | `Report` |
 | `DialogueModel.cs` | `DialogueWorld`, `DialogueRow`, `DialogueCharacter`, `DialogueBranch` and the rest | `Sheet*` classes |
-| `DialogueSheetReader.cs` | Reads the old sheets into rows. **Step 3 replaces this** | `ConversationSheet.ReadRows` |
-| `DialogueBuilder.cs` | Rows to characters: branches, groups, openings, loc keys. Reads no files | `ConversationSheet.Build` |
+| `DialogueBuilder.cs` | Rows to characters: branches, groups, openings. Reads no files | `ConversationSheet.Build` |
 | `DialogueCommand.cs` | One action or condition: its text, its parsed form, and the files it names. Step 2 rewrote it | the `*Cell.cs` files |
 | `DialogueNameIndex.cs` | Finds files by name. Uses the game's `WorldScope` | `ResourceIndex` |
 | `DialogueResolver.cs` | Looks up everything the cells name, and reports what doesn't exist | half of `TresWriter` |
@@ -161,7 +158,7 @@ The importer's code now lives in `scripts/data/conversation/authoring/` as plain
 **Entry points**, all taking the same `DialogueProblemList`:
 
 ```csharp
-List<DialogueWorld> worlds = DialogueSheetReader.ReadWorlds(repoRoot, problems);
+List<DialogueWorld> worlds = DialogueReader.ReadWorlds(repoRoot, problems);
 var index = new DialogueNameIndex(repoRoot, problems);
 DialogueCompiler.Check(worlds, index, problems);                 // problems only
 var result = DialogueCompiler.Compile(worlds, index, repoRoot, problems);  // plus the text, in memory
@@ -170,17 +167,17 @@ DialogueCompiler.Write(result);                                  // the only cal
 
 `Compile` gives no outputs if there is any error, in any world. `Write` skips a file whose content is already right and returns how many it wrote.
 
-**Tools that need the model** import `tools/dialogue_authoring.props`, which lists the shared files once. `tools/conversation_import` is now only a `Program.cs`.
+**Tools that need the model** import `tools/dialogue_authoring.props`, which lists the shared files once. `tools/conversation_import` only prints what the shared code reports.
 
 **When is a file "already right"?** Loc files: when they match apart from CRLF. `.tres` files: when `TresContent.AreEqual` says both load to the same data. It ignores order, spacing, array types the class already declares, and properties left at their class default. Anything it can't parse or doesn't know counts as different, so the file is written.
 
 ### Tests
 
-`dotnet run --project tools/dialogue_tests` takes about 13s and exits non-zero on a failure. Add part of a test name after `--` to run only those.
+`dotnet run --project tools/dialogue_tests` takes about 20s and exits non-zero on a failure. Add part of a test name after `--` to run only those.
 
 - A test is any `public static void` method in a class whose name ends in `Tests`.
-- `TestTree` makes a throwaway repo with one of everything a sheet can name. `ProblemTests` has one short sheet per error or warning, so a new check needs one line there.
-- `CompilerTests.Everything` is a sheet that uses every command and condition. Add new commands to it: the comparison tests run on its output, including one that changes each character in turn and expects "different".
+- `TestTree` makes a throwaway repo with one of everything a dialogue file can name. `ProblemTests` has one short file per error or warning, so a new check needs one line there.
+- `CompilerTests.Everything` is a character that uses every command and condition. Add new commands to it: the comparison tests run on its output, including one that changes each character in turn and expects "different".
 - The build doesn't run the tests.
 
 ### Differences from the spec
@@ -196,13 +193,11 @@ DialogueCompiler.Write(result);                                  // the only cal
 
 - **`TresContent.Defaults` repeats the C# defaults of every class the writer emits.** A test compares it with the sources, so it fails if they drift. A command with a new class needs a new row.
 - `DialogueResolver` visits cells in the order npcvars are declared, which sets the order in `npc_variables.tres`. Keep it, or expect a harmless reorder.
-- **Step 3:** give `DialogueRow` its `Id`. A problem already carries its row. Lesson names are built in `DialogueTresWriter.StableId` from `cell`.
 - **Step 5:** build one `DialogueNameIndex` and reuse it; call `Check` on each edit with a new problem list. Rebuild the index when a file it names is added or moved. `Compile` needs every world's rows, because `npc_variables.tres` comes from all of them.
-- **`validate_uids --fix` changed 178 unrelated files** when minting the new sidecars. They were restored.
 
 ## Step 2: command registry
 
-Every action and condition is now one descriptor in a table. Sheets, placement hooks, `.tres` writing, `worldmap_check` and the plain-English previews all read that table. What each accepts, its error messages, the compiled files and the `.hike` bytes are the same as before.
+Every action and condition is now one descriptor in a table. Dialogue files, placement hooks, `.tres` writing, `worldmap_check` and the plain-English previews all read that table. What each accepts, its error messages, the compiled files and the `.hike` bytes are the same as before.
 
 ### What was built
 
@@ -211,7 +206,7 @@ Every action and condition is now one descriptor in a table. Sheets, placement h
 | `scripts/data/scripting/CommandRegistry.cs` | The table: `Actions` and `Conditions`. Look up by class with `ForClass`, by stored hook number with `ForHook` |
 | `scripts/data/scripting/CommandDescriptor.cs` | What a descriptor holds: written form, parameters and their types, preview wording, the resource it becomes, needs-speaker, repeat-safe, closes/holds, hook number, error wording |
 | `scripts/data/scripting/ActionCommand.cs` | Turns text into a descriptor plus arguments (`Parse`, `ParseCondition`), and `Describe()` for the preview. Conditions use it too |
-| `authoring/DialogueCommand.cs` | An `ActionCommand` in a sheet, with the files it names. One class for actions and conditions |
+| `authoring/DialogueCommand.cs` | An `ActionCommand` in a dialogue cell, with the files it names. One class for actions and conditions |
 | `authoring/DialogueNameIndex.cs` | `Find(parameter type, world, name)` replaces the method per kind. It also reads which class each authored action or condition file uses, and its description |
 | `scripts/data/scripting/EntityHookCommands.cs` | Builds a hook's action from its descriptor |
 
@@ -225,10 +220,10 @@ Every action and condition is now one descriptor in a table. Sheets, placement h
 1. Add its descriptor to `CommandRegistry.Actions` (or `Conditions`).
 2. Add its `ConversationAction` (or `ConversationCondition`) subclass, with a `.cs.uid`.
 
-That is enough for it to work in sheets and, with a `HookId`, on hooks. This was tried with a throwaway command. The tests then ask for up to three more lines:
+That is enough for it to work in dialogue and, with a `HookId`, on hooks. This was tried with a throwaway command. The tests then ask for up to three more lines:
 
 - **A row in `TresContent.Defaults`**, if the class is new. That code runs without Godot, so it can't ask the class for its defaults. Without the row, a file the Godot editor has re-saved may be rewritten when it didn't need to be.
-- **A row in `CompilerTests.Everything`**, the sample sheet.
+- **A row in `CompilerTests.Everything`**, the sample character.
 - **The pinned hook-number list in `CommandTests`**, if it has a `HookId`.
 
 Two cases need more:
@@ -250,4 +245,68 @@ Two cases need more:
 - **Pickers (step 5):** `Parameters`, `Form` and `Template` say what to offer. Two things are missing: `DialogueNameIndex` can't list all names of a kind, only find one; and nothing turns an edited command back into text.
 - **Step 4:** a file whose class has no descriptor, or that can't be read, has a null `Behavior` and counts as `Unsafe` to repeat.
 - **Rebuild the name index when an authored file's content changes,** not only when files are added or moved, because it now holds classes and descriptions.
-- **`validate_uids --fix` changed the same 178 unrelated files** again. They were restored.
+
+## Step 3: new format and conversion
+
+Dialogue is now one file per character, `resources/data/worlds/<world>/conversations/<character>.tsv`: 24 files in place of 4 sheets. Every row that needs a permanent `id` has one, and the id is its loc key. The compiled conversations did not change. The loc files and `npc_variables.tres` changed only in order.
+
+### What was built
+
+All in `scripts/data/conversation/authoring/` unless a path is given.
+
+| File | What it does |
+| --- | --- |
+| `DialogueDocument.cs` | The editable model: a file's rows (`DialogueRow`), with `Add`, `Insert`, `Remove` and `Move`. A row stays the same object while it is edited. Setting a value cleans it |
+| `DialogueReader.cs`, `DialogueWriter.cs` | File to document and back. Reading then writing gives the same bytes |
+| `DialogueTsv.cs` | Bytes to cells: encodings, line endings, spreadsheet quoting |
+| `DialogueText.cs` | Converts curly quotes, dashes and ellipses to plain ones, and keeps a value on one line |
+| `DialogueIds.cs` | Makes and checks ids |
+| `DialogueLayout.cs` | `<character>.layout.json`, the node positions. One line per node, sorted. The build never reads it, and none exist yet |
+| `DialogueBuild.cs` | The whole build in one call |
+| `tools/conversation_import/SheetConversion.cs` | The one-time conversion, `--convert` |
+
+**Entry points:**
+
+```csharp
+DialogueBuildResult result = DialogueBuild.Run(repoRoot, problems);      // what the build runs
+
+DialogueDocument document = DialogueReader.Read(path, world, problems);  // one file
+DialogueIds.AssignMissing(document, DialogueIds.Taken(worlds, index));   // in memory
+DialogueWriter.Save(document, problems);                                 // does not assign ids
+```
+
+`DialogueCompiler.Compile` is now `Check` followed by `Emit`. The build assigns ids between the two.
+
+### Editing a file by hand
+
+- **Any editor works**: a text editor, Excel or LibreOffice. All 13 columns must be in the header. Cells missing from the end of a row count as empty.
+- **Leave `id` blank on a new row.** The build writes one into the file, touching only that cell, and prints it. Rows that need one: every line, shop line and choice, and an `entry` row with a `teach:` command.
+- **Reload the file after a build that added ids.** Saving an old copy blanks them, and the rows then get different ones.
+- **Never change, copy or reuse an id.** Duplicates are errors, including across worlds.
+- **To add a character, add a file.** Its name is lowercase letters, digits and single underscores, and must be new to every world.
+- **To delete one,** delete the `.tsv` and also its `_conversation.tres` and `.layout.json`. The build doesn't remove them.
+- **Put `scripted` in `options`** for a branch only a world script opens. That silences the "never reached" warning.
+- **With an error in any world, the build writes nothing**, ids included.
+
+Tested with real programs: all 24 files saved by LibreOffice, and by Excel in both its tab-separated formats, read back unchanged, apart from one line edited in Excel on purpose. The saves were automated, not made by hand in the windows.
+
+### Differences from the spec
+
+- **Any `teach:` on an `entry` row needs an id**, not only a language lesson, because every lesson is named after its row.
+- **A file name must be unique across worlds.** The spec asks this only of ids, but `<character>_name` and npcvars are built from the name.
+- **Blank rows** in the middle of a file are kept. Blank rows at the end are dropped.
+- **Unknown columns** are kept as written, with no punctuation conversion. Known columns go back to the fixed order when the tool saves.
+- **Adding ids keeps the file's own encoding and line endings.** A file saved from Excel as "Unicode Text" stays UTF-16, which git shows as binary, until the tool saves it.
+
+### For the next steps
+
+- **Step 4:** ids are already checked (shape, duplicates, clashes with other strings), and so are file names, columns and tabs in a value. `DialogueBranch.Scripted` holds the mark. The spec's rules for the "never reached" warning are still to do.
+- **Step 5:**
+  - Call `AssignMissing` on a file that was edited by hand before saving or compiling it. `Save` doesn't.
+  - `document.Source` is the file as it was read. Compare its bytes with the disk to see whether another program changed it.
+  - Row setters trim, so don't write the model's text back into a field while it is being typed in.
+  - Deleting or renaming a character must also handle its compiled `.tres` and layout file.
+- **Step 7:** build layout keys with `DialogueLayout.Branch(name)` and `Group(name)`. Use `Rename` when a branch or group is renamed.
+- **Conversion code can be deleted** once the result is accepted: `SheetConversion.cs`, the `--convert` branch in `Program.cs`, `ConversionTests.cs`, `tools/dialogue_tests/old_sheets/`, and its `ItemGroup` in `DialogueTests.csproj`.
+- **New `.cs.uid` sidecars:** copy the new `.cs` files into a scratch folder that has a `tools` or `scripts` folder, run `dotnet run --project tools/validate_uids -- --fix --root=<folder>`, and copy the sidecars back. A path without `--root=` is ignored, and the command runs on the real tree.
+- **CLAUDE.md is out of date** on the sheets, loc keys and `*Cell.cs` files until Andy approves the proposed edits.

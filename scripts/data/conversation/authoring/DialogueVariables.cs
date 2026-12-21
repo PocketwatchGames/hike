@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-// Every npcvar the sheets named, accumulated across all worlds so the compiler
+// Every npcvar the dialogue names, accumulated across all worlds so the compiler
 // can write the one generated ScriptVariableRegistry that declares them. An
 // npcvar is declared by being used, because a per-NPC quest flag has no content
 // beyond that use; a `var:` is not, and is checked against the authored

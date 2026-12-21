@@ -10,6 +10,10 @@ intro_hermit_greeting_01	Hello, traveler. The mold in this valley makes my lungs
 intro_hermit_greeting_02	I long to leave.
 intro_hermit_recruit_01	Yes
 intro_hermit_topics_recruit	Then come with me!
+intro_innkeeper_description	Innkeeper
+intro_innkeeper_greeting_shop_01	What can I do for you?
+intro_innkeeper_greeting_01	Welcome to the Drowning Stone. You look a bit soggy.
+intro_innkeeper_greeting_02	I've got some good that might fix you right up though.
 intro_librarian_name	Ulga
 intro_librarian_description	Crone
 intro_librarian_greeting_01	Ah, come in, come in!
@@ -43,23 +47,23 @@ intro_mayor_topics_speak_common	Do you speak the common tongue?
 intro_mayor_topics_shipwreck	My ship wrecked off the shore. I need help.
 intro_mayor_topics_village	What is this place?
 intro_mayor_topics_sanctuary	A man on the shore kept saying "Sanctuary". Do you know what this is?
+intro_mayor_assistant1_description	Seer's Assistant
+intro_mayor_assistant1_greeting_01	Hello.
+intro_mayor_assistant2_description	Seer's Assistant
+intro_mayor_assistant2_greeting_01	Salutations.
 intro_merchant_description	Merchant
 intro_merchant_greeting_01	Hello, traveler.
 intro_merchant_greeting_02	Can I interest you in some goods?
-intro_innkeeper_description	Innkeeper
-intro_innkeeper_greeting_shop_01	What can I do for you?
-intro_innkeeper_greeting_01	Welcome to the Drowning Stone. You look a bit soggy.
-intro_innkeeper_greeting_02	I've got some good that might fix you right up though.
 intro_patron1_description	Patron
 intro_patron1_greeting_01	Have you tried the stew? Each bite has 2 perfectly pale mushrooms.
 intro_patron2_description	Patron
 intro_patron2_greeting_01	Mmm I can't get enough of this stew. The 2 portions of succulent sparrow meat is my favorite part.
 intro_patron3_description	Patron
 intro_patron3_greeting_01	I hear the innkeeper cooks the stew for 6 hours.
-intro_mayor_assistant1_description	Seer's Assistant
-intro_mayor_assistant1_greeting_01	Hello.
-intro_mayor_assistant2_description	Seer's Assistant
-intro_mayor_assistant2_greeting_01	Salutations.
+intro_wanderer_description	Wanderer
+intro_wanderer_seer_again_01	Yes, wanderer, if you seek the seer she is amidst the mudflats. You'll have to traverse the caves, and scale down the cliffs to get there. Be cautious, this is a land of savagery.
+intro_wanderer_seer_01	Yes, wanderer, if you seek the seer she is amidst the mudflats. You'll have to traverse the caves, and scale down the cliffs to get there. Be cautious, this is a land of savagery. Take this.
+intro_wanderer_greeting_01	I speak little common. Ulga can help you.
 intro_watchman_description	Watchman
 intro_watchman_greeting_busy_01	I am busy now, commoner. I must watch the sea.
 intro_watchman_greeting_01	Who goes there?
@@ -73,7 +77,3 @@ swamp_witch_description	Swamp Witch
 swamp_witch_greeting_01	Oooh what's this come crawlin outta the mud I see?
 swamp_witch_greeting_02	Come a little closer tadpole! Do ya have anything shiny?
 swamp_witch_shop_end	Shall we trade?
-intro_wanderer_description	Wanderer
-intro_wanderer_seer_again_01	Yes, wanderer, if you seek the seer she is amidst the mudflats. You'll have to traverse the caves, and scale down the cliffs to get there. Be cautious, this is a land of savagery.
-intro_wanderer_seer_01	Yes, wanderer, if you seek the seer she is amidst the mudflats. You'll have to traverse the caves, and scale down the cliffs to get there. Be cautious, this is a land of savagery. Take this.
-intro_wanderer_greeting_01	I speak little common. Ulga can help you.

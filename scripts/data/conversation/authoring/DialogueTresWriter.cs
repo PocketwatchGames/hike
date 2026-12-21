@@ -66,7 +66,7 @@ public sealed class DialogueTresWriter
 			Open(body, id, entryScript);
 			WriteCondition(body, entry.Condition);
 			Line(body, $"branch = {Name(entry.Branch)}");
-			WriteActions(body, id, "actions", entry.Actions);
+			WriteActions(body, entry.Row, "actions", entry.Actions);
 			Line(body);
 		}
 
@@ -80,9 +80,9 @@ public sealed class DialogueTresWriter
 				string lineId = $"Line_{branch.Name}_{i + 1}";
 				lineIds.Add(lineId);
 				Open(body, lineId, lineScript);
-				Line(body, $"locKey = {Name(line.Key)}");
-				WriteActions(body, lineId, "startActions", line.StartActions);
-				WriteActions(body, lineId, "completeActions", line.CompleteActions);
+				Line(body, $"locKey = {Name(line.Row.Id)}");
+				WriteActions(body, line.Row, "startActions", line.StartActions);
+				WriteActions(body, line.Row, "completeActions", line.CompleteActions);
 				Line(body);
 			}
 
@@ -129,8 +129,8 @@ public sealed class DialogueTresWriter
 				{
 					Line(body, $"destination = {Name(response.Destination)}");
 				}
-				WriteActions(body, id, "startActions", response.StartActions);
-				WriteActions(body, id, "completeActions", response.CompleteActions);
+				WriteActions(body, response.Row, "startActions", response.StartActions);
+				WriteActions(body, response.Row, "completeActions", response.CompleteActions);
 				Line(body);
 			}
 
@@ -147,20 +147,20 @@ public sealed class DialogueTresWriter
 		Line(body, $"entryBranches = [{SubList(entryIds)}]");
 		Line(body, $"branches = [{SubList(branchIds)}]");
 		Line(body, $"responseGroups = [{SubList(groupIds)}]");
-		if (character.NameKey.Length > 0)
+		if (character.NameRow != null)
 		{
-			Line(body, $"nameLocKey = {Name(character.NameKey)}");
+			Line(body, $"nameLocKey = {Name(DialogueCharacter.NameKeyOf(character.Name))}");
 		}
-		if (character.DescriptionKey.Length > 0)
+		if (character.DescriptionRow != null)
 		{
-			Line(body, $"descriptionLocKey = {Name(character.DescriptionKey)}");
+			Line(body, $"descriptionLocKey = {Name(DialogueCharacter.DescriptionKeyOf(character.Name))}");
 		}
 		if (character.ShopLines.Count > 0)
 		{
 			var pairs = new List<string>();
 			foreach (DialogueShopLine line in character.ShopLines)
 			{
-				pairs.Add($"{Name(line.Moment)}: {Name(line.Key)}");
+				pairs.Add($"{Name(line.Moment)}: {Name(line.Row.Id)}");
 			}
 			Line(body, "shopLines = Dictionary[StringName, StringName]({");
 			Line(body, string.Join(",\n", pairs));
@@ -183,8 +183,8 @@ public sealed class DialogueTresWriter
 	}
 
 	// The generated half of SimData.scriptVariables: one ScriptVariableData per
-	// npcvar a sheet named, embedded rather than one file each - these have no
-	// authoring surface of their own, the sheet cell is the declaration.
+	// npcvar the dialogue names, embedded rather than one file each - these have no
+	// authoring surface of their own, the cell that uses one is its declaration.
 	public string WriteVariables(DialogueVariables variables, string existingUid)
 	{
 		DialogueResource registryScript = Script("ScriptVariableRegistry");
@@ -235,9 +235,7 @@ public sealed class DialogueTresWriter
 		}
 	}
 
-	// `owner` is the id of the sub-resource the cell belongs to - deterministic,
-	// so anything generated under it can be named after it.
-	void WriteActions(StringBuilder body, string owner, string property, List<DialogueCommand> actions)
+	void WriteActions(StringBuilder body, DialogueRow row, string property, List<DialogueCommand> actions)
 	{
 		if (actions.Count == 0)
 		{
@@ -246,13 +244,13 @@ public sealed class DialogueTresWriter
 		var references = new List<string>();
 		foreach (DialogueCommand action in actions)
 		{
-			references.Add(Reference(action, $"{owner}_{property}"));
+			references.Add(Reference(action, $"{row.Id}_{property}"));
 		}
 		Line(body, $"{property} = Array[Object]([{string.Join(", ", references)}])");
 	}
 
 	// An authored file by reference, anything else as a sub-resource. `cell` names
-	// where it was written, e.g. Line_greeting_2_completeActions.
+	// where it was written: its row's id and the property.
 	string Reference(DialogueCommand command, string cell)
 	{
 		CommandResource resource = command.Command.Descriptor.Resource;
@@ -324,10 +322,9 @@ public sealed class DialogueTresWriter
 		};
 	}
 
-	// Named after the cell it came from rather than counted: a language lesson is
-	// identified by its resource path (Player.LessonSourceKey), so a counted id
-	// would make an unrelated edit higher in the sheet re-teach every lesson below
-	// it.
+	// Named after the row it came from: a language lesson is saved as learned under
+	// its resource path (Player.LessonSourceKey), so this id has to survive every
+	// edit but one to the lesson itself.
 	string StableId(DialogueCommand command, CommandResource resource, string cell)
 	{
 		int named = Array.FindIndex(command.Files, f => f != null);

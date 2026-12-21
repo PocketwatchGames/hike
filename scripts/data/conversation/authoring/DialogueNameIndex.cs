@@ -41,17 +41,16 @@ public sealed class DialogueResource
 }
 
 // Everything the writer has to name by uid: the conversation scripts, the
-// languages, and the authored condition / action resources a sheet cell can
-// name. All of it is read off disk rather than listed here, so a new condition
+// languages, and the authored condition / action resources a cell can name. All of it is read off disk rather than listed here, so a new condition
 // becomes available to authors by existing.
 //
 // Every by-name table is WORLD-SCOPED, the same rule the game's pickers and the
 // console's `spawn_loot` apply (WorldScope): a file under worlds/<name>/ may be
-// named only by <name>'s sheet, and shadows an unscoped file of the same name
+// named only by <name>'s dialogue, and shadows an unscoped file of the same name
 // there. So a table keeps every file carrying a name, and the lookup picks.
 //
 // A file that cannot be read is a warning and its name does not resolve, so a
-// sheet that needs it still errors.
+// row that needs it still errors.
 public sealed class DialogueNameIndex
 {
 	readonly string _repoRoot;
@@ -65,13 +64,13 @@ public sealed class DialogueNameIndex
 	// Basename -> the .tres, per script_class, for the inline `teach:` action
 	// cell. Keyed by basename rather than by any id inside the file because that
 	// is what an author reads off the folder - a language is the exception, and
-	// keeps its id because ids are what the [lang:] markup and the sheet's
+	// keeps its id because ids are what the [lang:] markup and the
 	// language column already use.
 	readonly Dictionary<string, Dictionary<string, List<DialogueResource>>> _byScriptClass = new Dictionary<string, Dictionary<string, List<DialogueResource>>>(StringComparer.Ordinal);
 	// Every ScriptVariableData.id authored under worlds/shared/script_variables/,
 	// so a `var:` cell naming one that does not exist is an error at import
 	// rather than a gate that is silently always false at runtime. The npcvars
-	// the sheets declare themselves are NOT in here - they are generated.
+	// the dialogue declares itself are NOT in here - they are generated.
 	readonly HashSet<string> _authoredVariables = new HashSet<string>(StringComparer.Ordinal);
 	// Item basename -> the .tres, for the inline `spawn_loot:` / `teach:item` cells.
 	// Scanned from the same roots the console's `spawn_loot` verb scans (items/ and
@@ -86,6 +85,9 @@ public sealed class DialogueNameIndex
 	// side effect may share a name.
 	readonly Dictionary<string, List<DialogueResource>> _conditions = new Dictionary<string, List<DialogueResource>>(StringComparer.OrdinalIgnoreCase);
 	readonly Dictionary<string, List<DialogueResource>> _actions = new Dictionary<string, List<DialogueResource>>(StringComparer.OrdinalIgnoreCase);
+	// Every hand-authored localization key -> the file that has it. A row's id
+	// shares one namespace with these.
+	readonly Dictionary<string, string> _locKeys = new Dictionary<string, string>(StringComparer.Ordinal);
 	// Reported once each, however many passes meet them.
 	readonly HashSet<string> _unreadable = new HashSet<string>(StringComparer.Ordinal);
 
@@ -101,7 +103,10 @@ public sealed class DialogueNameIndex
 		IndexQuests(worlds);
 		IndexScripted("conditions", _conditions, worlds);
 		IndexScripted("actions", _actions, worlds);
+		IndexLocKeys(worlds);
 	}
+
+	public IReadOnlyDictionary<string, string> LocKeys => _locKeys;
 
 	public bool IsAuthoredVariable(string id)
 	{
@@ -125,7 +130,7 @@ public sealed class DialogueNameIndex
 			: null;
 	}
 
-	// The file `world`'s sheet means by `name`: that world's own if it has one,
+	// The file `world`'s dialogue means by `name`: that world's own if it has one,
 	// else an unscoped one. Another world's file is never offered, and among
 	// equals the first indexed wins.
 	static DialogueResource Pick(Dictionary<string, List<DialogueResource>> table, string world, string name)
@@ -268,6 +273,35 @@ public sealed class DialogueNameIndex
 		}
 	}
 
+	void IndexLocKeys(List<string> worlds)
+	{
+		var files = new List<string>();
+		string english = DialoguePaths.EnglishStrings(_repoRoot);
+		if (Directory.Exists(english))
+		{
+			files.AddRange(Directory.GetFiles(english, "*.tsv", SearchOption.TopDirectoryOnly));
+		}
+		foreach (string world in worlds)
+		{
+			files.Add(DialoguePaths.WorldStrings(world));
+		}
+		foreach (string path in files)
+		{
+			if (!File.Exists(path) || !TryReadText(path, out string text))
+			{
+				continue;
+			}
+			foreach (string line in text.Split('\n'))
+			{
+				string key = line.Split('\t', 2)[0].Trim();
+				if (key.Length > 0)
+				{
+					_locKeys.TryAdd(key, ResPath(path));
+				}
+			}
+		}
+	}
+
 	void IndexScripts()
 	{
 		string scriptsDir = Path.Combine(_repoRoot, "scripts");
@@ -297,7 +331,7 @@ public sealed class DialogueNameIndex
 	}
 
 	// One pass over every .tres, dispatched on the script_class its header
-	// declares: the languages a sheet's language column and `teach:language`
+	// declares: the languages a language column and `teach:language`
 	// name by id, and the basename tables the rest of `teach:` and `add_status:`
 	// resolve against. The header is the first line, so only a file that matches
 	// is read whole.

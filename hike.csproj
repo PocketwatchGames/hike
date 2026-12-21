@@ -55,11 +55,12 @@
     </ItemGroup>
     <WriteLinesToFile File="scripts/VersionGenerated.g.cs" Lines="@(VersionLine)" Overwrite="true" />
   </Target>
-  <!-- The authored conversation sheets are the source for both the
+  <!-- The authored dialogue files are the source for both the
        ConversationData .tres files and the dialogue text they name, so this
        runs BEFORE GenerateLocKeys - which reads the .tsv it writes. Errors
        (a dangling goto, an unknown condition) fail the build on purpose:
-       nothing else guards a spreadsheet typo. -->
+       nothing else guards a typo made by hand. It also gives new rows their
+       ids, the one thing a build writes into an authored file. -->
   <Target Name="ImportConversations" BeforeTargets="GenerateLocKeys">
     <Exec Command="dotnet run --project tools/conversation_import" />
   </Target>

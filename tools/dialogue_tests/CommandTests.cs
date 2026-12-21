@@ -292,9 +292,9 @@ static class CommandTests
 		tree.Resource("data/dialogue_scripts/actions/odd.tres", "OddAction");
 		// The script it names wins over the header, which may be missing.
 		tree.Write("resources/data/dialogue_scripts/actions/ask.tres", "[gd_resource type=\"Resource\" format=3]\n\n[ext_resource type=\"Script\" path=\"res://scripts/NamePlayerAction.cs\" id=\"1\"]\n\n[resource]\nscript = ExtResource(\"1\")\ndescription = null\n");
-		tree.Sheet(Row("greeting", "Hi.", npc: "guard", start: "open_shop;kill;gift;odd;ask;spawn_loot:lantern;npcvar:a+=1;dance"));
+		tree.Guard(Row("greeting", "Hi.", start: "open_shop;kill;gift;odd;ask;spawn_loot:lantern;npcvar:a+=1;dance"));
 		var problems = new DialogueProblemList();
-		DialogueCompilation compilation = DialogueCompiler.Check(DialogueSheetReader.ReadWorlds(tree.Root, problems), new DialogueNameIndex(tree.Root, problems), problems);
+		DialogueCompilation compilation = DialogueCompiler.Check(tree.Read(problems), new DialogueNameIndex(tree.Root, problems), problems);
 		var found = new List<string>();
 		foreach (DialogueCommand command in compilation.Characters[0].Branches[0].Lines[0].StartActions)
 		{
@@ -315,11 +315,11 @@ static class CommandTests
 
 	// ---- The game's own content ------------------------------------------------
 
-	public static void EveryInlineFormIsInTheSampleSheet()
+	public static void EveryInlineFormIsInTheSampleDialogue()
 	{
 		var used = new HashSet<CommandDescriptor>();
 		using var tree = new TestTree();
-		tree.Sheet(CompilerTests.Everything);
+		tree.Guard(CompilerTests.Everything);
 		foreach (DialogueCommand command in CommandsIn(tree.Compile()))
 		{
 			used.Add(command.Command.Descriptor);
@@ -353,10 +353,10 @@ static class CommandTests
 		return commands;
 	}
 
-	public static void EveryCommandInTheSheetsIsRegistered()
+	public static void EveryCommandInTheDialogueIsRegistered()
 	{
 		var problems = new DialogueProblemList();
-		DialogueCompilation compilation = DialogueCompiler.Check(DialogueSheetReader.ReadWorlds(Check.RepoRoot, problems), new DialogueNameIndex(Check.RepoRoot, problems), problems);
+		DialogueCompilation compilation = DialogueCompiler.Check(DialogueReader.ReadWorlds(Check.RepoRoot, problems), new DialogueNameIndex(Check.RepoRoot, problems), problems);
 		Check.Equal(0, problems.Errors, "errors");
 		int count = 0;
 		foreach (DialogueCommand command in CommandsIn(compilation))
@@ -365,7 +365,7 @@ static class CommandTests
 			Check.True(!command.Describe().Contains('{') && command.Describe() != command.Token, $"{command.Token} reads '{command.Describe()}'");
 			count++;
 		}
-		Check.True(count >= 50, $"only {count} commands found in the sheets");
+		Check.True(count >= 50, $"only {count} commands found");
 	}
 
 	// Placement hooks, the actions authored inline on trigger boxes, and every

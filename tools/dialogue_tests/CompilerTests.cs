@@ -9,25 +9,25 @@ static class CompilerTests
 	// can write appears at least once.
 	public static readonly string[] Everything =
 	{
-		Row("again", "You.", npc: "guard", name: "Bob", description: "A guard", condition: "understands:scritch<50%", to: "ask", options: "undismissable"),
-		Row("night", "Dark.", condition: "is_night", language: "scritch", to: "ask"),
-		Row("met", "Hm.", condition: "npcvar:met"),
-		Row("greeting", "Hi.", to: "ask", start: "npcvar:met=true;npcvar:met=false;npcvar:count+=2;var:bridge_down=true"),
-		Row("", "Take this.", start: "spawn_loot:lantern;spawn_loot:lantern 3", complete: "start_quest:find_man;complete_quest:find_man;add_status:trait_chef"),
-		Row("", "Listen.", start: "teach:language scritch 10%;teach:language scritch;teach:recipe lantern;teach:region swamp;teach:item lantern;teach:bestiary goblin"),
-		Row("", "Bye.", start: "behavior:Escape;reappear:camp;disable:door;enable:door", complete: "open_shop"),
-		Row("ask", "Yes.", player: true, to: "bye", language: "scritch", condition: "npcvar:count>=2", start: "open_shop", complete: "npcvar:met=true"),
-		Row("ask", "", player: true, condition: "understands>=100%"),
-		Row("ask", "No.", player: true, condition: "var:bridge_down"),
-		Row("bye", "Go."),
-		Row("shop:greet_trade", "Buy."),
-		Row("shop:trade_done", "Done."),
+		Row("again", "You.", id: "guard_again_01", name: "Bob", description: "A guard", condition: "understands:scritch<50%", to: "ask", options: "undismissable"),
+		Row("night", "Dark.", id: "guard_night_01", condition: "is_night", language: "scritch", to: "ask"),
+		Row("met", "Hm.", id: "guard_met_01", condition: "npcvar:met"),
+		Row("greeting", "Hi.", id: "guard_greeting_01", to: "ask", start: "npcvar:met=true;npcvar:met=false;npcvar:count+=2;var:bridge_down=true"),
+		Row("", "Take this.", id: "guard_greeting_02", start: "spawn_loot:lantern;spawn_loot:lantern 3", complete: "start_quest:find_man;complete_quest:find_man;add_status:trait_chef"),
+		Row("", "Listen.", id: "guard_greeting_03", start: "teach:language scritch 10%;teach:language scritch;teach:recipe lantern;teach:region swamp;teach:item lantern;teach:bestiary goblin"),
+		Row("", "Bye.", id: "guard_greeting_04", start: "behavior:Escape;reappear:camp;disable:door;enable:door", complete: "open_shop"),
+		Row("ask", "Yes.", id: "guard_ask_bye", player: true, to: "bye", language: "scritch", condition: "npcvar:count>=2", start: "open_shop", complete: "npcvar:met=true"),
+		Row("ask", "", id: "guard_silent", player: true, condition: "understands>=100%"),
+		Row("ask", "No.", id: "guard_ask_end", player: true, condition: "var:bridge_down"),
+		Row("bye", "Go.", id: "guard_bye_01"),
+		Row("shop:greet_trade", "Buy.", id: "guard_shop_greet_trade"),
+		Row("shop:trade_done", "Done.", id: "guard_shop_trade_done"),
 	};
 
 	static string Keys(DialogueCharacter character)
 	{
 		var keys = new List<string>();
-		foreach (KeyValuePair<string, string> line in character.Strings)
+		foreach (KeyValuePair<string, string> line in character.Strings())
 		{
 			keys.Add(line.Key);
 		}
@@ -37,7 +37,7 @@ static class CompilerTests
 	public static void BuildsTheGraph()
 	{
 		using var tree = new TestTree();
-		tree.Sheet(Everything);
+		tree.Guard(Everything);
 		DialogueCompilation compilation = tree.Compile();
 		Check.Equal(0, compilation.Problems.All.Count, "problems");
 		DialogueCharacter guard = compilation.Characters[0];
@@ -55,27 +55,57 @@ static class CompilerTests
 		Check.True(compilation.Variables.IsBool("guard_met") && !compilation.Variables.IsBool("guard_count"), "variable types");
 	}
 
-	public static void RepeatedDestinationsGetSuffixedKeys()
+	// The id is in the file, but the game draws "..." only for a choice with no key.
+	public static void ASilentChoiceHasNoKey()
 	{
 		using var tree = new TestTree();
-		tree.Sheet(Row("greeting", "Hi.", npc: "guard", to: "ask"), Row("ask", "A.", player: true), Row("ask", "B.", player: true));
-		Check.Equal("guard_greeting_01 guard_ask_end guard_ask_end_2", Keys(tree.Compile().Characters[0]), "keys");
+		tree.Guard(Everything);
+		DialogueCompilation compilation = tree.Compile();
+		Check.Equal("", compilation.Characters[0].Groups[0].Responses[1].LocKey, "loc key");
+		foreach (string output in compilation.Outputs.Values)
+		{
+			Check.True(!output.Contains("guard_silent"), "its id must not be compiled");
+		}
+	}
+
+	// Renaming a branch, or adding a line above, must not make a lesson new again.
+	public static void ALessonIsNamedAfterItsRow()
+	{
+		using var tree = new TestTree();
+		string lesson = Row("", "Listen.", id: "guard_abc234", complete: "teach:language scritch 10%");
+		tree.Guard(Row("greeting", "Hi."), lesson);
+		const string name = "id=\"Teach_guard_abc234_completeActions_Lang_scritch\"";
+		Check.True(tree.Conversation(tree.Compile(), "guard").Contains(name), "lesson name");
+		tree.Guard(Row("hello", "Hi."), Row("", "Well."), lesson);
+		Check.True(tree.Conversation(tree.Compile(), "guard").Contains(name), "lesson name after an edit");
+	}
+
+	public static void WhatIsNotDialogueIsSkipped()
+	{
+		using var tree = new TestTree();
+		tree.Guard(Row(notes: "Gruff. Hates bees."), Row("greeting", "Hi."), Row(notes: "slower here"), "", Row("", "Well?"), Row(name: "Bob"));
+		DialogueCompilation compilation = tree.Compile();
+		Check.Equal(0, compilation.Problems.All.Count, "problems");
+		Check.Equal(2, compilation.Characters[0].Branches[0].Lines.Count, "a note or a blank row does not end a branch");
+		foreach (string output in compilation.Outputs.Values)
+		{
+			Check.True(!output.Contains("bees") && !output.Contains("slower"), "notes are not compiled");
+		}
 	}
 
 	public static void ATraderNeedsNoBranches()
 	{
 		using var tree = new TestTree();
-		tree.Sheet(Row("shop:greet_trade", "Buy.", npc: "merchant"));
+		tree.Guard(Row("shop:greet_trade", "Buy."));
 		Check.Equal(0, tree.Compile().Problems.All.Count, "problems");
 	}
 
 	public static void CheckFindsTheSameProblemsWithoutOutput()
 	{
 		using var tree = new TestTree();
-		tree.Sheet(Row("greeting", "Hi.", npc: "guard", start: "dance"));
+		tree.Guard(Row("greeting", "Hi.", start: "dance"));
 		var problems = new DialogueProblemList();
-		List<DialogueWorld> worlds = DialogueSheetReader.ReadWorlds(tree.Root, problems);
-		DialogueCompilation compilation = DialogueCompiler.Check(worlds, new DialogueNameIndex(tree.Root, problems), problems);
+		DialogueCompilation compilation = DialogueCompiler.Check(tree.Read(problems), new DialogueNameIndex(tree.Root, problems), problems);
 		Check.Equal(tree.Compile().Problems.All[0].Message, compilation.Problems.All[0].Message, "message");
 		Check.Equal(0, compilation.Outputs.Count, "outputs");
 	}
@@ -100,7 +130,7 @@ static class CompilerTests
 	public static void WritesOnceThenLeavesFilesAlone()
 	{
 		using var tree = new TestTree();
-		tree.Sheet(Everything);
+		tree.Guard(Everything);
 		Check.Equal(3, DialogueCompiler.Write(tree.Compile()), "first write");
 		Check.Equal(0, DialogueCompiler.Write(tree.Compile()), "second write");
 
@@ -112,14 +142,14 @@ static class CompilerTests
 		File.WriteAllText(strings, text.Replace("Bob", "Rob"));
 		Check.Equal(1, DialogueCompiler.Write(tree.Compile()), "writes for a different string");
 
-		tree.Sheet(string.Join("\n", Everything).Replace("undismissable", ""));
+		tree.Guard(string.Join("\n", Everything).Replace("undismissable", ""));
 		Check.Equal(1, DialogueCompiler.Write(tree.Compile()), "writes for dropping undismissable");
 	}
 
 	public static void KeepsTheUidAndTheEditorsLayout()
 	{
 		using var tree = new TestTree();
-		tree.Sheet(Everything);
+		tree.Guard(Everything);
 		string path = DialoguePaths.CompiledConversation(tree.Root, World, "guard");
 		DialogueCompiler.Write(tree.Compile());
 		string resaved = TresContentTests.Resave(File.ReadAllText(path)).Replace("format=3]", "format=3 uid=\"uid://guard\"]");
@@ -127,7 +157,7 @@ static class CompilerTests
 		Check.Equal(0, DialogueCompiler.Write(tree.Compile()), "writes over an editor re-save");
 		Check.Equal(resaved, File.ReadAllText(path), "the re-saved file");
 
-		tree.Sheet(Row("greeting", "Hi.", npc: "guard"));
+		tree.Guard(Row("greeting", "Hi."));
 		DialogueCompiler.Write(tree.Compile());
 		Check.True(File.ReadAllText(path).StartsWith("[gd_resource type=\"Resource\" script_class=\"ConversationData\" format=3 uid=\"uid://guard\"]\n"), "uid kept across a rewrite");
 	}
@@ -135,7 +165,7 @@ static class CompilerTests
 	public static void ReportsAnOutputItCannotRead()
 	{
 		using var tree = new TestTree();
-		tree.Sheet(Everything);
+		tree.Guard(Everything);
 		DialogueCompiler.Write(tree.Compile());
 		string path = DialoguePaths.CompiledConversation(tree.Root, World, "guard");
 		using var hold = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
@@ -146,7 +176,7 @@ static class CompilerTests
 	public static void ReportsAnOutputItCannotWrite()
 	{
 		using var tree = new TestTree();
-		tree.Sheet(Everything);
+		tree.Guard(Everything);
 		DialogueCompilation compilation = tree.Compile();
 		string path = tree.Write("resources/localization/english/dialogue/" + World + ".tsv", "old");
 		using var hold = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
@@ -158,7 +188,7 @@ static class CompilerTests
 	public static void QuotesInNamesAreEscaped()
 	{
 		using var tree = new TestTree();
-		tree.Sheet(Row("say \"hi\"\\", "Hi.", npc: "guard"));
+		tree.Guard(Row("say \"hi\"\\", "Hi."));
 		TresDocument document = TresDocument.Parse(tree.Conversation(tree.Compile(), "guard"));
 		Check.Equal("say \"hi\"\\", document.SubResources["Branch_say \"hi\"\\"].Properties["name"].Text, "branch name");
 	}
@@ -167,7 +197,7 @@ static class CompilerTests
 	public static void RealContentCompiles()
 	{
 		var problems = new DialogueProblemList();
-		List<DialogueWorld> worlds = DialogueSheetReader.ReadWorlds(Check.RepoRoot, problems);
+		List<DialogueWorld> worlds = DialogueReader.ReadWorlds(Check.RepoRoot, problems);
 		DialogueCompilation compilation = DialogueCompiler.Compile(worlds, new DialogueNameIndex(Check.RepoRoot, problems), Check.RepoRoot, problems);
 		Check.Equal(0, problems.Errors, "errors");
 		foreach (KeyValuePair<string, string> output in compilation.Outputs)

@@ -10,7 +10,7 @@ static class TresContentTests
 	static string Compiled(params string[] rows)
 	{
 		using var tree = new TestTree();
-		tree.Sheet(rows);
+		tree.Guard(rows);
 		return tree.Conversation(tree.Compile(), "guard");
 	}
 
@@ -18,7 +18,7 @@ static class TresContentTests
 	static string[] CompiledEverything()
 	{
 		using var tree = new TestTree();
-		tree.Sheet(CompilerTests.Everything);
+		tree.Guard(CompilerTests.Everything);
 		DialogueCompilation compilation = tree.Compile();
 		return new[] { tree.Conversation(compilation, "guard"), compilation.Outputs[DialoguePaths.CompiledVariables(tree.Root)] };
 	}
@@ -124,7 +124,7 @@ static class TresContentTests
 			descriptionLocKey = null
 			shopLines = null
 			""";
-		string compiled = Compiled(TestTree.Row("greeting", "Hi.", npc: "guard", complete: "open_shop"));
+		string compiled = Compiled(TestTree.Row("greeting", "Hi.", id: "guard_greeting_01", complete: "open_shop"));
 		Check.True(TresContent.AreEqual(resaved, compiled), "should be equal to:\n" + compiled);
 	}
 

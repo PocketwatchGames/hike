@@ -1,0 +1,36 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+intro_fairy_greeting_01		Glowing Figure	undismissable		greeting				wake_up			It moves! But its eyes are soggy. So soggy.
+intro_fairy_greeting_02										vanish; npcvar:spoken=true		Your friends ran off. The rats ate one. His guts are just ahead!
+intro_fairy_climb_01			scripted		climb				vocalize			Can you fly? No? Climb, then! Press [input:interact] over here.
+intro_fairy_guts_01			scripted		guts				vocalize			Oooh! The rats eated your friend's guts. I tasted too. Only a teensy bit.
+intro_fairy_guts_02												He's still got things in his pockets, though. Come here and press [input:interact]!
+intro_fairy_melee_01			scripted		melee				vocalize			Stinky rats! Bonk 'em with [input:melee]!
+intro_fairy_sneak_01			scripted		sneak				vocalize			Or do the sneaky sneaky! Hold [input:sneak] and tiptoe past him!
+intro_fairy_ranged_01			scripted		ranged				vocalize			Did you take the pistol out of your friend's guts? Aim it with [input:aim] and go bang with [input:ranged]!
+intro_fairy_this_way_01			scripted		this_way				vocalize			Your crewmate went west. Let's hold hands!
+intro_fairy_this_way2_01			scripted		this_way2				vocalize			Have you heard of the Sanctuary? It sounds so cozy. Will you help me find it? Pleeease?
+intro_fairy_smell_01			scripted		smell				vocalize			Sniff sniff! Your friend went in that house.
+intro_fairy_gross_man_01			scripted		gross_man				vocalize			There's a man in there. Not your crewmate. Way too hairy.
+intro_fairy_look_01			scripted		look				vocalize			Hey, Soggy! Open this! Then look around with [input:camera]!
+intro_fairy_tasty_01			scripted		tasty				vocalize			Ooh, your friend let her guts out too! She's tasty! Try some!
+intro_fairy_bridge_01			scripted		bridge				vocalize			Hello again! Where are you going? Wanna be friends? Let's be friends. Best friends.
+intro_fairy_bridge2_01			undismissable;scripted		bridge2				vocalize			If we're best friends I need to know about you and your bits.
+intro_fairy_bridge2_02						trait1						Like, how many ponies did you have? Allergic to bees? What are you? Why are you here?
+intro_fairy_trait1_end				x	trait1					add_status:trait_heroic		Our city is crumbling. I came to find my people refuge. (heroic)
+intro_fairy_trait1_end_2				x	trait1					add_status:trait_survivor		They sank my ship and pressed me into service. I've nothing left. (survivor)
+intro_fairy_trait1_end_3				x	trait1					add_status:trait_opportunist		The company promised wages and a share. There's something in these lands worth digging up. (opportunistic)
+intro_fairy_bridge3_01			undismissable;scripted		bridge3	trait2			vocalize			But... what do you like to do? Wanna make bracelets?
+intro_fairy_trait2_end				x	trait2					add_status:trait_chef		I'm a fair cook.
+intro_fairy_trait2_end_2				x	trait2					add_status:trait_craftsman		I'm a smith. Find me metal and I'll make you one.
+intro_fairy_trait2_end_3				x	trait2					add_status:trait_surgeon		I was ship's surgeon. Now there's nobody left to heal.
+intro_fairy_bridge4_01			undismissable;scripted		bridge4				vocalize	name_player		You don't have hair on your shoulders... are you bald all over? What's your name again?
+intro_fairy_bridge4_02									vocalize			[player_name]! That's a squishy sort of name. I'm Brackish!
+intro_fairy_bridge5_01			undismissable;scripted		bridge5				vocalize	change_appearance		But here's the thing: I don't like your face. Want me to fix it? I'm very good at faces.
+intro_fairy_charged_attack_01			undismissable;scripted		charged_attack				vocalize			Oooh, that weapon's got zip! Hold [input:melee] for magic stuff! Sparkly stuff!
+intro_fairy_charged_attack_02						oil						Charging up drinks oil, though. Y'know, the lantern kind?
+intro_fairy_oil_why_oil				x	oil	why_oil						Why oil?
+intro_fairy_why_oil_01					why_oil							It's squeezed from fossil bones. The hairy people call 'em Primes. But they're fossils. And there's still power in 'em.
+intro_fairy_why_oil_02												So hold it down and go zappy zap!
+intro_fairy_charged_ranged_01			undismissable;scripted		charged_ranged				vocalize			Don't forget, most weapons can charge up for a magic attack! Just keep your oil topped up.
+intro_fairy_shield_01			undismissable;scripted		shield				vocalize			Oh, what's that? A shield? Hold [input:sneak] and the nasties can't touch you!
+intro_fairy_shield_02												Press [input:sneak] at just the right moment and you'll bash 'em right back!

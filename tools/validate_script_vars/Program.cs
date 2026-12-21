@@ -88,7 +88,7 @@ class Program
     // Every ScriptVariableData in the declaration root, whether it is a .tres
     // of its own (the authored ones) or a sub-resource embedded in a registry
     // (npc_variables.tres, which the conversation importer generates from the
-    // `npcvar:` cells in the sheets). Block-based for that reason: the file
+    // `npcvar:` cells in the dialogue files). Block-based for that reason: the file
     // header no longer tells you what is inside.
     static Dictionary<string, VarDecl> ScanDeclarations(string repoRoot, List<string> issues)
     {

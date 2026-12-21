@@ -5,7 +5,7 @@ using Godot;
 // number the learn banner shows. A share of the whole tongue, not of any one
 // line, so a threshold reads the same for every speaker of it.
 //
-// Authored inline in a conversation sheet's condition cell -
+// Authored inline in a dialogue file's condition cell -
 // `understands>=60%`, `understands:vyeshal<100%` - rather than as a .tres per
 // threshold.
 [GlobalClass]

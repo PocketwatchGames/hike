@@ -1,0 +1,22 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+intro_librarian_greeting_01	Ulga	Crone			greeting	language						Ah, come in, come in!
+intro_librarian_language_common				x	language	common	common					Do you speak the common tongue?
+intro_librarian_common_01					common	whittlebone	common					Yes, a bit, a bit. But you'll want to learn some Vyeshal.
+intro_librarian_whittlebone_vyeshal				x	whittlebone	vyeshal	common	npcvar:learn=false				Vyeshal?
+intro_librarian_whittlebone_about				x	whittlebone	about	common					Can you tell me about this place?
+intro_librarian_about_01					about	topics	common					Our seaside hamlet is sinking... into the mud to the west, or the mist to the south. We haven't many seasons left. The inn, the watchfolk, all left for higher ground. Even the Seer has decamped.
+intro_librarian_vyeshal_01					vyeshal	whittlebone	common					It's a dying language. But it is all that my people know. Read this. It is not hard to learn.
+intro_librarian_topics_vyeshal				x	topics	vyeshal	common	npcvar:learn=false				What is Vyeshal?
+intro_librarian_topics_inn				x	topics	inn	common					The inn?
+intro_librarian_topics_seer				x	topics	seer	common					Who is this Seer?
+intro_librarian_topics_watchfolk				x	topics	watchfolk	common					Tell me about the watchfolk.
+intro_librarian_topics_mud				x	topics	mud	common					This town is sinking into... the mud?
+intro_librarian_topics_sanctuary				x	topics	sanctuary	common					A man on the shore kept saying "Sanctuary". Do you know what this is?
+intro_librarian_inn_01					inn	topics	common					There's an inn in the foothills, you'll smell it surely. The stew is as fermented as the spirits.
+intro_librarian_seer_01					seer	topics	common					We were once famous for our Seer - but she is long gone. Mucking about in the swamps I suspect.
+intro_librarian_watchfolk_01					watchfolk	topics	common					You must have met Talia if you climbed up from the shore. Her counterpart, Jacksaw, disappeared in a cave to the north not too long ago.
+intro_librarian_mud_01					mud		common					Yes... it is the fault of governance by a clairvoyant. All visions of doom and no civic planning.
+intro_librarian_mud_02						city						Tragic... the old city center sank, taking with it our primordial inheritance.
+intro_librarian_sanctuary_01					sanctuary	topics	common					Yes, the Seer once spoke of it. Make your way through the swamp caves down to the mudflats. You may find her out there.
+intro_librarian_city_treasure				x	city	treasure		npcvar:map=false				The old city?
+intro_librarian_treasure_01					treasure	topics				spawn_loot:map_city_center;npcvar:map=true		Yes yes. I have some old maps here that could help you if you plan to go that way.

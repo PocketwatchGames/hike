@@ -1,0 +1,23 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+merchant_shop_greet_trade					shop:greet_trade							What would you like to trade?
+merchant_shop_greet_gift					shop:greet_gift							What have you brought me?
+merchant_shop_offer_trade					shop:offer_trade							Yes... and what would you like in return?
+merchant_shop_offer_gift					shop:offer_gift							Oh, how generous of you.
+merchant_shop_offer_partial					shop:offer_partial							Some of these I can't take.
+merchant_shop_offer_unwanted					shop:offer_unwanted							I've no use for any of that.
+merchant_shop_take_back					shop:take_back							Changed your mind?
+merchant_shop_pick_stock					shop:pick_stock							That'll cost you.
+merchant_shop_deal_bad					shop:deal_bad							That's not a good deal.
+merchant_shop_deal_fair					shop:deal_fair							That seems fair.
+merchant_shop_deal_generous					shop:deal_generous							Yes, that's very generous!
+merchant_shop_empty_sack					shop:empty_sack							Empty that sack first.
+merchant_shop_trade_nothing					shop:trade_nothing							Nothing to trade.
+merchant_shop_trade_refused					shop:trade_refused							That trade isn't worth my while.
+merchant_shop_trade_done					shop:trade_done							Pleasure doing business.
+merchant_shop_trade_done_gift					shop:trade_done_gift							Pleasure doing business - and please, take this as well.
+merchant_shop_gift_nothing_offered					shop:gift_nothing_offered							You haven't offered anything.
+merchant_shop_gift_nothing_to_return					shop:gift_nothing_to_return							I have nothing of value to give you in return.
+merchant_shop_gift_none_accepted					shop:gift_none_accepted							I cannot accept any of these.
+merchant_shop_gift_rewarded					shop:gift_rewarded							Thank you so much, here's a gift for you!
+merchant_shop_gift_partial					shop:gift_partial							Some of these I can't accept, but thank you for the rest.
+merchant_shop_gift_thanks					shop:gift_thanks							Thank you, this means a lot.

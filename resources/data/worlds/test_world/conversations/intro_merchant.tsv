@@ -1,0 +1,3 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+intro_merchant_greeting_01		Merchant			greeting							Hello, traveler.
+intro_merchant_greeting_02										open_shop		Can I interest you in some goods?

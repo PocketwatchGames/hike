@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 
-// Turns rows into characters: branches, response groups, openings and the loc
-// keys the text lands under. Reads no files, so it can run on every edit.
+// Turns a document's rows into a character: branches, response groups and
+// openings. Reads no files, so it can run on every edit.
 public static class DialogueBuilder
 {
 	// Reserved value in the `conversation key` column: the row declares a
@@ -14,39 +14,22 @@ public static class DialogueBuilder
 	// branch is showing (its lines, then its chooser).
 	const string UndismissableOption = "undismissable";
 
-	// Groups rows into characters and resolves the graph: branches, response
-	// groups, entries, and the loc keys the text lands under.
-	public static List<DialogueCharacter> Build(List<DialogueRow> rows, string world, DialogueProblemList problems)
+	// `options` keyword: a world script raises this branch. It only silences the
+	// warning that nothing reaches it.
+	const string ScriptedOption = "scripted";
+
+	public static DialogueCharacter Build(DialogueDocument document, DialogueProblemList problems)
 	{
-		var characters = new List<DialogueCharacter>();
-		var byName = new Dictionary<string, DialogueCharacter>(StringComparer.Ordinal);
+		var character = new DialogueCharacter { Document = document };
 		DialogueBranch openBranch = null;
-		string openCharacter = null;
-
-		foreach (DialogueRow row in rows)
+		foreach (DialogueRow row in document.Rows)
 		{
-			if (!byName.TryGetValue(row.Character, out DialogueCharacter character))
-			{
-				character = new DialogueCharacter { Name = row.Character, World = world, FirstRow = row };
-				byName[row.Character] = character;
-				characters.Add(character);
-			}
-			if (openCharacter != row.Character)
-			{
-				openBranch = null;
-				openCharacter = row.Character;
-			}
-
 			ApplyCharacterFields(character, row, problems);
-			if (row.Player.Length == 0 && row.Key.Length == 0 && row.Goto.Length == 0 && row.Language.Length == 0
-				&& row.Condition.Length == 0 && row.Options.Length == 0 && row.OnStart.Length == 0 && row.OnComplete.Length == 0 && row.Text.Length == 0)
+			if (!row.HasDialogue)
 			{
-				// Nothing but the character's own name / description.
 				continue;
 			}
-
-			if (row.Options.Length > 0 && (row.IsPlayer || row.Key.Equals(EntryKey, StringComparison.OrdinalIgnoreCase)
-				|| row.Key.StartsWith(ShopMoment.SheetPrefix, StringComparison.OrdinalIgnoreCase)))
+			if (row.Options.Length > 0 && (row.IsPlayer || row.IsEntry || row.IsShopLine))
 			{
 				problems.Error(row, "options describe an NPC branch - put them on one of the branch's own rows");
 			}
@@ -55,40 +38,34 @@ public static class DialogueBuilder
 			{
 				openBranch = null;
 				AddResponse(character, row, problems);
-				continue;
 			}
-			if (row.Key.Equals(EntryKey, StringComparison.OrdinalIgnoreCase))
+			else if (row.IsEntry)
 			{
 				openBranch = null;
 				AddEntry(character, row, problems);
-				continue;
 			}
-			if (row.Key.StartsWith(ShopMoment.SheetPrefix, StringComparison.OrdinalIgnoreCase))
+			else if (row.IsShopLine)
 			{
 				openBranch = null;
 				AddShopLine(character, row, problems);
-				continue;
 			}
-			if (row.Key.Length == 0)
+			else if (row.Key.Length > 0)
+			{
+				openBranch = AddBranch(character, row, problems);
+			}
+			else if (openBranch != null)
 			{
 				// Continuation: another paragraph of the branch above.
-				if (openBranch == null)
-				{
-					problems.Error(row, "blank conversation key with no branch above it to continue");
-					continue;
-				}
 				ApplyBranchFields(openBranch, row, problems);
 				AddLine(character, openBranch, row, problems);
-				continue;
 			}
-			openBranch = AddBranch(character, row, problems);
+			else
+			{
+				problems.Error(row, "blank conversation key with no branch above it to continue");
+			}
 		}
-
-		foreach (DialogueCharacter character in characters)
-		{
-			Resolve(character, problems);
-		}
-		return characters;
+		Resolve(character, problems);
+		return character;
 	}
 
 	// name and description describe the CHARACTER, not the row, and may be
@@ -103,9 +80,7 @@ public static class DialogueBuilder
 			}
 			else
 			{
-				character.NameKey = character.Name + "_name";
 				character.NameRow = row;
-				character.Strings.Add(new KeyValuePair<string, string>(character.NameKey, row.Name));
 			}
 		}
 		if (row.Description.Length > 0)
@@ -116,9 +91,7 @@ public static class DialogueBuilder
 			}
 			else
 			{
-				character.DescriptionKey = character.Name + "_description";
 				character.DescriptionRow = row;
-				character.Strings.Add(new KeyValuePair<string, string>(character.DescriptionKey, row.Description));
 			}
 		}
 	}
@@ -202,9 +175,13 @@ public static class DialogueBuilder
 				{
 					branch.Dismissable = false;
 				}
+				else if (option.Equals(ScriptedOption, StringComparison.OrdinalIgnoreCase))
+				{
+					branch.Scripted = true;
+				}
 				else
 				{
-					problems.Error(row, $"unknown option '{option}' - the options are: {UndismissableOption}");
+					problems.Error(row, $"unknown option '{option}' - the options are: {UndismissableOption}, {ScriptedOption}");
 				}
 			}
 		}
@@ -220,15 +197,13 @@ public static class DialogueBuilder
 			}
 			return;
 		}
-		string key = $"{character.Name}_{branch.Name}_{(branch.Lines.Count + 1):00}";
 		branch.Lines.Add(new DialogueLine
 		{
-			Key = key,
 			StartActions = DialogueCommand.FromCell(row.OnStart),
 			CompleteActions = DialogueCommand.FromCell(row.OnComplete),
 			Row = row,
 		});
-		character.Strings.Add(new KeyValuePair<string, string>(key, row.Text));
+		character.TextRows.Add(row);
 	}
 
 	static void AddResponse(DialogueCharacter character, DialogueRow row, DialogueProblemList problems)
@@ -272,18 +247,7 @@ public static class DialogueBuilder
 		}
 		if (row.Text.Length > 0)
 		{
-			// Keyed by destination rather than group position, so inserting a
-			// choice above this one does not renumber its text.
-			string stem = row.Goto.Length > 0 ? row.Goto : "end";
-			string key = $"{character.Name}_{group.Name}_{stem}";
-			int suffix = 2;
-			while (HasKey(character, key))
-			{
-				key = $"{character.Name}_{group.Name}_{stem}_{suffix}";
-				suffix++;
-			}
-			response.LocKey = key;
-			character.Strings.Add(new KeyValuePair<string, string>(key, row.Text));
+			character.TextRows.Add(row);
 		}
 		group.Responses.Add(response);
 	}
@@ -326,7 +290,7 @@ public static class DialogueBuilder
 	// rather than silently dropped.
 	static void AddShopLine(DialogueCharacter character, DialogueRow row, DialogueProblemList problems)
 	{
-		string moment = row.Key.Substring(ShopMoment.SheetPrefix.Length).Trim();
+		string moment = row.Key.Substring(ShopMoment.KeyPrefix.Length).Trim();
 		if (!ShopMoment.IsKnown(moment))
 		{
 			problems.Error(row, $"unknown shop moment '{moment}' - the moments are: {string.Join(", ", ShopMoment.All)}");
@@ -348,12 +312,11 @@ public static class DialogueBuilder
 				return;
 			}
 		}
-		string key = $"{character.Name}_shop_{moment}";
-		character.ShopLines.Add(new DialogueShopLine { Moment = moment, Key = key, Row = row });
-		character.Strings.Add(new KeyValuePair<string, string>(key, row.Text));
+		character.ShopLines.Add(new DialogueShopLine { Moment = moment, Row = row });
+		character.TextRows.Add(row);
 	}
 
-	// Cross-checks the graph and fills in what the sheet leaves implicit: the
+	// Cross-checks the graph and fills in what the rows leave implicit: the
 	// fallback entry and which branch is a group's canonical introduction.
 	static void Resolve(DialogueCharacter character, DialogueProblemList problems)
 	{
@@ -419,7 +382,7 @@ public static class DialogueBuilder
 		else
 		{
 			// No explicit entry rows: the conversation opens on the first branch,
-			// in sheet order, whose condition passes. The first unconditional
+			// in file order, whose condition passes. The first unconditional
 			// branch is the fallback and ends the walk.
 			if (character.Branches.Count == 0)
 			{
@@ -427,7 +390,7 @@ public static class DialogueBuilder
 				// to open a conversation on, and needs nothing.
 				if (character.ShopLines.Count == 0 || character.Groups.Count > 0)
 				{
-					problems.Error(character.FirstRow, $"{character.Name} has no branches");
+					problems.Error(character.Document.File, 0, $"{character.Name} has no branches");
 				}
 				return;
 			}
@@ -495,9 +458,9 @@ public static class DialogueBuilder
 		}
 		foreach (DialogueBranch branch in character.Branches)
 		{
-			if (!reachedBranches.Contains(branch.Name))
+			if (!branch.Scripted && !reachedBranches.Contains(branch.Name))
 			{
-				problems.Warn(branch.Row, $"branch '{branch.Name}' is never reached - no entry or response goes to it (fine if a world script says it: WorldScriptApi.Say)");
+				problems.Warn(branch.Row, $"branch '{branch.Name}' is never reached - no entry or response goes to it (if a world script raises it, put '{ScriptedOption}' in its options)");
 			}
 		}
 	}
@@ -512,18 +475,6 @@ public static class DialogueBuilder
 			}
 		}
 		return null;
-	}
-
-	static bool HasKey(DialogueCharacter character, string key)
-	{
-		foreach (KeyValuePair<string, string> pair in character.Strings)
-		{
-			if (pair.Key == key)
-			{
-				return true;
-			}
-		}
-		return false;
 	}
 
 	static string NullIfEmpty(string value)

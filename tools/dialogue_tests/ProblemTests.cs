@@ -3,16 +3,16 @@ using System.Collections.Generic;
 using System.IO;
 using static TestTree;
 
-// Every error and warning a sheet can raise, each from the smallest sheet that
-// raises it: the message, and the row it points at.
+// Every error and warning dialogue can raise, each from the fewest rows that
+// raise it: the message, and the row it points at.
 static class ProblemTests
 {
-	// Sheet line 2 is the first row.
-	static readonly string Greeting = Row("greeting", "Hi.", npc: "guard");
+	// Line 2 is the first row.
+	static readonly string Greeting = Row("greeting", "Hi.");
 
 	static void Raises(EDialogueSeverity severity, int line, string message, params string[] rows)
 	{
-		Shared.Sheet(rows);
+		Shared.Guard(rows);
 		DialogueCompilation compilation = Shared.Compile();
 		var found = new List<string>();
 		foreach (DialogueProblem problem in compilation.Problems.All)
@@ -23,7 +23,7 @@ static class ProblemTests
 				continue;
 			}
 			Check.Equal(line, problem.Row.Line, "row");
-			Check.Equal("conversations.tsv:" + line, problem.Where, "where");
+			Check.Equal("guard.tsv:" + line, problem.Where, "where");
 			Check.Equal(severity == EDialogueSeverity.Error, compilation.Outputs.Count == 0, "an error, and only an error, stops every output");
 			return;
 		}
@@ -43,9 +43,9 @@ static class ProblemTests
 	// An action, written in each of the cells one can be written in.
 	static void BadAction(string action, string message)
 	{
-		string asks = Row("greeting", "Hi.", npc: "guard", to: "ask");
-		Error(2, message, Row("greeting", "Hi.", npc: "guard", start: action));
-		Error(2, message, Row("greeting", "Hi.", npc: "guard", complete: action));
+		string asks = Row("greeting", "Hi.", to: "ask");
+		Error(2, message, Row("greeting", "Hi.", start: action));
+		Error(2, message, Row("greeting", "Hi.", complete: action));
 		Error(3, message, asks, Row("ask", "Yes.", player: true, start: action));
 		Error(3, message, asks, Row("ask", "Yes.", player: true, complete: "open_shop;" + action));
 		Error(3, message, Greeting, Row("entry", to: "greeting", start: action));
@@ -53,23 +53,24 @@ static class ProblemTests
 
 	static void BadCondition(string condition, string message)
 	{
-		Error(2, message, Row("greeting", "Hi.", npc: "guard", condition: condition));
-		Error(3, message, Row("greeting", "Hi.", npc: "guard", to: "ask"), Row("ask", "Yes.", player: true, condition: condition));
+		Error(2, message, Row("greeting", "Hi.", condition: condition));
+		Error(3, message, Row("greeting", "Hi.", to: "ask"), Row("ask", "Yes.", player: true, condition: condition));
 		Error(3, message, Greeting, Row("entry", to: "greeting", condition: condition));
 	}
 
 	public static void CharacterFields()
 	{
-		Error(2, "no character named yet", Row("greeting", "Hi."));
-		Error(3, "guard is already named at conversations.tsv:2", Row("greeting", "Hi.", npc: "guard", name: "Bob"), Row(name: "Rob"));
-		Error(3, "guard is already described at conversations.tsv:2", Row("greeting", "Hi.", npc: "guard", description: "Tall"), Row(description: "Short"));
-		Error(2, "guard has no branches", Row(npc: "guard", name: "Bob"));
+		Error(3, "guard is already named at guard.tsv:2", Row("greeting", "Hi.", name: "Bob"), Row(name: "Rob"));
+		Error(3, "guard is already described at guard.tsv:2", Row("greeting", "Hi.", description: "Tall"), Row(description: "Short"));
+		using var tree = new TestTree();
+		tree.Guard(Row(name: "Bob"));
+		Check.Equal("guard has no branches", tree.Compile().Problems.All[0].Message, "message");
 	}
 
 	public static void Rows()
 	{
-		Error(2, "blank conversation key with no branch above it", Row("", "Hi.", npc: "guard"));
-		Error(3, "duplicate branch 'greeting' - it is already declared at conversations.tsv:2", Greeting, Row("greeting", "Again."));
+		Error(2, "blank conversation key with no branch above it", Row("", "Hi."));
+		Error(3, "duplicate branch 'greeting' - it is already declared at guard.tsv:2", Greeting, Row("greeting", "Again."));
 		Error(3, "this row has no text", Greeting, Row("", start: "open_shop"));
 		Error(3, "a player row needs a conversation key", Greeting, Row("", "Yes.", player: true));
 	}
@@ -77,12 +78,12 @@ static class ProblemTests
 	public static void BranchFields()
 	{
 		string ask = Row("ask", "Yes.", player: true);
-		Error(3, "already goes to 'ask' at conversations.tsv:2", Row("greeting", "Hi.", npc: "guard", to: "ask"), Row("", "More.", to: "ask"), ask);
-		Error(3, "already speaks 'scritch' at conversations.tsv:2", Row("greeting", "Hi.", npc: "guard", language: "scritch"), Row("", "More.", language: "scritch"));
-		Error(3, "already has the condition 'npcvar:a' at conversations.tsv:2", Row("greeting", "Hi.", npc: "guard", condition: "npcvar:a"), Row("", "More.", condition: "npcvar:b"));
-		Error(2, "a branch has one condition slot", Row("greeting", "Hi.", npc: "guard", condition: "npcvar:a;npcvar:b"));
-		Error(3, "already has its options at conversations.tsv:2", Row("greeting", "Hi.", npc: "guard", options: "undismissable"), Row("", "More.", options: "undismissable"));
-		Error(2, "unknown option 'loud' - the options are: undismissable", Row("greeting", "Hi.", npc: "guard", options: "loud"));
+		Error(3, "already goes to 'ask' at guard.tsv:2", Row("greeting", "Hi.", to: "ask"), Row("", "More.", to: "ask"), ask);
+		Error(3, "already speaks 'scritch' at guard.tsv:2", Row("greeting", "Hi.", language: "scritch"), Row("", "More.", language: "scritch"));
+		Error(3, "already has the condition 'npcvar:a' at guard.tsv:2", Row("greeting", "Hi.", condition: "npcvar:a"), Row("", "More.", condition: "npcvar:b"));
+		Error(2, "a branch has one condition slot", Row("greeting", "Hi.", condition: "npcvar:a;npcvar:b"));
+		Error(3, "already has its options at guard.tsv:2", Row("greeting", "Hi.", options: "undismissable"), Row("", "More.", options: "undismissable"));
+		Error(2, "unknown option 'loud' - the options are: undismissable, scripted", Row("greeting", "Hi.", options: "loud"));
 		string stray = "options describe an NPC branch";
 		Error(3, stray, Greeting, Row("ask", "Yes.", player: true, options: "undismissable"));
 		Error(3, stray, Greeting, Row("entry", to: "greeting", options: "undismissable"));
@@ -91,7 +92,7 @@ static class ProblemTests
 
 	public static void Responses()
 	{
-		Error(3, "a response has one condition slot", Row("greeting", "Hi.", npc: "guard", to: "ask"), Row("ask", "Yes.", player: true, condition: "npcvar:a;npcvar:b"));
+		Error(3, "a response has one condition slot", Row("greeting", "Hi.", to: "ask"), Row("ask", "Yes.", player: true, condition: "npcvar:a;npcvar:b"));
 	}
 
 	public static void Entries()
@@ -101,7 +102,7 @@ static class ProblemTests
 		Error(3, "its actions go in 'on start'", Greeting, Row("entry", to: "greeting", complete: "open_shop"));
 		Error(3, "an entry has one condition slot", Greeting, Row("entry", to: "greeting", condition: "npcvar:a;npcvar:b"));
 		Error(3, "entry goes to 'nowhere', which is not a branch of guard", Greeting, Row("entry", to: "nowhere"));
-		Error(2, "guard declares 'entry' rows", Row("greeting", "Hi.", npc: "guard", condition: "npcvar:a"), Row("entry", to: "greeting"));
+		Error(2, "guard declares 'entry' rows", Row("greeting", "Hi.", condition: "npcvar:a"), Row("entry", to: "greeting"));
 	}
 
 	public static void ShopLines()
@@ -114,26 +115,29 @@ static class ProblemTests
 		Error(3, extra, Greeting, Row("shop:greet_trade", "Buy.", condition: "npcvar:a"));
 		Error(3, extra, Greeting, Row("shop:greet_trade", "Buy.", start: "open_shop"));
 		Error(3, extra, Greeting, Row("shop:greet_trade", "Buy.", complete: "open_shop"));
-		Error(4, "guard already says 'greet_trade' at conversations.tsv:3", Greeting, Row("shop:greet_trade", "Buy."), Row("shop:greet_trade", "Sell."));
+		Error(4, "guard already says 'greet_trade' at guard.tsv:3", Greeting, Row("shop:greet_trade", "Buy."), Row("shop:greet_trade", "Sell."));
 	}
 
 	public static void Links()
 	{
-		Error(2, "branch 'greeting' goes to 'ask', which no player row declares", Row("greeting", "Hi.", npc: "guard", to: "ask"));
-		Error(3, "response goes to 'nowhere', which is not a branch of guard", Row("greeting", "Hi.", npc: "guard", to: "ask"), Row("ask", "Yes.", player: true, to: "nowhere"));
-		Error(4, "response goes to 'again', which has a condition at conversations.tsv:2",
-			Row("again", "You.", npc: "guard", condition: "npcvar:a"), Row("greeting", "Hi.", to: "ask"), Row("ask", "Yes.", player: true, to: "again"));
+		Error(2, "branch 'greeting' goes to 'ask', which no player row declares", Row("greeting", "Hi.", to: "ask"));
+		Error(3, "response goes to 'nowhere', which is not a branch of guard", Row("greeting", "Hi.", to: "ask"), Row("ask", "Yes.", player: true, to: "nowhere"));
+		Error(4, "response goes to 'again', which has a condition at guard.tsv:2",
+			Row("again", "You.", condition: "npcvar:a"), Row("greeting", "Hi.", to: "ask"), Row("ask", "Yes.", player: true, to: "again"));
 		Error(3, "branch 'again' can never open the conversation - 'greeting' above it", Greeting, Row("again", "You.", condition: "npcvar:a"));
 		Warning(3, "response group 'ask' is never reached", Greeting, Row("ask", "Yes.", player: true));
 		Warning(3, "branch 'aside' is never reached", Greeting, Row("aside", "Psst."));
+		using var tree = new TestTree();
+		tree.Guard(Greeting, Row("aside", "Psst.", options: "scripted"));
+		Check.Equal(0, tree.Compile().Problems.All.Count, "problems for a branch marked as raised by a script");
 	}
 
 	public static void Languages()
 	{
 		string unknown = "unknown language 'elvish'";
-		Error(2, unknown, Row("greeting", "Hi.", npc: "guard", language: "elvish"));
+		Error(2, unknown, Row("greeting", "Hi.", language: "elvish"));
 		Error(3, unknown, Greeting, Row("", "More.", language: "elvish"));
-		Error(3, unknown, Row("greeting", "Hi.", npc: "guard", to: "ask"), Row("ask", "Yes.", player: true, language: "elvish"));
+		Error(3, unknown, Row("greeting", "Hi.", to: "ask"), Row("ask", "Yes.", player: true, language: "elvish"));
 		BadCondition("understands:elvish>=50%", unknown);
 	}
 
@@ -201,7 +205,7 @@ static class ProblemTests
 	{
 		using var tree = new TestTree();
 		tree.Resource("data/worlds/shared/script_variables/clash.tres", "ScriptVariableData", "id = &\"guard_met\"\n");
-		tree.Sheet(Row("greeting", "Hi.", npc: "guard", start: "npcvar:met=true"));
+		tree.Guard(Row("greeting", "Hi.", start: "npcvar:met=true"));
 		DialogueProblemList problems = tree.Compile().Problems;
 		Check.Equal(1, problems.Errors, "errors");
 		Check.True(problems.All[0].Message.StartsWith("npcvar 'guard_met' collides with a variable authored in"), problems.All[0].Message);
@@ -210,14 +214,34 @@ static class ProblemTests
 	public static void ASeparatorAloneIsAnEmptyCell()
 	{
 		using var tree = new TestTree();
-		tree.Sheet(Row("greeting", "Hi.", npc: "guard", condition: ";", start: ";", options: ";"));
+		tree.Guard(Row("greeting", "Hi.", condition: ";", start: ";", options: ";"));
 		Check.Equal(0, tree.Compile().Problems.All.Count, "problems");
+	}
+
+	public static void Ids()
+	{
+		Error(2, "'Guard 1' is not an id", Row("greeting", "Hi.", id: "Guard 1"));
+		Error(2, "id 'guard_name' is the key of guard's own name", Row("greeting", "Hi.", id: "guard_name"));
+		Error(4, "id 'guard_a' is already used at guard.tsv:2", Row("greeting", "Hi.", id: "guard_a"), "", Row("", "More.", id: "guard_a"));
+
+		using var tree = new TestTree();
+		tree.Write("resources/localization/english/hike_strings.tsv", "key\tvalue\nmenu_quit\tQuit\n");
+		tree.Write("resources/data/worlds/shared/localization/english.tsv", "key\tvalue\r\nsign_keep_out\tKeep out\r\n");
+		tree.Guard(Row("greeting", "Hi.", id: "guard_a"), Row("", "Go.", id: "sign_keep_out"));
+		string other = tree.Write("resources/data/worlds/zworld/conversations/witch.tsv", Header + "\n" + Row("greeting", "Hi.", id: "guard_a") + "\n" + Row("", "Hi.", id: "menu_quit"));
+		IReadOnlyList<DialogueProblem> problems = tree.Compile().Problems.All;
+		Check.Equal("guard.tsv:3 id 'sign_keep_out' is already a text key in res://resources/data/worlds/shared/localization/english.tsv", $"{problems[0].Where} {problems[0].Message}", "a sign's text");
+		Check.True(problems[1].Where == "witch.tsv:2" && problems[1].Message.StartsWith("id 'guard_a' is already used at guard.tsv:2"), "across worlds: " + problems[1].Message);
+		Check.True(problems[2].Message.EndsWith("in res://resources/localization/english/hike_strings.tsv"), problems[2].Message);
+
+		File.Move(other, other.Replace("witch", "guard"));
+		Check.True(tree.Compile().Problems.All[0].Message.StartsWith("testworld already has a character called 'guard'"), "one character name in two worlds");
 	}
 
 	public static void MissingWorldsFolder()
 	{
 		var problems = new DialogueProblemList();
-		DialogueSheetReader.ReadWorlds(Path.Combine(Path.GetTempPath(), "hike_no_such_repo"), problems);
+		DialogueReader.ReadWorlds(Path.Combine(Path.GetTempPath(), "hike_no_such_repo"), problems);
 		Check.Equal(1, problems.Errors, "errors");
 		Check.True(problems.All[0].Message.StartsWith("worlds folder not found"), problems.All[0].Message);
 	}
@@ -225,7 +249,8 @@ static class ProblemTests
 	public static void MissingSidecarIsReportedOnce()
 	{
 		using var tree = new TestTree();
-		tree.Sheet(Greeting, Row("b", "Hi.", npc: "witch"));
+		tree.Guard(Greeting);
+		tree.Character("witch", Row("b", "Hi."));
 		File.Delete(Path.Combine(tree.Root, "scripts", "ConversationLine.cs.uid"));
 		File.Delete(Path.Combine(tree.Root, "scripts", "ScriptVariableData.cs.uid"));
 		DialogueCompilation compilation = tree.Compile();
@@ -237,7 +262,7 @@ static class ProblemTests
 	public static void UnreadableFilesAreReported()
 	{
 		using var tree = new TestTree();
-		tree.Sheet(Row("greeting", "Hi.", npc: "guard", start: "spawn_loot:lantern"));
+		tree.Guard(Row("greeting", "Hi.", start: "spawn_loot:lantern"));
 		string item = Path.Combine(tree.Root, "resources", "data", "items", "lantern.tres");
 		using var hold = new FileStream(item, FileMode.Open, FileAccess.Read, FileShare.None);
 		DialogueProblemList problems = tree.Compile().Problems;

@@ -25,7 +25,7 @@ public sealed class DialogueProblem
 
 	public bool IsError => Severity == EDialogueSeverity.Error;
 
-	// "conversations.tsv:12", "conversations.tsv", or "".
+	// "intro_fairy.tsv:12", "intro_fairy.tsv", or "".
 	public string Where
 	{
 		get

@@ -1,12 +1,12 @@
 // The moments a merchant remarks on at the trade screen, spelled as the
-// `shop:<moment>` keys of a conversation sheet. A character's sheet names the
+// `shop:<moment>` keys of a dialogue file. A character's file names the
 // ones it says its own way; the rest fall back to SimData.merchantDefaults.
 //
 // Plain C# with no Godot dependency: tools/conversation_import compiles this
-// same file to validate the sheet, so this list is the only one.
+// same file to validate dialogue, so this list is the only one.
 public static class ShopMoment
 {
-	public const string SheetPrefix = "shop:";
+	public const string KeyPrefix = "shop:";
 
 	// Opening the screen to trade / to give gifts.
 	public const string GreetTrade = "greet_trade";
