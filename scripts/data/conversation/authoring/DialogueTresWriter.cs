@@ -209,7 +209,7 @@ public sealed class DialogueTresWriter
 			Open(file, id, "2_variable");
 			Line(file, $"id = {Name(variable)}");
 			Line(file, $"type = {(variables.IsBool(variable) ? 0 : 1)}");
-			Line(file, $"description = \"{Escape($"Declared by the {variables.Source(variable)} conversation sheet.")}\"");
+			Line(file, $"description = \"{Escape($"Declared by the {variables.Source(variable)} dialogue file.")}\"");
 			Line(file);
 		}
 

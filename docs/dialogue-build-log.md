@@ -263,7 +263,6 @@ All in `scripts/data/conversation/authoring/` unless a path is given.
 | `DialogueIds.cs` | Makes and checks ids |
 | `DialogueLayout.cs` | `<character>.layout.json`, the node positions. One line per node, sorted. The build never reads it, and none exist yet |
 | `DialogueBuild.cs` | The whole build in one call |
-| `tools/conversation_import/SheetConversion.cs` | The one-time conversion, `--convert` |
 
 **Entry points:**
 
@@ -307,6 +306,6 @@ Tested with real programs: all 24 files saved by LibreOffice, and by Excel in bo
   - Row setters trim, so don't write the model's text back into a field while it is being typed in.
   - Deleting or renaming a character must also handle its compiled `.tres` and layout file.
 - **Step 7:** build layout keys with `DialogueLayout.Branch(name)` and `Group(name)`. Use `Rename` when a branch or group is renamed.
-- **Conversion code can be deleted** once the result is accepted: `SheetConversion.cs`, the `--convert` branch in `Program.cs`, `ConversionTests.cs`, `tools/dialogue_tests/old_sheets/`, and its `ItemGroup` in `DialogueTests.csproj`.
+- **The conversion code is deleted** (Andy, 2026-12-21). It and the old sheets are in git at `41dd47c1` and `818dd7d6`.
 - **New `.cs.uid` sidecars:** copy the new `.cs` files into a scratch folder that has a `tools` or `scripts` folder, run `dotnet run --project tools/validate_uids -- --fix --root=<folder>`, and copy the sidecars back. A path without `--root=` is ignored, and the command runs on the real tree.
-- **CLAUDE.md is out of date** on the sheets, loc keys and `*Cell.cs` files until Andy approves the proposed edits.
+- **The CLAUDE.md files are up to date** as of this step.

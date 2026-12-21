@@ -6,21 +6,15 @@ using System.IO;
 // ConversationData .tres files the game loads and the localized text they
 // reference. Prints every problem; any error fails the build.
 //
-//   dotnet run --project tools/conversation_import [-- [--convert] [<repo root>]]
-//
-// --convert splits the retired per-world sheets instead (SheetConversion).
+//   dotnet run --project tools/conversation_import [-- <repo root>]
 class Program
 {
 	static int Main(string[] args)
 	{
-		bool convert = Array.IndexOf(args, "--convert") >= 0;
-		string root = Array.Find(args, a => !a.StartsWith('-'));
-		string repoRoot = Path.GetFullPath(root ?? Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
-		return convert ? Convert(repoRoot) : Build(repoRoot);
-	}
+		string repoRoot = args.Length >= 1
+			? Path.GetFullPath(args[0])
+			: Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
 
-	static int Build(string repoRoot)
-	{
 		var problems = new DialogueProblemList();
 		DialogueBuildResult result = DialogueBuild.Run(repoRoot, problems);
 		Print(problems);
@@ -36,15 +30,6 @@ class Program
 		}
 		Console.WriteLine($"ConversationImport: {result.Compilation.Characters.Count} conversation(s), {result.Compilation.Variables.Count} npcvar(s), {result.Written} file(s) updated, {problems.Warnings} warning(s).");
 		return 0;
-	}
-
-	static int Convert(string repoRoot)
-	{
-		var problems = new DialogueProblemList();
-		int converted = SheetConversion.Run(repoRoot, problems);
-		Print(problems);
-		Console.WriteLine($"ConversationImport: {converted} character(s) converted, {problems.Errors} error(s).");
-		return problems.Errors > 0 ? 1 : 0;
 	}
 
 	static void Print(DialogueProblemList problems)
