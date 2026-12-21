@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text;
 using System.Text.RegularExpressions;
 
 // What every authored cell is reduced to, whether typed in the tool or read from
@@ -6,6 +8,32 @@ public static class DialogueText
 {
 	static readonly Regex LineBreak = new Regex("\r\n|\r|\n", RegexOptions.CultureInvariant);
 	static readonly Regex EmDash = new Regex(" *\u2014 *", RegexOptions.CultureInvariant);
+
+	// What the UI font (m5x7) has glyphs for: first and last code point of each run.
+	// font_check holds this against the font. A language's own script is not here,
+	// because text is never authored in it.
+	public static readonly IReadOnlyList<(int First, int Last)> Drawable = new[]
+	{
+		(0x20, 0x7E), (0xA0, 0xAC), (0xAE, 0x17E), (0x20AC, 0x20AC), (0x3000, 0x3000),
+	};
+
+	// The first character of `text` the UI font has no glyph for, or null.
+	public static string FirstUndrawable(string text)
+	{
+		foreach (Rune rune in text.EnumerateRunes())
+		{
+			bool drawable = false;
+			foreach ((int first, int last) in Drawable)
+			{
+				drawable |= rune.Value >= first && rune.Value <= last;
+			}
+			if (!drawable)
+			{
+				return rune.ToString();
+			}
+		}
+		return null;
+	}
 
 	public static string Clean(string value)
 	{

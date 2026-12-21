@@ -16,7 +16,7 @@ public static class DialogueBuilder
 
 	// `options` keyword: a world script raises this branch. It only silences the
 	// warning that nothing reaches it.
-	const string ScriptedOption = "scripted";
+	public const string ScriptedOption = "scripted";
 
 	public static DialogueCharacter Build(DialogueDocument document, DialogueProblemList problems)
 	{
@@ -346,7 +346,7 @@ public static class DialogueBuilder
 				{
 					continue;
 				}
-				DialogueBranch destination = FindBranch(character, response.Destination);
+				DialogueBranch destination = character.FindBranch(response.Destination);
 				if (destination == null)
 				{
 					problems.Error(response.Row, $"response goes to '{response.Destination}', which is not a branch of {character.Name}");
@@ -423,58 +423,6 @@ public static class DialogueBuilder
 				branch.IsPrimaryGroupEntry = true;
 			}
 		}
-
-		// Reachability, as warnings: a typo'd goto is an error above, but an
-		// orphan is usually a half-finished edit rather than a mistake.
-		var reachedGroups = new HashSet<string>(StringComparer.Ordinal);
-		foreach (DialogueBranch branch in character.Branches)
-		{
-			if (branch.ExitGroup.Length > 0)
-			{
-				reachedGroups.Add(branch.ExitGroup);
-			}
-		}
-		foreach (DialogueGroup group in character.Groups)
-		{
-			if (!reachedGroups.Contains(group.Name))
-			{
-				problems.Warn(group.Row, $"response group '{group.Name}' is never reached - no branch of {character.Name} goes to it");
-			}
-		}
-		var reachedBranches = new HashSet<string>(StringComparer.Ordinal);
-		foreach (DialogueEntry entry in character.Entries)
-		{
-			reachedBranches.Add(entry.Branch);
-		}
-		foreach (DialogueGroup group in character.Groups)
-		{
-			foreach (DialogueResponse response in group.Responses)
-			{
-				if (response.Destination.Length > 0)
-				{
-					reachedBranches.Add(response.Destination);
-				}
-			}
-		}
-		foreach (DialogueBranch branch in character.Branches)
-		{
-			if (!branch.Scripted && !reachedBranches.Contains(branch.Name))
-			{
-				problems.Warn(branch.Row, $"branch '{branch.Name}' is never reached - no entry or response goes to it (if a world script raises it, put '{ScriptedOption}' in its options)");
-			}
-		}
-	}
-
-	static DialogueBranch FindBranch(DialogueCharacter character, string name)
-	{
-		foreach (DialogueBranch branch in character.Branches)
-		{
-			if (branch.Name == name)
-			{
-				return branch;
-			}
-		}
-		return null;
 	}
 
 	static string NullIfEmpty(string value)

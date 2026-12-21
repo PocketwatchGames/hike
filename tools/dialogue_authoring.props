@@ -8,6 +8,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)../scripts/data/scripting/ActionCommand.cs" LinkBase="authoring" />
     <Compile Include="$(MSBuildThisFileDirectory)../scripts/data/scripting/CommandDescriptor.cs" LinkBase="authoring" />
     <Compile Include="$(MSBuildThisFileDirectory)../scripts/data/scripting/CommandRegistry.cs" LinkBase="authoring" />
+    <Compile Include="$(MSBuildThisFileDirectory)../scripts/utils/TextMarkup.cs" LinkBase="authoring" />
     <Compile Include="$(MSBuildThisFileDirectory)../scripts/authoring/WorldScope.cs" LinkBase="authoring" />
   </ItemGroup>
 </Project>

@@ -177,6 +177,8 @@ public sealed class CommandDescriptor
     // Set when it depends on the values.
     public Func<ActionCommand, ERepeatSafety> RepeatFor;
     public EConversationFlow Flow;
+    // The player may not be able to talk to the speaker again afterwards.
+    public bool MayRemoveSpeaker;
 
     // Set when a painter placement hook can run it. The number is what a baked
     // .hike stores, so it never changes and is never reused; the next free one is

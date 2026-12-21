@@ -62,6 +62,14 @@ public static class DialogueIds
 			{
 				foreach (DialogueRow row in document.Rows)
 				{
+					if (row.Name.Length > 0)
+					{
+						CheckOwnKey(row, DialogueCharacter.NameKeyOf(document.Character), index, problems);
+					}
+					if (row.Description.Length > 0)
+					{
+						CheckOwnKey(row, DialogueCharacter.DescriptionKeyOf(document.Character), index, problems);
+					}
 					if (row.Id.Length == 0)
 					{
 						continue;
@@ -84,6 +92,14 @@ public static class DialogueIds
 					}
 				}
 			}
+		}
+	}
+
+	static void CheckOwnKey(DialogueRow row, string key, DialogueNameIndex index, DialogueProblemList problems)
+	{
+		if (index.LocKeys.TryGetValue(key, out string file))
+		{
+			problems.Error(row, $"this character's text key '{key}' is already a text key in {file} - rename one of them");
 		}
 	}
 

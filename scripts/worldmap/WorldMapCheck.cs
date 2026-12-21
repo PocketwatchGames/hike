@@ -236,7 +236,9 @@ public static class WorldMapCheck
     // Every NAME something aims at, held against the names this document gives
     // its placements: the world script's tagged constants (WorldScriptNames), the
     // `disable:` / `enable:` / `reappear:` targets in the world's conversations,
-    // trigger actions and placement hooks. Each of those is otherwise unchecked
+    // trigger actions and placement hooks. Also the two other things dialogue
+    // cannot be checked for alone: `behavior:` nodes, which depend on who is
+    // speaking, and the branches a script opens. All of it is otherwise unchecked
     // until it fires — and a typo'd trigger never fires at all. Also run by
     // every bake (WorldMapData.BakeToWorldFile). Returns the number of ERRORs.
     public static int ReportReferences(WorldMapState ctx, StringBuilder sb)
@@ -296,6 +298,9 @@ public static class WorldMapCheck
             }
         }
 
+        // By conversation file, the branches the world script names.
+        var namedByScript = new Dictionary<string, HashSet<string>>();
+
         // The world script.
         WorldScriptData script = ctx.Data?.startContent?.scriptData;
         if (script != null)
@@ -345,9 +350,22 @@ public static class WorldMapCheck
                     {
                         Error($"{where}: its speaker '{speaker}' is not a placed NPC with a conversation");
                     }
-                    else if (!HasBranch(conversation, value))
+                    else if (conversation.FindBranch(value) is not { } branch)
                     {
                         Error($"{where}: '{speaker}'s conversation has no branch by that key");
+                    }
+                    else
+                    {
+                        if (!namedByScript.TryGetValue(conversation.ResourcePath, out HashSet<string> names))
+                        {
+                            names = new HashSet<string>();
+                            namedByScript[conversation.ResourcePath] = names;
+                        }
+                        names.Add(value);
+                        if (keys[0].IsStandingLine && !branch.CanBeSaid(out string why))
+                        {
+                            Error($"{where}: that branch cannot be said as a standing line - {why}");
+                        }
                     }
                 }
             }
@@ -364,27 +382,49 @@ public static class WorldMapCheck
                 {
                     continue;
                 }
-                string where = path.GetFile();
-                foreach (ConversationEntry entry in conversation.entryBranches ?? new())
+                foreach ((IEnumerable<ConversationAction> actions, string where) in ActionsOf(conversation))
                 {
-                    CheckActions(entry?.actions, where);
+                    CheckActions(actions, where);
                 }
-                foreach (ConversationBranch branch in conversation.branches ?? new())
+            }
+            CheckScriptedMarks(world, namedByScript, sb, Error);
+        }
+
+        // The behaviors a conversation sends its speaker into, for each species
+        // that speaks it here.
+        var spoken = new HashSet<(ConversationData, SpeciesData)>();
+        void CheckBehaviors(SpawnEntryData entry)
+        {
+            if (entry is not NpcSpawnEntry { species: { } species, npc.conversation: { } conversation }
+                || !spoken.Add((conversation, species)))
+            {
+                return;
+            }
+            foreach ((IEnumerable<ConversationAction> actions, string where) in ActionsOf(conversation))
+            {
+                foreach (ConversationAction action in actions ?? System.Array.Empty<ConversationAction>())
                 {
-                    foreach (ConversationLine line in branch?.lines ?? new())
+                    if (action is not SetSpeakerBehaviorAction { behavior: var behavior })
                     {
-                        CheckActions(line?.startActions, $"{where} {branch.name}");
-                        CheckActions(line?.completeActions, $"{where} {branch.name}");
+                        continue;
+                    }
+                    checkedNames++;
+                    if (behavior == null || !species.RunsBehavior(behavior))
+                    {
+                        Error($"{where}: '{behavior}' is not a behavior of its speaker's species, {species.ResourcePath.GetFile().GetBaseName()}");
                     }
                 }
-                foreach (ConversationResponseGroup group in conversation.responseGroups ?? new())
-                {
-                    foreach (ConversationResponse response in group?.responses ?? new())
-                    {
-                        CheckActions(response?.startActions, $"{where} {group.name}");
-                        CheckActions(response?.completeActions, $"{where} {group.name}");
-                    }
-                }
+            }
+        }
+        foreach (EntityPlacement placement in ctx.Placements?.entities ?? System.Array.Empty<EntityPlacement>())
+        {
+            CheckBehaviors(placement?.Entry);
+        }
+        foreach (SubscenePlacement stamp in ctx.Placements?.placements ?? System.Array.Empty<SubscenePlacement>())
+        {
+            foreach (SubsceneEntityOverride o in stamp?.entityOverrides ?? System.Array.Empty<SubsceneEntityOverride>())
+            {
+                CheckBehaviors(o?.custom);
             }
         }
 
@@ -437,16 +477,73 @@ public static class WorldMapCheck
         return errors;
     }
 
-    private static bool HasBranch(ConversationData conversation, string key)
+    // Every action cell of a conversation, and where it is.
+    private static IEnumerable<(IEnumerable<ConversationAction> Actions, string Where)> ActionsOf(ConversationData conversation)
     {
+        string file = conversation.ResourcePath.GetFile();
+        foreach (ConversationEntry entry in conversation.entryBranches ?? new())
+        {
+            yield return (entry?.actions, file);
+        }
         foreach (ConversationBranch branch in conversation.branches ?? new())
         {
-            if (branch?.name != null && branch.name.ToString() == key)
+            foreach (ConversationLine line in branch?.lines ?? new())
             {
-                return true;
+                yield return (line?.startActions, $"{file} {branch.name}");
+                yield return (line?.completeActions, $"{file} {branch.name}");
             }
         }
-        return false;
+        foreach (ConversationResponseGroup group in conversation.responseGroups ?? new())
+        {
+            foreach (ConversationResponse response in group?.responses ?? new())
+            {
+                yield return (response?.startActions, $"{file} {group.name}");
+                yield return (response?.completeActions, $"{file} {group.name}");
+            }
+        }
+    }
+
+    // The `scripted` marks in a world's dialogue against the branches its script
+    // names. The mark is only in the authored file, so that is what is read. A
+    // branch dialogue leads to as well needs no mark.
+    private static void CheckScriptedMarks(string world, Dictionary<string, HashSet<string>> namedByScript,
+        StringBuilder sb, System.Action<string> error)
+    {
+        string repoRoot = ProjectSettings.GlobalizePath("res://");
+        string folder = DialoguePaths.Conversations(repoRoot, world);
+        if (!System.IO.Directory.Exists(folder))
+        {
+            return;
+        }
+        string[] files = System.IO.Directory.GetFiles(folder, "*.tsv");
+        System.Array.Sort(files, System.StringComparer.Ordinal);
+        foreach (string file in files)
+        {
+            string name = System.IO.Path.GetFileName(file);
+            var problems = new DialogueProblemList();
+            DialogueDocument document = DialogueReader.Read(file, world, problems);
+            DialogueCharacter character = document == null ? null : DialogueBuilder.Build(document, problems);
+            if (problems.Errors > 0)
+            {
+                sb.AppendLine($"[worldmap_check] WARN {name} has errors, so its '{DialogueBuilder.ScriptedOption}' marks were not checked - build to see them");
+                continue;
+            }
+            string compiled = ProjectSettings.LocalizePath(DialoguePaths.CompiledConversation(repoRoot, world, character.Name));
+            namedByScript.TryGetValue(compiled, out HashSet<string> named);
+            HashSet<string> reached = DialogueValidator.ReachedBranches(character);
+            foreach (DialogueBranch branch in character.Branches)
+            {
+                bool isNamed = named != null && named.Contains(branch.Name);
+                if (branch.Scripted && !isNamed)
+                {
+                    error($"{branch.Row.Where}: branch '{branch.Name}' is marked '{DialogueBuilder.ScriptedOption}', but no [ConversationKey] constant of this world's script names it");
+                }
+                else if (isNamed && !branch.Scripted && !reached.Contains(branch.Name))
+                {
+                    error($"{branch.Row.Where}: branch '{branch.Name}' is raised only by the world script - put '{DialogueBuilder.ScriptedOption}' in its options");
+                }
+            }
+        }
     }
 
     // Waypoints exist only to be named; an unnamed one is a mark that does

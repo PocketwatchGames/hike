@@ -20,6 +20,8 @@ sealed class TestTree : IDisposable
 		}
 		Script("TeachableConcept");
 		Resource("languages/scritch.tres", "LanguageData", "id = &\"scritch\"\ndisplayName = \"Scritchy\"\n");
+		Resource("languages/common.tres", "LanguageData", "id = &\"common\"\n");
+		Resource("data/gui/controls.tres", "ControlSetData", "id = &\"sneak\"\n");
 		Resource("data/items/lantern.tres", "ItemData");
 		Resource("data/worlds/shared/quests/find_man.tres", "QuestData");
 		Resource("data/status/trait_chef.tres", "StatusEffectData");
@@ -27,6 +29,9 @@ sealed class TestTree : IDisposable
 		Resource("data/species/goblin.tres", "SpeciesData");
 		Resource("data/worlds/shared/script_variables/bridge.tres", "ScriptVariableData", "id = &\"bridge_down\"\n");
 		Resource("data/dialogue_scripts/actions/open_shop.tres", "OpenShopAction");
+		Resource("data/dialogue_scripts/actions/recruit_to_party.tres", "RecruitToPartyAction");
+		Resource("data/dialogue_scripts/actions/kill_speaker.tres", "KillSpeakerAction");
+		Resource("data/dialogue_scripts/actions/teach_scritch.tres", "TeachAction");
 		Resource("data/dialogue_scripts/conditions/is_night.tres", "NightCondition");
 		Directory.CreateDirectory(DialoguePaths.Conversations(Root, World));
 	}

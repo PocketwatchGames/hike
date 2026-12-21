@@ -29,6 +29,9 @@ public sealed class ScriptVariableNameAttribute : Attribute
 public sealed class ConversationKeyAttribute : Attribute
 {
     public readonly string Speaker;
+    // Said with WorldScriptApi.Say rather than opened as a conversation, so the
+    // branch must be one that ConversationBranch.CanBeSaid allows.
+    public bool IsStandingLine;
 
     public ConversationKeyAttribute(string speaker)
     {

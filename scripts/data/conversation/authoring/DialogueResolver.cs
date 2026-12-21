@@ -156,10 +156,10 @@ public sealed class DialogueResolver
 	string ResolveVariable(DialogueCharacter character, ActionCommand command, CommandArgument variable, DialogueRow row)
 	{
 		string id = DialogueVariables.IdOf(variable, character.Name);
-		bool authored = _index.IsAuthoredVariable(id);
+		DialogueAuthoredVariable authored = _index.AuthoredVariable(id);
 		if (variable.Parameter.Type == ECommandParameter.SpeakerVariable)
 		{
-			if (authored)
+			if (authored != null)
 			{
 				_problems.Error(row, $"npcvar '{id}' collides with a variable authored in resources/data/worlds/shared/script_variables/ - rename one of them");
 				return null;
@@ -167,7 +167,7 @@ public sealed class DialogueResolver
 			bool isBool = Array.Exists(command.Arguments, a => a.Parameter.Type == ECommandParameter.Value && a.IsBool);
 			_variables.Declare(id, isBool, character.World, character.Name);
 		}
-		else if (!authored)
+		else if (authored == null)
 		{
 			_problems.Error(row, $"unknown variable '{id}' - no ScriptVariableData in resources/data/worlds/shared/script_variables/ declares it (an NPC's own flag is 'npcvar:', which declares itself)");
 			return null;

@@ -22,6 +22,8 @@ public sealed class DialogueProblem
 	public int Line;
 	// The row to jump to, or null when the problem is not in one.
 	public DialogueRow Row;
+	// Set on the two warnings about a line's length, so they can be coloured apart.
+	public ELineLength Length;
 
 	public bool IsError => Severity == EDialogueSeverity.Error;
 
@@ -62,6 +64,12 @@ public sealed class DialogueProblemList
 	public void Warn(DialogueRow row, string message)
 	{
 		Add(EDialogueSeverity.Warning, row.File, row.Line, row, message);
+	}
+
+	public void WarnLength(DialogueRow row, ELineLength length, string message)
+	{
+		Warn(row, message);
+		_problems[^1].Length = length;
 	}
 
 	public void Warn(string file, int line, string message)

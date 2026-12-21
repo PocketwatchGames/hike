@@ -97,6 +97,7 @@ public static class CommandRegistry
             FileTemplate = "Speaker switches behavior",
             Resource = new CommandResource("SetSpeakerBehaviorAction", From("behavior", "node")),
             NeedsSpeaker = true,
+            MayRemoveSpeaker = true,
             WhenMissing = "must name one behavior node of the speaker's brain - say 'behavior:Escape'",
         },
         new CommandDescriptor
@@ -116,6 +117,8 @@ public static class CommandRegistry
             Template = "Switches off '{name}'",
             FileTemplate = "Switches a named placement off or on",
             Resource = new CommandResource("SetEntityDisabledAction", From("entity", "name")),
+            // The name may be the speaker's own.
+            MayRemoveSpeaker = true,
             HookId = 8,
             WhenMissing = "must name one entity - a named painter placement, e.g. 'disable:this_way3_talk'",
         },
@@ -153,6 +156,7 @@ public static class CommandRegistry
             Resource = new CommandResource("RecruitToPartyAction"),
             NeedsSpeaker = true,
             Flow = EConversationFlow.Closes,
+            MayRemoveSpeaker = true,
         },
         new CommandDescriptor
         {
@@ -160,6 +164,7 @@ public static class CommandRegistry
             Resource = new CommandResource("KillSpeakerAction"),
             NeedsSpeaker = true,
             Flow = EConversationFlow.Closes,
+            MayRemoveSpeaker = true,
         },
         new CommandDescriptor
         {
@@ -178,6 +183,7 @@ public static class CommandRegistry
             Template = "Speaker fades out and stays hidden until a script brings them back",
             Resource = new CommandResource("VanishAction"),
             NeedsSpeaker = true,
+            MayRemoveSpeaker = true,
         },
         new CommandDescriptor
         {

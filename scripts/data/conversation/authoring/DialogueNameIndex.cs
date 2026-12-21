@@ -40,6 +40,13 @@ public sealed class DialogueResource
 	}
 }
 
+// A variable declared by hand under worlds/shared/script_variables/.
+public sealed class DialogueAuthoredVariable
+{
+	public bool IsBool;
+	public int Default;
+}
+
 // Everything the writer has to name by uid: the conversation scripts, the
 // languages, and the authored condition / action resources a cell can name. All of it is read off disk rather than listed here, so a new condition
 // becomes available to authors by existing.
@@ -67,11 +74,15 @@ public sealed class DialogueNameIndex
 	// keeps its id because ids are what the [lang:] markup and the
 	// language column already use.
 	readonly Dictionary<string, Dictionary<string, List<DialogueResource>>> _byScriptClass = new Dictionary<string, Dictionary<string, List<DialogueResource>>>(StringComparer.Ordinal);
+	// The ids a [lang:<id>] span and an [input:<id>] token may name.
+	readonly HashSet<string> _languageIds = new HashSet<string>(StringComparer.Ordinal);
+	readonly HashSet<string> _controlIds = new HashSet<string>(StringComparer.Ordinal);
+	readonly DialogueOutsideNames _outsideNames;
 	// Every ScriptVariableData.id authored under worlds/shared/script_variables/,
 	// so a `var:` cell naming one that does not exist is an error at import
 	// rather than a gate that is silently always false at runtime. The npcvars
 	// the dialogue declares itself are NOT in here - they are generated.
-	readonly HashSet<string> _authoredVariables = new HashSet<string>(StringComparer.Ordinal);
+	readonly Dictionary<string, DialogueAuthoredVariable> _authoredVariables = new Dictionary<string, DialogueAuthoredVariable>(StringComparer.Ordinal);
 	// Item basename -> the .tres, for the inline `spawn_loot:` / `teach:item` cells.
 	// Scanned from the same roots the console's `spawn_loot` verb scans (items/ and
 	// every worlds/<name>/items/), so the two name items identically. Exact
@@ -95,6 +106,7 @@ public sealed class DialogueNameIndex
 	{
 		_repoRoot = repoRoot;
 		_problems = problems;
+		_outsideNames = new DialogueOutsideNames(repoRoot);
 		IndexScripts();
 		IndexResources();
 		IndexAuthoredVariables();
@@ -108,9 +120,20 @@ public sealed class DialogueNameIndex
 
 	public IReadOnlyDictionary<string, string> LocKeys => _locKeys;
 
-	public bool IsAuthoredVariable(string id)
+	public IReadOnlySet<string> LanguageIds => _languageIds;
+	public IReadOnlySet<string> ControlIds => _controlIds;
+
+	// Null when no file declares it.
+	public DialogueAuthoredVariable AuthoredVariable(string id)
 	{
-		return _authoredVariables.Contains(id);
+		return _authoredVariables.TryGetValue(id, out DialogueAuthoredVariable variable) ? variable : null;
+	}
+
+	// Whether a script, resource or scene may read or write this variable. The
+	// first call reads them all; it is quick after that.
+	public bool MayBeUsedOutsideDialogue(string variable)
+	{
+		return _outsideNames.MayUse(variable);
 	}
 
 	public DialogueResource Script(string className)
@@ -355,6 +378,17 @@ public sealed class DialogueNameIndex
 				IndexLanguage(path, header);
 				continue;
 			}
+			if (header.Contains("script_class=\"ControlSetData\""))
+			{
+				if (TryReadText(path, out string controls))
+				{
+					foreach (Match id in Regex.Matches(controls, "^id = &\"([^\"]+)\"", RegexOptions.Multiline))
+					{
+						_controlIds.Add(id.Groups[1].Value);
+					}
+				}
+				continue;
+			}
 			foreach (string scriptClass in IndexedClasses)
 			{
 				if (!header.Contains($"script_class=\"{scriptClass}\""))
@@ -384,6 +418,7 @@ public sealed class DialogueNameIndex
 		if (id.Success && id.Groups[1].Value.Length > 0)
 		{
 			Add(_languages, id.Groups[1].Value, reference);
+			_languageIds.Add(id.Groups[1].Value);
 		}
 		// The display name is a fallback spelling, so it never shadows an id.
 		Match display = Regex.Match(text, "^displayName = &?\"([^\"]*)\"", RegexOptions.Multiline);
@@ -412,11 +447,16 @@ public sealed class DialogueNameIndex
 				// declarations are the importer's own output, not authoring.
 				continue;
 			}
+			Match defaultValue = Regex.Match(text, "^defaultValue = (-?[0-9]+)", RegexOptions.Multiline);
 			foreach (Match id in Regex.Matches(text, "^id = &\"([^\"]*)\"", RegexOptions.Multiline))
 			{
 				if (id.Groups[1].Value.Length > 0)
 				{
-					_authoredVariables.Add(id.Groups[1].Value);
+					_authoredVariables[id.Groups[1].Value] = new DialogueAuthoredVariable
+					{
+						IsBool = !Regex.IsMatch(text, "^type = 1", RegexOptions.Multiline),
+						Default = defaultValue.Success ? int.Parse(defaultValue.Groups[1].Value) : 0,
+					};
 				}
 			}
 		}

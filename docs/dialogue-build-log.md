@@ -80,12 +80,12 @@ Surveyed at commit 9e485af7. No code or content was changed. File and line refer
 - **Ids:** all 243 keys match `[a-z][a-z0-9_]*`. Nine already look like the new `<character>_<6 base32>` form, so check uniqueness, never shape. Check against all loc files, because keys share one namespace. File names must be unique across worlds for the same reason (`<character>_name`, npcvar names).
 - **`scripted` marks:** the importer can't reflect on game classes. Read `[ConversationKey]` constants from the source text. All 21 are in `WorldScriptAntica.cs:112-134`, and they match today's 21 orphan warnings exactly.
 
-**Step 4: validator**
+**Step 4: validator** (done; the check that a variable is used outside dialogue covers `scenes/` too)
 
 - **The seven lines over 25 words**, counted with markup removed: `hermit_join_01` 26, `intro_librarian_about_01` 36, `intro_librarian_watchfolk_01` 26, `intro_mayor_village_01` 30, `intro_mayor_sanctuary_01` 27, `intro_wanderer_seer_again_01` 34, `intro_wanderer_seer_01` 36. 35 lines are over 18. The exact counts depend on what counts as a word (a dash on its own, for example).
 - **Empty-chooser check:** the librarian's `city` group should warn, because its one response needs `npcvar:map=false`. Festering man's `language` and `mates` groups have complementary conditions and shouldn't, so the check must understand complements.
 - **The new `Say` flag** goes on the 12 `Say*` constants. The 9 `Talk*` constants are script-opened and exempt.
-- **Existing standing-line rules** are in `Mob.Scripted.cs:489-517` (`IsSpeakable`). Match them.
+- **Standing-line rules** were in `Mob.Scripted.cs`. They are now `ConversationBranch.CanBeSaid`, used by the game and by `worldmap_check`.
 - **`behavior:` lookup:** use `SpeciesData.BrainFor`. A species also drops brain nodes that need abilities it lacks.
 - **`ReportReferences` also runs in every bake** (`WorldMapData.cs:235`), so new errors there appear in bakes too.
 - **`GenerateLocKeys` takes only the top-level `english/*.tsv` files as inputs**, so don't rely on it to rerun when only dialogue changes.
@@ -121,9 +121,9 @@ Surveyed at commit 9e485af7. No code or content was changed. File and line refer
 ### Baseline
 
 - **Build:** `dotnet build hike.sln` passes with 0 errors and 128 warnings. All are existing analyzer warnings: HK001 24, HK002 24, HK004 1, HK005 4, HK006 4, HK007 14, HK008 57.
-- **Importer:** 24 conversations, 7 npcvars, 21 warnings, all orphan branches (19 `intro_fairy`, 2 `southfork_leader`). Step 3 marked those 21 `scripted`, so it is now 0. It prints these as plain text, so they aren't in the 128. It takes about 1s.
+- **Importer:** 24 conversations, 7 npcvars, 21 warnings, all orphan branches (19 `intro_fairy`, 2 `southfork_leader`). Step 3 marked those 21 `scripted`, which left 0. Step 4's checks bring it to 37, listed there. It prints these as plain text, so they aren't in the 128. It takes about 1s.
 - **Other build tools:** `loc_generator` wrote 151 keys with no warnings. `validate_script_vars` passed with 20 variables.
-- **`worldmap_check`:** Antica 68 name references, 0 broken, 27s. test_world 0 references, 17s. Each prints one content error that is older than this work: Antica has an orphaned override (`bridge_entrance.hikescene` at (63, 161), entity 2), and test_world has a `buried_spot` at (-73, 119) with nothing buried.
+- **`worldmap_check`:** Antica 68 name references, 0 broken. test_world 0 references. Each prints one content error that is older than this work: Antica has an orphaned override (`bridge_entrance.hikescene` at (63, 161), entity 2), and test_world has a `buried_spot` at (-73, 119) with nothing buried.
 - **The build changed four committed files, until step 1.** The committed copies were re-saved by the Godot editor, and the importer wrote the same content back in its own layout:
   - `resources/data/worlds/default_world/conversations/friendly_villager_conversation.tres`
   - `resources/data/worlds/default_world/conversations/wanderer_conversation.tres`
@@ -146,7 +146,7 @@ The importer's code now lives in `scripts/data/conversation/authoring/` as plain
 | --- | --- | --- |
 | `DialogueProblem.cs` | `DialogueProblem` (severity, message, file, line, row) and `DialogueProblemList` | `Report` |
 | `DialogueModel.cs` | `DialogueWorld`, `DialogueRow`, `DialogueCharacter`, `DialogueBranch` and the rest | `Sheet*` classes |
-| `DialogueBuilder.cs` | Rows to characters: branches, groups, openings. Reads no files | `ConversationSheet.Build` |
+| `DialogueBuilder.cs` | Rows to characters: branches, groups, openings. Reads no files. Its reachability warnings moved to `DialogueValidator` in step 4 | `ConversationSheet.Build` |
 | `DialogueCommand.cs` | One action or condition: its text, its parsed form, and the files it names. Step 2 rewrote it | the `*Cell.cs` files |
 | `DialogueNameIndex.cs` | Finds files by name. Uses the game's `WorldScope` | `ResourceIndex` |
 | `DialogueResolver.cs` | Looks up everything the cells name, and reports what doesn't exist | half of `TresWriter` |
@@ -176,7 +176,7 @@ DialogueCompiler.Write(result);                                  // the only cal
 `dotnet run --project tools/dialogue_tests` takes about 20s and exits non-zero on a failure. Add part of a test name after `--` to run only those.
 
 - A test is any `public static void` method in a class whose name ends in `Tests`.
-- `TestTree` makes a throwaway repo with one of everything a dialogue file can name. `ProblemTests` has one short file per error or warning, so a new check needs one line there.
+- `TestTree` makes a throwaway repo with one of everything a dialogue file can name. `ProblemTests` has one short file per error; `ValidatorTests` (step 4) covers the warnings, both firing and staying quiet.
 - `CompilerTests.Everything` is a character that uses every command and condition. Add new commands to it: the comparison tests run on its output, including one that changes each character in turn and expects "different".
 - The build doesn't run the tests.
 
@@ -235,7 +235,7 @@ Two cases need more:
 
 ### Differences from the spec
 
-- **Repeat-safe has a third answer, `DependsOnFile`.** `add_status:` depends on the effect's stacking, and `ApplyItemEffectsAction` on its effects. Step 4 must decide whether to look inside the file or stay quiet.
+- **Repeat-safe has a third answer, `DependsOnFile`.** `add_status:` depends on the effect's stacking, `ApplyItemEffectsAction` on its effects, and a file that writes a variable on what it writes. Step 4 stays quiet about all three.
 - **`EActionCommand` is gone.** `HookId` carries its numbers.
 - **`ConversationAction.NeedsSpeaker` is gone.** The registry is the only place that says it. A test compares needs-speaker and closes/holds with each class's `Execute` source.
 - **`behavior:` counts as not closing the conversation,** though the brain node it starts may remove the speaker.
@@ -243,7 +243,7 @@ Two cases need more:
 ### For the next steps
 
 - **Pickers (step 5):** `Parameters`, `Form` and `Template` say what to offer. Two things are missing: `DialogueNameIndex` can't list all names of a kind, only find one; and nothing turns an edited command back into text.
-- **Step 4:** a file whose class has no descriptor, or that can't be read, has a null `Behavior` and counts as `Unsafe` to repeat.
+- A file whose class has no descriptor, or that can't be read, has a null `Behavior` and counts as `Unsafe` to repeat. The validator stops following a conversation there instead of warning.
 - **Rebuild the name index when an authored file's content changes,** not only when files are added or moved, because it now holds classes and descriptions.
 
 ## Step 3: new format and conversion
@@ -299,7 +299,6 @@ Tested with real programs: all 24 files saved by LibreOffice, and by Excel in bo
 
 ### For the next steps
 
-- **Step 4:** ids are already checked (shape, duplicates, clashes with other strings), and so are file names, columns and tabs in a value. `DialogueBranch.Scripted` holds the mark. The spec's rules for the "never reached" warning are still to do.
 - **Step 5:**
   - Call `AssignMissing` on a file that was edited by hand before saving or compiling it. `Save` doesn't.
   - `document.Source` is the file as it was read. Compare its bytes with the disk to see whether another program changed it.
@@ -309,3 +308,82 @@ Tested with real programs: all 24 files saved by LibreOffice, and by Excel in bo
 - **The conversion code is deleted** (Andy, 2026-12-21). It and the old sheets are in git at `41dd47c1` and `818dd7d6`.
 - **New `.cs.uid` sidecars:** copy the new `.cs` files into a scratch folder that has a `tools` or `scripts` folder, run `dotnet run --project tools/validate_uids -- --fix --root=<folder>`, and copy the sidecars back. A path without `--root=` is ignored, and the command runs on the real tree.
 - **The CLAUDE.md files are up to date** as of this step.
+
+## Step 4: validator
+
+The build, and later the tool, now warn about dialogue that is well formed but won't show or play as meant. `worldmap_check` has its three new checks.
+
+### What was built
+
+In `scripts/data/conversation/authoring/` unless a path is given.
+
+| File | What it does |
+| --- | --- |
+| `DialogueValidator.cs` | Text, reachability, loops and languages. Calls the two below. `DialogueCompiler.Check` runs it |
+| `DialogueFlow.cs` | Plays every way a character's conversations can go. Finds choosers that come up empty and gifts that repeat |
+| `DialogueVariableUses.cs` | Variables tested but never written, or written but never read |
+| `DialogueOutsideNames.cs` | Every word in the scripts, resources and scenes, to tell whether a variable is used outside dialogue. Read once, on the first question |
+| `DialogueLimits.cs` | The two word limits, 18 and 25 by default |
+| `scripts/utils/TextMarkup.cs` | What `[lang:]`, `[narrate]`, `[input:]` and `[player_name]` look like: checks them, and counts words without them. `LanguageText` uses it too |
+
+**Entry point:** `DialogueCompiler.Check(worlds, index, problems, limits)`. `limits` is optional.
+
+**The one new error** is a character the UI font can't draw. The list of good ones is `DialogueText.Drawable`, and `font_check` compares it with the font. Two smaller additions: an error when `<character>_name` or `_description` is already a hand-written text key, and a warning when a hand-declared true/false variable is compared by size.
+
+**Speed:** checking all 24 characters takes 1.6 ms once warm, 60 ms the first time. Building the name index takes 0.35s, and the outside-dialogue scan 0.6s, once per index. So the whole check can run on every edit.
+
+**`worldmap_check`** (and every bake) now also reports:
+
+- a `behavior:` node that the speaker's species doesn't have, for every NPC placed on the map or by a stamp override;
+- a `scripted` mark that no constant names, or a constant naming an unmarked branch that dialogue doesn't reach;
+- a constant marked `IsStandingLine = true` whose branch can't be said as a standing line. The 12 constants passed to `Say` have the mark: `[ConversationKey(IntroFairy, IsStandingLine = true)]`.
+
+**Other tools:** `loc_generator` uses `TextMarkup` and `DialogueNameIndex` instead of its own copies, and skips compiled dialogue. `validate_script_vars` skips compiled conversations. Each problem is printed once, by the importer, with its row.
+
+### What it says about today's content
+
+37 warnings, no errors.
+
+| Where | Warning | Real? |
+| --- | --- | --- |
+| `intro_librarian.tsv:21` | `city` has no choice to offer when `npcvar:map` is true | Yes. Ask about the mud again after getting the map and the conversation just stops, where other topics go back to the list. |
+| `intro_librarian.tsv:5` | `intro_librarian_learn` is tested but never written | Yes. "Vyeshal?" and "What is Vyeshal?" are offered for ever, though the condition says they should go away once learned. |
+| 7 lines over 25 words | `hermit_join_01` 26, `intro_librarian_about_01` 36, `intro_librarian_watchfolk_01` 26, `intro_mayor_village_01` 30, `intro_mayor_sanctuary_01` 27, `intro_wanderer_seer_again_01` 34, `intro_wanderer_seer_01` 36 | Yes, by the word limit. |
+| 28 lines of 19 to 25 words | `southfork_leader` 6, `southfork_merchant` 4, `intro_librarian` 4, `southfork_guard` 3, `intro_fairy` 3, `festering_man` 2, `wanderer` 2, and 1 each in `intro_dying`, `intro_guard`, `intro_patron2`, `intro_watchman` | Yes, but mild. |
+
+No other check fires on real content. The three `spawn_loot` gifts a player could try to repeat are all guarded correctly.
+
+### What it can't judge
+
+It stays quiet in these cases:
+
+- **A condition file** (none exist yet), or an action file that may write a tested variable or teach a tested language. It stops following the conversation there.
+- **`understands>=N` beside `understands:<id>`** in one character. The speaker's own language is only known on the placement.
+- **A conversation a script opens.** Repeats inside it are reported, empty choosers aren't, because the script may have checked something first.
+- **`DependsOnFile` actions.** A status effect stops at its own `maxStack`, and healing twice may be the point. Looking inside the files would still be a guess.
+- **`+=` on a line or an opening.** It is usually a visit counter. On a choice it does warn.
+- **A variable changed outside dialogue** is assumed able to rise to any value the conditions tell apart, so a chooser that needs it can be reported empty. It never counts as making something repeatable.
+
+**The comprehension gate gives no empty-chooser warning.** It can empty a chooser, for a player who can't follow the speaker, but that is the language barrier working. Warning about it would flag nearly every foreign speaker. The warning about a choice hidden from the player who needs it covers the harmful case: a question such as "Do you speak the common tongue?", or a choice offered only below some understanding, that is in the speaker's own language.
+
+### Adding a check
+
+1. Put it in `DialogueValidator`, or in `DialogueFlow` if it depends on the order things happen. Report with `problems.Warn(row, message)`, and say in the message what to do about it.
+2. Skip it for a character with `HasErrors`, so one typo doesn't raise several problems.
+3. Add a firing case and quiet cases to `tools/dialogue_tests/ValidatorTests.cs`.
+4. Run the importer and read every hit on real content. Drop or narrow a check that is wrong even once.
+
+A new command that can take the speaker away for good needs `MayRemoveSpeaker` in its descriptor.
+
+### Differences from the spec
+
+- **A repeatable gift is reported on lines and openings too**, not only on choices.
+- **A gift that can be repeated by cancelling** has its own warning: the gift is given on one line and the variable that stops it is set on a later one.
+- **`scripts/data/characters/SpeciesData.cs`** has a new `RunsBehavior`, shared by `spawn_check` and `worldmap_check`.
+
+### For the next steps
+
+- **Step 5:** keep one `DialogueNameIndex` and call `Check` with all worlds after each edit. The first `Check` that meets a half-used variable pays for the 0.6s scan, so build the index and run one `Check` off the main thread when the tool opens. Rebuild the index when files outside dialogue change.
+- **Telling the two length warnings apart:** `DialogueProblem.Length` is `OverTarget` or `OverCeiling`; every other problem has `Fits`. For a live badge use `limits.Judge(TextMarkup.CountWords(text))`. Export the limits as settings and pass them to `Check`.
+- **Step 7:** `DialogueValidator.ReachedBranches(character)` gives the branches a conversation can get to.
+- **Step 8:** the preview is where the comprehension gate can be seen. An `understands>=N` choice in a foreign language can still be hidden by the gate even when its condition passes.

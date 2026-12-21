@@ -41,9 +41,10 @@ public sealed class DialogueCommand
 		? CommandRegistry.ForClass(AuthoredFile?.ClassName)
 		: Command?.Descriptor;
 
-	// Running it twice. Unsafe for anything unknown.
+	// Running it twice. Unsafe for anything unknown. What a file says is not looked
+	// at, so a class that depends on it (a variable set or added to) says so.
 	public ERepeatSafety Repeat => Command?.Descriptor.Syntax == ECommandSyntax.File
-		? Behavior?.Repeat ?? ERepeatSafety.Unsafe
+		? Behavior?.RepeatFor != null ? ERepeatSafety.DependsOnFile : Behavior?.Repeat ?? ERepeatSafety.Unsafe
 		: Command?.Repeat ?? ERepeatSafety.Unsafe;
 
 	// In plain English; the token itself while it cannot be read.

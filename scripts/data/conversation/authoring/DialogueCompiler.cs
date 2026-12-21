@@ -25,8 +25,10 @@ public static class DialogueCompiler
 	// Everything that can be wrong with the rows, without producing any output. A
 	// row with no id yet is not wrong: it gets one when its file is next saved or
 	// built.
-	// `index` may be reused across calls until a file it names is added or moved.
-	public static DialogueCompilation Check(IEnumerable<DialogueWorld> worlds, DialogueNameIndex index, DialogueProblemList problems)
+	//
+	// Pass every world: ids and variables are shared between them. `index` may be
+	// reused across calls until a file it names is added, moved or changed.
+	public static DialogueCompilation Check(IEnumerable<DialogueWorld> worlds, DialogueNameIndex index, DialogueProblemList problems, DialogueLimits limits = null)
 	{
 		var compilation = new DialogueCompilation { Problems = problems };
 		var resolver = new DialogueResolver(index, compilation.Variables, problems);
@@ -35,11 +37,14 @@ public static class DialogueCompiler
 		{
 			foreach (DialogueDocument document in world.Documents)
 			{
+				int errors = problems.Errors;
 				DialogueCharacter character = DialogueBuilder.Build(document, problems);
 				resolver.Resolve(character);
+				character.HasErrors = problems.Errors > errors;
 				compilation.Characters.Add(character);
 			}
 		}
+		DialogueValidator.Check(compilation.Characters, index, limits ?? DialogueLimits.Default, problems);
 		return compilation;
 	}
 

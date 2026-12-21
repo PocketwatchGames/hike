@@ -49,4 +49,37 @@ public partial class ConversationBranch : Resource
     // and then its chooser — so the player can only read it through. Set by the
     // dialogue file's `options` column (`undismissable`).
     [Export] public bool dismissable = true;
+
+    // Whether a mob can say this as a standing line (Mob.Say). One has nobody to
+    // answer it and no moment the player moves past it, so choices and line
+    // actions have nowhere to happen. The one exception is `vocalize` on a
+    // paragraph's start: it needs only the speaker.
+    public bool CanBeSaid(out string why)
+    {
+        if (exitGroup != null && !exitGroup.IsEmpty)
+        {
+            why = $"it goes on to the choices '{exitGroup}'";
+            return false;
+        }
+        bool hasText = false;
+        foreach (ConversationLine line in lines ?? new())
+        {
+            if ((line?.completeActions?.Count ?? 0) > 0)
+            {
+                why = "a paragraph has 'on complete' actions";
+                return false;
+            }
+            foreach (ConversationAction action in line?.startActions ?? new())
+            {
+                if (action is not VocalizeAction)
+                {
+                    why = "a paragraph has 'on start' actions other than vocalize";
+                    return false;
+                }
+            }
+            hasText |= line?.locKey != null && !line.locKey.IsEmpty;
+        }
+        why = hasText ? null : "it has no text";
+        return hasText;
+    }
 }

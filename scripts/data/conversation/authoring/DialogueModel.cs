@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 // Every character of one world: the authored documents the rest of this folder
 // turns into graphs and then into the compiled files.
@@ -15,6 +16,11 @@ public sealed class DialogueLine
 	public List<DialogueCommand> StartActions;
 	public List<DialogueCommand> CompleteActions;
 	public DialogueRow Row;
+
+	public IEnumerable<DialogueCommand> Actions()
+	{
+		return StartActions.Concat(CompleteActions);
+	}
 }
 
 // One NPC turn: its paragraphs, in order.
@@ -56,6 +62,11 @@ public sealed class DialogueResponse
 	public List<DialogueCommand> StartActions = new List<DialogueCommand>();
 	public List<DialogueCommand> CompleteActions = new List<DialogueCommand>();
 	public DialogueRow Row;
+
+	public IEnumerable<DialogueCommand> Actions()
+	{
+		return StartActions.Concat(CompleteActions);
+	}
 }
 
 public sealed class DialogueGroup
@@ -96,8 +107,76 @@ public sealed class DialogueCharacter
 	public DialogueRow NameRow;
 	public DialogueRow DescriptionRow;
 
+	// Something in its rows is an error, so its graph may not be what was meant.
+	public bool HasErrors;
+
 	public string Name => Document.Character;
 	public string World => Document.World;
+
+	// Null when there is none of that name.
+	public DialogueBranch FindBranch(string name)
+	{
+		return Branches.Find(b => b.Name == name);
+	}
+
+	public DialogueGroup FindGroup(string name)
+	{
+		return Groups.Find(g => g.Name == name);
+	}
+
+	// Every condition, and every action, with the row it is written on. A branch's
+	// condition is its entry's.
+	public IEnumerable<(DialogueCommand Command, DialogueRow Row)> Conditions()
+	{
+		foreach (DialogueEntry entry in Entries)
+		{
+			if (entry.Condition != null)
+			{
+				yield return (entry.Condition, entry.Row);
+			}
+		}
+		foreach (DialogueGroup group in Groups)
+		{
+			foreach (DialogueResponse response in group.Responses)
+			{
+				if (response.Condition != null)
+				{
+					yield return (response.Condition, response.Row);
+				}
+			}
+		}
+	}
+
+	public IEnumerable<(DialogueCommand Command, DialogueRow Row)> Actions()
+	{
+		foreach (DialogueEntry entry in Entries)
+		{
+			foreach (DialogueCommand action in entry.Actions)
+			{
+				yield return (action, entry.Row);
+			}
+		}
+		foreach (DialogueBranch branch in Branches)
+		{
+			foreach (DialogueLine line in branch.Lines)
+			{
+				foreach (DialogueCommand action in line.Actions())
+				{
+					yield return (action, line.Row);
+				}
+			}
+		}
+		foreach (DialogueGroup group in Groups)
+		{
+			foreach (DialogueResponse response in group.Responses)
+			{
+				foreach (DialogueCommand action in response.Actions())
+				{
+					yield return (action, response.Row);
+				}
+			}
+		}
+	}
 
 	public static string NameKeyOf(string character)
 	{
