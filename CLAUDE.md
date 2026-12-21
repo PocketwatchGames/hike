@@ -904,8 +904,9 @@ intro_dying_01	[lang:common]Sanctuary[/lang]... you must find it. My family, …
   on a known word comes through only partly. `Comprehension` scores a word by
   the share of its characters that read, so glyphs count toward it.
   In a book, every copy of a glyph in a known word flickers and lands together.
-- Balance, nesting and unknown ids are checked over every `.tsv` in the language
-  folder — generated dialogue included — at build time by `tools/loc_generator` — a warning, never a build failure, so half-authored text
+- Balance, nesting and unknown ids are checked at build time — hand-written strings by
+  `tools/loc_generator`, dialogue by the conversation importer, both through
+  `TextMarkup.Check` — a warning, never a build failure, so half-authored text
   never blocks a playtest. Text authored in a `.tres` isn't covered; that only
   errors at display time.
 
@@ -1068,8 +1069,8 @@ wants falls straight out of it:
 - **A speaker's exit is a brain node**: `behavior:<node>` switches the speaker
   into that node of its brain (`SetSpeakerBehaviorAction`) — the NPC fairy's
   `Escape` vanishes her with the wild fairy's own escape data. Unchecked at
-  import (the species is chosen on the placement); a missing node errors when it
-  fires. A walk-somewhere-then-act exit is more brain nodes, not a new action.
+  import (the species is chosen on the placement); `worldmap_check` and every bake
+  check it for each placed speaker. A walk-somewhere-then-act exit is more brain nodes, not a new action.
 - **Teaching is idempotent but reaching it is not** — `TeachableConcept.Teach`
   returns false on a re-teach, so a repeatable response grants nothing twice.
   What still needs gating is the FICTION: a tongue taught on an unconditional
@@ -1087,15 +1088,20 @@ wants falls straight out of it:
 - **An error in any world's dialogue writes nothing at all, new ids included, and
   fails the build**: a dangling `goto`, a duplicate branch or id, an unknown
   language / condition / action. Hand editing invites exactly those typos and
-  nothing else guards them. Reachability problems
-  (an orphan group, a branch nothing points at) are warnings — that is a
-  half-finished edit, and it must never block a playtest.
+  nothing else guards them. So does a character the UI font has no glyph for.
+- **What a file says that will not play as meant is a warning** (`DialogueValidator`),
+  never a build failure: a branch nothing reaches, a chooser that can come up empty, an
+  undismissable loop, a gift the player can take over and over, a variable only tested
+  or only written, a line over 18 or 25 words. **A false warning is worse than a missed
+  one** — a check that cannot be sure stays quiet. See the validator section of
+  [docs/dialogue-build-log.md](docs/dialogue-build-log.md) before adding one.
 - **A world script can SAY a branch** by its conversation key
   (`WorldScriptApi.Say`): typed over the character as a standing line, never
   dismissed by a press. Such a branch is reached by no `goto`, so give it the
   `scripted` option or the importer warns that nothing leads to it. It must have no choices
   and no line actions except `vocalize` in an `on start` cell, which plays the
-  speaker's talk clip as that paragraph types — see [scripts/gameplay/scripting/CLAUDE.md](scripts/gameplay/scripting/CLAUDE.md).
+  speaker's talk clip as that paragraph types (`ConversationBranch.CanBeSaid`, held by
+  `worldmap_check` for every `[ConversationKey]` constant with `IsStandingLine = true`) — see [scripts/gameplay/scripting/CLAUDE.md](scripts/gameplay/scripting/CLAUDE.md).
 - **`reappear:<place>`** in an action cell vanishes the speaker and fades it back
   in at a named place (`ReappearAction`) — any named painter placement, usually a
   `waypoint`. Unchecked at import; `worldmap_check` (and every bake) holds it
