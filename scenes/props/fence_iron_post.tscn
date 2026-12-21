@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://c4uhw2jno8omi" path="res://scripts/gameplay/entities/PropInstance.cs" id="1_prop"]
+[ext_resource type="Script" uid="uid://bwg0gb8jp8ppd" path="res://scripts/gameplay/entities/MeshAutoCollider.cs" id="2_autocoll"]
+[ext_resource type="PackedScene" uid="uid://cpppfm2meiwom" path="res://assets/models/fences/SM_Prop_Metal_Fence_Post_01.fbx" id="3_fbx"]
+[ext_resource type="Material" path="res://assets/models/furniture/dungeon_iron.tres" id="4_mat"]
+
+[node name="PropInstance" type="Node3D"]
+script = ExtResource("1_prop")
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("2_autocoll")
+materialOverride = ExtResource("4_mat")
+
+[node name="SM_Prop_Metal_Fence_Post_01" parent="Model" instance=ExtResource("3_fbx")]
