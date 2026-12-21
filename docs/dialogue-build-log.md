@@ -4,7 +4,7 @@ One section per build step of [dialogue-editor-spec.md](dialogue-editor-spec.md)
 
 ## Step 0: survey
 
-Surveyed at commit 9e485af7. No code or content was changed.
+Surveyed at commit 9e485af7. No code or content was changed. File and line references are to that commit; step 1 has since moved the importer's files (see the table there).
 
 ### Decisions (Andy, 2026-12-21)
 
@@ -52,7 +52,7 @@ Surveyed at commit 9e485af7. No code or content was changed.
 
 **Unassigned in the spec's build order**
 
-- **The "leave equal files alone" comparison: do it in step 1.** Until it exists, every `dotnet build` changes four committed files (see Baseline).
+- **The "leave equal files alone" comparison: do it in step 1.** Done: a build no longer changes any committed file.
 - **The `.gitattributes` entry for compiled outputs: do it in step 3.** The file already sets `* text=auto eol=lf`.
 
 **Step 1: shared model**
@@ -70,14 +70,14 @@ Surveyed at commit 9e485af7. No code or content was changed.
 **Step 2: command registry**
 
 - **Don't reorder `EActionCommand`** (`ActionCommand.cs:24`). `EntitySerializer` writes its values into `.hike` files. Append only, or bump the format.
-- **Users of the parser:** `EntityHookCommands.cs`, `EntityHook.cs`, `EntitySerializer.cs`, `WorldMapCheck.cs`, and the importer's `TresWriter`, `QuestCell`, `ScriptVarCell`, `SpawnLootCell` and `TeachCell`.
+- **Users of the parser:** `EntityHookCommands.cs`, `EntityHook.cs`, `EntitySerializer.cs`, `WorldMapCheck.cs`, and in the shared model `DialogueBuilder`, `DialogueCommand`, `DialogueResolver` and `DialogueTresWriter`.
 - **Hooks are stricter than sheets.** They refuse speaker commands and `teach:` (`EntityHookCommands.cs:213`), and match names case-sensitively (243, 259). The importer ignores case. Keep both.
-- **`understands` is only recognised in `ActionCommand.cs`.** Its real parser is the importer's `UnderstandsCell.cs`.
+- **`understands` is only recognised in `ActionCommand.cs`.** Its real parser is `UnderstandsTest.cs` in the shared model.
 
 **Step 3: format and conversion**
 
-- **Remove each old sheet in the same step.** The importer reads every `*.tsv` in a conversations folder (`Program.cs:75`), so a leftover sheet would be compiled twice.
-- **Names:** sheets write characters with a trailing underscore (`intro_mayor_`). File names drop it, as `ConversationSheet.cs:211` does.
+- **Remove each old sheet in the same step.** The importer reads every `*.tsv` in a conversations folder (`DialogueSheetReader.ReadWorlds`), so a leftover sheet would be compiled twice.
+- **Names:** sheets write characters with a trailing underscore (`intro_mayor_`). File names drop it, as `DialogueSheetReader.ReadRows` does.
 - **Expected counts:** 24 characters, 218 text rows (22 of them shop lines), 60 choices, 243 loc keys, 7 npcvars.
 - **No awkward cases in today's content:** no character is in two sheets, no extra columns, no silent choices, and all names and descriptions are on first rows. One blank row (test_world line 50) is dropped.
 - **Ids:** all 243 keys match `[a-z][a-z0-9_]*`. Nine already look like the new `<character>_<6 base32>` form, so check uniqueness, never shape. Check against all loc files, because keys share one namespace. File names must be unique across worlds for the same reason (`<character>_name`, npcvar names).
@@ -128,7 +128,7 @@ Surveyed at commit 9e485af7. No code or content was changed.
 - **Importer:** 24 conversations, 7 npcvars, 21 warnings, all orphan branches (19 `intro_fairy`, 2 `southfork_leader`). It prints these as plain text, so they aren't in the 128. It takes about 1s.
 - **Other build tools:** `loc_generator` wrote 151 keys with no warnings. `validate_script_vars` passed with 20 variables.
 - **`worldmap_check`:** Antica 68 name references, 0 broken, 27s. test_world 0 references, 17s. No errors in either.
-- **The build changes four committed files.** The committed copies were re-saved by the Godot editor. The new versions have the same content, confirmed by a script. They were restored after the survey:
+- **The build changed four committed files, until step 1.** The committed copies were re-saved by the Godot editor, and the importer wrote the same content back in its own layout:
   - `resources/data/worlds/default_world/conversations/friendly_villager_conversation.tres`
   - `resources/data/worlds/default_world/conversations/wanderer_conversation.tres`
   - `resources/data/worlds/swamp_world/conversations/hermit_conversation.tres`
@@ -136,6 +136,70 @@ Surveyed at commit 9e485af7. No code or content was changed.
 
 **Comparing compiled outputs with today's.** Compare against `git show 9e485af7:<path>`, by content rather than text:
 
-- **`.tres`:** replace each `ExtResource` id with its path. Ignore property and `ext_resource` order, `metadata/`, the `Array[...]( )` wrapper, and properties set to a default (`null`, `[]`, `0`, `false`, empty string). With those rules, all 27 compiled files (including the two with no sheet) matched before and after a build.
+- **`.tres`:** replace each `ExtResource` id with its path. Ignore property and `ext_resource` order, `metadata/`, the `Array[...]( )` wrapper, and properties set to their class's default. With those rules, all 25 compiled files matched before and after a build. Don't ignore every `0` and `false`, as the survey's script did: `dismissable`, `disabled` and `SetScriptVarAction.operand` default to something else, so that hides real changes. `TresContent.AreEqual` (step 1) knows the real defaults.
 - **Loc `.tsv`:** compare as key/value pairs, ignoring line endings.
 - **`npc_variables.tres`:** from step 3 on, compare by variable name, because the numbering follows file order.
+
+## Step 1: shared model
+
+The importer's code now lives in `scripts/data/conversation/authoring/` as plain C#, compiled into the game and into the tools. The build still reads the old sheets, and every compiled file comes out the same as before.
+
+### What was built
+
+| File | What it does | Was |
+| --- | --- | --- |
+| `DialogueProblem.cs` | `DialogueProblem` (severity, message, file, line, row) and `DialogueProblemList` | `Report` |
+| `DialogueModel.cs` | `DialogueWorld`, `DialogueRow`, `DialogueCharacter`, `DialogueBranch` and the rest | `Sheet*` classes |
+| `DialogueSheetReader.cs` | Reads the old sheets into rows. **Step 3 replaces this** | `ConversationSheet.ReadRows` |
+| `DialogueBuilder.cs` | Rows to characters: branches, groups, openings, loc keys. Reads no files | `ConversationSheet.Build` |
+| `DialogueCommand.cs`, `UnderstandsTest.cs` | One action or condition: its text, its parsed form, and the file it names | the `*Cell.cs` files |
+| `DialogueNameIndex.cs` | Finds files by name. Uses the game's `WorldScope` | `ResourceIndex` |
+| `DialogueResolver.cs` | Looks up everything the cells name, and reports what doesn't exist | half of `TresWriter` |
+| `DialogueVariables.cs` | The npcvars the rows declare | `VarDeclarations` |
+| `DialogueTresWriter.cs` | Model to `.tres` text | the other half of `TresWriter` |
+| `TresDocument.cs`, `TresContent.cs` | Reads a `.tres` without Godot; tells whether two hold the same data | new |
+| `DialogueCompiler.cs`, `DialoguePaths.cs` | The entry points, and where files live under a repo root | `Program.cs` |
+
+**Entry points**, all taking the same `DialogueProblemList`:
+
+```csharp
+List<DialogueWorld> worlds = DialogueSheetReader.ReadWorlds(repoRoot, problems);
+var index = new DialogueNameIndex(repoRoot, problems);
+DialogueCompiler.Check(worlds, index, problems);                 // problems only
+var result = DialogueCompiler.Compile(worlds, index, repoRoot, problems);  // plus the text, in memory
+DialogueCompiler.Write(result);                                  // the only call that writes
+```
+
+`Compile` gives no outputs if there is any error, in any world. `Write` skips a file whose content is already right and returns how many it wrote.
+
+**Tools that need the model** import `tools/dialogue_authoring.props`, which lists the shared files once. `tools/conversation_import` is now only a `Program.cs`.
+
+**When is a file "already right"?** Loc files: when they match apart from CRLF. `.tres` files: when `TresContent.AreEqual` says both load to the same data. It ignores order, spacing, array types the class already declares, and properties left at their class default. Anything it can't parse or doesn't know counts as different, so the file is written.
+
+### Tests
+
+`dotnet run --project tools/dialogue_tests` takes about 13s and exits non-zero on a failure. Add part of a test name after `--` to run only those.
+
+- A test is any `public static void` method in a class whose name ends in `Tests`.
+- `TestTree` makes a throwaway repo with one of everything a sheet can name. `ProblemTests` has one short sheet per error or warning, so a new check needs one line there.
+- `CompilerTests.Everything` is a sheet that uses every command and condition. Add new commands to it: the comparison tests run on its output, including one that changes each character in turn and expects "different".
+- The build doesn't run the tests.
+
+### Differences from the spec
+
+- **None in design.** Small behaviour changes, all in cases that crashed or pointed at the wrong place:
+  - A condition cell holding only `;` crashed the importer. It now counts as empty.
+  - A sheet, sidecar or output that is missing or locked is reported instead of crashing. A resource file that can't be read is a warning, and any row that names it gets the usual "unknown" error.
+  - An unknown branch language is reported on the row that names it, not on the branch's first row.
+  - Quotes and backslashes in a name are escaped in the `.tres`. They used to break the file.
+- **Outputs are written with LF.** They were CRLF on Windows. Git already normalised them, so there is no diff.
+- **One old error can't fire:** "teaches a ..., which this importer has no concept for". `ActionCommand` rejects an unknown `teach:` kind first. The message is kept but not tested.
+
+### For the next steps
+
+- **`TresContent.Defaults` repeats the C# defaults of every class the writer emits.** A test compares it with the sources, so it fails if they drift. In step 2, adding `description` to `ConversationAction` and `ConversationCondition` will make it fail until each of their rows has it too. A command with a new class needs a new row.
+- **Step 2:** a command's behaviour is in three switches: `ActionCommand.Parse`, `DialogueResolver.FindTarget` and `DialogueTresWriter.AddAction`. The last two are what the descriptors should replace. For conditions, see `ResolveCondition` and `WriteCondition`.
+- **Step 2:** `DialogueResolver` visits cells in the order npcvars are declared, which sets the order in `npc_variables.tres`. Keep it, or expect a harmless reorder.
+- **Step 3:** give `DialogueRow` its `Id`. A problem already carries its row. Lesson names are built in `DialogueTresWriter.AddLesson` from `cell`.
+- **Step 5:** build one `DialogueNameIndex` and reuse it; call `Check` on each edit with a new problem list. Rebuild the index when a file it names is added or moved. `Compile` needs every world's rows, because `npc_variables.tres` comes from all of them.
+- **`validate_uids --fix` changed 178 unrelated files** when minting the new sidecars. They were restored.

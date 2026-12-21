@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+
+// What a set of worlds compiles to.
+public sealed class DialogueCompilation
+{
+	public DialogueProblemList Problems;
+	public List<DialogueCharacter> Characters = new List<DialogueCharacter>();
+	public DialogueVariables Variables = new DialogueVariables();
+	// Full path -> contents. Empty after Check, and whenever there is an error,
+	// so a compilation with an error writes nothing at all.
+	public Dictionary<string, string> Outputs = new Dictionary<string, string>(StringComparer.Ordinal);
+}
+
+// Authored rows in, the files the game loads out: one ConversationData .tres per
+// character, one string table per world, and the npcvar registry. The build and
+// the in-game tool both run this; neither touches disk before Write.
+//
+// The rows are the source and every output is generated. Never hand-edit a
+// conversation .tres in the Godot inspector - the next compile overwrites it.
+public static class DialogueCompiler
+{
+	// Everything that can be wrong with the rows, without producing any output.
+	// `index` may be reused across calls until a file it names is added or moved.
+	public static DialogueCompilation Check(IEnumerable<DialogueWorld> worlds, DialogueNameIndex index, DialogueProblemList problems)
+	{
+		var compilation = new DialogueCompilation { Problems = problems };
+		var resolver = new DialogueResolver(index, compilation.Variables, problems);
+		foreach (DialogueWorld world in worlds)
+		{
+			foreach (DialogueCharacter character in DialogueBuilder.Build(world.Rows, world.Name, problems))
+			{
+				resolver.Resolve(character);
+				compilation.Characters.Add(character);
+			}
+		}
+		return compilation;
+	}
+
+	// `worlds` must be every world: npc_variables.tres is built from all of them.
+	public static DialogueCompilation Compile(IReadOnlyList<DialogueWorld> worlds, DialogueNameIndex index, string repoRoot, DialogueProblemList problems)
+	{
+		DialogueCompilation compilation = Check(worlds, index, problems);
+		if (problems.Errors > 0)
+		{
+			return compilation;
+		}
+
+		var writer = new DialogueTresWriter(index);
+		var outputs = new Dictionary<string, string>(StringComparer.Ordinal);
+		// A world whose sheet is empty still gets its (empty) string table.
+		var strings = new Dictionary<string, StringBuilder>(StringComparer.Ordinal);
+		foreach (DialogueWorld world in worlds)
+		{
+			strings[world.Name] = new StringBuilder("key\tvalue\n");
+		}
+		foreach (DialogueCharacter character in compilation.Characters)
+		{
+			string path = DialoguePaths.CompiledConversation(repoRoot, character.World, character.Name);
+			outputs[path] = writer.WriteConversation(character, ExistingUid(path, problems));
+			foreach (KeyValuePair<string, string> line in character.Strings)
+			{
+				strings[character.World].Append(line.Key).Append('\t').Append(line.Value).Append('\n');
+			}
+		}
+		foreach (KeyValuePair<string, StringBuilder> world in strings)
+		{
+			outputs[DialoguePaths.CompiledStrings(repoRoot, world.Key)] = world.Value.ToString();
+		}
+		// Written even when no sheet names an npcvar, so SimData's reference to it
+		// never dangles.
+		string variablesPath = DialoguePaths.CompiledVariables(repoRoot);
+		outputs[variablesPath] = writer.WriteVariables(compilation.Variables, ExistingUid(variablesPath, problems));
+
+		foreach (string className in writer.MissingScripts)
+		{
+			problems.Error(null, 0, $"no .cs.uid sidecar found for {className} - run tools/validate_uids --fix");
+		}
+		if (problems.Errors == 0)
+		{
+			compilation.Outputs = outputs;
+		}
+		return compilation;
+	}
+
+	// Writes the outputs whose content differs from what is on disk and returns
+	// how many. A file that cannot be written is a problem; the rest still are.
+	public static int Write(DialogueCompilation compilation)
+	{
+		int written = 0;
+		foreach (KeyValuePair<string, string> output in compilation.Outputs)
+		{
+			try
+			{
+				if (IsUpToDate(output.Key, output.Value))
+				{
+					continue;
+				}
+				Directory.CreateDirectory(Path.GetDirectoryName(output.Key));
+				File.WriteAllText(output.Key, output.Value, new UTF8Encoding(false));
+				written++;
+			}
+			catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+			{
+				compilation.Problems.Error(output.Key, 0, $"cannot write this file - {e.Message}");
+			}
+		}
+		return written;
+	}
+
+	// Leaving an equal file alone keeps mtimes, and so Godot's importer, quiet -
+	// and keeps this from undoing the layout the Godot editor re-saves a .tres in.
+	static bool IsUpToDate(string path, string contents)
+	{
+		if (!File.Exists(path))
+		{
+			return false;
+		}
+		string existing;
+		try
+		{
+			// Strict, and keeps a BOM: neither belongs in a file this writes.
+			existing = new UTF8Encoding(false, true).GetString(File.ReadAllBytes(path));
+		}
+		catch (DecoderFallbackException)
+		{
+			return false;
+		}
+		if (existing.Replace("\r\n", "\n") == contents)
+		{
+			return true;
+		}
+		return path.EndsWith(".tres", StringComparison.Ordinal) && TresContent.AreEqual(existing, contents);
+	}
+
+	// Losing the uid would break every reference to the file, so one that cannot
+	// be read stops the compile.
+	static string ExistingUid(string path, DialogueProblemList problems)
+	{
+		if (!File.Exists(path))
+		{
+			return null;
+		}
+		try
+		{
+			return DialogueNameIndex.HeaderUid(path);
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			problems.Error(path, 0, $"cannot read this file's uid - {e.Message}");
+			return null;
+		}
+	}
+}

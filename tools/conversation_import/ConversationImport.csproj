@@ -3,10 +3,5 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
   </PropertyGroup>
-  <ItemGroup>
-    <!-- The game's own list of shop moments, so the sheet is checked against the one copy. -->
-    <Compile Include="../../scripts/data/conversation/ShopMoment.cs" Link="ShopMoment.cs" />
-    <!-- The action-cell grammar, shared with placement hooks (EntityHookCommands). -->
-    <Compile Include="../../scripts/data/scripting/ActionCommand.cs" Link="ActionCommand.cs" />
-  </ItemGroup>
+  <Import Project="../dialogue_authoring.props" />
 </Project>

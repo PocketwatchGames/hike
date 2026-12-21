@@ -1,0 +1,437 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
+
+// A res:// reference the generated .tres will point at. `Uid` is null for a
+// target that has none of its own (common.tres is one) - Godot accepts a
+// path-only [ext_resource], it just backfills the attribute the next time it
+// saves the file.
+public sealed class DialogueResource
+{
+	public string ResPath;
+	public string Uid;
+	public string Name;
+	// The world this file belongs to, or null for one every world may name.
+	public string World;
+
+	public DialogueResource(string resPath, string uid, string name)
+	{
+		ResPath = resPath;
+		Uid = uid;
+		Name = name;
+		World = WorldScope.Of(resPath);
+	}
+}
+
+// Everything the writer has to name by uid: the conversation scripts, the
+// languages, and the authored condition / action resources a sheet cell can
+// name. All of it is read off disk rather than listed here, so a new condition
+// becomes available to authors by existing.
+//
+// Every by-name table is WORLD-SCOPED, the same rule the game's pickers and the
+// console's `spawn_loot` apply (WorldScope): a file under worlds/<name>/ may be
+// named only by <name>'s sheet, and shadows an unscoped file of the same name
+// there. So a table keeps every file carrying a name, and the lookup picks.
+//
+// A file that cannot be read is a warning and its name does not resolve, so a
+// sheet that needs it still errors.
+public sealed class DialogueNameIndex
+{
+	readonly string _repoRoot;
+	// Written only while indexing; a lookup reports nothing.
+	readonly DialogueProblemList _problems;
+
+	// Script class name -> its .cs.uid sidecar value.
+	readonly Dictionary<string, DialogueResource> _scripts = new Dictionary<string, DialogueResource>(StringComparer.Ordinal);
+	// LanguageData.id (and displayName) -> the .tres holding it.
+	readonly Dictionary<string, List<DialogueResource>> _languages = new Dictionary<string, List<DialogueResource>>(StringComparer.OrdinalIgnoreCase);
+	// Basename -> the .tres, per script_class, for the inline `teach:` action
+	// cell. Keyed by basename rather than by any id inside the file because that
+	// is what an author reads off the folder - a language is the exception, and
+	// keeps its id because ids are what the [lang:] markup and the sheet's
+	// language column already use.
+	readonly Dictionary<string, Dictionary<string, List<DialogueResource>>> _byScriptClass = new Dictionary<string, Dictionary<string, List<DialogueResource>>>(StringComparer.Ordinal);
+	// Every ScriptVariableData.id authored under worlds/shared/script_variables/,
+	// so a `var:` cell naming one that does not exist is an error at import
+	// rather than a gate that is silently always false at runtime. The npcvars
+	// the sheets declare themselves are NOT in here - they are generated.
+	readonly HashSet<string> _authoredVariables = new HashSet<string>(StringComparer.Ordinal);
+	// Item basename -> the .tres, for the inline `spawn_loot:` / `teach:item` cells.
+	// Scanned from the same roots the console's `spawn_loot` verb scans (items/ and
+	// every worlds/<name>/items/), so the two name items identically. Exact
+	// match only - no substring convenience here, a build-time reference should
+	// say what it means.
+	readonly Dictionary<string, List<DialogueResource>> _items = new Dictionary<string, List<DialogueResource>>(StringComparer.OrdinalIgnoreCase);
+	// Quest basename -> the .tres, for the inline `start_quest:` /
+	// `complete_quest:` cells: every worlds/<name>/quests/, shared included.
+	readonly Dictionary<string, List<DialogueResource>> _quests = new Dictionary<string, List<DialogueResource>>(StringComparer.OrdinalIgnoreCase);
+	// Authored condition / action files. Separate namespaces, so a gate and a
+	// side effect may share a name.
+	readonly Dictionary<string, List<DialogueResource>> _conditions = new Dictionary<string, List<DialogueResource>>(StringComparer.OrdinalIgnoreCase);
+	readonly Dictionary<string, List<DialogueResource>> _actions = new Dictionary<string, List<DialogueResource>>(StringComparer.OrdinalIgnoreCase);
+	// Reported once each, however many passes meet them.
+	readonly HashSet<string> _unreadable = new HashSet<string>(StringComparer.Ordinal);
+
+	public DialogueNameIndex(string repoRoot, DialogueProblemList problems)
+	{
+		_repoRoot = repoRoot;
+		_problems = problems;
+		IndexScripts();
+		IndexResources();
+		IndexAuthoredVariables();
+		List<string> worlds = WorldFolders();
+		IndexItems(worlds);
+		IndexQuests(worlds);
+		IndexScripted("conditions", _conditions, worlds);
+		IndexScripted("actions", _actions, worlds);
+	}
+
+	public DialogueResource Quest(string world, string basename)
+	{
+		return Pick(_quests, world, basename);
+	}
+
+	public DialogueResource Item(string world, string basename)
+	{
+		return Pick(_items, world, basename);
+	}
+
+	public bool IsAuthoredVariable(string id)
+	{
+		return _authoredVariables.Contains(id);
+	}
+
+	public DialogueResource Script(string className)
+	{
+		return _scripts.TryGetValue(className, out DialogueResource r) ? r : null;
+	}
+
+	public DialogueResource Language(string world, string name)
+	{
+		return Pick(_languages, world, name);
+	}
+
+	public DialogueResource Region(string world, string basename)
+	{
+		return ByScriptClass("RegionData", world, basename);
+	}
+
+	public DialogueResource Species(string world, string basename)
+	{
+		return ByScriptClass("SpeciesData", world, basename);
+	}
+
+	public DialogueResource StatusEffect(string world, string basename)
+	{
+		return ByScriptClass("StatusEffectData", world, basename);
+	}
+
+	DialogueResource ByScriptClass(string scriptClass, string world, string basename)
+	{
+		return _byScriptClass.TryGetValue(scriptClass, out Dictionary<string, List<DialogueResource>> table)
+			? Pick(table, world, basename)
+			: null;
+	}
+
+	// The file `world`'s sheet means by `name`: that world's own if it has one,
+	// else an unscoped one. Another world's file is never offered, and among
+	// equals the first indexed wins.
+	static DialogueResource Pick(Dictionary<string, List<DialogueResource>> table, string world, string name)
+	{
+		if (name == null || !table.TryGetValue(name, out List<DialogueResource> carriers))
+		{
+			return null;
+		}
+		DialogueResource unscoped = null;
+		foreach (DialogueResource r in carriers)
+		{
+			if (r.World != null && r.World == world)
+			{
+				return r;
+			}
+			if (r.World == null && unscoped == null)
+			{
+				unscoped = r;
+			}
+		}
+		return unscoped;
+	}
+
+	static void Add(Dictionary<string, List<DialogueResource>> table, string name, DialogueResource reference)
+	{
+		if (!table.TryGetValue(name, out List<DialogueResource> carriers))
+		{
+			carriers = new List<DialogueResource>();
+			table[name] = carriers;
+		}
+		carriers.Add(reference);
+	}
+
+	public DialogueResource Condition(string world, string name)
+	{
+		return Pick(_conditions, world, name);
+	}
+
+	public DialogueResource Action(string world, string name)
+	{
+		return Pick(_actions, world, name);
+	}
+
+	// Every folder under worlds/, shared included, in name order.
+	List<string> WorldFolders()
+	{
+		string worldsDir = DialoguePaths.Worlds(_repoRoot);
+		var worlds = new List<string>();
+		if (Directory.Exists(worldsDir))
+		{
+			worlds.AddRange(Directory.GetDirectories(worldsDir));
+			worlds.Sort(StringComparer.Ordinal);
+		}
+		return worlds;
+	}
+
+	// Three folders, each shadowing the ones after it: the world's own, then the
+	// game's in worlds/shared/ (a verb that names a proper noun of the fiction),
+	// then the reusable verbs in dialogue_scripts/ (open_shop, recruit_to_party).
+	// Pick prefers the world's own by itself; among the unscoped two the first
+	// indexed wins, so shared goes first.
+	void IndexScripted(string kind, Dictionary<string, List<DialogueResource>> table, List<string> worlds)
+	{
+		IndexFolder(Path.Combine(DialoguePaths.Worlds(_repoRoot), "shared", "conversation", kind), SearchOption.TopDirectoryOnly, table);
+		IndexFolder(Path.Combine(_repoRoot, "resources", "data", "dialogue_scripts", kind), SearchOption.TopDirectoryOnly, table);
+		foreach (string world in worlds)
+		{
+			IndexFolder(Path.Combine(world, "conversations", kind), SearchOption.TopDirectoryOnly, table);
+		}
+	}
+
+	// items/, then every world's own items/ folder (worlds/shared/items/ among
+	// them) - which world may name each is Pick's business.
+	void IndexItems(List<string> worlds)
+	{
+		IndexFolder(Path.Combine(_repoRoot, "resources", "data", "items"), SearchOption.AllDirectories, _items);
+		foreach (string world in worlds)
+		{
+			IndexFolder(Path.Combine(world, "items"), SearchOption.AllDirectories, _items);
+		}
+	}
+
+	void IndexQuests(List<string> worlds)
+	{
+		foreach (string world in worlds)
+		{
+			IndexFolder(Path.Combine(world, "quests"), SearchOption.AllDirectories, _quests);
+		}
+	}
+
+	void IndexFolder(string dir, SearchOption depth, Dictionary<string, List<DialogueResource>> table)
+	{
+		if (!Directory.Exists(dir))
+		{
+			return;
+		}
+		foreach (string path in Directory.EnumerateFiles(dir, "*.tres", depth))
+		{
+			if (TryReadHeader(path, out string header))
+			{
+				string name = Path.GetFileNameWithoutExtension(path);
+				Add(table, name, new DialogueResource(ResPath(path), UidOf(header), name));
+			}
+		}
+	}
+
+	void IndexScripts()
+	{
+		string scriptsDir = Path.Combine(_repoRoot, "scripts");
+		if (!Directory.Exists(scriptsDir))
+		{
+			return;
+		}
+		foreach (string path in Directory.EnumerateFiles(scriptsDir, "*.cs", SearchOption.AllDirectories))
+		{
+			string sidecar = path + ".uid";
+			if (!File.Exists(sidecar))
+			{
+				continue;
+			}
+			if (!TryReadText(sidecar, out string uid))
+			{
+				continue;
+			}
+			uid = uid.Trim();
+			string name = Path.GetFileNameWithoutExtension(path);
+			// First one wins; the conversation classes are uniquely named.
+			if (!_scripts.ContainsKey(name))
+			{
+				_scripts[name] = new DialogueResource(ResPath(path), uid, name);
+			}
+		}
+	}
+
+	// One pass over every .tres, dispatched on the script_class its header
+	// declares: the languages a sheet's language column and `teach:language`
+	// name by id, and the basename tables the rest of `teach:` and `add_status:`
+	// resolve against. The header is the first line, so only a file that matches
+	// is read whole.
+	static readonly string[] IndexedClasses = { "RegionData", "SpeciesData", "StatusEffectData" };
+
+	void IndexResources()
+	{
+		string resourcesDir = Path.Combine(_repoRoot, "resources");
+		if (!Directory.Exists(resourcesDir))
+		{
+			return;
+		}
+		foreach (string path in Directory.EnumerateFiles(resourcesDir, "*.tres", SearchOption.AllDirectories))
+		{
+			if (!TryReadHeader(path, out string header))
+			{
+				continue;
+			}
+			if (header.Contains("script_class=\"LanguageData\""))
+			{
+				IndexLanguage(path, header);
+				continue;
+			}
+			foreach (string scriptClass in IndexedClasses)
+			{
+				if (!header.Contains($"script_class=\"{scriptClass}\""))
+				{
+					continue;
+				}
+				if (!_byScriptClass.TryGetValue(scriptClass, out Dictionary<string, List<DialogueResource>> table))
+				{
+					table = new Dictionary<string, List<DialogueResource>>(StringComparer.OrdinalIgnoreCase);
+					_byScriptClass[scriptClass] = table;
+				}
+				string name = Path.GetFileNameWithoutExtension(path);
+				Add(table, name, new DialogueResource(ResPath(path), UidOf(header), name));
+				break;
+			}
+		}
+	}
+
+	void IndexLanguage(string path, string header)
+	{
+		if (!TryReadText(path, out string text))
+		{
+			return;
+		}
+		var reference = new DialogueResource(ResPath(path), UidOf(header), Path.GetFileNameWithoutExtension(path));
+		Match id = Regex.Match(text, "^id = &\"([^\"]*)\"", RegexOptions.Multiline);
+		if (id.Success && id.Groups[1].Value.Length > 0)
+		{
+			Add(_languages, id.Groups[1].Value, reference);
+		}
+		// The display name is a fallback spelling, so it never shadows an id.
+		Match display = Regex.Match(text, "^displayName = &?\"([^\"]*)\"", RegexOptions.Multiline);
+		if (display.Success && display.Groups[1].Value.Length > 0 && !_languages.ContainsKey(display.Groups[1].Value))
+		{
+			Add(_languages, display.Groups[1].Value, reference);
+		}
+	}
+
+	void IndexAuthoredVariables()
+	{
+		string dir = Path.Combine(_repoRoot, "resources", "data", "worlds", "shared", "script_variables");
+		if (!Directory.Exists(dir))
+		{
+			return;
+		}
+		foreach (string path in Directory.EnumerateFiles(dir, "*.tres", SearchOption.AllDirectories))
+		{
+			if (!TryReadText(path, out string text))
+			{
+				continue;
+			}
+			if (text.Contains("script_class=\"ScriptVariableRegistry\""))
+			{
+				// Including the generated npcvar registry, whose embedded
+				// declarations are the importer's own output, not authoring.
+				continue;
+			}
+			foreach (Match id in Regex.Matches(text, "^id = &\"([^\"]*)\"", RegexOptions.Multiline))
+			{
+				if (id.Groups[1].Value.Length > 0)
+				{
+					_authoredVariables.Add(id.Groups[1].Value);
+				}
+			}
+		}
+	}
+
+	bool TryReadHeader(string path, out string header)
+	{
+		try
+		{
+			header = FirstLine(path) ?? "";
+			return true;
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			return Unreadable(path, e, out header);
+		}
+	}
+
+	bool TryReadText(string path, out string text)
+	{
+		try
+		{
+			using (var stream = OpenShared(path))
+			using (var reader = new StreamReader(stream))
+			{
+				text = reader.ReadToEnd();
+			}
+			return true;
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			return Unreadable(path, e, out text);
+		}
+	}
+
+	bool Unreadable(string path, Exception e, out string text)
+	{
+		if (_unreadable.Add(path))
+		{
+			_problems.Warn(path, 0, $"cannot read this file, so nothing can name it - {e.Message}");
+		}
+		text = null;
+		return false;
+	}
+
+	static string FirstLine(string path)
+	{
+		using (var stream = OpenShared(path))
+		using (var reader = new StreamReader(stream))
+		{
+			return reader.ReadLine();
+		}
+	}
+
+	// Shared, so a running Godot editor holding the file does not fail the read.
+	static FileStream OpenShared(string path)
+	{
+		return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+	}
+
+	// The uid a .tres declares in its own header, or null if it declares none.
+	// Throws if the file cannot be read.
+	public static string HeaderUid(string path)
+	{
+		return UidOf(FirstLine(path) ?? "");
+	}
+
+	static string UidOf(string header)
+	{
+		Match match = Regex.Match(header, "uid=\"(uid://[^\"]+)\"");
+		return match.Success ? match.Groups[1].Value : null;
+	}
+
+	string ResPath(string fullPath)
+	{
+		string relative = Path.GetRelativePath(_repoRoot, fullPath).Replace('\\', '/');
+		return "res://" + relative;
+	}
+}
