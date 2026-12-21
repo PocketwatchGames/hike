@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" uid="uid://carxk5v82cy87" path="res://scenes/gui/sleep_overlay.tscn" id="28_sleep"]
 [ext_resource type="PackedScene" uid="uid://blq0cn2x7hpke" path="res://scenes/gui/camp_screen.tscn" id="40_30f04"]
 [ext_resource type="PackedScene" uid="uid://lr56aq1t1e5y" path="res://scenes/gui/forge_screen.tscn" id="41_forge"]
+[ext_resource type="PackedScene" uid="uid://o674hh7i7u4fj" path="res://scenes/gui/mend_screen.tscn" id="mend_screen"]
 [ext_resource type="Script" uid="uid://bt6ru7ovpj28n" path="res://scripts/gui/ScreenFade.cs" id="42_screenfade"]
 [ext_resource type="PackedScene" uid="uid://bfjaekwc2fo4t" path="res://scenes/gui/sleep_screen.tscn" id="44_sleepscreen"]
 [ext_resource type="PackedScene" uid="uid://bl7c3j82ut28e" path="res://scenes/gui/appearance_screen.tscn" id="54_yx450"]
@@ -96,7 +97,7 @@ volumetric_fog_density = 0.0
 volumetric_fog_albedo = Color(0.9, 0.9, 0.9, 1)
 volumetric_fog_sky_affect = 0.0
 
-[node name="GameClient" type="Node3D" unique_id=590494561 node_paths=PackedStringArray("camera", "flyCamera", "hud", "almanacScreen", "merchantScreen", "campScreen", "deathScreen", "storyScreen", "sleepOverlay", "campFade", "upgradeScreen", "forgeScreen", "sleepScreen", "appearanceScreen", "worldHUD", "sceneViewport", "sceneEnvironment", "viewportRig", "screenEffects", "minimap", "heatField", "trampleField", "birdsEye", "slowMotion")]
+[node name="GameClient" type="Node3D" unique_id=590494561 node_paths=PackedStringArray("camera", "flyCamera", "hud", "almanacScreen", "merchantScreen", "campScreen", "deathScreen", "storyScreen", "sleepOverlay", "campFade", "upgradeScreen", "forgeScreen", "mendScreen", "sleepScreen", "appearanceScreen", "worldHUD", "sceneViewport", "sceneEnvironment", "viewportRig", "screenEffects", "minimap", "heatField", "trampleField", "birdsEye", "slowMotion")]
 script = ExtResource("1_mu8e5")
 mobLevelColors = PackedColorArray(0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0.48000002, 1, 0.48, 0, 0, 1, 0.49866652, 0, 0.68, 1)
 camera = NodePath("SceneViewport/MainCamera")
@@ -111,6 +112,7 @@ sleepOverlay = NodePath("SleepCanvas/SleepOverlay")
 campFade = NodePath("FadeCanvas/ScreenFade")
 upgradeScreen = NodePath("GUICanvas/UpgradeScreen")
 forgeScreen = NodePath("GUICanvas/ForgeScreen")
+mendScreen = NodePath("GUICanvas/MendScreen")
 sleepScreen = NodePath("GUICanvas/SleepScreen")
 appearanceScreen = NodePath("GUICanvas/AppearanceScreen")
 worldHUD = NodePath("GUICanvas/WorldHUD")
@@ -451,6 +453,9 @@ visible = false
 visible = false
 
 [node name="ForgeScreen" parent="GUICanvas" unique_id=2068254674 instance=ExtResource("41_forge")]
+visible = false
+
+[node name="MendScreen" parent="GUICanvas" instance=ExtResource("mend_screen")]
 visible = false
 
 [node name="CampScreen" parent="GUICanvas" unique_id=1625914699 instance=ExtResource("40_30f04")]

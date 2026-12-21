@@ -735,7 +735,7 @@ Two events, and the split is the design:
   `WorldClockDays` value: a status effect's sunrise cutoff
   (`StatusEffectState.endsAtDawn` — from the effect's own `endsAtDawn`, or
   imposed by its source: a forge grants for the day), each spoil cohort, the regrow deadline of berry trees,
-  forges, fountains and forage. The only reads of `DayNumber` are RNG seeds.
+  forges, fountains, mend stones and forage. The only reads of `DayNumber` are RNG seeds.
 - **Nothing a rest or a campfire does refills oil.** Oil lives on the member
   (`Player._oil`, out of `PlayerData.oilCapacity`; any belted lantern burns it)
   backed by carried oil flasks (`FlaskData`): burned member-first, refilled
@@ -749,6 +749,10 @@ Two events, and the split is the design:
   never refunded by blood regen), untouched by capped heals and by changes to
   the max, and itself capped (`PlayerData.maxBonusHealth`). Potions and spells
   cap at the max.
+- **A mend stone (`MendStone`, `mend_stone.tres`) repairs one piece of gear the player
+  picks, free and at once, then refills by sunrises like a fountain.** Only a repair
+  starts the cooldown, never opening its `MendScreen`. What a refilling station looks
+  like while ready is a `ReadyLook` child, shared with `Fountain`. `setup mend_stone`.
 - **A `[TimeOfDayCurve]` must read the same at 0 and 1** — the wrap is played,
   not hidden behind a fade, so `resource_check` refuses a curve that would jump.
 

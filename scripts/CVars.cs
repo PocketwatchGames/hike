@@ -2623,6 +2623,20 @@ public static class CVars
         DebugVerbs.SpawnHeat(((CVarString)cvar).Value);
     });
 
+    // `spawn_mend_stone [metres]` — a transient mend stone that far ahead of the
+    // player, ready to use.
+    public static CVarString spawnMendStone = new CVarString("spawn_mend_stone", "", (cvar) =>
+    {
+        DebugVerbs.SpawnMendStone(((CVarString)cvar).Value);
+    });
+
+    // `wear_gear <0..1>` — set every carried piece of gear to that fraction of its
+    // max durability; 0 breaks it all.
+    public static CVarString wearGear = new CVarString("wear_gear", "", (cvar) =>
+    {
+        DebugVerbs.WearGear(((CVarString)cvar).Value);
+    });
+
     // `spawn_music <track>` — a transient music source at the player's feet.
     // `spawn_music ?` lists the tracks.
     public static CVarString spawnMusic = new CVarString("spawn_music", "", (cvar) =>

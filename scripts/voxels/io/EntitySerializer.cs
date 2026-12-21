@@ -47,6 +47,7 @@ public static class EntitySerializer
         AmbientSound = 37,
         MusicSource = 38,
         Campsite = 39,
+        MendStone = 40,
     }
 
     // Legacy PropType byte values for loot. PropSimState used to cover loot
@@ -805,6 +806,14 @@ public static class EntitySerializer
                 w.Write(fountain.RegrowAtClock);
                 break;
 
+            case MendStoneSimState mendStone:
+                w.Write((byte)Tag.MendStone);
+                WriteVec3(w, mendStone.WorldPosition);
+                WriteScene(w, mendStone.Scene);
+                w.Write(mendStone.CooldownDays);
+                w.Write(mendStone.RegrowAtClock);
+                break;
+
             case ForageSpawnerSimState forage:
                 w.Write((byte)Tag.ForageSpawner);
                 WriteVec3(w, forage.WorldPosition);
@@ -1390,6 +1399,14 @@ public static class EntitySerializer
                 var fountain = new FountainSimState(pos, scene, effects, cooldownDays);
                 fountain.RegrowAtClock = r.ReadDouble();
                 return fountain;
+            }
+            case Tag.MendStone:
+            {
+                Vector3 pos = ReadVec3(r);
+                PackedScene scene = ReadScene(r);
+                var mendStone = new MendStoneSimState(pos, scene, r.ReadInt32());
+                mendStone.RegrowAtClock = r.ReadDouble();
+                return mendStone;
             }
             case Tag.ForageSpawner:
             {

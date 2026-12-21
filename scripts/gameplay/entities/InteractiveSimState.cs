@@ -513,6 +513,24 @@ public class FountainSimState : RegrowSimState
     }
 }
 
+// A stone that repairs one piece of gear per cooldown (see MendStone).
+public class MendStoneSimState : RegrowSimState
+{
+    // Sunrises before it can be used again. 0 = usable any number of times.
+    public int CooldownDays;
+
+    public MendStoneSimState(Vector3 worldPosition, PackedScene scene, int cooldownDays)
+        : base(worldPosition, scene)
+    {
+        CooldownDays = cooldownDays;
+    }
+
+    public override Node3D CreateEntity(Sim sim)
+    {
+        return MendStone.Create(sim, this);
+    }
+}
+
 // Forageable resource node (mushroom patch, herb clump). A fixed, persistent
 // anchor that presents a pickup while ripe and re-grows it after RegrowDays. The
 // node owns nothing the player picks up directly — it spawns a transient Loot
