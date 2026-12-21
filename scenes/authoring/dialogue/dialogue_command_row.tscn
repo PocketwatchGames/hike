@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://4xzkba2tnvk0e" path="res://scripts/authoring/dialogue/DialogueCommandRow.cs" id="1"]
 [ext_resource type="PackedScene" uid="uid://44res7ka7dvt3" path="res://scenes/authoring/dialogue/dialogue_parameter.tscn" id="2"]
 
-[node name="DialogueCommandRow" type="VBoxContainer" node_paths=PackedStringArray("commandButton", "parameters", "upButton", "downButton", "removeButton", "preview")]
+[node name="DialogueCommandRow" type="VBoxContainer" node_paths=PackedStringArray("commandButton", "parameters", "upButton", "downButton", "removeButton")]
 size_flags_horizontal = 3
 script = ExtResource("1")
 commandButton = NodePath("Line/CommandButton")
@@ -11,7 +11,6 @@ parameters = NodePath("Line/Parameters")
 upButton = NodePath("Line/UpButton")
 downButton = NodePath("Line/DownButton")
 removeButton = NodePath("Line/RemoveButton")
-preview = NodePath("Preview")
 parameterScene = ExtResource("2")
 
 [node name="Line" type="HBoxContainer" parent="."]
@@ -19,7 +18,6 @@ layout_mode = 2
 
 [node name="CommandButton" type="Button" parent="Line"]
 layout_mode = 2
-tooltip_text = "Change the command"
 alignment = 0
 
 [node name="Parameters" type="HBoxContainer" parent="Line"]
@@ -40,7 +38,3 @@ text = "Dn"
 layout_mode = 2
 tooltip_text = "Remove"
 text = "X"
-
-[node name="Preview" type="Label" parent="."]
-layout_mode = 2
-autowrap_mode = 3

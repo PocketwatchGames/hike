@@ -16,6 +16,10 @@ public partial class DialogueEditor : Control
 	[Export] public DialogueEditorData settings;
 	[Export] public DialogueCharacterList characterList;
 	[Export] public DialogueRowList rowList;
+	[Export] public DialogueScriptView scriptView;
+	[Export] public DialogueCharacterHeader characterHeader;
+	// The views of the selected character's rows, one at a time.
+	[Export] public TabContainer centre;
 	[Export] public DialogueInspector inspector;
 	[Export] public DialogueProblemsPanel problemsPanel;
 
@@ -47,7 +51,7 @@ public partial class DialogueEditor : Control
 	// Null until it has been read.
 	public DialogueWorkspace Workspace { get; private set; }
 
-	IReadOnlyList<IDialogueView> Views => new IDialogueView[] { characterList, rowList, inspector, problemsPanel };
+	IReadOnlyList<IDialogueView> Views => new IDialogueView[] { characterList, characterHeader, rowList, scriptView, inspector, problemsPanel };
 
 	readonly DialogueScriptNames _scriptNames = new DialogueScriptNames();
 	DialogueFile _conflict;
@@ -201,7 +205,11 @@ public partial class DialogueEditor : Control
 		{
 			return;
 		}
-		if (key.Keycode == Key.S)
+		if (key.Keycode == Key.Tab)
+		{
+			centre.CurrentTab = (centre.CurrentTab + (key.ShiftPressed ? centre.GetTabCount() - 1 : 1)) % centre.GetTabCount();
+		}
+		else if (key.Keycode == Key.S)
 		{
 			Save();
 		}
@@ -220,16 +228,57 @@ public partial class DialogueEditor : Control
 		GetViewport().SetInputAsHandled();
 	}
 
-	void Undo()
+	// Applies what boxes hold and have not handed on yet. Call before anything that
+	// must see it.
+	void ApplyTyped()
 	{
 		inspector.ApplyTyped();
+		scriptView.ApplyTyped();
+	}
+
+	void Undo()
+	{
+		ApplyTyped();
 		Workspace.Undo();
 	}
 
 	void Redo()
 	{
-		inspector.ApplyTyped();
+		ApplyTyped();
 		Workspace.Redo();
+	}
+
+	// ---- Rows ------------------------------------------------------------------------
+
+	// Deletes a row of the selected character, saying why not, or asking first when
+	// something outside dialogue may name its id. `done` runs once it is gone.
+	public void DeleteRow(DialogueRow row, Action done = null)
+	{
+		DialogueFile file = Workspace.SelectedFile;
+		if (row == null || file?.CanEdit != true)
+		{
+			return;
+		}
+		string why = Workspace.WhyNotDeleteRow(file, row);
+		if (why != null)
+		{
+			Say(why, isProblem: true);
+			return;
+		}
+		void Delete()
+		{
+			Workspace.DeleteRow(file, row);
+			done?.Invoke();
+		}
+		string breaks = Workspace.DeleteBreaks(row);
+		if (breaks != null)
+		{
+			Confirm($"{breaks}\n\nDelete line {row.Line} anyway?", "Delete", Delete);
+		}
+		else
+		{
+			Delete();
+		}
 	}
 
 	// ---- Saving ----------------------------------------------------------------------
@@ -237,7 +286,7 @@ public partial class DialogueEditor : Control
 	// True when everything is saved and the compiled files are up to date.
 	bool Save()
 	{
-		inspector.ApplyTyped();
+		ApplyTyped();
 		DialogueSaveResult result = Workspace.Save();
 		if (result.Conflicts.Count > 0)
 		{
@@ -272,7 +321,7 @@ public partial class DialogueEditor : Control
 
 	void Leave(Action leave)
 	{
-		inspector.ApplyTyped();
+		ApplyTyped();
 		Workspace?.Commit();
 		if (Workspace?.HasUnsaved != true)
 		{

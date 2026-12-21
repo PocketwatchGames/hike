@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Godot;
 
 // The selected character's rows in file order, one line each, to select from.
+// Delete deletes the selected one.
 [GlobalClass]
 public partial class DialogueRowList : Control, IDialogueView
 {
@@ -23,6 +24,16 @@ public partial class DialogueRowList : Control, IDialogueView
 		_editor = editor;
 		DialogueWidgets.SetColumns(tree, columnWidths, "Line", "Key", "Goto", "Text");
 		tree.ItemSelected += OnItemSelected;
+		tree.GuiInput += OnTreeInput;
+	}
+
+	void OnTreeInput(InputEvent input)
+	{
+		if (input is InputEventKey { Pressed: true, Keycode: Key.Delete } key && !key.IsCommandOrControlPressed() && !key.AltPressed)
+		{
+			_editor.DeleteRow(_editor.Workspace.SelectedRow);
+			tree.AcceptEvent();
+		}
 	}
 
 	public void Repaint()

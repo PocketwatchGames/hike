@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://0a6lsthkm8y4q" path="res://scripts/authoring/dialogue/DialogueCommandList.cs" id="1"]
 [ext_resource type="PackedScene" uid="uid://k78eqfp23w7qm" path="res://scenes/authoring/dialogue/dialogue_command_row.tscn" id="2"]
 
-[node name="DialogueCommandList" type="VBoxContainer" node_paths=PackedStringArray("titleLabel", "hintLabel", "addButton", "rows", "raw")]
+[node name="DialogueCommandList" type="VBoxContainer" node_paths=PackedStringArray("titleLabel", "hintLabel", "addButton", "rows", "raw", "textButton")]
 size_flags_horizontal = 3
 script = ExtResource("1")
 titleLabel = NodePath("Header/Title")
@@ -11,6 +11,7 @@ hintLabel = NodePath("Header/Hint")
 addButton = NodePath("Header/AddButton")
 rows = NodePath("Rows")
 raw = NodePath("Raw")
+textButton = NodePath("Header/TextButton")
 rowScene = ExtResource("2")
 
 [node name="Header" type="HBoxContainer" parent="."]
@@ -25,6 +26,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 clip_text = true
 
+[node name="TextButton" type="Button" parent="Header"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Edit as text"
+toggle_mode = true
+text = "Text"
+
 [node name="AddButton" type="Button" parent="Header"]
 layout_mode = 2
 text = "Add"
@@ -33,6 +41,7 @@ text = "Add"
 layout_mode = 2
 
 [node name="Raw" type="LineEdit" parent="."]
+visible = false
 layout_mode = 2
 tooltip_text = "The same commands as text, separated by ;"
 placeholder_text = "none"

@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using Godot;
 
-// One command of a cell: which it is, a control for each of its parameters, and
-// what it does in plain English or what is wrong with it.
+// One command of a cell: which it is and a control for each of its parameters. What
+// it does in plain English, or what is wrong with it, is its tooltip; a wrong one
+// is coloured as an error.
 [GlobalClass]
 public partial class DialogueCommandRow : VBoxContainer
 {
@@ -11,7 +12,6 @@ public partial class DialogueCommandRow : VBoxContainer
 	[Export] public Button upButton;
 	[Export] public Button downButton;
 	[Export] public Button removeButton;
-	[Export] public Label preview;
 	[Export] public PackedScene parameterScene;
 
 	readonly List<DialogueParameter> _shown = new List<DialogueParameter>();
@@ -21,6 +21,11 @@ public partial class DialogueCommandRow : VBoxContainer
 	CommandDraft _draft;
 
 	public DialogueEditor Editor => _list.Editor;
+	// What it does in plain English, or what is wrong with it.
+	public string Said { get; private set; } = "";
+	public bool IsError { get; private set; }
+	// False when the command is wrong, or the pickers cannot hold it.
+	public bool Fits => !IsError && _draft != null;
 
 	public override void _Ready()
 	{
@@ -52,8 +57,11 @@ public partial class DialogueCommandRow : VBoxContainer
 		}
 
 		DialogueCommand command = DialogueResolver.Read(Editor.Workspace.Index, list.Home.Document, list.Home, token, list.IsCondition, out string error);
-		preview.Text = error ?? command.Describe();
-		preview.SelfModulate = error != null ? Editor.settings.errorColor : Editor.settings.quietColor;
+		Said = error ?? command.Describe();
+		IsError = error != null;
+		TooltipText = Said;
+		commandButton.TooltipText = Said;
+		commandButton.SelfModulate = IsError ? Editor.settings.errorColor : Colors.White;
 	}
 
 	public void SetValue(int parameter, string value, bool typing)

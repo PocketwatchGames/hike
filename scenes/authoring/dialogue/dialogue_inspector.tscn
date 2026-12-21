@@ -5,20 +5,23 @@
 [ext_resource type="PackedScene" uid="uid://1u2k0e8aqpwsr" path="res://scenes/authoring/dialogue/dialogue_field.tscn" id="3"]
 [ext_resource type="PackedScene" uid="uid://oth2y4up8yv47" path="res://scenes/authoring/dialogue/dialogue_command_list.tscn" id="4"]
 
-[node name="DialogueInspector" type="VBoxContainer" node_paths=PackedStringArray("heading", "idBox", "newIdButton", "playerBox", "keyField", "renameButton", "gotoField", "languageField", "undismissableBox", "scriptedBox", "plainFields", "commandLists")]
+[node name="DialogueInspector" type="VBoxContainer" node_paths=PackedStringArray("heading", "idRow", "idBox", "newIdButton", "playerBox", "keyField", "renameButton", "gotoField", "languageField", "gruntsBox", "undismissableBox", "scriptedBox", "optionsField", "plainFields", "commandLists")]
 custom_minimum_size = Vector2(680, 0)
 script = ExtResource("1")
 heading = NodePath("Heading")
+idRow = NodePath("Scroll/Margin/Column/Id")
 idBox = NodePath("Scroll/Margin/Column/Id/Box")
 newIdButton = NodePath("Scroll/Margin/Column/Id/NewIdButton")
-playerBox = NodePath("Scroll/Margin/Column/Id/PlayerBox")
+playerBox = NodePath("Scroll/Margin/Column/Key/PlayerBox")
 keyField = NodePath("Scroll/Margin/Column/Key/KeyField")
 renameButton = NodePath("Scroll/Margin/Column/Key/RenameButton")
 gotoField = NodePath("Scroll/Margin/Column/Links/GotoField")
 languageField = NodePath("Scroll/Margin/Column/Links/LanguageField")
-undismissableBox = NodePath("Scroll/Margin/Column/Options/UndismissableBox")
-scriptedBox = NodePath("Scroll/Margin/Column/Options/ScriptedBox")
-plainFields = [NodePath("Scroll/Margin/Column/TextField"), NodePath("Scroll/Margin/Column/OptionsField"), NodePath("Scroll/Margin/Column/NotesField"), NodePath("Scroll/Margin/Column/NameField"), NodePath("Scroll/Margin/Column/DescriptionField")]
+gruntsBox = NodePath("Scroll/Margin/Column/Flags/GruntsBox")
+undismissableBox = NodePath("Scroll/Margin/Column/Flags/UndismissableBox")
+scriptedBox = NodePath("Scroll/Margin/Column/Flags/ScriptedBox")
+optionsField = NodePath("Scroll/Margin/Column/OptionsField")
+plainFields = [NodePath("Scroll/Margin/Column/TextField"), NodePath("Scroll/Margin/Column/OptionsField"), NodePath("Scroll/Margin/Column/NotesField")]
 commandLists = [NodePath("Scroll/Margin/Column/ConditionList"), NodePath("Scroll/Margin/Column/OnStartList"), NodePath("Scroll/Margin/Column/OnCompleteList")]
 
 [node name="Heading" type="Label" parent="."]
@@ -40,7 +43,26 @@ theme_override_constants/margin_right = 12
 layout_mode = 2
 theme_override_constants/separation = 10
 
+[node name="Key" type="HBoxContainer" parent="Scroll/Margin/Column"]
+layout_mode = 2
+
+[node name="KeyField" parent="Scroll/Margin/Column/Key" instance=ExtResource("3")]
+layout_mode = 2
+column = 5
+title = "Conversation key"
+compact = true
+
+[node name="RenameButton" type="Button" parent="Scroll/Margin/Column/Key"]
+layout_mode = 2
+tooltip_text = "Rename the branch or group this row is in, and everything that goes to it"
+text = "Rename..."
+
+[node name="PlayerBox" type="CheckBox" parent="Scroll/Margin/Column/Key"]
+layout_mode = 2
+text = "Player"
+
 [node name="Id" type="HBoxContainer" parent="Scroll/Margin/Column"]
+visible = false
 layout_mode = 2
 
 [node name="Label" type="Label" parent="Scroll/Margin/Column/Id"]
@@ -51,7 +73,6 @@ theme_override_colors/font_color = Color(0.75, 0.75, 0.8, 1)
 [node name="Box" type="LineEdit" parent="Scroll/Margin/Column/Id"]
 layout_mode = 2
 size_flags_horizontal = 3
-tooltip_text = "Permanent: the text, its translations and its lessons are kept under it"
 editable = false
 
 [node name="NewIdButton" type="Button" parent="Scroll/Margin/Column/Id"]
@@ -59,28 +80,31 @@ layout_mode = 2
 tooltip_text = "This id is broken or a copy. Give the row a new one"
 text = "New id"
 
-[node name="PlayerBox" type="CheckBox" parent="Scroll/Margin/Column/Id"]
+[node name="Flags" type="HBoxContainer" parent="Scroll/Margin/Column"]
 layout_mode = 2
-text = "Player"
+theme_override_constants/separation = 16
+
+[node name="GruntsBox" type="CheckBox" parent="Scroll/Margin/Column/Flags"]
+layout_mode = 2
+text = "Grunts"
+
+[node name="BranchLabel" type="Label" parent="Scroll/Margin/Column/Flags"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.75, 0.8, 1)
+text = "Branch:"
+
+[node name="UndismissableBox" type="CheckBox" parent="Scroll/Margin/Column/Flags"]
+layout_mode = 2
+text = "Undismissable"
+
+[node name="ScriptedBox" type="CheckBox" parent="Scroll/Margin/Column/Flags"]
+layout_mode = 2
+text = "Scripted"
 
 [node name="TextField" parent="Scroll/Margin/Column" instance=ExtResource("2")]
 layout_mode = 2
 column = 12
 title = "Text"
-
-[node name="Key" type="HBoxContainer" parent="Scroll/Margin/Column"]
-layout_mode = 2
-
-[node name="KeyField" parent="Scroll/Margin/Column/Key" instance=ExtResource("3")]
-layout_mode = 2
-column = 5
-title = "Conversation key"
-
-[node name="RenameButton" type="Button" parent="Scroll/Margin/Column/Key"]
-layout_mode = 2
-size_flags_vertical = 8
-tooltip_text = "Rename the branch or group this row is in, and everything that goes to it"
-text = "Rename..."
 
 [node name="Links" type="HBoxContainer" parent="Scroll/Margin/Column"]
 layout_mode = 2
@@ -115,30 +139,7 @@ layout_mode = 2
 column = 3
 title = "Options"
 
-[node name="Options" type="HBoxContainer" parent="Scroll/Margin/Column"]
-layout_mode = 2
-
-[node name="UndismissableBox" type="CheckBox" parent="Scroll/Margin/Column/Options"]
-layout_mode = 2
-tooltip_text = "The player cannot close the conversation here"
-text = "Undismissable"
-
-[node name="ScriptedBox" type="CheckBox" parent="Scroll/Margin/Column/Options"]
-layout_mode = 2
-tooltip_text = "A world script raises this branch, so nothing in the file leads to it"
-text = "Scripted"
-
 [node name="NotesField" parent="Scroll/Margin/Column" instance=ExtResource("2")]
 layout_mode = 2
 column = 11
 title = "Notes"
-
-[node name="NameField" parent="Scroll/Margin/Column" instance=ExtResource("3")]
-layout_mode = 2
-column = 1
-title = "Name of the character"
-
-[node name="DescriptionField" parent="Scroll/Margin/Column" instance=ExtResource("3")]
-layout_mode = 2
-column = 2
-title = "Description of the character"

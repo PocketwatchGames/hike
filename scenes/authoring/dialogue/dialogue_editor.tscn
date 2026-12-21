@@ -8,8 +8,11 @@
 [ext_resource type="PackedScene" uid="uid://vpjfe5my6d8qr" path="res://scenes/authoring/dialogue/dialogue_problems_panel.tscn" id="6"]
 [ext_resource type="PackedScene" uid="uid://ennamkvowggyk" path="res://scenes/authoring/dialogue/dialogue_picker.tscn" id="7"]
 [ext_resource type="PackedScene" uid="uid://kwp61f6f7sqfs" path="res://scenes/authoring/dialogue/dialogue_name_prompt.tscn" id="8"]
+[ext_resource type="PackedScene" uid="uid://oui2xm08g8tu" path="res://scenes/authoring/dialogue/dialogue_script_view.tscn" id="9"]
+[ext_resource type="Script" uid="uid://p18tsbdxigfr2" path="res://scripts/authoring/dialogue/DialogueCharacterHeader.cs" id="10"]
+[ext_resource type="PackedScene" uid="uid://1u2k0e8aqpwsr" path="res://scenes/authoring/dialogue/dialogue_field.tscn" id="11"]
 
-[node name="DialogueEditor" type="Control" node_paths=PackedStringArray("characterList", "rowList", "inspector", "problemsPanel", "backButton", "saveButton", "undoButton", "redoButton", "status", "diskBar", "diskLabel", "reloadButton", "keepButton", "diskTimer", "picker", "namePrompt", "message", "question", "unsavedQuestion")]
+[node name="DialogueEditor" type="Control" node_paths=PackedStringArray("characterList", "rowList", "scriptView", "characterHeader", "centre", "inspector", "problemsPanel", "backButton", "saveButton", "undoButton", "redoButton", "status", "diskBar", "diskLabel", "reloadButton", "keepButton", "diskTimer", "picker", "namePrompt", "message", "question", "unsavedQuestion")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -19,7 +22,10 @@ grow_vertical = 2
 script = ExtResource("1")
 settings = ExtResource("2")
 characterList = NodePath("Margin/Column/Views/Top/CharacterList")
-rowList = NodePath("Margin/Column/Views/Top/Rows/RowList")
+rowList = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre/Rows")
+scriptView = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre/Script")
+characterHeader = NodePath("Margin/Column/Views/Top/Rows/Middle/Character")
+centre = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre")
 inspector = NodePath("Margin/Column/Views/Top/Rows/Inspector")
 problemsPanel = NodePath("Margin/Column/Views/ProblemsPanel")
 backButton = NodePath("Margin/Column/Toolbar/BackButton")
@@ -125,8 +131,43 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="RowList" parent="Margin/Column/Views/Top/Rows" instance=ExtResource("4")]
+[node name="Middle" type="VBoxContainer" parent="Margin/Column/Views/Top/Rows"]
 layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Character" type="HBoxContainer" parent="Margin/Column/Views/Top/Rows/Middle" node_paths=PackedStringArray("nameField", "descriptionField")]
+layout_mode = 2
+script = ExtResource("10")
+nameField = NodePath("NameField")
+descriptionField = NodePath("DescriptionField")
+
+[node name="NameField" parent="Margin/Column/Views/Top/Rows/Middle/Character" instance=ExtResource("11")]
+layout_mode = 2
+column = 1
+title = "Name"
+compact = true
+
+[node name="DescriptionField" parent="Margin/Column/Views/Top/Rows/Middle/Character" instance=ExtResource("11")]
+layout_mode = 2
+size_flags_stretch_ratio = 2.0
+column = 2
+title = "Description"
+compact = true
+
+[node name="Centre" type="TabContainer" parent="Margin/Column/Views/Top/Rows/Middle"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="Script" parent="Margin/Column/Views/Top/Rows/Middle/Centre" instance=ExtResource("9")]
+layout_mode = 2
+metadata/_tab_index = 0
+
+[node name="Rows" parent="Margin/Column/Views/Top/Rows/Middle/Centre" instance=ExtResource("4")]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
 
 [node name="Inspector" parent="Margin/Column/Views/Top/Rows" instance=ExtResource("5")]
 layout_mode = 2

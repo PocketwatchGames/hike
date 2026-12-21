@@ -15,6 +15,19 @@ public static class DialogueWidgets
 		box.CaretColumn = Mathf.Min(caret, value.Length);
 	}
 
+	// Typographic punctuation becomes plain as it is typed. DialogueTextBox does
+	// the same for itself.
+	public static void PlainPunctuation(LineEdit box)
+	{
+		string plain = DialogueText.PlainPunctuation(box.Text);
+		if (plain != box.Text)
+		{
+			int caret = DialogueText.PlainPunctuation(box.Text.Substring(0, box.CaretColumn)).Length;
+			box.Text = plain;
+			box.CaretColumn = caret;
+		}
+	}
+
 	// A cell's `\n` is a line break here.
 	public static void Show(TextEdit box, string value)
 	{

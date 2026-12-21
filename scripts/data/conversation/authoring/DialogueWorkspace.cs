@@ -321,6 +321,62 @@ public sealed class DialogueWorkspace
 		return why;
 	}
 
+	// ---- Rows ----------------------------------------------------------------------
+
+	// Each returns why not, or null once done, and selects the row the writer goes
+	// on with. Undoing goes back to the row they started from.
+
+	// `at` is a place in the row's text: what follows it becomes the next paragraph.
+	public string Split(DialogueFile file, DialogueRow row, int at)
+	{
+		string why = DialogueStructure.WhyNotSplit(row, at);
+		if (why == null)
+		{
+			DialogueRow second = null;
+			Edit("Split line", file, () => second = DialogueStructure.Split(row, at));
+			Select(file, second);
+		}
+		return why;
+	}
+
+	public string AddAfter(DialogueFile file, DialogueRow row)
+	{
+		string why = DialogueStructure.WhyNotAddAfter(row);
+		if (why == null)
+		{
+			DialogueRow added = null;
+			Edit("Add line", file, () => added = DialogueStructure.AddAfter(row));
+			Select(file, added);
+		}
+		return why;
+	}
+
+	public string WhyNotDeleteRow(DialogueFile file, DialogueRow row)
+	{
+		return DialogueStructure.WhyNotDelete(row, ScriptUseIn(file));
+	}
+
+	// What deleting the row would break that the writer should hear about first,
+	// or null. Its text, and its id as a text key, simply go.
+	public string DeleteBreaks(DialogueRow row)
+	{
+		return row.Id.Length > 0 && Index.MayBeUsedOutsideDialogue(row.Id)
+			? $"The id '{row.Id}' is written in a script, resource or scene, which will no longer find it."
+			: null;
+	}
+
+	public string DeleteRow(DialogueFile file, DialogueRow row)
+	{
+		string why = WhyNotDeleteRow(file, row);
+		if (why == null)
+		{
+			DialogueRow next = null;
+			Edit("Delete line", file, () => next = DialogueStructure.Delete(row, file.Layout));
+			Select(file, next);
+		}
+		return why;
+	}
+
 	Func<string, string> ScriptUseIn(DialogueFile file)
 	{
 		return branch => ScriptUse?.Invoke(file.World, file.Character, branch);

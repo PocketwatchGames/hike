@@ -8,13 +8,10 @@ using System.Collections.Generic;
 public static class DialogueFields
 {
 	// The first row of the NPC branch `row` is part of; null for a choice, an entry,
-	// a shop line, and a row with no branch above it.
+	// a shop line, and a row with no branch above it. A row with no dialogue inside
+	// a branch's run is part of it: an empty paragraph, which text would make one.
 	public static DialogueRow BranchStart(DialogueRow row)
 	{
-		if (!row.HasDialogue)
-		{
-			return null;
-		}
 		DialogueRow start = null;
 		foreach (DialogueRow each in row.Document.Rows)
 		{
@@ -101,7 +98,7 @@ public static class DialogueFields
 	// What a row is, for a heading: "Choice in 'ask'".
 	public static string Describe(DialogueRow row)
 	{
-		if (!row.HasDialogue)
+		if (!row.HasDialogue && BranchStart(row) == null)
 		{
 			return "No dialogue";
 		}

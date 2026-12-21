@@ -140,6 +140,17 @@ Surveyed at commit 9e485af7. No code or content was changed. File and line refer
 
 The importer's code now lives in `scripts/data/conversation/authoring/` as plain C#, compiled into the game and into the tools. Every compiled file comes out the same as before. The old sheets it still read are gone since step 3.
 
+**The inspector is decluttered the same way:**
+
+- **Flags** sit near the top as checkboxes. `Grunts` is this row's: ticking it adds or removes `vocalize` in the row's own `on start` cell, which then does not list it as a command. `Undismissable` and `Scripted` are the branch's, labelled so. They are off, with a tooltip saying why, on a choice, an opening or a shop line.
+- **The options text** is hidden unless it holds something the checkboxes cannot show: an unknown keyword, or options on a row that takes none. Then it is the way to fix it.
+- **A command's plain English is its tooltip**, not a line under it. A wrong one has its button in the error colour.
+- **Each command list's raw text is behind a `Text` toggle.** It opens by itself, and stays open, while a command in the cell is wrong or is one the pickers cannot hold, so a broken cell can always be reached.
+- **Name and description are no longer in the inspector.** They describe the character, not a row.
+- **The conversation key is the inspector's header**, with its picker, Rename... and the Player box beside it. Its tooltip carries the row's line, file and id ("Line 2 of intro_fairy.tsv, id intro_fairy_greeting_01"). The old "Line 2: Paragraph 1 of 'greeting'" heading repeated the key and the Player box, and now shows only when there is no row: no character selected, or a file that could not be read.
+- **The Id row is hidden** unless the id is a copy or not an id, which is when its New id button is needed.
+- **The file format is unchanged.**
+
 ### What was built
 
 | File | What it does | Was |
@@ -441,3 +452,75 @@ A new command that can take the speaker away for good needs `MayRemoveSpeaker` i
 - **New rows** can be left without an id. They get one when the edit is committed.
 - **Undo goes back to the row that was selected when the edit was made.** Redoing an insert therefore selects the old row, not the new one.
 - **Extend `DialogueCheck`** for each new view.
+
+## Step 6: script view
+
+The centre of the screen is now two tabs, **Script** and **Rows** (Ctrl+Tab and Ctrl+Shift+Tab switch). Script shows the character's conversation as it reads: each branch as a heading with its lines under it, each choice group indented under the first branch that leads to it, the player's choices in it. Every line is a text box that can be typed in where it stands.
+
+The view is for the words. Flow is designed in the graph (step 7), so here it is only marked, compactly, and the text box gets most of the width:
+
+- **The character's name and description** are two compact fields above the Script and Rows tabs, so they can be edited from either (`DialogueCharacterHeader`). Each writes to the row that holds it, as the inspector did. NPC lines carry no speaker label. A player choice is marked `>` and indented. A choice with a condition is marked with a green `?` instead (`conditionColor`), and hovering it shows the condition as written and in plain English. If the condition names something that does not resolve, the `?` is in the error colour.
+- **Commands show as written** in their cells (`vocalize`, `npcvar:customs=true`, `disable:this_way3_talk`), in red when a name doesn't resolve. The tooltip says what each does in plain English. `»` before the text marks `on start`, `«` after it marks `on complete`, and `?` marks a condition. `vocalize` is not spelled out: it is a `!` with "Grunts" in its tooltip (`DialogueEditorData.vocalizeCommand`, `vocalizeGlyph`, `vocalizeHint`), kept with the notes rather than before the text. It goes on the branch heading when the branch's first paragraph grunts, and in the notes to the right of any other line.
+- **A branch heading carries the branch's settings on one line**: its language, `? condition`, `#` (undismissable), `*` (scripted), `!` (its first paragraph grunts), and `-> goto` or `×` when the conversation ends, each with a tooltip. The name and its marks are one label, so they sit on one baseline (a separate `Label` beside a `RichTextLabel` sat a few pixels off). A choice ends with `-> branch` (a link) or `×`.
+- **Side marks stay on one row.** Past a width cap they are cut with `...` and the tooltip has them in full, so a simple line is one text row high. `dialogue_check` holds that.
+- **The word count shows only over a limit**: amber over 18, red over 25, with a wash of the same colour on the box.
+- **Problems** other than length show as one `¤` beside the line, with the messages in its tooltip. They are also in the problems panel.
+- **The glyphs are `[Export]` strings on `DialogueScriptView`**, so icon art can replace them. The UI font (m5x7) has Latin-1 only, so the approved ▸ ▶ ✓ → ■ became `>` `»` `«` `->` `×`. `¤` is the problem mark because `!` is vocalize. `dialogue_check` fails if a glyph is not in the font, rather than letting a system font draw it.
+
+### What was built
+
+**The model**, plain C#, in `scripts/data/conversation/authoring/`:
+
+| File | What it does |
+| --- | --- |
+| `DialogueScript.cs` | The order the script view shows a file in: openings (`entry` rows), branches with their paragraphs, each group under the first branch that goes to it, groups nothing reaches, shop lines, and rows that belong nowhere |
+| `DialogueStructure.cs` | Splitting a paragraph, adding a line after one, and deleting a row, with the reason each is refused |
+| `DialogueWorkspace.cs` | `Split`, `AddAfter`, `WhyNotDeleteRow`, `DeleteBreaks` and `DeleteRow`, each one undo step that selects the row it leaves in place |
+| `scripts/utils/TextMarkup.cs` | `Scan` reports where each tag, token, language span, narration span and mistake is. `Check` now runs on it, with the same messages. `Completions` lists the tags that finish what is being typed |
+
+**The screen**, in `scripts/authoring/dialogue/`:
+
+| File | What it does |
+| --- | --- |
+| `DialogueScriptView.cs` | The view. Reuses its controls between repaints and skips a line nothing about has changed |
+| `DialogueScriptLine.cs` | One line: choice mark, what runs as it starts, the text box, what runs after it, the word count when over a limit, a problem mark, and where a choice goes |
+| `DialogueScriptHeading.cs` | A branch, group or section heading. Clicking selects its row |
+| `DialogueChips.cs` | Commands and marks, as written, in one label with plain English in its tooltip. It is capped in width: separate labels each kept their full width and pushed the screen past the window. Beside a line it is cut short instead of wrapping |
+| `DialogueCharacterHeader.cs` | The character's name and description, above the tabs |
+| `DialogueTextBox.cs` | The text box used here and for the inspector's `text`: curly quotes, `…` and dashes become plain as they are typed, and `[` offers the tags that fit |
+| `DialogueMarkupHighlighter.cs` | Colours tags, tokens, language and narration spans, and mistakes in red, from `TextMarkup.Scan` |
+
+**Keys:** Ctrl+Enter splits a paragraph at the cursor. Ctrl+Shift+Enter adds a line after this one. Ctrl+Shift+Delete deletes the line, and so does Delete in the Rows tab. The toolbar has the same three as buttons.
+
+**Word limits** are the ones in `dialogue_editor.tres`.
+
+**`dialogue_check`** now also: checks that every glyph is in the UI font, types in the hidden options text and opens every command list's raw text to type in it, ticks and unticks Grunts on every row that can grunt (and that it is ticked on every row that already does), types in the character's name and description once per character, checks that the key's tooltip carries the line and id and that the Id row shows exactly for a broken id (copying one id onto another row shows it and its New id button), finds every text row of every character in the script view with the same text, the count shown only when it is over a limit, its commands as written and none in red, the choice mark only on choices and `?` only on a choice with a condition (whose tooltip says it, and which turns red when the condition names nothing), `!` in place of every `vocalize`, on the heading for a branch's first paragraph and to the right of any other line, every simple line the same one-row height, the screen following the window when it is widened (windowed only), splits a paragraph with Ctrl+Enter, adds a paragraph and a choice, types a line past both limits, types curly quotes into a line and into a name, completes `[nar` to `[narrate]`, checks the colours of a good and a bad tag, deletes a branch's first row, has a delete refused, and deletes from the Rows tab. All of it is undone, and the save at the end still writes nothing.
+
+**Speed**, on the real content: 2 to 4 ms per key press in the script view, checking included. The view does nothing while its tab is hidden.
+
+### Deleting a row
+
+Deleting was not in the spec. What was chosen:
+
+- **The next row of the branch takes over.** If the deleted row starts a branch, the row after it in the branch (an empty paragraph included) gets the branch's name. The branch's `goto`, `language`, `condition` and `options` move to the branch's first row if that row doesn't already have its own. `name` and `description` move to the next row with dialogue.
+- **Deleting all of a branch is refused while anything goes to it**, naming the lines. So is deleting the last choice in a group that a branch goes to. Point them elsewhere first. A branch a world script names is refused for the same reason renaming it is.
+- **The only row of a file can't be deleted.** Delete the character instead.
+- **An id written outside the dialogue** (in a script, resource or scene, found the same way as a rename) asks before deleting, because whatever names it will stop finding it.
+- **The line's text goes when the character is next compiled.** Nothing else is done for the loc key. A `teach:` lesson in the row is named after its id and goes with it, so a save that has learned it keeps a lesson nothing teaches any more. That costs nothing before release.
+- **The node positions** of a branch or group that disappears are removed from the layout, in the same undo step.
+
+### Differences from the spec
+
+- **The centre is a pair of tabs**, Script and Rows, rather than a view that replaces the row list. The row list is still the quickest way to see every column.
+- **The script view also shows openings, shop lines, and rows that belong nowhere**, under their own headings, so every row with text can be reached.
+- **A row with no text inside a branch is an empty paragraph**, not "no dialogue". Adding a line makes one, so it has to be visible. `DialogueFields.BranchStart` changed to match.
+- **Splitting moves `on complete` to the second half.** The first half keeps the id and `on start`. Only a paragraph can be split: a choice is one line by definition.
+- **The inspector's `text` box is the same box as the script view's**, with colouring and completion. `notes` stays plain. One-line boxes (the character's name and description among them) turn curly quotes plain too.
+- **Commands are shown as written, with plain English only in tooltips** (from `DialogueResolver`). The first version printed sentences under every line and the speaker's name beside every line, which buried the words.
+
+### For the next steps
+
+- **Step 7 (flow graph)** is another tab in `Centre` on `DialogueEditor`. `DialogueScriptView.Go(row)` scrolls the script to a row and focuses it, for "show in script". Any change made inside `Workspace.Edit` repaints every view, so an edit in the graph shows in the script at once with nothing extra. For reordering paragraphs and choices, use `DialogueScript.Of` for the order rows are shown in and put the moving in `DialogueStructure`: moving a branch's first row needs the same handing-on of the branch name and fields as deleting does.
+- **Step 8 (runner and preview)** can reuse `DialogueTextBox` and `DialogueMarkupHighlighter` read-only, and `TextMarkup.Scan` for anything else that needs to know where markup is.
+- **Step 9 (search and shop lines):** a search result can jump with `DialogueScriptView.Go(row)`. The script view already lists `shop:` rows under their own heading (`EScriptSection.ShopLines`), so they can be typed in there today.
+- **Not tried:** the mouse wheel over a text box inside the scroll area (the check uses keys), and a very long character (the longest today is 35 rows).

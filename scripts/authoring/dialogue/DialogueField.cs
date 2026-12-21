@@ -16,6 +16,9 @@ public partial class DialogueField : VBoxContainer
 	[Export] public LineEdit line;
 	[Export] public TextEdit area;
 	[Export] public Button pickButton;
+	// No title or hint above the box: the title is its placeholder and the hint its
+	// tooltip.
+	[Export] public bool compact;
 
 	// The names the column can hold for a row; null for no pick button.
 	public Func<DialogueRow, IReadOnlyList<DialogueName>> Choices;
@@ -37,9 +40,21 @@ public partial class DialogueField : VBoxContainer
 	public override void _Ready()
 	{
 		titleLabel.Text = title;
+		if (compact)
+		{
+			((Control)titleLabel.GetParent()).Visible = false;
+			if (line != null)
+			{
+				line.PlaceholderText = title;
+			}
+		}
 		if (line != null)
 		{
-			line.TextChanged += _ => OnTyped();
+			line.TextChanged += _ =>
+			{
+				DialogueWidgets.PlainPunctuation(line);
+				OnTyped();
+			};
 			line.TextSubmitted += _ => OnLeft();
 		}
 		else
@@ -53,6 +68,10 @@ public partial class DialogueField : VBoxContainer
 	public void Open(DialogueEditor editor)
 	{
 		_editor = editor;
+		if (area is DialogueTextBox box)
+		{
+			box.Open(editor, markup: column == EDialogueColumn.Text);
+		}
 	}
 
 	public void Show(DialogueRow row, bool canEdit)
@@ -81,6 +100,10 @@ public partial class DialogueField : VBoxContainer
 		pickButton.Disabled = !canEdit;
 		hintLabel.Text = HintFor(_row, _home, column);
 		hintLabel.SelfModulate = _editor.settings.quietColor;
+		if (compact)
+		{
+			Box.TooltipText = hintLabel.Text.Length > 0 ? $"{title}, {hintLabel.Text}" : title;
+		}
 	}
 
 	public static string HintFor(DialogueRow row, DialogueRow home, EDialogueColumn column)
