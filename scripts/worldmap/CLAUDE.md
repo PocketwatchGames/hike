@@ -361,7 +361,10 @@ Read and write through the accessors (`PassageLevelAt`, `PassageScatterAt`,
 - **Painted with the Danger and Mobs tools, under a lowered cutaway.** Each
   paints what the map shows: a column whose exposed floor has carve over it
   (`CutawayPassage`) sets that whole carved run; anywhere else is the surface
-  layer as usual. The plane picks between stacked passages. A floor seen through
+  layer as usual. The Mobs tool is stricter (`WorldMapState.MobFloorKind`): under
+  the cut it writes the surface only where the floor shown IS the open surface,
+  and nothing in rock or under a deck, so a brush wider than a tunnel leaves the
+  ground above it alone. The Danger tool still falls back to the surface. The plane picks between stacked passages. A floor seen through
   rock IS paintable — unlike the erase, this destroys nothing. Passage levels
   are whole and hard-edged, never a soft gradient.
 - **A fresh carve takes a carved neighbour's passage** (`SetVoxelEdit`), so

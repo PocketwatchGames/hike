@@ -2266,24 +2266,44 @@ public class WorldMapState
         Mobs.SetPixel(px, pz, cell);
     }
 
-    // The painted scatter on the floor a map shows: the passage's over that
-    // floor, or the surface's where the floor is the surface. The raw slot
+    // What carries the mob scatter on a floor a map shows: the passage carved
+    // over it, the surface layer where the floor IS the open surface, or
+    // nothing (rock, the ground under a deck). The Mobs view draws by this and
+    // the Mobs tool paints by it, so a brush only ever writes what is on screen.
+    public enum EMobFloor
+    {
+        None,
+        Surface,
+        Passage,
+    }
+
+    public EMobFloor MobFloorKind(int px, int pz, int floor, out int passageTop)
+    {
+        if (PassageOverFloor(px, pz, floor, out passageTop))
+        {
+            return EMobFloor.Passage;
+        }
+        return floor >= Data.WorldMinY && floor == SurfaceBelow(px, pz, int.MaxValue)
+            ? EMobFloor.Surface
+            : EMobFloor.None;
+    }
+
+    // The painted scatter on the floor a map shows (MobFloorKind): the raw slot
     // (-1 for none) and its density, before any spawn gate.
     public int MobSlotOnFloor(int px, int pz, int floor, out float density)
     {
-        if (PassageOverFloor(px, pz, floor, out _))
+        switch (MobFloorKind(px, pz, floor, out _))
         {
-            int slot = PassageScatterSlotAt(px, pz, floor + 1);
-            PassageScatterAt(px, pz, floor + 1, out density);
-            return slot;
+            case EMobFloor.Passage:
+                PassageScatterAt(px, pz, floor + 1, out density);
+                return PassageScatterSlotAt(px, pz, floor + 1);
+            case EMobFloor.Surface:
+                density = MobDensityAt(px, pz);
+                return MobSlotAt(px, pz);
+            default:
+                density = 0f;
+                return -1;
         }
-        if (floor >= Data.WorldMinY && floor == SurfaceBelow(px, pz, int.MaxValue))
-        {
-            density = MobDensityAt(px, pz);
-            return MobSlotAt(px, pz);
-        }
-        density = 0f;
-        return -1;
     }
 
     // The one place a spawn decision is made, so the map PREVIEW and the BAKE

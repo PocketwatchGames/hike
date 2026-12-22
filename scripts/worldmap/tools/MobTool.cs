@@ -170,10 +170,23 @@ public class MobTool : IWorldMapTool
         }
         brush.Stamp(texel, Radius, ctx.Data.ImageWidth, ctx.Data.ImageHeight, (px, pz, weight) =>
         {
-            // Under a lowered cutaway, a column whose exposed floor has a passage
-            // over it paints THAT passage's scatter, the same way the danger
-            // tool paints its level; anywhere else, the surface layer.
-            if (cut && ctx.CutawayPassage(px, pz, clip, out int floor, out int top))
+            // Under a lowered cutaway the brush writes what the map shows there:
+            // the passage over the exposed floor, the surface layer where that
+            // floor is the open surface, and nothing in rock — a brush wider
+            // than a tunnel must not paint the ground above it.
+            WorldMapState.EMobFloor kind = WorldMapState.EMobFloor.Surface;
+            int floor = 0;
+            int top = 0;
+            if (cut)
+            {
+                floor = ctx.CutawayFloor(px, pz, clip, out _);
+                kind = ctx.MobFloorKind(px, pz, floor, out top);
+            }
+            if (kind == WorldMapState.EMobFloor.None)
+            {
+                return;
+            }
+            if (kind == WorldMapState.EMobFloor.Passage)
             {
                 int had = ctx.PassageScatterSlotAt(px, pz, floor + 1);
                 ctx.PassageScatterAt(px, pz, floor + 1, out float hadDensity);
@@ -250,17 +263,38 @@ public class MobTool : IWorldMapTool
         float fillDensity = erase ? 0f : Density;
         return new WorldMapFill
         {
+            // Under the cut, rock and covered ground are a region of their own
+            // that is never written, so a fill neither paints nor crosses them.
             KeyAt = (px, pz) =>
             {
-                if (cut && ctx.CutawayPassage(px, pz, clip, out int floor, out _))
+                if (cut)
                 {
-                    return (1L << 32) + ctx.PassageScatterSlotAt(px, pz, floor + 1) + 1;
+                    int floor = ctx.CutawayFloor(px, pz, clip, out _);
+                    switch (ctx.MobFloorKind(px, pz, floor, out _))
+                    {
+                        case WorldMapState.EMobFloor.Passage:
+                            return (1L << 32) + ctx.PassageScatterSlotAt(px, pz, floor + 1) + 1;
+                        case WorldMapState.EMobFloor.None:
+                            return 2L << 32;
+                    }
                 }
                 return ctx.MobSlotAt(px, pz) + 1;
             },
             Write = (px, pz) =>
             {
-                if (cut && ctx.CutawayPassage(px, pz, clip, out int floor, out int top))
+                WorldMapState.EMobFloor kind = WorldMapState.EMobFloor.Surface;
+                int floor = 0;
+                int top = 0;
+                if (cut)
+                {
+                    floor = ctx.CutawayFloor(px, pz, clip, out _);
+                    kind = ctx.MobFloorKind(px, pz, floor, out top);
+                }
+                if (kind == WorldMapState.EMobFloor.None)
+                {
+                    return;
+                }
+                if (kind == WorldMapState.EMobFloor.Passage)
                 {
                     int had = ctx.PassageScatterSlotAt(px, pz, floor + 1);
                     if (densityOnly && had < 0)
