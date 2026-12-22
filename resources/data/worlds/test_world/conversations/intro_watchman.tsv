@@ -1,0 +1,9 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+intro_watchman_greeting_busy_01		Watchman			greeting_busy		common	npcvar:customs				I am busy now, commoner. I must watch the sea.
+intro_watchman_greeting_01					greeting	greeting_response						Who goes there?
+intro_watchman_greeting_response_common				x	greeting_response	common	common					I... I don't know where I am.
+intro_watchman_common_01					common	whittlebone	common					Ah, common tongue. You've crossed into dangerous lands. But you can rest here in Whittlebone.
+intro_watchman_whittlebone_sanctuary				x	whittlebone	sanctuary	common					A man on the shore kept saying "Sanctuary". Do you know what this is?
+intro_watchman_whittlebone_customs				x	whittlebone	customs	common					Whittlebone?
+intro_watchman_sanctuary_01					sanctuary	whittlebone	common					The ramblings of a dying man? No. But you could ask Ulga, the crone in the only intact house to the north.
+intro_watchman_customs_01					customs	whittlebone	common			npcvar:customs=true		Yes. The Mist will make this place uninhabitable soon. But it's safe for now.

@@ -1,0 +1,97 @@
+[gd_scene format=3 uid="uid://b1bdwqv1tyb8a"]
+
+[ext_resource type="Script" uid="uid://v0pyr5i5f8b0u" path="res://scripts/authoring/dialogue/DialogueGraphView.cs" id="1"]
+[ext_resource type="PackedScene" uid="uid://bj5upco7ogq0l" path="res://scenes/authoring/dialogue/dialogue_graph_node.tscn" id="2"]
+[ext_resource type="PackedScene" uid="uid://bbny38yws2rnl" path="res://scenes/authoring/dialogue/dialogue_script_line.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://b2radsl4n7r3h" path="res://scenes/authoring/dialogue/dialogue_script_heading.tscn" id="4"]
+
+[node name="DialogueGraphView" type="VBoxContainer" node_paths=PackedStringArray("graph", "addButton", "deleteButton", "scriptButton", "arrangeButton", "newMenu", "dropMarker")]
+custom_minimum_size = Vector2(400, 0)
+size_flags_horizontal = 3
+script = ExtResource("1")
+graph = NodePath("Graph")
+nodeScene = ExtResource("2")
+lineScene = ExtResource("3")
+openingScene = ExtResource("4")
+addButton = NodePath("Toolbar/AddButton")
+deleteButton = NodePath("Toolbar/DeleteButton")
+scriptButton = NodePath("Toolbar/ScriptButton")
+arrangeButton = NodePath("Toolbar/ArrangeButton")
+newMenu = NodePath("NewMenu")
+dropMarker = NodePath("DropMarker")
+
+[node name="Toolbar" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Help" type="Label" parent="Toolbar"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_colors/font_color = Color(0.65, 0.65, 0.7, 1)
+tooltip_text = "Drag from a port onto a node to link it there, or into empty space to make a new branch or group there.
+Drag a link's end off its node to break it: the conversation then ends there.
+Right-click empty space for a new branch or group.
+Drag a line's grip, or Alt+Up and Alt+Down, to reorder it.
+Click a choice to edit it.
+Middle-drag or the wheel scrolls, Shift+wheel scrolls sideways, Ctrl+wheel zooms."
+text = "?"
+
+[node name="Spacer" type="Control" parent="Toolbar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="ScriptButton" type="Button" parent="Toolbar"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Show the selected line in the script (Ctrl+Tab goes round the tabs)"
+text = "In script"
+
+[node name="AddButton" type="Button" parent="Toolbar"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Add a paragraph or a choice after this one (Ctrl+Shift+Enter)"
+text = "Add line"
+
+[node name="DeleteButton" type="Button" parent="Toolbar"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Delete this line (Ctrl+Shift+Delete)"
+text = "Delete line"
+
+[node name="ArrangeButton" type="Button" parent="Toolbar"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Forget where the nodes were moved to, and lay them all out again"
+text = "Arrange"
+
+[node name="Graph" type="GraphEdit" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+right_disconnects = true
+panning_scheme = 1
+zoom_min = 0.5
+zoom_max = 2.0
+zoom_step = 2.0
+snapping_enabled = false
+minimap_enabled = false
+show_zoom_buttons = false
+show_grid_buttons = false
+show_minimap_button = false
+show_arrange_button = false
+
+[node name="NewMenu" type="PopupMenu" parent="."]
+item_count = 2
+item_0/text = "New branch"
+item_0/id = 0
+item_1/text = "New group of choices"
+item_1/id = 1
+
+[node name="DropMarker" type="ColorRect" parent="."]
+visible = false
+top_level = true
+layout_mode = 2
+mouse_filter = 2
+color = Color(1, 1, 0.4, 1)
+custom_minimum_size = Vector2(0, 3)
+offset_right = 100.0
+offset_bottom = 3.0

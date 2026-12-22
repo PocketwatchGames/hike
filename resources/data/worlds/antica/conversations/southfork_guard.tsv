@@ -1,0 +1,18 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+southfork_guard_greetings_01	Southfork Lookout				greetings	greeting_response						Halt! Who goes there?
+southfork_guard_greeting_response_dangers				x	greeting_response	dangers						I'm [player_name]. My ship struck the shoal, and that island finished what was left of my crew.
+southfork_guard_dangers_01					dangers							Ihlani's Rock? If a few nibbling rats did them in, they'd not have lasted long out here anyhow.
+southfork_guard_dangers_02						topics						Southfork's crawling with gobblers. We're all holed up in this tower, and our stores are running thin.
+southfork_guard_topics_southfork				x	topics	southfork						Southfork?
+southfork_guard_topics_gobblers				x	topics	gobblers						Gobblers?
+southfork_guard_topics_supplies				x	topics	supplies						Supplies?
+southfork_guard_southfork_01					southfork							If there's other settlements out there, we've heard nothing.
+southfork_guard_southfork_02												A hundred years since the Primes left us, and the land's gone to rot.
+southfork_guard_southfork_03												When Southfork falls, won't be a soul left to bury us.
+southfork_guard_southfork_04						topics						Even Bortham's well ain't safe no more, so we haul our water from the falls down in the delta.
+southfork_guard_gobblers_01					gobblers							Arxfort sits up on the hill. The nobles holed up there, till their water turned black and their servants turned on 'em.
+southfork_guard_gobblers_02												Those servants shriveled up and took the place. A gobbler king sits the throne now.
+southfork_guard_gobblers_03												They've got supplies aplenty, but the gate's too well guarded.
+southfork_guard_gobblers_04						topics						Want in? There's a weak spot in the wall. Found it foraging carrots near Bortham. Bring a hammer.
+southfork_guard_supplies_01					supplies							Rats took near everything. Father Beems'll pay dear for his old relics, if you can find 'em. Rats took those too.
+southfork_guard_supplies_02						topics				open_shop		All I've got left is this pot lid. Makes a fair shield in a pinch. Want it?

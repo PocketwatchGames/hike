@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3 uid="uid://8q9ywcnhghcqi"]
+[gd_scene format=3 uid="uid://8q9ywcnhghcqi"]
 
 [ext_resource type="Script" uid="uid://ua46j2wiqjsm" path="res://scripts/gameplay/entities/Forge.cs" id="1_forge"]
 [ext_resource type="Script" uid="uid://dvqe1m6ugtppd" path="res://scripts/gameplay/entities/InteractiveBox.cs" id="3_ibox"]
@@ -24,6 +24,7 @@
 [ext_resource type="PackedScene" uid="uid://c5k6kb2ci6rim" path="res://assets/models/forge/Pedestal_01.fbx" id="24_ped01"]
 [ext_resource type="PackedScene" uid="uid://dm4j4qwk2puuw" path="res://assets/models/forge/Pedestal_03.fbx" id="25_ped03"]
 [ext_resource type="PackedScene" uid="uid://ne4chrsrlwoi" path="res://scenes/fx/tinker_loop.tscn" id="90_loopfx"]
+[ext_resource type="Script" uid="uid://2dw368o0vp04m" path="res://scripts/gameplay/entities/HoverSpin.cs" id="hover_spin"]
 
 [sub_resource type="Resource" id="Resource_forge_event_open"]
 script = ExtResource("5_event")
@@ -44,14 +45,13 @@ size = Vector3(3, 3, 3)
 [sub_resource type="BoxShape3D" id="BoxShape3D_block"]
 size = Vector3(1.7, 2.7, 1.7)
 
-[node name="Forge" type="Node3D" node_paths=PackedStringArray("_discoverable", "_hudNode", "_light", "_modelPivot", "_modelMelee", "_modelRanged", "_modelArmor", "_levelPedestals")]
+[node name="Forge" type="Node3D" node_paths=PackedStringArray("_discoverable", "_hudNode", "_light", "_modelMelee", "_modelRanged", "_modelArmor", "_levelPedestals")]
 script = ExtResource("1_forge")
 _actions = Array[ExtResource("4_action")]([SubResource("Resource_forge_action_use")])
 _discoverable = NodePath("Discoverable")
 _hudNode = NodePath("HUDNode")
 _light = NodePath("OrbLight")
 _orbLightHeight = 4
-_modelPivot = NodePath("SlotModels")
 _modelMelee = NodePath("SlotModels/Melee")
 _modelRanged = NodePath("SlotModels/Ranged")
 _modelArmor = NodePath("SlotModels/Armor")
@@ -105,6 +105,10 @@ _flickerMax = 1.0
 _flickerHz = 6.0
 _fadeInDuration = 0.6
 _fadeOutDuration = 1.2
+
+[node name="HoverSpin" type="Node" parent="." node_paths=PackedStringArray("_target")]
+script = ExtResource("hover_spin")
+_target = NodePath("../SlotModels")
 
 [node name="InteractiveBox" type="Area3D" parent="." node_paths=PackedStringArray("_interactiveNode")]
 collision_layer = 4

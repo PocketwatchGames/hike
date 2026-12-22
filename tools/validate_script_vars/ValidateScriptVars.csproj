@@ -4,4 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../scripts/data/conversation/authoring/DialoguePaths.cs" LinkBase="authoring" />
+  </ItemGroup>
 </Project>

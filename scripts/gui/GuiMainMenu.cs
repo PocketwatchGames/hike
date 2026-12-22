@@ -55,6 +55,8 @@ public partial class GuiMainMenu : Node
 	[Export] public string openDocumentLabel = "Open…";
 	// Development only: hidden in an exported build.
 	[Export] public Control scenariosButton;
+	// Development only too: it edits source files a build does not ship.
+	[Export] public Control dialogueEditorButton;
 	// The Scenarios list, in order. Each names its own world.
 	[Export] public TestScenarioData[] scenarios = System.Array.Empty<TestScenarioData>();
 	// Where a scenario run autosaves, so it never writes over a profile slot.
@@ -66,6 +68,7 @@ public partial class GuiMainMenu : Node
 	// documentPath is the WorldMapData the picker chose; empty keeps whatever the
 	// painter scene authors as its default.
 	[Signal] public delegate void OnStartPainterEventHandler(WorldGenData worldGenData, string documentPath);
+	[Signal] public delegate void OnStartDialogueEditorEventHandler();
 
 	private enum SelectorMode
 	{
@@ -102,6 +105,10 @@ public partial class GuiMainMenu : Node
 		if (scenariosButton != null)
 		{
 			scenariosButton.Visible = !OS.HasFeature("template");
+		}
+		if (dialogueEditorButton != null)
+		{
+			dialogueEditorButton.Visible = !OS.HasFeature("template");
 		}
 		if (profileScreen != null)
 		{
@@ -169,6 +176,11 @@ public partial class GuiMainMenu : Node
 		_mode = SelectorMode.Painter;
 		PopulateActions(newWorldMapLabel, openDocumentLabel);
 		ShowSelector();
+	}
+
+	public void OpenDialogueEditor()
+	{
+		EmitSignal(SignalName.OnStartDialogueEditor);
 	}
 
 	public void ShowScenarioOptions()

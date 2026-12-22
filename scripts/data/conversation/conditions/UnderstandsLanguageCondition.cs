@@ -5,14 +5,14 @@ using Godot;
 // number the learn banner shows. A share of the whole tongue, not of any one
 // line, so a threshold reads the same for every speaker of it.
 //
-// Authored inline in a conversation sheet's condition cell -
+// Authored inline in a dialogue file's condition cell -
 // `understands>=60%`, `understands:vyeshal<100%` - rather than as a .tres per
 // threshold.
 [GlobalClass]
 public partial class UnderstandsLanguageCondition : ConversationCondition
 {
     // Language tested. Null = the SPEAKER's own tongue (the resolved
-    // ConversationContext.speakerLanguage), the common case: "can the player and
+    // IConversationWorld.SpeakerLanguage), the common case: "can the player and
     // this NPC talk?"
     [Export] public LanguageData language;
 
@@ -23,17 +23,17 @@ public partial class UnderstandsLanguageCondition : ConversationCondition
     // "we can't talk yet" side of the same gate.
     [Export] public bool below;
 
-    public override bool Evaluate(ConversationContext ctx)
+    public override bool Evaluate(IConversationWorld world)
     {
-        Player player = ctx.player;
-        if (player == null)
+        ILanguageReader reader = world.Reader;
+        if (reader == null)
         {
             return false;
         }
         // A speaker with no language pinned at all speaks the common tongue —
         // universally understood.
-        LanguageData target = language ?? ctx.speakerLanguage;
-        float understood = player.ComputeLanguageLearned(target);
+        LanguageData target = language ?? world.SpeakerLanguage;
+        float understood = reader.ComputeLanguageLearned(target);
         return below ? understood < threshold : understood >= threshold;
     }
 }

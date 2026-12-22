@@ -49,7 +49,7 @@ public partial class ConversationData : Resource
     [Export] public StringName descriptionLocKey;
 
     // What this character says at each moment of the trade screen, ShopMoment
-    // -> loc key, from the sheet's `shop:<moment>` rows. A moment left out falls
+    // -> loc key, from the dialogue file's `shop:<moment>` rows. A moment left out falls
     // back to SimData.merchantDefaults (ShopLineKey).
     [Export] public Dictionary<StringName, StringName> shopLines;
 

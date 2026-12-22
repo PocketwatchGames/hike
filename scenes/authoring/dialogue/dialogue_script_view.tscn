@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://oui2xm08g8tu"]
+
+[ext_resource type="Script" uid="uid://9acdaexfrcufc" path="res://scripts/authoring/dialogue/DialogueScriptView.cs" id="1"]
+[ext_resource type="PackedScene" uid="uid://bbny38yws2rnl" path="res://scenes/authoring/dialogue/dialogue_script_line.tscn" id="2"]
+[ext_resource type="PackedScene" uid="uid://b2radsl4n7r3h" path="res://scenes/authoring/dialogue/dialogue_script_heading.tscn" id="3"]
+
+[node name="DialogueScriptView" type="VBoxContainer" node_paths=PackedStringArray("scroll", "column", "splitButton", "addButton", "deleteButton")]
+custom_minimum_size = Vector2(400, 0)
+size_flags_horizontal = 3
+script = ExtResource("1")
+scroll = NodePath("Scroll")
+column = NodePath("Scroll/Margin/Column")
+lineScene = ExtResource("2")
+headingScene = ExtResource("3")
+splitButton = NodePath("Toolbar/SplitButton")
+addButton = NodePath("Toolbar/AddButton")
+deleteButton = NodePath("Toolbar/DeleteButton")
+
+[node name="Toolbar" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="Toolbar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="SplitButton" type="Button" parent="Toolbar"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Split the paragraph at the cursor into two (Ctrl+Enter)"
+text = "Split line"
+
+[node name="AddButton" type="Button" parent="Toolbar"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Add a paragraph or a choice after this one (Ctrl+Shift+Enter)"
+text = "Add line"
+
+[node name="DeleteButton" type="Button" parent="Toolbar"]
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Delete this line (Ctrl+Shift+Delete here, Delete in Rows)"
+text = "Delete line"
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Margin" type="MarginContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
+
+[node name="Column" type="VBoxContainer" parent="Scroll/Margin"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4

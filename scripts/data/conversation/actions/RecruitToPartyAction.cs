@@ -14,8 +14,6 @@ using Godot;
 [GlobalClass]
 public partial class RecruitToPartyAction : ConversationAction
 {
-    public override bool NeedsSpeaker => true;
-
     public override void Execute(ConversationContext ctx)
     {
         if (ctx.speaker is not Mob mob || mob.RecruitTemplate == null)
@@ -24,7 +22,7 @@ public partial class RecruitToPartyAction : ConversationAction
         }
         // Close the conversation panel first — its follow-up branch / chooser
         // would otherwise anchor to a mob we're about to despawn.
-        ctx.controller?.Close();
+        ctx.runner?.Close();
         GameClient.Current?.RecruitToParty(mob);
     }
 }

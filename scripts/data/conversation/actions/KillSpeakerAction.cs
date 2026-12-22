@@ -15,8 +15,6 @@ using Godot;
 [GlobalClass]
 public partial class KillSpeakerAction : ConversationAction
 {
-    public override bool NeedsSpeaker => true;
-
     public override void Execute(ConversationContext ctx)
     {
         if (ctx.speaker is not Mob mob)
@@ -25,7 +23,7 @@ public partial class KillSpeakerAction : ConversationAction
         }
         // Close before killing — the follow-up branch / chooser would otherwise
         // anchor to a mob that's already a corpse.
-        ctx.controller?.Close();
+        ctx.runner?.Close();
         mob.Kill();
     }
 }

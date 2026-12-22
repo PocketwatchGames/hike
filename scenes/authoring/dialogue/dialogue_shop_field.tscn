@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://emyv5aryw21y"]
+
+[ext_resource type="Script" uid="uid://ivym2ntigwfr1" path="res://scripts/authoring/dialogue/DialogueShopField.cs" id="1"]
+[ext_resource type="Script" uid="uid://kkf835o55xy25" path="res://scripts/authoring/dialogue/DialogueTextBox.cs" id="2"]
+[ext_resource type="Script" uid="uid://2qtgknshzzydl" path="res://scripts/authoring/dialogue/DialogueMarkupHighlighter.cs" id="3"]
+
+[sub_resource type="SyntaxHighlighter" id="SyntaxHighlighter_markup"]
+resource_local_to_scene = true
+script = ExtResource("3")
+
+[node name="DialogueShopField" type="HBoxContainer" node_paths=PackedStringArray("moment", "box", "badge")]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+script = ExtResource("1")
+moment = NodePath("Moment")
+box = NodePath("Box")
+badge = NodePath("Badge")
+
+[node name="Moment" type="Label" parent="."]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 1
+
+[node name="Box" type="CodeEdit" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+wrap_mode = 1
+scroll_fit_content_height = true
+syntax_highlighter = SubResource("SyntaxHighlighter_markup")
+script = ExtResource("2")
+
+[node name="Badge" type="Label" parent="."]
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 1

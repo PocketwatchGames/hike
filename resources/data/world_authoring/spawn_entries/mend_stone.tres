@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="MendStoneSpawnEntry" format=3 uid="uid://hf4vnkicxqqzl"]
+
+[ext_resource type="Script" uid="uid://lew5u10tasvhq" path="res://scripts/data/spawn/MendStoneSpawnEntry.cs" id="1_entry"]
+[ext_resource type="PackedScene" uid="uid://di5q37w0a6rh8" path="res://scenes/interactives/mend_stone.tscn" id="2_scene"]
+
+[resource]
+script = ExtResource("1_entry")
+scene = ExtResource("2_scene")

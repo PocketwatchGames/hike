@@ -100,6 +100,7 @@ item_salvage_dropped	No space: dropped on the ground
 item_repair	Repair
 item_repair_missing	Need ingredients
 item_repaired	Repaired %0
+mend_back	Back
 merchant_offer	Offer
 merchant_take_back	Take back
 merchant_request	Request

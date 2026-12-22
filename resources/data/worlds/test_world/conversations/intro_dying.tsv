@@ -1,0 +1,2 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+intro_dying_greeting_01		Dying Man			greeting					kill_speaker;spawn_loot:lantern		[lang:common]Sanctuary...[/lang] you must find it. My family, they are in the capital. Please, find the [lang:common]Sanctuary[/lang]. For them. [lang:common]Sanctuary.[/lang]

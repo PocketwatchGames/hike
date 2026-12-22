@@ -187,9 +187,6 @@ dotnet_diagnostic.HK002.severity = warning
 [scripts/client/SkyController.cs]
 dotnet_diagnostic.HK001.severity = warning
 
-[scripts/data/conversation/ConversationVisibility.cs]
-dotnet_diagnostic.HK008.severity = warning
-
 [scripts/data/items/ConsumableData.cs]
 dotnet_diagnostic.HK008.severity = warning
 
@@ -291,9 +288,6 @@ dotnet_diagnostic.HK002.severity = warning
 
 [scripts/gui/ConsoleUI.cs]
 dotnet_diagnostic.HK002.severity = warning
-
-[scripts/gui/ConversationController.cs]
-dotnet_diagnostic.HK008.severity = warning
 
 [scripts/gui/DiagnosticsOverlay.cs]
 dotnet_diagnostic.HK002.severity = warning

@@ -9,7 +9,8 @@ using System.Text.RegularExpressions;
 // SpawnEntryData.disabledVariable / SimData.foundFirstMapVariable) names a variable that actually exists in
 // resources/data/worlds/shared/script_variables/, that ordering comparisons are only used
 // on Int variables, and that every declared variable is registered in a
-// ScriptVariableRegistry (so it gets seeded at runtime). Emits findings in
+// ScriptVariableRegistry (so it gets seeded at runtime). Compiled conversations
+// are left to DialogueValidator, which checks the rows they came from. Emits findings in
 // the MSBuild "file(line): warning CODE: text" format so the build surfaces
 // them; returns non-zero when any are found (the build target runs it
 // non-blocking via ContinueOnError).
@@ -88,7 +89,7 @@ class Program
     // Every ScriptVariableData in the declaration root, whether it is a .tres
     // of its own (the authored ones) or a sub-resource embedded in a registry
     // (npc_variables.tres, which the conversation importer generates from the
-    // `npcvar:` cells in the sheets). Block-based for that reason: the file
+    // `npcvar:` cells in the dialogue files). Block-based for that reason: the file
     // header no longer tells you what is inside.
     static Dictionary<string, VarDecl> ScanDeclarations(string repoRoot, List<string> issues)
     {
@@ -228,7 +229,9 @@ class Program
         {
             foreach (string file in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
             {
-                if (IsExcluded(file) || !HasSceneExtension(file))
+                // Dialogue is checked where it is written: the conversation
+                // importer names the row.
+                if (IsExcluded(file) || !HasSceneExtension(file) || DialoguePaths.IsCompiledConversation(file))
                 {
                     continue;
                 }

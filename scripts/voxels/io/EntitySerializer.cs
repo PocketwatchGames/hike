@@ -47,6 +47,7 @@ public static class EntitySerializer
         AmbientSound = 37,
         MusicSource = 38,
         Campsite = 39,
+        MendStone = 40,
     }
 
     // Legacy PropType byte values for loot. PropSimState used to cover loot
@@ -419,7 +420,7 @@ public static class EntitySerializer
             w.Write7BitEncodedInt(spec.Commands.Length);
             foreach (HookCommand command in spec.Commands)
             {
-                w.Write((byte)command.Kind);
+                w.Write((byte)command.Command.HookId.Value);
                 WriteInternedString(w, command.Ref ?? "");
                 w.Write(command.Op);
                 w.Write(command.Operand);
@@ -447,9 +448,10 @@ public static class EntitySerializer
             spec.Commands = new HookCommand[r.Read7BitEncodedInt()];
             for (int c = 0; c < spec.Commands.Length; c++)
             {
+                byte id = r.ReadByte();
                 spec.Commands[c] = new HookCommand
                 {
-                    Kind = (EActionCommand)r.ReadByte(),
+                    Command = CommandRegistry.ForHook(id) ?? throw new InvalidDataException($"placement hook runs command {id}, which CommandRegistry does not have"),
                     Ref = ReadInternedString(r),
                     Op = r.ReadInt32(),
                     Operand = r.ReadInt32(),
@@ -802,6 +804,14 @@ public static class EntitySerializer
                 }
                 w.Write(fountain.CooldownDays);
                 w.Write(fountain.RegrowAtClock);
+                break;
+
+            case MendStoneSimState mendStone:
+                w.Write((byte)Tag.MendStone);
+                WriteVec3(w, mendStone.WorldPosition);
+                WriteScene(w, mendStone.Scene);
+                w.Write(mendStone.CooldownDays);
+                w.Write(mendStone.RegrowAtClock);
                 break;
 
             case ForageSpawnerSimState forage:
@@ -1389,6 +1399,14 @@ public static class EntitySerializer
                 var fountain = new FountainSimState(pos, scene, effects, cooldownDays);
                 fountain.RegrowAtClock = r.ReadDouble();
                 return fountain;
+            }
+            case Tag.MendStone:
+            {
+                Vector3 pos = ReadVec3(r);
+                PackedScene scene = ReadScene(r);
+                var mendStone = new MendStoneSimState(pos, scene, r.ReadInt32());
+                mendStone.RegrowAtClock = r.ReadDouble();
+                return mendStone;
             }
             case Tag.ForageSpawner:
             {

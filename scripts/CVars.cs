@@ -2623,6 +2623,20 @@ public static class CVars
         DebugVerbs.SpawnHeat(((CVarString)cvar).Value);
     });
 
+    // `spawn_mend_stone [metres]` — a transient mend stone that far ahead of the
+    // player, ready to use.
+    public static CVarString spawnMendStone = new CVarString("spawn_mend_stone", "", (cvar) =>
+    {
+        DebugVerbs.SpawnMendStone(((CVarString)cvar).Value);
+    });
+
+    // `wear_gear <0..1>` — set every carried piece of gear to that fraction of its
+    // max durability; 0 breaks it all.
+    public static CVarString wearGear = new CVarString("wear_gear", "", (cvar) =>
+    {
+        DebugVerbs.WearGear(((CVarString)cvar).Value);
+    });
+
     // `spawn_music <track>` — a transient music source at the player's feet.
     // `spawn_music ?` lists the tracks.
     public static CVarString spawnMusic = new CVarString("spawn_music", "", (cvar) =>
@@ -2686,6 +2700,20 @@ public static class CVars
     // [Tool]-closure gaps and any .tres that fails to load, then quits. The
     // data-side twin of shader_check / block_check.
     public static CVarBool resourceCheck = new CVarBool("resource_check", false);
+
+    // Dialogue editor check: `--headless -- "dialogue_check 1"` drives the real
+    // screen over every conversation, on a scratch copy, then quits. Run windowed
+    // with a folder instead of 1, it also saves pictures of the screen there.
+    public static CVarString dialogueCheck = new CVarString("dialogue_check", "");
+
+    // Plays every compiled conversation through the game's conversation panel,
+    // from its opening and from each branch, and checks what runs against the
+    // data; then quits. Needs a world:
+    // `-- "autostart 1" "exec_delay 4" "exec conversation_check"`.
+    public static CVar conversationCheck = new CVar("conversation_check", (cvar) =>
+    {
+        ConversationCheck.Start();
+    });
 
     // Unattended driver for the setup verbs. CLI cvar args run in Main._Ready,
     // before a world exists, so a launch line cannot call tp / spawn / give /

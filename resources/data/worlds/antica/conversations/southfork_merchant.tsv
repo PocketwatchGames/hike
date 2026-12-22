@@ -1,0 +1,13 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+southfork_merchant_greeting_01	Potie				greeting	feed						Ach, a stranger. If it's food ya want, we've none to spare. But I've still got me anvil, if aught needs mendin'.
+southfork_merchant_feed_help				x	feed	help						I can fend for myself.
+southfork_merchant_feed_anvil				x	feed	anvil						Anvil?
+southfork_merchant_feed_trade				x	feed	trade						Trade?
+southfork_merchant_help_01					help							There's still a patch o' wild carrots over Bortham way, I reckon. But we don't dare go.
+southfork_merchant_help_02												Giant spiders. Not a one of us fancies gettin'... webbed up an'... bitten.
+southfork_merchant_anvil_01					anvil	tower						Not that it does me much good now. Can barely leave the tower, what with the rats an' gobblers about.
+southfork_merchant_tower_beem				x	tower	beem						Rats? Gobblers?
+southfork_merchant_beem_01					beem							Aye. See the old man in the tower? Father Beems. Swore his relics would keep us safe, made me scrap me weapons.
+southfork_merchant_beem_02												Well, the rats took his relics, and now we've got nothin'.
+southfork_merchant_beem_03						feed						Ever since the rats took them relics, the befoulment's been creepin' in. Even the tower stinks of it now.
+southfork_merchant_trade_01					trade					open_shop		Aye, I've a few bits to trade. Food's what we need most, though, if ya have any.

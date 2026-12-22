@@ -117,29 +117,12 @@ public static class SpawnCheck
         }
         foreach (SpeciesData s in species)
         {
-            if (s != null && !BrainRuns(s, behavior))
+            if (s != null && !s.RunsBehavior(behavior))
             {
                 _failures++;
                 sb.AppendLine($"{indent}    FAIL initialBehavior '{behavior}' is not a node {StringExtensions.GetFile(s.ResourcePath)}'s brain runs");
             }
         }
-    }
-
-    private static bool BrainRuns(SpeciesData species, StringName behavior)
-    {
-        Godot.Collections.Array<BehaviorNode> nodes = SpeciesData.BrainFor(species, species.mob)?.behaviors;
-        if (nodes == null)
-        {
-            return false;
-        }
-        foreach (BehaviorNode node in nodes)
-        {
-            if (node != null && node.name == behavior)
-            {
-                return (node.requiredAbilities & ~species.abilities) == 0;
-            }
-        }
-        return false;
     }
 
     // Every property Godot would STORE for this resource, in declaration order.

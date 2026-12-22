@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_act")
+description = "The player learns the speaker's name."

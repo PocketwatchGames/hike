@@ -1,0 +1,4 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+intro_innkeeper_greeting_shop_01		Innkeeper			greeting_shop			npcvar:greeting		open_shop		What can I do for you?
+intro_innkeeper_greeting_01					greeting							Welcome to the Drowning Stone. You look a bit soggy.
+intro_innkeeper_greeting_02										open_shop;npcvar:greeting=true		I've got some good that might fix you right up though.

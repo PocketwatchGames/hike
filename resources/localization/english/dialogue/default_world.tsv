@@ -10,14 +10,6 @@ friendly_villager_trade_01	Let's do it.
 friendly_villager_topics_tell_more	Tell me more.
 friendly_villager_topics_beard	I like your beard.
 friendly_villager_topics_trade	Do you want to trade?
-wanderer_name	Tobin
-wanderer_description	A wanderer resting by the fire
-wanderer_greeting_01	Well met, traveler. I've been resting my feet by this fire.
-wanderer_greeting_02	I know these roads - the peaks, the wood, the dunes, the mire. Been walking them alone too long, if I'm honest.
-wanderer_join_01	Ha - I thought you'd never ask. Aye, I'm with you. I'll wait at your fire till you're ready to move.
-wanderer_farewell_01	And to you. I'll be here a while yet.
-wanderer_topics_join	Walk them with me, then. Join my party.
-wanderer_topics_farewell	Safe travels.
 merchant_shop_greet_trade	What would you like to trade?
 merchant_shop_greet_gift	What have you brought me?
 merchant_shop_offer_trade	Yes... and what would you like in return?
@@ -40,3 +32,11 @@ merchant_shop_gift_none_accepted	I cannot accept any of these.
 merchant_shop_gift_rewarded	Thank you so much, here's a gift for you!
 merchant_shop_gift_partial	Some of these I can't accept, but thank you for the rest.
 merchant_shop_gift_thanks	Thank you, this means a lot.
+wanderer_name	Tobin
+wanderer_description	A wanderer resting by the fire
+wanderer_greeting_01	Well met, traveler. I've been resting my feet by this fire.
+wanderer_greeting_02	I know these roads - the peaks, the wood, the dunes, the mire. Been walking them alone too long, if I'm honest.
+wanderer_join_01	Ha - I thought you'd never ask. Aye, I'm with you. I'll wait at your fire till you're ready to move.
+wanderer_farewell_01	And to you. I'll be here a while yet.
+wanderer_topics_join	Walk them with me, then. Join my party.
+wanderer_topics_farewell	Safe travels.

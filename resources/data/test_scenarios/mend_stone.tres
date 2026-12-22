@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TestScenarioData" format=3 uid="uid://s8tigfmdm1d0r"]
+
+[ext_resource type="Script" uid="uid://ctiaf4vfszxoh" path="res://scripts/data/world/TestScenarioData.cs" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+scenarioName = "mend_stone"
+description = "A mend stone 3m ahead. Your carried gear is broken, plus a sound bow and a torch that can't be repaired. Using the stone opens a screen with those two greyed out; repair one piece and the stone goes dark until the next sunrise. Backing out leaves it lit."
+commands = "give saber 1
+give leather_armor 1
+wear_gear 0
+give bow 1
+give torch 1
+spawn_mend_stone 3"

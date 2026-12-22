@@ -169,6 +169,7 @@ public partial class GameClient : Node3D
 	[Export] public ScreenFade campFade;
 	[Export] public UpgradeScreen upgradeScreen;
 	[Export] public ForgeScreen forgeScreen;
+	[Export] public MendScreen mendScreen;
 	// Sleeping in a Bed (a bed, a tent).
 	[Export] public SleepScreen sleepScreen;
 	// Restyles the controlled member (ChangeAppearanceAction).
@@ -739,7 +740,7 @@ public partial class GameClient : Node3D
 		_modalScreens = new Control[]
 		{
 			almanacScreen, merchantScreen, campScreen, upgradeScreen, forgeScreen,
-			sleepScreen, appearanceScreen,
+			sleepScreen, appearanceScreen, mendScreen,
 		};
 		foreach (Control screen in _modalScreens)
 		{
@@ -3135,6 +3136,20 @@ public partial class GameClient : Node3D
 		{
 			campScreen.OpenStation(_player, station);
 		}
+	}
+
+	// A mend stone: pick one piece of gear to repair. `onPicked` runs once the
+	// screen has closed.
+	public void OpenMendScreen(Action<GearState> onPicked)
+	{
+		if (mendScreen == null || _player == null || InputHeldByScreen)
+		{
+			return;
+		}
+		InputSuppressed = true;
+		Input.MouseMode = Input.MouseModeEnum.Visible;
+		_player.ClearInteractive();
+		mendScreen.Open(_player, onPicked, ReleaseStationScreen);
 	}
 
 	void ReleaseStationScreen()

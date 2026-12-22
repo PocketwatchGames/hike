@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://b2radsl4n7r3h"]
+
+[ext_resource type="Script" uid="uid://vyiitjza6pb1o" path="res://scripts/authoring/dialogue/DialogueScriptHeading.cs" id="1"]
+[ext_resource type="Script" uid="uid://w608kvgaz7puc" path="res://scripts/authoring/dialogue/DialogueChips.cs" id="2"]
+
+[node name="DialogueScriptHeading" type="HBoxContainer" node_paths=PackedStringArray("indent", "chips")]
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+mouse_filter = 0
+theme_override_constants/separation = 16
+script = ExtResource("1")
+indent = NodePath("Indent")
+chips = NodePath("Chips")
+
+[node name="Indent" type="Control" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Chips" type="RichTextLabel" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 8
+mouse_filter = 1
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+script = ExtResource("2")

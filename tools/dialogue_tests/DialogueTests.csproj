@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests of the shared dialogue model. A console program that exits non-zero
+       on a failure, like the other tools, rather than a test framework that would
+       need a package. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <Import Project="../dialogue_authoring.props" />
+</Project>

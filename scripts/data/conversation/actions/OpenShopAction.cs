@@ -17,9 +17,6 @@ public partial class OpenShopAction : ConversationAction
     // GiveItem action-verb split on Mob.
     [Export] public bool trading = true;
 
-    public override bool NeedsSpeaker => true;
-
-
     public override void Execute(ConversationContext ctx)
     {
         if (ctx.speaker is not Mob mob)
@@ -29,7 +26,7 @@ public partial class OpenShopAction : ConversationAction
         // Close the conversation panel first so it doesn't overlay the
         // merchant screen — the controller's _onClose still fires on the
         // caller normally.
-        ctx.controller?.Close();
+        ctx.runner?.Close();
         mob.OpenMerchantScreen(trading, onClose: null);
     }
 }

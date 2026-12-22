@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_act")
+description = "Closes the conversation and the speaker joins the party."

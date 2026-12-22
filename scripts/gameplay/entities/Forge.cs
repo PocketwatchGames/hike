@@ -34,11 +34,10 @@ public partial class Forge : Node3D, IInteractive, IWorldEntity, IDiscoverableHo
     [Export(PropertyHint.Range, "1,30,1,or_greater")] private int _cooldownDays = 1;
 
     // Slot models — one per upgrade slot, only the offered slot's model is shown.
-    // The pivot spins + bobs; the visible model swaps every descendant mesh's
+    // Their parent floats on a HoverSpin; the visible model swaps every descendant mesh's
     // material override between the active (purple emissive) and inert (darkened)
     // variants for its atlas. These are Node3D holders (the FBX may split into
     // several MeshInstance3D — the sword blade + scabbard, the skinned bow).
-    [Export] private Node3D _modelPivot;
     [Export] private Node3D _modelMelee;   // sword
     [Export] private Node3D _modelRanged;  // bow
     [Export] private Node3D _modelArmor;   // shield
@@ -55,16 +54,9 @@ public partial class Forge : Node3D, IInteractive, IWorldEntity, IDiscoverableHo
     [Export] private Material _armorActiveMaterial;
     [Export] private Material _armorInertMaterial;
 
-    // Presentational hover: height amplitude (m) + cycles/second, and spin speed.
-    [Export] private float _bobAmplitude = 0.12f;
-    [Export] private float _bobHz = 0.4f;
-    [Export] private float _spinDegreesPerSecond = 45f;
-
     private ForgeSimState _simState;
     private Sim _world;
     private bool _visualReady = true;
-    private float _pivotBaseY;
-    private float _bobTime;
 
     // The upgrade this forge currently offers (and previews as a floating model),
     // resolved deterministically from position + the next-usable day.
@@ -77,14 +69,6 @@ public partial class Forge : Node3D, IInteractive, IWorldEntity, IDiscoverableHo
     public int InteractLevel => (_simState?.Level ?? 0) + 1;
 
     public void OnSpawned(Sim sim) { }
-
-    public override void _Ready()
-    {
-        if (_modelPivot != null)
-        {
-            _pivotBaseY = _modelPivot.Position.Y;
-        }
-    }
 
     public override void _ExitTree()
     {
@@ -109,22 +93,6 @@ public partial class Forge : Node3D, IInteractive, IWorldEntity, IDiscoverableHo
     private void HandleDiscoveryChanged(EPlayerPerceptionState state)
     {
         _light?.SetActive(_visualReady && IsDiscovered, true);
-    }
-
-    // Wall-clock spin + bob only — a purely presentational hover, so it stays
-    // smooth at render fps and doesn't drag under slow-mo. Ready/inert state is
-    // event-driven (use + OnDeadlinesSwept), not polled here.
-    public override void _Process(double delta)
-    {
-        if (_modelPivot == null)
-        {
-            return;
-        }
-        _bobTime += (float)delta;
-        Vector3 pos = _modelPivot.Position;
-        pos.Y = _pivotBaseY + Mathf.Sin(_bobTime * Mathf.Tau * _bobHz) * _bobAmplitude;
-        _modelPivot.Position = pos;
-        _modelPivot.RotateY(Mathf.DegToRad(_spinDegreesPerSecond) * (float)delta);
     }
 
     // Relight once the clock passes the cooldown deadline.

@@ -104,6 +104,7 @@ public static partial class Loc
 		item_repair,
 		item_repair_missing,
 		item_repaired,
+		mend_back,
 		merchant_offer,
 		merchant_take_back,
 		merchant_request,

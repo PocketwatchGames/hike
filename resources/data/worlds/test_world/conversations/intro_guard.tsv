@@ -1,0 +1,4 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+intro_guard_greeting_01		Resting Watchman			greeting	real						Are you... real?
+intro_guard_real_help				x	real	help						Yes. I was told you were injured. Can I help?
+intro_guard_help_01					help							I nearly lost my leg to a night drake. Unless you have unseen powers, I doubt you can help.

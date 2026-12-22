@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Godot;
 
 // Anything the player drinks from: a healing or mana fountain, a well, a
@@ -7,11 +6,9 @@ using Godot;
 // looks like.
 //
 // Ready = enabled (not switched off by Sim.SetEntityDisabled) AND off cooldown
-// (a RegrowAtClock deadline, so it survives streaming and save/load). The scene
-// authors the ready look — nodes shown while ready (a fountain's water), and
-// optionally a light, a lit/doused material swap and a loop Fx (a cauldron's
-// fire). Both halves are event-driven: the sim's deadline sweep and
-// SyncDisabled, never a per-frame poll.
+// (a RegrowAtClock deadline, so it survives streaming and save/load). The scene's
+// ReadyLook draws it; a fountain that never runs dry needs none. Both halves are
+// event-driven: the sim's deadline sweep and SyncDisabled, never a per-frame poll.
 [GlobalClass]
 public partial class Fountain : Node3D, IInteractive, IWorldEntity, IDiscoverableHost, IShowsDisabled
 {
@@ -19,19 +16,11 @@ public partial class Fountain : Node3D, IInteractive, IWorldEntity, IDiscoverabl
     [Export] private Discoverable _discoverable;
     public Discoverable Discoverable => _discoverable;
     [Export] private Node3D _hudNode;
-    [Export] private Node3D[] _readyNodes = System.Array.Empty<Node3D>();
-    [Export] private StationaryLight _light;
-    // Sub-model swapped between the lit and doused materials — point it at just
-    // the part that glows (the logs), so the rest keeps its imported material.
-    [Export] private Node3D _glowModel;
-    [Export] private Material _litMaterial;
-    [Export] private Material _dousedMaterial;
-    [Export] private PackedScene _loopEffectScene;
+    // Optional.
+    [Export] private ReadyLook _readyLook;
 
     private FountainSimState _simState;
     private Sim _world;
-    private Fx _loopEffect;
-    private readonly List<MeshInstance3D> _glowMeshes = new();
 
     public Vector3 hudPosition => _hudNode != null ? _hudNode.GlobalPosition : GlobalPosition;
 
@@ -60,53 +49,12 @@ public partial class Fountain : Node3D, IInteractive, IWorldEntity, IDiscoverabl
 
     private void HandleDeadlinesSwept()
     {
-        ApplyReadyVisual(CanInteract(), fade: true);
+        _readyLook?.SetReady(CanInteract());
     }
 
     public void SyncDisabled()
     {
-        ApplyReadyVisual(CanInteract(), fade: true);
-    }
-
-    private void ApplyReadyVisual(bool ready, bool fade)
-    {
-        foreach (Node3D node in _readyNodes)
-        {
-            if (node != null)
-            {
-                node.Visible = ready;
-            }
-        }
-        _light?.SetActive(ready, fade);
-        Material mat = ready ? _litMaterial : _dousedMaterial;
-        if (mat != null)
-        {
-            foreach (MeshInstance3D mesh in _glowMeshes)
-            {
-                mesh.SetSurfaceOverrideMaterial(0, mat);
-            }
-        }
-        if (ready && _loopEffect == null && _loopEffectScene != null)
-        {
-            _loopEffect = Fx.Create(_loopEffectScene, this, Vector3.Zero);
-        }
-        else if (!ready && _loopEffect != null)
-        {
-            _loopEffect.Stop();
-            _loopEffect = null;
-        }
-    }
-
-    private void CollectGlowMeshes(Node node)
-    {
-        foreach (Node child in node.GetChildren())
-        {
-            if (child is MeshInstance3D mesh)
-            {
-                _glowMeshes.Add(mesh);
-            }
-            CollectGlowMeshes(child);
-        }
+        _readyLook?.SetReady(CanInteract());
     }
 
     public bool CanInteract()
@@ -147,7 +95,7 @@ public partial class Fountain : Node3D, IInteractive, IWorldEntity, IDiscoverabl
         if (_simState.CooldownDays > 0)
         {
             _simState.StartRegrow(Sim.Current?.WorldClockDays ?? 0.0, _simState.CooldownDays);
-            ApplyReadyVisual(false, fade: true);
+            _readyLook?.SetReady(false);
         }
     }
 
@@ -157,19 +105,8 @@ public partial class Fountain : Node3D, IInteractive, IWorldEntity, IDiscoverabl
         data.SeatTransform(instance);
         instance._simState = data;
         instance._world = sim;
-        var baseWorldPos = new Vector3I(
-            Mathf.FloorToInt(data.WorldPosition.X),
-            Mathf.FloorToInt(data.WorldPosition.Y),
-            Mathf.FloorToInt(data.WorldPosition.Z)
-        );
-        instance._light?.Initialize(sim.WorldState, sim, baseWorldPos);
         sim.AddChild(instance);
-        if (instance._glowModel != null)
-        {
-            instance.CollectGlowMeshes(instance._glowModel);
-        }
-        // Snap to the spawned state — a fountain streaming in shouldn't fade up.
-        instance.ApplyReadyVisual(instance.CanInteract(), fade: false);
+        instance._readyLook?.Initialize(sim, data.WorldPosition, instance.CanInteract());
         sim.OnDeadlinesSwept += instance.HandleDeadlinesSwept;
         return instance;
     }

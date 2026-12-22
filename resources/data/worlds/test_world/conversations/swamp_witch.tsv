@@ -1,0 +1,4 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+swamp_witch_greeting_01		Swamp Witch			greeting	shop						Oooh what's this come crawlin outta the mud I see?
+swamp_witch_greeting_02												Come a little closer tadpole! Do ya have anything shiny?
+swamp_witch_shop_end				x	shop					open_shop		Shall we trade?

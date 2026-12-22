@@ -451,7 +451,7 @@ public partial class Mob
             GD.PushError($"Mob '{_simState?.Name}': its conversation has no branch '{key}' to say.");
             return false;
         }
-        if (!IsSpeakable(branch, out string why))
+        if (!branch.CanBeSaid(out string why))
         {
             GD.PushError($"Mob '{_simState?.Name}': branch '{key}' cannot be said as a standing line — {why}. "
                 + "Open it with a conversation instead.");
@@ -472,47 +472,9 @@ public partial class Mob
                     (line.startActions?.Count ?? 0) > 0));
             }
         }
-        if (lines.Count == 0)
-        {
-            GD.PushError($"Mob '{_simState?.Name}': branch '{key}' has no text to say.");
-            return false;
-        }
         StringName nameKey = conversation.SpeakerLocKey(_world?.WorldState?.SimState);
         string name = nameKey == null || nameKey.IsEmpty ? null : Loc.Get(nameKey);
         GameClient.Current?.onStandingLine?.Invoke(this, key, lines, name);
-        return true;
-    }
-
-    // A standing line has nobody to answer it and no moment the player moves
-    // past it, so choices and line actions have nowhere to happen. The one
-    // exception is `vocalize` on a paragraph's start: it needs only the speaker.
-    private static bool IsSpeakable(ConversationBranch branch, out string why)
-    {
-        if (branch.exitGroup != null && !branch.exitGroup.IsEmpty)
-        {
-            why = $"it goes on to the choices '{branch.exitGroup}'";
-            return false;
-        }
-        int count = branch.lines?.Count ?? 0;
-        for (int i = 0; i < count; i++)
-        {
-            ConversationLine line = branch.lines[i];
-            if ((line?.completeActions?.Count ?? 0) > 0)
-            {
-                why = "a paragraph has 'on complete' actions";
-                return false;
-            }
-            int starts = line?.startActions?.Count ?? 0;
-            for (int a = 0; a < starts; a++)
-            {
-                if (line.startActions[a] is not VocalizeAction)
-                {
-                    why = "a paragraph has 'on start' actions other than vocalize";
-                    return false;
-                }
-            }
-        }
-        why = null;
         return true;
     }
 
