@@ -134,6 +134,8 @@ public sealed class DialogueCheck
 		await CheckScriptView();
 		await CheckGraph();
 		await CheckPreview();
+		await CheckSearch();
+		await CheckShopLines();
 		await CheckBrokenId();
 		await CheckRenaming();
 		await CheckSaving();
@@ -308,7 +310,7 @@ public sealed class DialogueCheck
 	async Task CheckScriptView()
 	{
 		DialogueScriptView view = _editor.scriptView;
-		_editor.centre.CurrentTab = _editor.preview.GetIndex();
+		_editor.centre.CurrentTab = _editor.shopView.GetIndex();
 		await Press(Key.Tab, ctrl: true);
 		Expect(_editor.centre.GetCurrentTabControl() == view, "Ctrl+Tab did not go round to the script view");
 
@@ -1293,6 +1295,169 @@ public sealed class DialogueCheck
 			$"{where}: shows '{shown?.text.Text}' for {runner.CurrentLine.locKey}, which renders '{want}'");
 	}
 
+	// ---- Search ----------------------------------------------------------------------------
+
+	// A word two worlds use: every cell that holds it is listed, and each result,
+	// clicked with a different view in front, selects its row there.
+	async Task CheckSearch()
+	{
+		const string word = "sanctuary";
+		DialogueSearchPanel panel = _editor.searchPanel;
+		Dictionary<string, (DateTime, string)> before = Everything();
+		await Open("festering_man");
+		await Press(Key.F, ctrl: true, shift: true);
+		Expect(_editor.bottom.GetCurrentTabControl() == panel, "Ctrl+Shift+F did not open the search");
+		Expect(panel.query.HasFocus(), $"Ctrl+Shift+F did not give the search the caret ({Screen.GuiGetFocusOwner()?.Name} has it)");
+		await Type(word);
+
+		var expected = new List<(DialogueRow, EDialogueColumn)>();
+		foreach (DialogueFile file in Workspace.Files)
+		{
+			foreach (DialogueRow row in file.Document.Rows)
+			{
+				foreach (EDialogueColumn column in DialogueSearch.Columns)
+				{
+					if (row[column].Contains(word, StringComparison.OrdinalIgnoreCase))
+					{
+						expected.Add((row, column));
+					}
+				}
+			}
+		}
+		List<(DialogueRow, EDialogueColumn)> shown = panel.Shown.Select(h => (h.Row, h.Column)).ToList();
+		Expect(shown.SequenceEqual(expected) && panel.tree.GetRoot().GetChildCount() == expected.Count && panel.count.Text == expected.Count.ToString(),
+			$"searching '{word}' listed {shown.Count} cells, not the {expected.Count} that hold it");
+		List<string> worlds = shown.Select(h => h.Item1.Document.World).Distinct().ToList();
+		Expect(worlds.Count >= 2, $"'{word}' was found only in {string.Join(", ", worlds)}");
+		await Picture("search");
+
+		Control[] views = { _editor.scriptView, _editor.graphView, _editor.rowList };
+		for (int w = 0; w < worlds.Count; w++)
+		{
+			int index = shown.FindIndex(h => h.Item1.Document.World == worlds[w]);
+			DialogueRow row = shown[index].Item1;
+			Control view = views[w % views.Length];
+			_editor.centre.CurrentTab = view.GetIndex();
+			await Settle();
+			TreeItem item = panel.tree.GetRoot().GetChild(index);
+			item.Select(0);
+			panel.tree.EmitSignal(Tree.SignalName.ItemActivated);
+			await Settle();
+			await Settle();
+			string where = $"the result for {row.Where} in {worlds[w]}, with {view.Name} in front";
+			Expect(Workspace.SelectedRow == row && Workspace.SelectedFile.World == worlds[w], $"{where} selected {Workspace.SelectedRow?.Where}");
+			Expect(_editor.characterList.worldPicker.GetItemText(_editor.characterList.worldPicker.Selected).StartsWith(worlds[w]), $"{where}: the character list shows another world");
+			bool showsIt = view == _editor.scriptView ? (_editor.scriptView.LineOf(row) ?? (Control)_editor.scriptView.HeadingOf(row)) != null
+				: view == _editor.graphView ? _editor.graphView.NodeOf(row)?.Selected == true
+				: _editor.rowList.tree.GetSelected()?.GetIndex() == row.Line - 2;
+			Expect(showsIt, $"{where}: the view does not show it selected");
+			Expect(panel.Shown.Count == expected.Count, $"{where}: the results changed on jumping");
+		}
+
+		panel.scopePicker.Select(0);
+		panel.scopePicker.EmitSignal(OptionButton.SignalName.ItemSelected, 0);
+		await Settle();
+		string world = Workspace.SelectedFile.World;
+		Expect(panel.Shown.Count == expected.Count(h => h.Item1.Document.World == world) && panel.Shown.All(h => h.Row.Document.World == world),
+			$"'This world' listed {panel.Shown.Count} results, not only {world}'s");
+		panel.scopePicker.Select(1);
+		panel.scopePicker.EmitSignal(OptionButton.SignalName.ItemSelected, 1);
+		panel.query.Clear();
+		panel.query.EmitSignal(LineEdit.SignalName.TextChanged, "");
+		await Settle();
+		Expect(panel.Shown.Count == 0, "an empty search lists something");
+		_editor.bottom.CurrentTab = _editor.problemsPanel.GetIndex();
+		Expect(!Workspace.HasUnsaved, "searching changed something");
+		ExpectChanged(before, "searching and jumping");
+	}
+
+	// ---- Shop lines ------------------------------------------------------------------------
+
+	// Every moment of the default merchant is typed in; emptying one removes its row.
+	// Only merchant.tsv changes. Another merchant's empty moment shows the default
+	// greyed, and stays without a row of its own until typed in.
+	async Task CheckShopLines()
+	{
+		DialogueShopView view = _editor.shopView;
+		DialogueFile merchant = await Open("merchant");
+		_editor.centre.CurrentTab = view.GetIndex();
+		await Settle();
+		Expect(view.Fields.Count == ShopMoment.All.Length && ShopMoment.All.Length == 22, $"the form has {view.Fields.Count} moments");
+		Expect(view.FallbackName == merchant.Character, $"the default merchant is '{view.FallbackName}'");
+		await Picture("shop_lines");
+		Dictionary<string, (DateTime, string)> before = Everything();
+		Dictionary<DialogueFile, string> others = Workspace.Files.Where(f => f != merchant).ToDictionary(f => f, f => DialogueWriter.Write(f.Document));
+		string original = File.ReadAllText(merchant.Path);
+		int rows = merchant.Document.Rows.Count;
+
+		foreach (string moment in ShopMoment.All)
+		{
+			DialogueShopField field = view.FieldOf(moment);
+			DialogueRow row = DialogueShopLines.Find(merchant.Document, moment);
+			string had = row?.Text ?? "";
+			Expect(field.box.Text == had && field.box.PlaceholderText.Length == 0, $"merchant's {moment} shows '{field.box.Text}' (greyed '{field.box.PlaceholderText}') for '{had}'");
+			await Focus(field.box);
+			if (row != null)
+			{
+				Expect(Workspace.SelectedRow == row, $"merchant's {moment}: its box did not select its row");
+			}
+			await Press(Key.Z);
+			Expect(DialogueShopLines.Find(merchant.Document, moment)?.Text == had + "z", $"merchant's {moment}: typing wrote '{DialogueShopLines.Find(merchant.Document, moment)?.Text}'");
+		}
+		Expect(merchant.Document.Rows.Count == rows && others.All(o => DialogueWriter.Write(o.Key.Document) == o.Value) && Workspace.Files.Count(f => f.IsUnsaved) == 1,
+			"typing in merchant's shop lines changed some other character, or added rows");
+
+		// Over both word limits, the badge and the box say so.
+		DialogueShopField last = view.FieldOf(ShopMoment.All[^1]);
+		await Focus(last.box);
+		await Type(string.Concat(Enumerable.Repeat(" word", _editor.settings.ceilingWords)));
+		Expect(last.badge.Visible && last.badge.SelfModulate == _editor.settings.overCeilingColor, "a shop line over the ceiling shows no red count");
+		await Picture("shop_lines_typed");
+
+		// Emptied, a moment's row goes, and undo brings it back.
+		DialogueShopField first = view.FieldOf(ShopMoment.All[0]);
+		await Focus(first.box);
+		first.box.SelectAll();
+		await Press(Key.Backspace);
+		Expect(DialogueShopLines.Find(merchant.Document, ShopMoment.All[0]) == null && merchant.Document.Rows.Count == rows - 1 && first.box.Text.Length == 0,
+			"emptying a shop line did not remove its row");
+		await Press(Key.S, ctrl: true);
+		ExpectChanged(before, "saving merchant's shop lines", merchant.Path, DialoguePaths.CompiledStrings(_root, merchant.World), DialoguePaths.CompiledConversation(_root, merchant.World, merchant.Character));
+		// Saved, so UndoAll would stop at once: undo until the file reads as it did.
+		for (int i = 0; i < ShopMoment.All.Length + 4 && DialogueWriter.Write(merchant.Document) != original; i++)
+		{
+			await Press(Key.Z, ctrl: true);
+		}
+		Expect(DialogueWriter.Write(merchant.Document) == original, $"undoing the shop lines did not put merchant back: {FirstDifference(original, DialogueWriter.Write(merchant.Document))}, next undo '{Workspace.History.NextUndo?.Name}'");
+		await Press(Key.S, ctrl: true);
+		Expect(File.ReadAllText(merchant.Path) == original, "saving after undoing did not write merchant back as it was");
+
+		// Another merchant: the defaults are only shown.
+		DialogueFile other = await Open("southfork_merchant");
+		await Settle();
+		string was = DialogueWriter.Write(other.Document);
+		Expect(other.Document.Rows.All(r => !r.IsShopLine), "southfork_merchant has shop rows of its own");
+		foreach (string moment in ShopMoment.All)
+		{
+			DialogueShopField field = view.FieldOf(moment);
+			string fallback = DialogueShopLines.Find(merchant.Document, moment)?.Text ?? "";
+			Expect(field.box.Text.Length == 0 && field.box.PlaceholderText == fallback, $"southfork_merchant's {moment} shows '{field.box.Text}', greyed '{field.box.PlaceholderText}'");
+		}
+		await Picture("shop_lines_fallback");
+		DialogueShopField greet = view.FieldOf(ShopMoment.GreetTrade);
+		await Focus(greet.box);
+		await Focus(view.FieldOf(ShopMoment.GreetGift).box);
+		Expect(DialogueWriter.Write(other.Document) == was && !other.IsUnsaved, "visiting an empty moment wrote something");
+		await Focus(greet.box);
+		await Press(Key.Z);
+		DialogueRow made = DialogueShopLines.Find(other.Document, ShopMoment.GreetTrade);
+		Expect(made?.Text == "z" && DialogueWriter.Write(merchant.Document) == original, "typing in an empty moment did not make southfork_merchant's own row, or touched merchant");
+		await Press(Key.Backspace);
+		Expect(DialogueWriter.Write(other.Document) == was, "emptying the new line did not remove its row");
+		await UndoAll();
+		Expect(DialogueWriter.Write(other.Document) == was, "undoing left southfork_merchant changed");
+	}
+
 	async Task CheckBrokenId()
 	{
 		DialogueFile man = await Open("festering_man");
@@ -1604,6 +1769,22 @@ public sealed class DialogueCheck
 	}
 
 	// ---- Findings ---------------------------------------------------------------------------
+
+	static string FirstDifference(string expected, string actual)
+	{
+		string[] a = expected.Split('\n');
+		string[] b = actual.Split('\n');
+		for (int i = 0; i < Math.Max(a.Length, b.Length); i++)
+		{
+			string x = i < a.Length ? a[i] : "<none>";
+			string y = i < b.Length ? b[i] : "<none>";
+			if (x != y)
+			{
+				return $"line {i + 1} is '{y}', not '{x}'";
+			}
+		}
+		return "no difference";
+	}
 
 	void Expect(bool condition, string failure)
 	{

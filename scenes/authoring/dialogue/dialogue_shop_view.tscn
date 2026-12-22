@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://b3hcrxg6hqpam"]
+
+[ext_resource type="Script" uid="uid://j82s0bbvvont2" path="res://scripts/authoring/dialogue/DialogueShopView.cs" id="1"]
+[ext_resource type="Resource" uid="uid://vwejw0habed3" path="res://resources/data/default_sim_data.tres" id="2"]
+[ext_resource type="PackedScene" uid="uid://emyv5aryw21y" path="res://scenes/authoring/dialogue/dialogue_shop_field.tscn" id="3"]
+
+[node name="DialogueShopView" type="VBoxContainer" node_paths=PackedStringArray("scroll", "column")]
+custom_minimum_size = Vector2(400, 0)
+size_flags_horizontal = 3
+script = ExtResource("1")
+simData = ExtResource("2")
+scroll = NodePath("Scroll")
+column = NodePath("Scroll/Margin/Column")
+fieldScene = ExtResource("3")
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Margin" type="MarginContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
+
+[node name="Column" type="VBoxContainer" parent="Scroll/Margin"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4

@@ -13,8 +13,10 @@
 [ext_resource type="PackedScene" uid="uid://1u2k0e8aqpwsr" path="res://scenes/authoring/dialogue/dialogue_field.tscn" id="11"]
 [ext_resource type="PackedScene" uid="uid://b1bdwqv1tyb8a" path="res://scenes/authoring/dialogue/dialogue_graph_view.tscn" id="12"]
 [ext_resource type="PackedScene" uid="uid://okw6u4unlnwx" path="res://scenes/authoring/dialogue/dialogue_preview.tscn" id="13"]
+[ext_resource type="PackedScene" uid="uid://b3hcrxg6hqpam" path="res://scenes/authoring/dialogue/dialogue_shop_view.tscn" id="14"]
+[ext_resource type="PackedScene" uid="uid://ck5h3lab47ont" path="res://scenes/authoring/dialogue/dialogue_search_panel.tscn" id="15"]
 
-[node name="DialogueEditor" type="Control" node_paths=PackedStringArray("characterList", "rowList", "scriptView", "graphView", "preview", "characterHeader", "centre", "inspector", "problemsPanel", "backButton", "saveButton", "undoButton", "redoButton", "status", "diskBar", "diskLabel", "reloadButton", "keepButton", "diskTimer", "picker", "namePrompt", "message", "question", "unsavedQuestion")]
+[node name="DialogueEditor" type="Control" node_paths=PackedStringArray("characterList", "rowList", "scriptView", "graphView", "preview", "shopView", "characterHeader", "centre", "inspector", "bottom", "problemsPanel", "searchPanel", "backButton", "saveButton", "undoButton", "redoButton", "status", "diskBar", "diskLabel", "reloadButton", "keepButton", "diskTimer", "picker", "namePrompt", "message", "question", "unsavedQuestion")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -28,10 +30,13 @@ rowList = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre/Rows")
 scriptView = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre/Script")
 graphView = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre/Graph")
 preview = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre/Play")
+shopView = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre/Shop")
 characterHeader = NodePath("Margin/Column/Views/Top/Rows/Middle/Character")
 centre = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre")
 inspector = NodePath("Margin/Column/Views/Top/Rows/Inspector")
-problemsPanel = NodePath("Margin/Column/Views/ProblemsPanel")
+bottom = NodePath("Margin/Column/Views/Bottom")
+problemsPanel = NodePath("Margin/Column/Views/Bottom/Problems")
+searchPanel = NodePath("Margin/Column/Views/Bottom/Search")
 backButton = NodePath("Margin/Column/Toolbar/BackButton")
 saveButton = NodePath("Margin/Column/Toolbar/SaveButton")
 undoButton = NodePath("Margin/Column/Toolbar/UndoButton")
@@ -183,11 +188,26 @@ visible = false
 layout_mode = 2
 metadata/_tab_index = 3
 
+[node name="Shop" parent="Margin/Column/Views/Top/Rows/Middle/Centre" instance=ExtResource("14")]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 4
+
 [node name="Inspector" parent="Margin/Column/Views/Top/Rows" instance=ExtResource("5")]
 layout_mode = 2
 
-[node name="ProblemsPanel" parent="Margin/Column/Views" instance=ExtResource("6")]
+[node name="Bottom" type="TabContainer" parent="Margin/Column/Views"]
 layout_mode = 2
+current_tab = 0
+
+[node name="Problems" parent="Margin/Column/Views/Bottom" instance=ExtResource("6")]
+layout_mode = 2
+metadata/_tab_index = 0
+
+[node name="Search" parent="Margin/Column/Views/Bottom" instance=ExtResource("15")]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
 
 [node name="DiskTimer" type="Timer" parent="."]
 wait_time = 2.0

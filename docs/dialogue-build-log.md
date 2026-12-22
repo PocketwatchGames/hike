@@ -659,3 +659,43 @@ Cut:
 Kept: **the speaker picker.** A conversation no `NpcData` speaks has its tongue set by the placement, and its bare `understands` gates (`intro_mayor`'s `understands<100%`) cannot be exercised without picking one.
 
 **`dialogue_check`** plays every character from its opening and every branch with the character's last row selected, and checks the selection is still there after each play. On `festering_man` it sets scritch only once the chooser is up, checks the hidden scritch answer shows its condition at 0% and the `greeting_return` answers their score against their roll (then sets 100% before its chooser), plays again and checks scritch is back to 0% and a ticked `antica_dead_friend_found` back to its default.
+
+## Step 9: search and shop lines
+
+Two additions, kept small on purpose (Andy: rarely used features, no micromanaging).
+
+- **Search** is a tab beside Problems at the bottom of the screen, which is now a pair of tabs, **Problems** and **Search**. Ctrl+Shift+F brings it up with the caret in the query, what it holds selected. It searches as you type, case ignored, in `text`, `name`, `description`, `notes`, `conversation key`, `goto`, `condition`, `on start` and `on complete`: one result per cell that holds the query, listed by world, character and row. Markup is searched as written. The scope is **Every world** (the default) or **This world** (the selected character's). A result is its character and line, the column, and the cell from shortly before the match; the tooltips give the world and the whole cell. Clicking a result, or Enter in the query for the first, selects its row with `Workspace.Select`, and the view in front follows as it does for a problem: the character list switches world, the script view scrolls to the line, the graph selects the node, the Rows tab the row. The results are kept up to date as rows change.
+- **Shop lines** is a fifth centre tab, **Shop**: the 22 moments of `ShopMoment.All` in that order, each its name and a text box (the script view's box, with markup colouring, completion and plain punctuation). Typing writes the character's own `shop:<moment>` row through `Workspace.Type`, so it is one undo step per box visit and saves and repaints like any edit. The first key in an empty moment makes the row (among the other shop rows in `ShopMoment.All` order, else at the end of the file); emptying the box removes it. The tooltip on the name says when the line is said.
+- **The default lines stay in `merchant`** (Andy's decision for this step). A moment another character leaves without a row shows the `merchant` line greyed in its box (the box's placeholder) and writes nothing; only typing makes that character a row of its own. Nothing ever copies the defaults into another file. The default merchant is whichever character `SimData.merchantDefaults` compiles from (`Workspace.CompiledTo`), so it is not named in code. For `merchant` itself the boxes have no placeholder.
+- **Word count:** the existing convention, the count only over a limit (amber over 18, red over 25) with the box washed in the same colour.
+
+### What was built
+
+| File | What it does |
+| --- | --- |
+| `authoring/DialogueSearch.cs` | `Find(documents, query)`: the cells that hold a query, as `DialogueSearchHit` (row, column, where). `Excerpt` cuts a cell to just before its match |
+| `authoring/DialogueShopLines.cs` | `Moment(row)`, `Find(document, moment)` and `Set(document, layout, moment, text)`: make, edit or remove a moment's row |
+| `authoring/DialogueWorkspace.cs` | `Search(query, world)`, `TypeShopLine(file, moment, text)`, `CompiledTo(path)` |
+| `scripts/authoring/dialogue/DialogueSearchPanel.cs` + `dialogue_search_panel.tscn` | The search tab |
+| `scripts/authoring/dialogue/DialogueShopView.cs` + `dialogue_shop_view.tscn` | The shop tab. Exports `SimData` (the same `default_sim_data.tres` the preview uses) to find the default merchant |
+| `scripts/authoring/dialogue/DialogueShopField.cs` + `dialogue_shop_field.tscn` | One moment: its name, box and count |
+| `DialogueEditor.cs`, `dialogue_editor.tscn` | `shopView`, `bottom` (the new `TabContainer`), `searchPanel`; Ctrl+Shift+F. The problems panel's node is now `Bottom/Problems` |
+
+The three new scenes have no uid in their header and are referenced by path.
+
+**Tests:** `SearchTests` (what is searched and what is not, blank queries, excerpts, one world or all through the workspace) and `ShopLineTests` (a new row lands in moment order, a run of typing is one undo step and gets its id on commit, an emptied row goes and undo brings it back with its id, an empty moment with no row is no edit, the last row of a file is emptied rather than removed and a name it held is handed on, the default merchant is found by its compiled path).
+
+**`dialogue_check`** now also: opens the search with Ctrl+Shift+F, types `sanctuary` (antica and test_world) and checks the results are exactly the cells that hold it, from at least two worlds; clicks the first result of each world with a different view in front (script, then graph, then rows) and checks the row, the world in the character list and the view's own selection; checks **This world** lists only that world's, an empty query nothing, and that searching wrote nothing. Then on `merchant` it checks the form has 22 moments with no placeholder, types into every moment (each box with a row selects it), checks only `merchant` changed and no row was added, types one line past the ceiling and checks the red count, empties `greet_trade` and checks its row is gone, saves and checks only `merchant.tsv`, `default_world`'s strings and `merchant_conversation.tres` were written, undoes and saves back to the original bytes. On `southfork_merchant` it checks every moment is empty with the `merchant` line as placeholder, that visiting empty boxes writes nothing, that typing makes its own row without touching `merchant`, and that emptying it removes the row again. Ctrl+Tab's round now goes Shop to Script.
+
+### Differences from the spec
+
+- **Search covers `name`, `description` and `goto` too**, beyond text, notes, branch names and commands: the first two are text the player reads, and `goto` names a branch. It does not search `id`, `options`, `language` or `player`.
+- **The bottom of the screen is a pair of tabs**, not a panel of its own for search, so the content keeps the room.
+- **Emptying a shop line removes its row with its notes**, if it had any (undo brings them back). A shop row that is the file's only row is emptied instead, which is an error ("has no text") the writer sees. A name or description on a removed row moves to the next row, as deleting a line does. Removing does not ask about an id written outside the dialogue, as Delete line does; shop ids are not used anywhere else.
+- **No plain-English description per moment.** The tooltip says "Said when the trade screen is at '<moment>'"; what each moment means is in the comments of `ShopMoment.cs`. Moving those into data would be a second list of the moments.
+
+### For step 10 (final report)
+
+- **Search does not move the caret to the match**, only selects the row; the Play tab does not follow a selection (step 8 follow-up), so a result clicked with Play in front selects the row for the other tabs only.
+- **Shop lines are still also in the script view** under their own heading, and still not in the graph.
+- **Results are capped at 500** (`maxShown`), with the count shown as `500/N`. Today's content has about 250 rows.

@@ -463,6 +463,42 @@ public sealed class DialogueWorkspace
 		});
 	}
 
+	// ---- Shop lines and search --------------------------------------------------------
+
+	// One keystroke in the shop-lines form: what the character says at `moment`,
+	// written to its own `shop:` row, which is made or removed as needed.
+	public void TypeShopLine(DialogueFile file, string moment, string text)
+	{
+		if ((DialogueShopLines.Find(file.Document, moment)?.Text ?? "") == DialogueText.Clean(text))
+		{
+			return;
+		}
+		Type("Edit shop line", file, (file.Document, ShopMoment.KeyPrefix + moment), () => DialogueShopLines.Set(file.Document, file.Layout, moment, text));
+	}
+
+	// The character whose compiled conversation is at `path`, relative to the repo
+	// root (a res:// path without its scheme), or null.
+	public DialogueFile CompiledTo(string path)
+	{
+		string full = Path.GetFullPath(Path.Combine(RepoRoot, path));
+		return _files.Find(f => Path.GetFullPath(DialoguePaths.CompiledConversation(RepoRoot, f.World, f.Character)) == full);
+	}
+
+	// Every readable file of `world`, or of every world when it is null, by world
+	// then name.
+	public List<DialogueSearchHit> Search(string query, string world = null)
+	{
+		var documents = new List<DialogueDocument>();
+		foreach (DialogueFile file in _files)
+		{
+			if (file.CanEdit && (world == null || file.World == world))
+			{
+				documents.Add(file.Document);
+			}
+		}
+		return DialogueSearch.Find(documents, query);
+	}
+
 	Func<string, string> ScriptUseIn(DialogueFile file)
 	{
 		return branch => ScriptUse?.Invoke(file.World, file.Character, branch);

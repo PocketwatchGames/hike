@@ -19,11 +19,15 @@ public partial class DialogueEditor : Control
 	[Export] public DialogueScriptView scriptView;
 	[Export] public DialogueGraphView graphView;
 	[Export] public DialoguePreview preview;
+	[Export] public DialogueShopView shopView;
 	[Export] public DialogueCharacterHeader characterHeader;
 	// The views of the selected character's rows, one at a time.
 	[Export] public TabContainer centre;
 	[Export] public DialogueInspector inspector;
+	// The problems and the search, one at a time.
+	[Export] public TabContainer bottom;
 	[Export] public DialogueProblemsPanel problemsPanel;
+	[Export] public DialogueSearchPanel searchPanel;
 
 	[Export] public Button backButton;
 	[Export] public Button saveButton;
@@ -55,7 +59,7 @@ public partial class DialogueEditor : Control
 	// What the views show beside a line. Made with the workspace.
 	public DialogueMarks Marks { get; private set; }
 
-	IReadOnlyList<IDialogueView> Views => new IDialogueView[] { characterList, characterHeader, rowList, scriptView, graphView, preview, inspector, problemsPanel };
+	IReadOnlyList<IDialogueView> Views => new IDialogueView[] { characterList, characterHeader, rowList, scriptView, graphView, preview, shopView, inspector, problemsPanel, searchPanel };
 
 	readonly DialogueScriptNames _scriptNames = new DialogueScriptNames();
 	DialogueFile _conflict;
@@ -214,6 +218,11 @@ public partial class DialogueEditor : Control
 		{
 			centre.CurrentTab = (centre.CurrentTab + (key.ShiftPressed ? centre.GetTabCount() - 1 : 1)) % centre.GetTabCount();
 		}
+		else if (key.Keycode == Key.F && key.ShiftPressed)
+		{
+			bottom.CurrentTab = searchPanel.GetIndex();
+			searchPanel.Begin();
+		}
 		else if (key.Keycode == Key.S)
 		{
 			Save();
@@ -240,6 +249,7 @@ public partial class DialogueEditor : Control
 		inspector.ApplyTyped();
 		scriptView.ApplyTyped();
 		graphView.ApplyTyped();
+		shopView.ApplyTyped();
 	}
 
 	void Undo()
