@@ -971,6 +971,12 @@ wants falls straight out of it:
   completes markup, and the colouring comes from `TextMarkup.Scan`, the same scan
   `Check` uses. The marks are glyphs in the UI font, which is Latin-1 only, and
   `dialogue_check` fails on one it lacks.
+- **Search and shop lines.** Ctrl+Shift+F opens the Search tab under the views (text,
+  notes, names and commands, one world or all; a result selects its row). The Shop
+  tab is a form of the 22 `ShopMoment`s per character: typing creates or edits that
+  character's own `shop:` row, emptying a box removes it. A blank moment shows the
+  default merchant's line (`SimData.merchantDefaults`, a character of its own)
+  greyed and never copies it in.
 - **The Graph tab is where flow is designed** (`DialogueGraphView`, between Script
   and Rows). A node is one box with no title bar; its first row is its head, entered
   by the dot on its left. A branch starts collapsed to its head (name, marks, `+`)
