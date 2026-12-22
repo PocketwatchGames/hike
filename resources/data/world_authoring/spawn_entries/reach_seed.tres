@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ReachSeedSpawnEntry" format=3]
+
+[ext_resource type="Script" uid="uid://kn11a0encsncu" path="res://scripts/data/spawn/ReachSeedSpawnEntry.cs" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/editor/reach_seed.tscn" id="r1"]
+
+[resource]
+script = ExtResource("script")
+scene = ExtResource("r1")

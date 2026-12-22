@@ -419,6 +419,7 @@ public partial class Main : Node
 				// entities that were just placed. Producer-side only: the load
 				// branches read it back out of the file.
 				ClimbLedgeStamper.Stamp(worldState);
+				SpawnReach.Run(worldState, genData.finish);
 				LightEngine.Relight(worldState);
 
 				if (cachePath != null)

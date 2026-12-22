@@ -47,6 +47,7 @@ public static class EntitySerializer
         AmbientSound = 37,
         MusicSource = 38,
         Campsite = 39,
+        ReachSeed = 40,
     }
 
     // Legacy PropType byte values for loot. PropSimState used to cover loot
@@ -878,6 +879,14 @@ public static class EntitySerializer
                 WriteScene(w, hint.Scene);
                 break;
 
+            // A bake drops every seed before writing; this is for the
+            // scene editor's copies of a scene's entities.
+            case ReachSeedSimState seed:
+                w.Write((byte)Tag.ReachSeed);
+                WriteVec3(w, seed.WorldPosition);
+                WriteScene(w, seed.Scene);
+                break;
+
             // The cells are stored, not re-derived: they are what the placement
             // picked, and once broken the rock that would identify them is gone.
             case BombWallSimState wall:
@@ -1462,6 +1471,12 @@ public static class EntitySerializer
                 PackedScene scene = ReadScene(r);
                 // Hint name comes from the common trailing field, as above.
                 return new PathHintSimState(pos, "", scene);
+            }
+            case Tag.ReachSeed:
+            {
+                Vector3 pos = ReadVec3(r);
+                PackedScene scene = ReadScene(r);
+                return new ReachSeedSimState(pos, scene);
             }
             case Tag.BombWall:
             {

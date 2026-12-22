@@ -1003,6 +1003,7 @@ public class WorldMapBake
             FoliageStamper.Stamp(WorldState);
             EntityVoxelStamper.Stamp(WorldState);
             ClimbLedgeStamper.Stamp(WorldState);
+            SpawnReach.Run(WorldState, Map.Data.finish);
             _bakeStampMs = sw.ElapsedMilliseconds;
             return true;
         }

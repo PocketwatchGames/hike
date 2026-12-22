@@ -200,7 +200,7 @@ public static class SpawnSpotPass
     // Cheap pre-check on the chunk's own voxels: a standable cell needs a
     // non-solid voxel over a solid or water one. Most chunks of a world are
     // all rock or all sky, and SampleColumn's window scan is what the pass costs.
-    private static bool MayHaveSurface(WorldState ws, ChunkState chunk, int lx, int lz, int wx, int baseY, int wz)
+    internal static bool MayHaveSurface(WorldState ws, ChunkState chunk, int lx, int lz, int wx, int baseY, int wz)
     {
         byte[,,] voxels = chunk.Voxels;
         for (int ly = ChunkState.SIZE - 1; ly >= 0; ly--)

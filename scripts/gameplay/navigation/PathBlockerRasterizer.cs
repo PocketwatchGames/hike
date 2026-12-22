@@ -80,8 +80,11 @@ public static class PathBlockerRasterizer
     // that has no live scene can still ask. PropColliderCache snapshots a prop
     // scene's shapes and their composed local transforms once, then places them
     // per entity — a world being baked has entity DATA and no nodes at all.
+    //
+    // `grow` widens the shape by that many metres on every side first, so a
+    // caller can close the gaps a body of that radius cannot pass.
     public static void RasterizeShape(Shape3D shape, Transform3D worldXform, int floorY,
-        List<Vector3I> outCells)
+        List<Vector3I> outCells, float grow = 0f)
     {
         if (shape == null)
         {
@@ -97,7 +100,7 @@ public static class PathBlockerRasterizer
                 {
                     return;
                 }
-                RasterizeDisc(origin.X, origin.Z, cyl.Radius, floorY, outCells);
+                RasterizeDisc(origin.X, origin.Z, cyl.Radius + grow, floorY, outCells);
                 break;
             }
             case SphereShape3D sph:
@@ -111,7 +114,7 @@ public static class PathBlockerRasterizer
                 // overestimate" — the mob bumps the sphere from any side
                 // its full radius covers, including the rim that pokes up
                 // past floorY.
-                RasterizeDisc(origin.X, origin.Z, sph.Radius, floorY, outCells);
+                RasterizeDisc(origin.X, origin.Z, sph.Radius + grow, floorY, outCells);
                 break;
             }
             case CapsuleShape3D cap:
@@ -125,12 +128,12 @@ public static class PathBlockerRasterizer
                 {
                     return;
                 }
-                RasterizeDisc(origin.X, origin.Z, cap.Radius, floorY, outCells);
+                RasterizeDisc(origin.X, origin.Z, cap.Radius + grow, floorY, outCells);
                 break;
             }
             case BoxShape3D box:
             {
-                RasterizeBox(worldXform, box.Size, floorY, outCells);
+                RasterizeBox(worldXform, box.Size, floorY, outCells, grow);
                 break;
             }
             case ConcavePolygonShape3D concave:
@@ -140,7 +143,7 @@ public static class PathBlockerRasterizer
                 // prop collider, NOT a rare case. Without this branch those
                 // props register zero blocker cells and mobs path straight
                 // through them.
-                RasterizeTrimesh(worldXform, concave.Data, floorY, outCells);
+                RasterizeTrimesh(worldXform, concave.Data, floorY, outCells, grow);
                 break;
             }
         }
@@ -179,11 +182,18 @@ public static class PathBlockerRasterizer
         }
     }
 
-    private static void RasterizeBox(Transform3D worldXform, Vector3 size, int floorY, List<Vector3I> outCells)
+    private static void RasterizeBox(Transform3D worldXform, Vector3 size, int floorY, List<Vector3I> outCells,
+        float grow)
     {
         Vector3 origin = worldXform.Origin;
-        Vector3 halfExtent = size * 0.5f;
         Basis b = worldXform.Basis;
+        // Grown in WORLD metres, so through a scaled basis the local half
+        // extent grows by grow / that axis's scale.
+        Vector3 scale = b.Scale;
+        Vector3 halfExtent = size * 0.5f + new Vector3(
+            scale.X > 0f ? grow / scale.X : 0f,
+            scale.Y > 0f ? grow / scale.Y : 0f,
+            scale.Z > 0f ? grow / scale.Z : 0f);
 
         // World-space AABB extents of the (possibly rotated) box, computed
         // as the sum of |basis col_i * halfExtent_i| per world axis — the
@@ -232,7 +242,8 @@ public static class PathBlockerRasterizer
     // the mob's standing band at all); like every other shape here it then
     // registers its footprint at the single floorY row. Runs at spawn, not
     // per frame, so the per-triangle cost is fine.
-    private static void RasterizeTrimesh(Transform3D worldXform, Vector3[] verts, int floorY, List<Vector3I> outCells)
+    private static void RasterizeTrimesh(Transform3D worldXform, Vector3[] verts, int floorY, List<Vector3I> outCells,
+        float grow)
     {
         if (verts == null || verts.Length < 3)
         {
@@ -262,7 +273,7 @@ public static class PathBlockerRasterizer
             Vector3 a = worldXform * verts[t];
             Vector3 b = worldXform * verts[t + 1];
             Vector3 c = worldXform * verts[t + 2];
-            RasterizeTriangleXz(a.X, a.Z, b.X, b.Z, c.X, c.Z, floorY, cells);
+            RasterizeTriangleXz(a.X, a.Z, b.X, b.Z, c.X, c.Z, floorY, cells, grow);
         }
         foreach (Vector3I cell in cells)
         {
@@ -271,22 +282,41 @@ public static class PathBlockerRasterizer
     }
 
     // Fill cells whose center lies inside the XZ-projected triangle (a,b,c).
-    private static void RasterizeTriangleXz(float ax, float az, float bx, float bz, float cx, float cz, int floorY, HashSet<Vector3I> outCells)
+    // With `grow`, also cells whose center lies within grow of its edges.
+    private static void RasterizeTriangleXz(float ax, float az, float bx, float bz, float cx, float cz, int floorY,
+        HashSet<Vector3I> outCells, float grow)
     {
-        int minX = Mathf.FloorToInt(Mathf.Min(ax, Mathf.Min(bx, cx)));
-        int maxX = Mathf.FloorToInt(Mathf.Max(ax, Mathf.Max(bx, cx)));
-        int minZ = Mathf.FloorToInt(Mathf.Min(az, Mathf.Min(bz, cz)));
-        int maxZ = Mathf.FloorToInt(Mathf.Max(az, Mathf.Max(bz, cz)));
+        int minX = Mathf.FloorToInt(Mathf.Min(ax, Mathf.Min(bx, cx)) - grow);
+        int maxX = Mathf.FloorToInt(Mathf.Max(ax, Mathf.Max(bx, cx)) + grow);
+        int minZ = Mathf.FloorToInt(Mathf.Min(az, Mathf.Min(bz, cz)) - grow);
+        int maxZ = Mathf.FloorToInt(Mathf.Max(az, Mathf.Max(bz, cz)) + grow);
+        float grow2 = grow * grow;
         for (int wx = minX; wx <= maxX; wx++)
         {
             for (int wz = minZ; wz <= maxZ; wz++)
             {
-                if (PointInTriangleXz(wx + 0.5f, wz + 0.5f, ax, az, bx, bz, cx, cz))
+                float px = wx + 0.5f;
+                float pz = wz + 0.5f;
+                if (PointInTriangleXz(px, pz, ax, az, bx, bz, cx, cz)
+                    || (grow > 0f && (SegmentDistance2(px, pz, ax, az, bx, bz) <= grow2
+                        || SegmentDistance2(px, pz, bx, bz, cx, cz) <= grow2
+                        || SegmentDistance2(px, pz, cx, cz, ax, az) <= grow2)))
                 {
                     outCells.Add(new Vector3I(wx, floorY, wz));
                 }
             }
         }
+    }
+
+    private static float SegmentDistance2(float px, float pz, float ax, float az, float bx, float bz)
+    {
+        float abx = bx - ax;
+        float abz = bz - az;
+        float len2 = abx * abx + abz * abz;
+        float t = len2 > 0f ? Mathf.Clamp(((px - ax) * abx + (pz - az) * abz) / len2, 0f, 1f) : 0f;
+        float dx = px - (ax + abx * t);
+        float dz = pz - (az + abz * t);
+        return dx * dx + dz * dz;
     }
 
     // Half-plane sign test, winding-agnostic. A point on an edge (a zero
