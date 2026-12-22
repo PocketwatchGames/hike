@@ -1358,11 +1358,9 @@ public partial class WorldMapPainter : Node3D
         // erased that ring, and the next stroke over it restored them — which
         // reads as the dots flickering while you paint.
         //
-        // Props are NOT gated on zoom, and mobs are. A prop layer places one per
-        // painted column, so its dots ARE the painted region — a smear of them
-        // is the answer, and hiding it zoomed out hides the barrier you came to
-        // look at. A mob dot is one roll off a rate, where a smear says nothing
-        // and needs a couple of pixels per metre to read at all.
+        // Props are NOT gated on zoom. A prop layer places one per painted
+        // column, so its dots ARE the painted region — a smear of them is the
+        // answer, and hiding it zoomed out hides the barrier you came to look at.
         bool showsProps = view.PreviewLayer.HasFlag(ESpawnPreview.Props);
         if (showsProps)
         {
@@ -1373,15 +1371,6 @@ public partial class WorldMapPainter : Node3D
             // A view about something else still shows where the barriers are,
             // receded so its own colour stays the answer.
             DrawPropDots(x0, z0, x1, z1, cut, null, ink.propDotDimAlpha);
-        }
-        if (view.PreviewLayer.HasFlag(ESpawnPreview.Mobs) && ppm >= 2)
-        {
-            // Cut away, the dots are the scatter of whatever floor the cut
-            // exposes, passages included — the floor the sample already holds.
-            System.Func<int, int, int> previewAt = cut
-                ? (px, pz) => _ctx.PreviewMobOnFloor(px, pz, _samples[pz * w + px].Floor)
-                : _ctx.PreviewMobAt;
-            DrawSpawnDots(x0, z0, x1, z1, _ctx.ScatterSets, previewAt, _markedScatter);
         }
         // Entities, the spawn and the trigger / bomb-wall boxes are NOT drawn
         // here: they are the overlay's (BuildMarks), so they never cost a repaint.
@@ -1847,36 +1836,6 @@ public partial class WorldMapPainter : Node3D
         // The HIGHER column owns the wall, and is the one the bake walks the
         // exposed faces of.
         return h >= hn ? _ctx.ClimbRouteAt(px, pz) : _ctx.ClimbRouteAt(nx, nz);
-    }
-
-    // One dot per column that will really spawn, WHITE whatever set it came from
-    // — and the set the tool has selected draws opaque while the others recede
-    // to ink.mobDotDimAlpha. Painting mobs is painting one set, and "where is
-    // this one" cannot be read off nine colours at the same weight; one colour
-    // at two weights answers it directly, and the sets keep their own swatches
-    // in the palette row where telling them apart is what is being asked.
-    //
-    // `picked` is the set being picked out, or null for a view that shows mob
-    // dots under a tool with no set of its own — there nothing is being asked
-    // about, so everything draws full.
-    private void DrawSpawnDots(int x0, int z0, int x1, int z1, SpawnScatterData[] sets,
-        System.Func<int, int, int> previewAt, SpawnScatterData picked)
-    {
-        for (int px = x0; px < x1; px++)
-        {
-            for (int pz = z0; pz < z1; pz++)
-            {
-                int setIndex = previewAt(px, pz);
-                if (setIndex < 0 || setIndex >= sets.Length)
-                {
-                    continue;
-                }
-                bool full = picked == null || ReferenceEquals(sets[setIndex], picked);
-                DrawSpawnDot(px, pz,
-                    new Color(1f, 1f, 1f, full ? 1f : ink.mobDotDimAlpha),
-                    ink.mobDotFraction);
-            }
-        }
     }
 
     // The prop layer, drawn as WHAT WAS PAINTED: a dot on every column of its

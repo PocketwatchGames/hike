@@ -626,7 +626,6 @@ public static class WorldMapCheck
         int refusalKinds = System.Enum.GetValues<WorldMapState.EPassageRefusal>().Length;
         var passageRefused = new int[refusalKinds];
         var passageRefusedBelowSea = new int[refusalKinds];
-        int passageSpawns = 0;
         // The two prop layers, counted as PAINTED columns against the props that
         // will actually stand. Placement is one per column, so the gap between
         // the two numbers is entirely what CanPlacePropAt refused — water, a
@@ -785,10 +784,6 @@ public static class WorldMapCheck
                             }
                         }
                     }
-                    if (ctx.PreviewPassageMobAt(px, pz, floor) >= 0)
-                    {
-                        passageSpawns++;
-                    }
                 }
                 for (int d = 0; d < 4; d++)
                 {
@@ -856,7 +851,7 @@ public static class WorldMapCheck
         // painted over that the gate refuses (flooded, a crawlway, paved, under
         // a stamp) — the passage's version of a patchy barrier.
         sb.AppendLine($"[worldmap_check] passage floors: {passageFloors}, {passageFloorsPainted} with a scatter, "
-            + $"{passageFloorsEligible} of those spawnable, {passageSpawns} previewing a spawn");
+            + $"{passageFloorsEligible} of those spawnable");
         for (int i = 0; i < refusalKinds; i++)
         {
             if (passageRefused[i] > 0)

@@ -134,6 +134,11 @@ public class WorldMapState
     public const int MaxPassageSets = SET_MASK;
     public const int PassageDensitySteps = DENSITY_MASK;
 
+    // Painted mob density at the top of its range. 1 is a row's authored rate;
+    // both encodings (the mobs layer's G byte and a passage's 4-bit step) span
+    // 0..MaxMobDensity, so a passage moves in 20% steps.
+    public const float MaxMobDensity = 3f;
+
     // Highest and lowest world Y carrying a voxel edit, per column (WorldMinY - 1
     // and int.MaxValue where the column has none). Built lazily and maintained by
     // SetVoxelEdit: without them every surface query would scan a column's whole
@@ -649,7 +654,7 @@ public class WorldMapState
     public SpawnScatterData PassageScatterAt(int px, int pz, int wy, out float density)
     {
         int cell = VoxelCell(px, pz, wy);
-        density = ((cell >> DENSITY_SHIFT) & DENSITY_MASK) / (float)DENSITY_MASK;
+        density = ((cell >> DENSITY_SHIFT) & DENSITY_MASK) * MaxMobDensity / DENSITY_MASK;
         int idx = ((cell >> SET_SHIFT) & SET_MASK) - 1;
         if ((cell & EDIT_MASK) != EditCarve || idx < 0 || idx >= ScatterSets.Length || density <= 0f)
         {
@@ -687,7 +692,7 @@ public class WorldMapState
         {
             return;
         }
-        int step = Mathf.Clamp(Mathf.RoundToInt(density * DENSITY_MASK), 0, DENSITY_MASK);
+        int step = Mathf.Clamp(Mathf.RoundToInt(density / MaxMobDensity * DENSITY_MASK), 0, DENSITY_MASK);
         int slot = setIndex >= 0 && setIndex < MaxPassageSets && step > 0 ? setIndex + 1 : 0;
         if (slot == 0)
         {
@@ -2233,10 +2238,52 @@ public class WorldMapState
     // can mean "nothing painted here".
     public SpawnScatterData MobSetAt(int px, int pz, out float density)
     {
-        Color cell = Mobs.GetPixel(ClampX(px), ClampZ(pz));
-        int idx = Mathf.RoundToInt(cell.R * 255f) - 1;
-        density = cell.G;
+        int idx = MobSlotAt(px, pz);
+        density = MobDensityAt(px, pz);
         return idx >= 0 && idx < ScatterSets.Length && density > 0f ? ScatterSets[idx] : null;
+    }
+
+    // The raw slot painted at a column (-1 for none), kept even where the
+    // density has been lowered to 0, so raising it again finds the set.
+    public int MobSlotAt(int px, int pz)
+    {
+        return Mathf.RoundToInt(Mobs.GetPixel(ClampX(px), ClampZ(pz)).R * 255f) - 1;
+    }
+
+    // 0..MaxMobDensity.
+    public float MobDensityAt(int px, int pz)
+    {
+        return Mobs.GetPixel(ClampX(px), ClampZ(pz)).G * MaxMobDensity;
+    }
+
+    // slot -1 clears the column.
+    public void SetMobCell(int px, int pz, int slot, float density)
+    {
+        Color cell = slot < 0
+            ? new Color(0f, 0f, 0f, 1f)
+            : new Color(Mathf.Clamp(slot + 1, 1, 255) / 255f,
+                Mathf.Clamp(density / MaxMobDensity, 0f, 1f), 0f, 1f);
+        Mobs.SetPixel(px, pz, cell);
+    }
+
+    // The painted scatter on the floor a map shows: the passage's over that
+    // floor, or the surface's where the floor is the surface. The raw slot
+    // (-1 for none) and its density, before any spawn gate.
+    public int MobSlotOnFloor(int px, int pz, int floor, out float density)
+    {
+        if (PassageOverFloor(px, pz, floor, out _))
+        {
+            int slot = PassageScatterSlotAt(px, pz, floor + 1);
+            PassageScatterAt(px, pz, floor + 1, out density);
+            return slot;
+        }
+        if (floor >= Data.WorldMinY && floor == SurfaceBelow(px, pz, int.MaxValue))
+        {
+            density = MobDensityAt(px, pz);
+            return MobSlotAt(px, pz);
+        }
+        density = 0f;
+        return -1;
     }
 
     // The one place a spawn decision is made, so the map PREVIEW and the BAKE
@@ -3357,77 +3404,6 @@ public class WorldMapState
         {
             _propFills.Clear();
         }
-    }
-
-    // --- Mobs: placement, matching WorldGen's own list rates -----------------
-    //
-    // Does anything spawn at this column, and from which palette entry? Drives
-    // the map's mob dots; returns -1 for nothing.
-    public int PreviewMobAt(int px, int pz)
-    {
-        SpawnScatterData set = MobSetAt(px, pz, out float density);
-        ESpawnBand band = set != null ? SpawnBandAt(px, pz) : ESpawnBand.None;
-        if (band == ESpawnBand.None)
-        {
-            return -1;
-        }
-        SpawnListRow[] rows = set.RowsFlat;
-        if (rows == null)
-        {
-            return -1;
-        }
-        for (int i = 0; i < rows.Length; i++)
-        {
-            if (rows[i] != null && rows[i].SpawnsIn(band) && rows[i].entry?.NeedsCeiling != true
-                && AreaRoll(Hash(px, pz, ENTITY_SALT + (uint)i), rows[i].squareMetersPerSpawn, density))
-            {
-                return IndexOfSet(ScatterSets, set);
-            }
-        }
-        return -1;
-    }
-
-    // The same answer for the scatter of the passage standing on `floorY`. Each
-    // floor rolls on its own hash, salted with its height, so two passages
-    // stacked in one column do not spawn in lockstep. A passage floor is always
-    // Dry: PassageSpawnSetAt refuses a flooded one, and a tunnel has no beach.
-    public int PreviewPassageMobAt(int px, int pz, int floorY)
-    {
-        SpawnScatterData set = PassageSpawnSetAt(px, pz, floorY, out float density);
-        SpawnListRow[] rows = set?.RowsFlat;
-        if (rows == null)
-        {
-            return -1;
-        }
-        for (int i = 0; i < rows.Length; i++)
-        {
-            if (rows[i] != null && rows[i].SpawnsIn(ESpawnBand.Dry)
-                && AreaRoll(PassageHash(px, pz, floorY, i), rows[i].squareMetersPerSpawn, density))
-            {
-                return IndexOfSet(ScatterSets, set);
-            }
-        }
-        return -1;
-    }
-
-    // What a map cut at `clipY` previews at a column: the passage scatter over
-    // the floor the cut exposes, or the surface scatter where that floor IS the
-    // surface. Anything else (the ground under a deck) scatters nothing.
-    public int PreviewMobUnderCut(int px, int pz, int clipY)
-    {
-        return PreviewMobOnFloor(px, pz, CutawayFloor(px, pz, clipY, out _));
-    }
-
-    // The same, given the floor the cut exposes.
-    public int PreviewMobOnFloor(int px, int pz, int floor)
-    {
-        if (PassageOverFloor(px, pz, floor, out _))
-        {
-            return PreviewPassageMobAt(px, pz, floor);
-        }
-        return floor >= Data.WorldMinY && floor == SurfaceBelow(px, pz, int.MaxValue)
-            ? PreviewMobAt(px, pz)
-            : -1;
     }
 
     internal static uint PassageHash(int px, int pz, int floorY, int row)

@@ -8,7 +8,7 @@ using Godot;
 // is made of it. It holds the WorldState under construction, the terrain-slot
 // binding, and the four-stage bake driver; it RESOLVES nothing about the
 // document itself — what stands at a column is the model's answer
-// (Map.PropOriginAt / Map.PreviewMobAt),
+// (Map.PropOriginAt, Map.MobSetAt),
 // which is why the map preview and the bake cannot disagree about it.
 //
 // It does not compile against WorldMapInkData and must not: a display value can

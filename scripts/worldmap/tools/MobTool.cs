@@ -14,16 +14,31 @@ using Godot;
 // the set would need "wolves-easy" and "wolves-hard" as separate assets.
 public class MobTool : IWorldMapTool
 {
+    // Set paints a set and its density; Density changes only the density of
+    // whatever set a column already carries.
+    public enum EMode
+    {
+        Set,
+        Density,
+    }
+
+    private const float DENSITY_STEP = 0.1f;
+
     public string Name => "Mobs";
     public IWorldMapView View { get; }
     public float Radius { get; set; } = 16f;
 
     public int SetIndex = 0;
+    // 0..WorldMapState.MaxMobDensity; 1 is the rows' authored rates.
     public float Density = 1f;
+    public EMode Mode = EMode.Set;
+
+    // An alt+click spends its press on the pick.
+    private bool _picking;
 
     public MobTool()
     {
-        View = new MobView();
+        View = new MobView(this);
     }
 
     public string[] Options(WorldMapState ctx)
@@ -73,7 +88,9 @@ public class MobTool : IWorldMapTool
     }
 
     public string HintText(WorldMapState ctx)
-        => "Q/E lower the cutaway to scatter into the PASSAGES under it (RMB clears)";
+        => Mode == EMode.Set
+            ? "X density mode  |  R/F density  |  Alt+click sample  |  Q/E paint the PASSAGES under the cut  |  RMB clears"
+            : "X set mode  |  R/F target  |  LMB toward target, RMB lowers, the set kept  |  Alt+click sample";
 
     public string StatusText(WorldMapState ctx, WorldMapView view)
     {
@@ -83,7 +100,11 @@ public class MobTool : IWorldMapTool
         {
             return "No scatter sets authored";
         }
-        string status = view.IsCutAway ? $"{label} (passages under the cut)" : label;
+        string status = Mode == EMode.Density ? "Density of any set" : label;
+        if (view.IsCutAway)
+        {
+            status += " (passages under the cut)";
+        }
         return status + ReachText(view.Reach, view.ReachStale);
     }
 
@@ -106,16 +127,42 @@ public class MobTool : IWorldMapTool
 
     public string LevelText(WorldMapState ctx, WorldMapView view) => $"Density {Mathf.RoundToInt(Density * 100f)}%";
 
+    public bool ToggleMode(WorldMapState ctx)
+    {
+        Mode = Mode == EMode.Set ? EMode.Density : EMode.Set;
+        return true;
+    }
+
+    // Alt+click adopts the set and density on the floor the map shows.
     public void BeginStroke(WorldMapState ctx, WorldMapView view, Vector2I texel, EStrokeMods mods)
     {
+        _picking = (mods & EStrokeMods.Pick) != 0;
+        if (!_picking)
+        {
+            return;
+        }
+        int px = ctx.ClampX(texel.X);
+        int pz = ctx.ClampZ(texel.Y);
+        int floor = view.IsCutAway
+            ? ctx.CutawayFloor(px, pz, view.CutawayY, out _)
+            : ctx.SurfaceBelow(px, pz, int.MaxValue);
+        int slot = ctx.MobSlotOnFloor(px, pz, floor, out float density);
+        if (slot >= 0)
+        {
+            SetIndex = slot;
+            Density = Mathf.Snapped(density, DENSITY_STEP);
+        }
     }
 
     public void Paint(WorldMapState ctx, WorldMapView view, WorldMapBrush brush, Vector2I texel, bool erase)
     {
-        byte id = (byte)Mathf.Clamp(SetIndex + 1, 1, 255);
+        if (_picking)
+        {
+            return;
+        }
         bool cut = view.IsCutAway;
         int clip = view.CutawayY;
-        if (cut && !erase && SetIndex >= WorldMapState.MaxPassageSets)
+        if (Mode == EMode.Set && cut && !erase && SetIndex >= WorldMapState.MaxPassageSets)
         {
             GD.PrintErr($"Mobs: a passage can hold scatter slots 0..{WorldMapState.MaxPassageSets - 1}; "
                 + $"slot {SetIndex} does not fit the tunnel mask");
@@ -128,49 +175,79 @@ public class MobTool : IWorldMapTool
             // tool paints its level; anywhere else, the surface layer.
             if (cut && ctx.CutawayPassage(px, pz, clip, out int floor, out int top))
             {
-                // Same Max rule as the surface, within one set: a stroke only
-                // raises density. Density is 15 steps in the carve, so a
-                // feathered rim rounds to them.
-                float pd = erase ? 0f : Density * weight;
-                if (!erase && ctx.PassageScatterSlotAt(px, pz, floor + 1) == SetIndex)
+                int had = ctx.PassageScatterSlotAt(px, pz, floor + 1);
+                ctx.PassageScatterAt(px, pz, floor + 1, out float hadDensity);
+                int slot;
+                float d;
+                if (Mode == EMode.Density)
                 {
-                    ctx.PassageScatterAt(px, pz, floor + 1, out float had);
-                    pd = Mathf.Max(pd, had);
+                    if (had < 0)
+                    {
+                        return;
+                    }
+                    slot = had;
+                    d = Shift(hadDensity, weight, erase);
+                }
+                else
+                {
+                    slot = erase ? -1 : SetIndex;
+                    // Same Max rule as the surface, within one set.
+                    d = erase ? 0f : Density * weight;
+                    if (!erase && had == SetIndex)
+                    {
+                        d = Mathf.Max(d, hadDensity);
+                    }
                 }
                 for (int wy = floor + 1; wy <= top; wy++)
                 {
-                    ctx.SetPassageScatter(px, pz, wy, erase ? -1 : SetIndex, pd);
+                    ctx.SetPassageScatter(px, pz, wy, slot, d);
+                }
+                return;
+            }
+            int current = ctx.MobSlotAt(px, pz);
+            if (Mode == EMode.Density)
+            {
+                if (current >= 0)
+                {
+                    ctx.SetMobCell(px, pz, current, Shift(ctx.MobDensityAt(px, pz), weight, erase));
                 }
                 return;
             }
             if (erase)
             {
-                ctx.Mobs.SetPixel(px, pz, new Color(0f, 0f, 0f, 1f));
+                ctx.SetMobCell(px, pz, -1, 0f);
                 return;
             }
-            // Max, as the prop brush does: a stroke may only ever raise density,
-            // or dots blink out at the rim as the brush moves on.
-            float d = Mathf.Max(ctx.Mobs.GetPixel(px, pz).G, Density * weight);
-            ctx.Mobs.SetPixel(px, pz, new Color(id / 255f, d, 0f, 1f));
+            // Max, as the prop brush does: a set stroke only ever raises density,
+            // or a rim thins what it passes over.
+            ctx.SetMobCell(px, pz, SetIndex, Mathf.Max(ctx.MobDensityAt(px, pz), Density * weight));
         });
     }
 
-    // Floods the columns carrying the set under the press (or none), at the
-    // tool's Density. Under the cutaway a passage and the surface beside it are
-    // separate regions, as the danger fill keeps them.
+    // Density mode's airbrush: toward the target (LMB) or toward none (RMB), by
+    // the brush's weight, so a held stroke settles there and the rim feathers.
+    private float Shift(float density, float weight, bool lower)
+    {
+        float target = lower ? 0f : Density;
+        return density + (target - density) * weight;
+    }
+
+    // Floods the columns carrying the set under the press (or none). Set mode
+    // writes the tool's set at its Density; density mode rewrites only the
+    // density of the region's own set. Under the cutaway a passage and the
+    // surface beside it are separate regions, as the danger fill keeps them.
     public WorldMapFill Fill(WorldMapState ctx, WorldMapView view, bool erase)
     {
         bool cut = view.IsCutAway;
         int clip = view.CutawayY;
-        if (cut && !erase && SetIndex >= WorldMapState.MaxPassageSets)
+        bool densityOnly = Mode == EMode.Density;
+        if (!densityOnly && cut && !erase && SetIndex >= WorldMapState.MaxPassageSets)
         {
             GD.PrintErr($"Mobs: a passage can hold scatter slots 0..{WorldMapState.MaxPassageSets - 1}; "
                 + $"slot {SetIndex} does not fit the tunnel mask");
             return null;
         }
-        var surface = erase
-            ? new Color(0f, 0f, 0f, 1f)
-            : new Color(Mathf.Clamp(SetIndex + 1, 1, 255) / 255f, Density, 0f, 1f);
+        float fillDensity = erase ? 0f : Density;
         return new WorldMapFill
         {
             KeyAt = (px, pz) =>
@@ -179,21 +256,34 @@ public class MobTool : IWorldMapTool
                 {
                     return (1L << 32) + ctx.PassageScatterSlotAt(px, pz, floor + 1) + 1;
                 }
-                return ctx.MobSetAt(px, pz, out _) != null
-                    ? Mathf.RoundToInt(ctx.Mobs.GetPixel(px, pz).R * 255f)
-                    : 0;
+                return ctx.MobSlotAt(px, pz) + 1;
             },
             Write = (px, pz) =>
             {
                 if (cut && ctx.CutawayPassage(px, pz, clip, out int floor, out int top))
                 {
+                    int had = ctx.PassageScatterSlotAt(px, pz, floor + 1);
+                    if (densityOnly && had < 0)
+                    {
+                        return;
+                    }
+                    int slot = densityOnly ? had : erase ? -1 : SetIndex;
                     for (int wy = floor + 1; wy <= top; wy++)
                     {
-                        ctx.SetPassageScatter(px, pz, wy, erase ? -1 : SetIndex, erase ? 0f : Density);
+                        ctx.SetPassageScatter(px, pz, wy, slot, fillDensity);
                     }
                     return;
                 }
-                ctx.Mobs.SetPixel(px, pz, surface);
+                int current = ctx.MobSlotAt(px, pz);
+                if (densityOnly)
+                {
+                    if (current >= 0)
+                    {
+                        ctx.SetMobCell(px, pz, current, fillDensity);
+                    }
+                    return;
+                }
+                ctx.SetMobCell(px, pz, erase ? -1 : SetIndex, fillDensity);
             },
         };
     }
@@ -202,31 +292,60 @@ public class MobTool : IWorldMapTool
     public Rect2I? LastPaintRect => null;
     public Rect2I? AdjustLevel(WorldMapState ctx, int dir)
     {
-        Density = Mathf.Clamp(Density + dir * 0.1f, 0f, 1f);
+        Density = Mathf.Clamp(Mathf.Snapped(Density + dir * DENSITY_STEP, DENSITY_STEP), 0f, WorldMapState.MaxMobDensity);
         return null;
     }
 }
 
-// Ground underneath, mob colour in the dots — same reading as the prop view, so
-// wildlife is judged against the terrain it lives on.
+// Ground underneath, washed in each painted set's colour by its density — faint
+// below the authored rate, strong and lightened above it. The set the tool has
+// selected draws full and the others recede, so "where is this one" reads off
+// one colour. The last bake's reach verdict is tinted over it.
 //
 // Cuts away like CutawayGroundView: with the plane lowered it draws the floors
-// the cut exposes, and the painter dots the scatter of whatever it exposed —
-// a passage's own, or the surface's where the floor is the surface
-// (WorldMapState.PreviewMobUnderCut).
+// the cut exposes, washed with the scatter on that floor — a passage's own, or
+// the surface's where the floor is the surface (WorldMapState.MobSlotOnFloor).
 public class MobView : IWorldMapView
 {
+    private readonly MobTool _tool;
+
+    public MobView(MobTool tool)
+    {
+        _tool = tool;
+    }
+
     public bool ShowsAllSteps => true;
     public bool DrawsWater => true;
     public bool CutsAway => true;
-    public ESpawnPreview PreviewLayer => ESpawnPreview.Props | ESpawnPreview.Mobs;
+    public ESpawnPreview PreviewLayer => ESpawnPreview.Props;
 
     public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s)
     {
         Color c = ink.View.IsCutAway ? ink.BuiltColor(px, pz, s) : ink.GroundColor(px, pz, s);
+        if (s.IsRock)
+        {
+            return c;
+        }
+        WorldMapState map = ink.Map;
+        int slot = map.MobSlotOnFloor(px, pz, s.Floor, out float density);
+        SpawnScatterData[] sets = map.ScatterSets;
+        if (slot >= 0 && slot < sets.Length && sets[slot] != null && density > 0f)
+        {
+            WorldMapInkData data = ink.Data;
+            float mix = density <= 1f
+                ? data.mobDensityMix * density
+                : Mathf.Lerp(data.mobDensityMix, data.mobDensityMaxMix,
+                    (density - 1f) / (WorldMapState.MaxMobDensity - 1f));
+            if (slot != _tool.SetIndex)
+            {
+                mix *= data.mobDensityDimFactor;
+            }
+            float lighten = Mathf.Max(0f, density - 1f) / (WorldMapState.MaxMobDensity - 1f) * data.mobDensityLighten;
+            c = c.Lerp(sets[slot].mapColor.Lightened(lighten), mix);
+        }
         SpawnReachReport reach = ink.View.Reach;
-        if (reach == null || s.IsRock
-            || !reach.TryKindAt(px + ink.Map.Data.WorldMinX, pz + ink.Map.Data.WorldMinZ, s.Floor, out SpawnReachReport.EKind kind))
+        if (reach == null
+            || !reach.TryKindAt(px + map.Data.WorldMinX, pz + map.Data.WorldMinZ, s.Floor, out SpawnReachReport.EKind kind))
         {
             return c;
         }

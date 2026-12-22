@@ -1,6 +1,6 @@
 # Wildlife population: rolled mobs and forage slots
 
-Status: phases 1 (spot lists), 2 (roller and epochs), 3 (reachability) and 4 (forage slots) built. Branch `wildlife-population`.
+Status: all five phases built (spot lists, roller and epochs, reachability, forage slots, painted density). Branch `wildlife-population`.
 
 ## Goal
 
@@ -208,32 +208,36 @@ Each phase ships on its own.
    overlay of dropped spots (seeded ones in their own colour), and the bake's
    per-set report. *Built.*
 4. **Forage slots.** *Built.* `WORLDGEN_VERSION` 143, `SAVE_VERSION` 91.
-5. **Painting density** (after phase 2, when the exact mob preview no longer
-   matters). See below.
+5. **Painting density.** *Built.* `layers.bin` v3; antica and test_world
+   converted.
 
 Every phase needs a rebake of the painted world and drops dev saves.
 
 ## Painting density
 
-The Mobs tool already stores a density per column (and per passage), but it is
-hard to see and hard to lower. Changes, all inside `MobTool` / `MobView`:
+*Built.* All inside `MobTool` / `MobView`, plus the encoding accessors on
+`WorldMapState` (`MobSlotAt`, `MobDensityAt`, `SetMobCell`, `MobSlotOnFloor`).
 
-- **Range 0–300%.** A row's authored `squareMetersPerSpawn` is the ordinary
-  density (100%); a small infested section can go to 3×. R/F steps by 10%, and a
-  new stroke defaults to 100%.
-- **A density mode** that changes density only and keeps the set: LMB moves it
-  toward the R/F target, RMB lowers it. The set mode keeps its "a stroke only
-  raises" rule.
-- **A density view:** the set's colour, brighter where denser, in place of the
-  per-mob dots.
-- **Alt+click** samples a column's set and density.
+- **Range 0–300%** (`WorldMapState.MaxMobDensity`). A row's authored
+  `squareMetersPerSpawn` is 100%. R/F steps by 10%; a new session starts at 100%.
+  The column layer's G byte spans the range (100% is 85, the same unit as
+  `SpawnSpot.Density`); a passage's 4-bit step moves in 20%.
+- **Density mode (X)** changes density only and keeps the set: LMB airbrushes
+  toward the R/F target, RMB toward nothing, both by brush weight. A column with
+  no set is untouched; one lowered to 0% keeps its set, so raising it again finds
+  it. Bucket fill in this mode sets the region's density and keeps its set. Set
+  mode keeps its "a stroke only raises" rule.
+- **Density view:** each painted column is washed in its set's colour —
+  `mobDensityMix` at 100%, rising to `mobDensityMaxMix` and lightened by
+  `mobDensityLighten` at 300% (`WorldMapInkData`) — the selected set full and the
+  others scaled by `mobDensityDimFactor`. The per-mob dots, `PreviewMobAt` and
+  `worldmap_check`'s "previewing a spawn" count are gone, with no view left that
+  drew them.
+- **Alt+click** samples the set and density on the floor the map shows.
 
-**This changes what a stored density byte means**, so it is a `layers.bin`
-version bump. A painted document is authored data, not a cache: convert the
-existing documents once (the column G channel and the passage's 4-bit density
-rescale to the new range), then delete the converter, as the eight `.hikescene`
-files were converted. `worldmap_check`'s "preview == bake" rule for mobs is
-retired with the exact preview.
+The conversion rescaled the column G channel and the passage step once
+(`layers.bin` v2 → v3) and the converter was deleted. A document still at v2 is
+refused by name; reconvert it from commit history if one turns up.
 
 ## Left out on purpose
 

@@ -107,8 +107,8 @@ public class PresetTool : IWorldMapTool
                 // At the set's OWN authored rate. A per-preset multiplier existed
                 // and no preset ever set it: the mob brush already carries a
                 // density on R/F, which is where scaling one down belongs — you
-                // decide it while looking at the dots, not once per biome.
-                WriteSpawn(ctx.Mobs, mobValue, 1f, weight, px, pz, erase);
+                // decide it in the Mobs view, not once per biome.
+                WriteSpawn(ctx, mobValue, weight, px, pz, erase);
             }
         });
     }
@@ -124,20 +124,17 @@ public class PresetTool : IWorldMapTool
     // Density is taken as the MAX against what is already there, never the raw
     // falloff weight: writing the weight outright means a column under the brush
     // centre one moment and at its rim the next has its density DROP as the
-    // stroke moves on, so its dots blink out and return as you drag. Carried
-    // across a set change too, because density is a MULTIPLIER on the set's own
-    // rate rather than an absolute count — resetting it would let the rim thin a
-    // dense region it overpaints.
-    private static void WriteSpawn(Image layer, int index, float density, float weight, int px, int pz, bool erase)
+    // stroke moves on. Carried across a set change too, because density is a
+    // MULTIPLIER on the set's own rate rather than an absolute count — resetting
+    // it would let the rim thin a dense region it overpaints.
+    private static void WriteSpawn(WorldMapState ctx, int index, float weight, int px, int pz, bool erase)
     {
         if (erase)
         {
-            layer.SetPixel(px, pz, new Color(0f, 0f, 0f, 1f));
+            ctx.SetMobCell(px, pz, -1, 0f);
             return;
         }
-        int id = Mathf.Clamp(index + 1, 1, 255);
-        float d = Mathf.Max(layer.GetPixel(px, pz).G, density * weight);
-        layer.SetPixel(px, pz, new Color(id / 255f, d, 0f, 1f));
+        ctx.SetMobCell(px, pz, index, Mathf.Max(ctx.MobDensityAt(px, pz), weight));
     }
 
     public Rect2I? TouchRect(WorldMapState ctx, Vector2I texel, bool erase) => null;
@@ -176,7 +173,7 @@ public class PresetView : IWorldMapView
 {
     public bool ShowsAllSteps => true;
     public bool DrawsWater => true;
-    public ESpawnPreview PreviewLayer => ESpawnPreview.Props | ESpawnPreview.Mobs;
+    public ESpawnPreview PreviewLayer => ESpawnPreview.Props;
 
     public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s) => ink.GroundColor(px, pz, s);
 }

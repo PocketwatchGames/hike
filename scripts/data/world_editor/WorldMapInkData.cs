@@ -54,18 +54,16 @@ public partial class WorldMapInkData : Resource
     // other tool) nothing is being asked and every region draws full.
     [Export(PropertyHint.Range, "0.05,1,0.05")] public float propDotDimAlpha = 0.3f;
 
-    // The mob dot, which is WHITE whatever set it came from: which set a column
-    // carries is answered by the selection dimming below, not by a colour.
-    [Export(PropertyHint.Range, "0.1,1,0.05")] public float mobDotFraction = 0.55f;
+    // The Mobs view washes a column in its set's colour by painted density:
+    // mobDensityMix at the authored rate (100%), rising to mobDensityMaxMix and
+    // lightened by up to mobDensityLighten at the top of the range (300%).
+    [Export(PropertyHint.Range, "0,1,0.05")] public float mobDensityMix = 0.45f;
+    [Export(PropertyHint.Range, "0,1,0.05")] public float mobDensityMaxMix = 0.85f;
+    [Export(PropertyHint.Range, "0,1,0.05")] public float mobDensityLighten = 0.35f;
 
-    // What a set the tool has NOT selected draws at. Painting mobs is painting
-    // one set, and on a map carrying nine of them "where is this one" cannot be
-    // read off nine colours at the same weight — so the others recede rather
-    // than the selected one shouting, which keeps the map's overall weight where
-    // it was authored. With no set selected at all (a view that shows mob dots
-    // under some other tool) there is nothing to pick out and every set draws
-    // full.
-    [Export(PropertyHint.Range, "0.05,1,0.05")] public float mobDotDimAlpha = 0.35f;
+    // How much of its wash a set the tool has NOT selected keeps, so the one
+    // being painted reads out of a map carrying many.
+    [Export(PropertyHint.Range, "0.05,1,0.05")] public float mobDensityDimFactor = 0.35f;
 
     // A hand-placed entity, and the player spawn. Both are single metres on the
     // map, so they are drawn as flat marks rather than washes.

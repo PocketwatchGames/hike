@@ -76,9 +76,10 @@ Layers:
   decided by what the scenes in the list are built out of, so the two rasters
   could not state a difference and the pair is now one.
 - **Mobs** — `Rgba8`, per column (R = set index + 1, G = density
-  multiplier), indexing `mobSets`. Still a rate: a mob set is a
-  `SpawnScatterData` over a `SpawnListData` whose rows carry their own
-  square-metres-per-spawn.
+  multiplier over 0..`WorldMapState.MaxMobDensity`, so 100% is byte 85),
+  indexing `mobSets`. Still a rate: a mob set is a `SpawnScatterData` over a
+  `SpawnListData` whose rows carry their own square-metres-per-spawn. Read and
+  write it through `MobSlotAt` / `MobDensityAt` / `SetMobCell`, never the pixels.
 - **Ground** — the same split: the `ground` layer (`R8`, terrain kit + 1; 0 =
   `defaultGround`) for a column's surface, and a per-voxel kit override (voxel
   layer bits 24-31) on a floor under something. The bake carries a floor's kit
@@ -158,7 +159,7 @@ name `WorldMapInkData` at all.** A bake pass therefore cannot read a display
 value even by accident.
 
 **Spawn resolution belongs to the MODEL, not to the bake** — `PropOriginAt`,
-`PropCoversAt`, `PreviewMobAt`, `AreaRoll` and the salts. They answer "what does
+`PropCoversAt`, `MobSetAt`, `AreaRoll` and the salts. They answer "what does
 this document say stands at this column", which is a property of the map. The
 bake PLACES what the model resolves and the map preview DRAWS what the model
 resolves, which is exactly why the two cannot disagree; filing the resolution
@@ -255,7 +256,7 @@ Two contracts keep Q/E and R/F from repainting the map (see
 | `ClimbTool` | climbing route on a column's walls | none | `CutawayElevationView`, routed edges inked magenta — **cuts away** (Q/E), so a route can be painted on a passage's walls |
 | `SceneTool` | `.hikescene` stamps — place / select / move / rotate / delete; seat follows the ground or is pinned (`fixedY`: X, shift+R/F, alt+click) | `SceneIndex`, `Selected` | `CutawayGroundView` — **cuts away** (Q/E), so a stamp can be placed in a passage (the stamps themselves draw on EVERY view) |
 | `MobLevelTool` | per-column danger level; with the plane lowered, the level of the PASSAGE under the cut | `Level` | terrain recoloured, one shade per level — **cuts away** (Q/E) to shade passages |
-| `MobTool` | which `SpawnScatterData` supplies a column's wildlife + density; with the plane lowered, the PASSAGE's scatter; the inspector lists the set's entries at `n / km²` | `SetIndex`, `Density` | ground colour + a dot per mob spawn, the SELECTED set full weight and the rest dimmed, and the last bake's spawn reach report tinted over it (red: spots dropped as unreachable, green: kept only by a reach seed; `<world>.hike.reach`) — **cuts away** (Q/E), dotting the passage scatter |
+| `MobTool` | which `SpawnScatterData` supplies a column's wildlife + density (0–300%, 100% = the rows' authored rates); with the plane lowered, the PASSAGE's scatter; the inspector lists the set's entries at `n / km²`. **X** toggles density mode, which keeps each column's set and only moves its density (LMB toward the R/F target, RMB lower); alt+click samples set and density | `SetIndex`, `Density` (R/F, 10% steps), `Mode` | ground washed in each set's colour by density — faint under 100%, strong and lightened above — the SELECTED set full and the rest dimmed, and the last bake's spawn reach report tinted over it (red: spots dropped as unreachable, green: kept only by a reach seed; `<world>.hike.reach`) — **cuts away** (Q/E), washing the passage scatter. No per-mob dots: mobs are rolled at every rest, so there is no exact preview to draw |
 | `EntityTool` | individual entities, their per-placement properties, and the player spawn; a STAMPED SCENE's entities are selectable too and edited for that stamp alone, never moved or deleted | `PaletteIndex`, `Selected`, `SelectedScene` | the ground map (the marks themselves draw on EVERY view that shows props, but only on the slice their floor is on; a scene's entities in `sceneEntityInk`) |
 | `TriggerTool` | trigger boxes (`TriggerSpawnEntry`, own list `WorldMapPlacements.triggers`): drag to draw, drag inside to move, drag the border ring to resize, R/F height, shift+R/F depth, RMB delete (the box gestures are `BoxPlacementTool`'s, shared with bomb walls) | `Selected` | `CutawayGroundView`; every box draws as an outline on EVERY view (`triggerInk`), full strength under this tool |
 | `BombWallTool` | bomb walls (`BombWallSpawnEntry`) as voxel boxes — ordinary ENTITY placements of the palette's `bomb_wall`, so the panel, hooks and the entity tool's selection apply. Same box gestures; R/F moves the top, shift+R/F the bottom; a new box stands on the floor shown under the press (or hangs from the plane over rock). The box is DERIVED from `cells` (`WorldMapState.BombWallBox`); `floorY` is always absolute, facing Deg0. The entity tool selects/deletes a wall but never moves, aims or point-places one. `worldmap_check` ERRORs a wall with no exposed rock, one in/beside water, and two sharing a cell | the palette's bomb-wall entry | `CutawayGroundView`; boxes on EVERY view (`bombWallInk`), drawn while any of the box is at or below the cut |
@@ -281,12 +282,12 @@ match:
   reaches the world by re-saving the map. Read
   [docs/prop-fill.md](docs/prop-fill.md) before changing any of it; it carries
   the invariants, the measured numbers and the rejected alternatives.
-- **Mobs still run worldgen's own rate math** (`SpawnScatterData` rows at their
-  authored area rates), gated by `CanSpawnAt` — which now also refuses any column
-  inside a painted BLOCKING region, so nothing is spawned walled in behind a
-  barrier. Every decision is a hash of the column rather than a running `Random`,
-  which is what lets the map preview reach the same answer without replaying the
-  pass.
+- **Mobs are not placed by the bake** for the rows the runtime rolls (see
+  `docs/wildlife-population.md`): the bake writes reachable spawn SPOTS with
+  their set, level and density, gated by `CanSpawnAt` — which also refuses any
+  column inside a painted BLOCKING region — and the game rolls each chunk's
+  population from them at every rest. Rows the runtime does not roll still go
+  through `AreaRoll` on a hash of the column.
 
 ### Triggers: boxes that fire script events
 
@@ -351,7 +352,7 @@ carved voxel packs, beside its edit bits (`WorldMapState.Tunnels`):
 |---|---|---|
 | 2–5 | level + 1 | the surface's level at this column |
 | 6–11 | scatter slot + 1 (the same ledger slot the `mobs` layer stores) | nothing scatters here |
-| 12–15 | density, 15 steps | — |
+| 12–15 | density, 15 steps over 0..300% (20% each) | — |
 
 So `mobLevelCount` is capped at 15 and a passage can name scatter slots 0..62.
 Read and write through the accessors (`PassageLevelAt`, `PassageScatterAt`,
@@ -377,7 +378,7 @@ Read and write through the accessors (`PassageLevelAt`, `PassageScatterAt`,
   spawn stands in, else the surface field — so scattered mobs, hand-placed mobs
   and forges in a passage all get its level.
 - `worldmap_check` reports carved voxels by passage level and set, and passage
-  floors as total / with a scatter / spawnable / previewing a spawn. A big gap
+  floors as total / with a scatter / spawnable. A big gap
   between "with a scatter" and "spawnable" is floors the gate refuses — flooded,
   crawlways, paved, under a stamp.
 
@@ -413,18 +414,11 @@ of its water and which cascades it would file. Extend it rather than reaching fo
 a bake: every question about a painted document that does not involve voxels can
 be answered here.
 
-Four invariants are worth re-checking after any change to placement or to how the
+These invariants are worth re-checking after any change to placement or to how the
 map is drawn. Each was a real bug, and none of them was visible by reading:
 
-- **Preview == bake, for the MOB layer.** Count columns where
-  `PreviewMobAt(px, pz) >= 0` and compare against the columns that actually
-  received entities after `BuildWorld`. It must be **zero disagreement, not
-  merely equal totals** — the totals matched while 665 columns disagreed. This is
-  what `CanSpawnAt` being the single gate for both the dots and the scatter buys,
-  so a new eligibility rule goes THERE and nowhere else.
-- **The PROP layers deliberately do not work that way.** Their dots are the
-  painted raster, not the resolved fill: what an author paints is the region, and
-  which props that becomes is worked out at export. Drawing the fill live made a
+- **The PROP layers' dots are the painted raster, not the resolved fill.**
+  What an author paints is the region, and which props that becomes is worked out at export. Drawing the fill live made a
   stroke come back patchy — interior clearings and columns nothing fit — and made
   every frame build per-chunk fills to answer a question nobody had asked. The
   resolved numbers are `worldmap_check`'s job.
