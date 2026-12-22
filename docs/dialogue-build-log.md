@@ -639,3 +639,23 @@ Three things Andy found in the graph.
 **Not changed:** the data model, the file format, the layout sidecar, and what moving a node writes.
 
 **`dialogue_check`** now checks, for every character with its branches closed and then open, that every node is one box with no title bar and no empty row, that every node but the start is entered at its head, that a closed branch is left from its head, that every link is drawn from the right dot (a choice's or opening's own, closed or not), and that every choice is one line with its full text in its tooltip. On `festering_man` it middle-drags over a choice and over an open branch's text box, turning the wheel halfway, and checks the view moved by exactly what the mouse did at every step, not at all while the mouse is still, and not after the button is let go; GraphEdit's own pan fails this at the wheel. It clicks a choice and checks its box opens with the caret at the end and closes again. The old "drag from a collapsed group opens it" step is gone.
+
+## Step 8 follow-up: a simpler Play tab
+
+Andy: the Play tab is for checking that the scripting works, rarely used, so keep it very simple. Three decisions, and cuts judged by "is it needed to check the scripting?"
+
+- **Each play starts from a new game's state.** Every play (a character chosen, `From`, `|<`, the speaker changed) makes a new `DialoguePreviewWorld`: each variable at its new-game default, no language learned. Nothing carries over. A value set during a play re-renders the paragraph and re-scores the chooser, as before. So an opening gated on a variable or a language is reached with `From`, not by setting the state first: the opening is picked before anything can be set. Likewise a chooser whose every choice is hidden ends the play as it is scored, so a language a branch's answers need is set while its last paragraph is still up (`festering_man`'s `greeting_return` at 0% scritch ends, with every answer listed and its score against its roll).
+- **Playing does not move the selection.** A paragraph no longer selects its row, so the inspector and the other tabs stay where the author left them. Clicking a transcript line still selects its row; that is the author's own click.
+- **A closing action still ends the preview** (`open_shop`, `recruit_to_party`, `kill_speaker`).
+
+Cut:
+
+- **The stale tint on `|<`.** It turned yellow when the rows changed during a play. `|<` replays from the rows as they stand either way.
+- **The score/roll on choices that are shown.** Only a hidden choice says why: `? <condition>` (red), or `<score>/<roll>%` (yellow), with the plain English in its tooltip.
+- **Moment wording and "not run" in action tooltips.** An action is `»` or `«` and its written form; its tooltip is the command's plain English. Being in the list already means it did not run, and a variable write shows in the state panel.
+- **The opening grunt line and the `!` for `vocalize`.** The grunt is not scripting; a `vocalize` action is listed like any other.
+- **Branch and choice tooltips, the variables' "Tested, Written" tooltip,** `PlayFrom` (nothing called it), and the preview world's lazy seeding and settable player name.
+
+Kept: **the speaker picker.** A conversation no `NpcData` speaks has its tongue set by the placement, and its bare `understands` gates (`intro_mayor`'s `understands<100%`) cannot be exercised without picking one.
+
+**`dialogue_check`** plays every character from its opening and every branch with the character's last row selected, and checks the selection is still there after each play. On `festering_man` it sets scritch only once the chooser is up, checks the hidden scritch answer shows its condition at 0% and the `greeting_return` answers their score against their roll (then sets 100% before its chooser), plays again and checks scritch is back to 0% and a ticked `antica_dead_friend_found` back to its default.

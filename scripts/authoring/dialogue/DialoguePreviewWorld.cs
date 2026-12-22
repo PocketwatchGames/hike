@@ -1,19 +1,17 @@
 using System.Collections.Generic;
 using Godot;
 
-// The world the dialogue editor's preview plays a conversation in: variables and
-// languages set by hand, text straight from the rows being edited, and a player
-// who has only a name. Nothing here touches the game's state.
+// The world one play of the dialogue editor's preview runs in: variables and
+// languages set by hand, text straight from the rows being edited, and an
+// unnamed player. A new one for every play; nothing here touches the game's state.
 public sealed class DialoguePreviewWorld : IConversationWorld, ILanguageReader
 {
 	readonly SimData _simData;
 	readonly ScriptVariableBank _variables = new ScriptVariableBank();
 	readonly Dictionary<LanguageData, float> _learned = new Dictionary<LanguageData, float>();
-	readonly HashSet<string> _seeded = new HashSet<string>();
 	Dictionary<string, string> _text = new Dictionary<string, string>();
 
 	public LanguageData speakerLanguage;
-	public string playerName = Player.FALLBACK_NAME;
 
 	public DialoguePreviewWorld(SimData simData)
 	{
@@ -28,23 +26,6 @@ public sealed class DialoguePreviewWorld : IConversationWorld, ILanguageReader
 		{
 			_text[line.Key] = line.Value;
 		}
-	}
-
-	// A variable's value; one not seen before starts at `fallback`, its value in
-	// a new game.
-	public long Value(string id, int fallback)
-	{
-		if (_seeded.Add(id))
-		{
-			_variables.SetInt(id, fallback);
-		}
-		return _variables.GetInt(id);
-	}
-
-	public void SetValue(string id, long value)
-	{
-		_seeded.Add(id);
-		_variables.SetInt(id, value);
 	}
 
 	// How much of a language the player has learned, 0 to 1.
@@ -88,5 +69,5 @@ public sealed class DialoguePreviewWorld : IConversationWorld, ILanguageReader
 		return IsCommon(language) ? 1f : Learned(language);
 	}
 
-	public string PlayerName => playerName;
+	public string PlayerName => Player.FALLBACK_NAME;
 }

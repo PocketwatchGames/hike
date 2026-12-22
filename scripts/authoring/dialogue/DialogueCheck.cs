@@ -1091,7 +1091,8 @@ public sealed class DialogueCheck
 
 	// Every character plays from its opening and from every branch, through to its
 	// end on the first choice each time; every action it hands over is listed and
-	// none is run; and setting a variable or a language changes the choices shown.
+	// none is run; playing never moves the selection; each play starts from a new
+	// game's state; and setting a variable or a language changes the choices shown.
 	async Task CheckPreview()
 	{
 		DialoguePreview view = _editor.preview;
@@ -1104,6 +1105,10 @@ public sealed class DialogueCheck
 		{
 			await SelectCharacter(file);
 			DialogueCharacter character = Workspace.CharacterOf(file);
+			// The author's selection, which no play may move.
+			DialogueRow selected = file.Document.Rows[file.Document.Rows.Count - 1];
+			Workspace.Select(file, selected);
+			await Settle();
 			Expect(view.from.ItemCount == character.Branches.Count + 1, $"{file.Character}: the preview offers {view.from.ItemCount - 1} start points for {character.Branches.Count} branches");
 			for (int start = 0; start < view.from.ItemCount; start++)
 			{
@@ -1147,13 +1152,15 @@ public sealed class DialogueCheck
 					presses++;
 				}
 				Expect(view.ActionsListed == view.ActionsHanded, $"{where}: listed {view.ActionsListed} of the {view.ActionsHanded} actions handed over");
+				Expect(Workspace.SelectedFile == file && Workspace.SelectedRow == selected, $"{where}: playing moved the selection");
 			}
 		}
 		Expect(!Workspace.HasUnsaved, "playing changed a file");
 		ExpectChanged(before, "playing every conversation");
 		GD.Print($"{Tag} the preview played {plays} times through {presses} presses, listing every action and running none");
 
-		// A language's percent picks between festering_man's two answers.
+		// A language's percent picks between festering_man's two answers. Set after
+		// the play reaches them: a play starts with no language learned.
 		DialogueFile man = await Open("festering_man");
 		LanguageData scritch = null;
 		foreach (LanguageData language in view.LanguageRows.Keys)
@@ -1164,11 +1171,12 @@ public sealed class DialogueCheck
 			}
 		}
 		Expect(scritch != null, "the preview has no row for scritch");
-		view.LanguageRows[scritch].number.Value = 0;
 		await PlayTo(view, "greeting");
 		await Picture("preview_festering_man");
 		Expect(ConditionPassed(view, "Your language is foreign") == true && ConditionPassed(view, "Aye. Even") == false,
 			"at 0% scritch the preview does not offer only the common-tongue answer");
+		Expect(HiddenReason(view, "Aye. Even")?.StartsWith(_editor.settings.conditionGlyph) == true,
+			"the hidden scritch answer does not say which condition hid it");
 		int listed = view.ActionsListed;
 		view.LanguageRows[scritch].number.Value = 80;
 		await Settle();
@@ -1176,11 +1184,23 @@ public sealed class DialogueCheck
 			"at 80% scritch the preview does not offer only the scritch answer");
 		Expect(view.ActionsListed == listed, "changing a language ran the chooser's actions again");
 		await Picture("preview_festering_man_80");
+		await PlayTo(view, "greeting");
+		Expect(view.World.Learned(scritch) == 0f && view.LanguageRows[scritch].number.Value == 0 && ConditionPassed(view, "Aye. Even") == false,
+			"playing again kept the scritch learned in the last play");
 
 		// A variable picks between two others, and is set by the row's tick. The
 		// answers are in scritch, which the comprehension gate hides at 0%.
+		// At 0% every answer is hidden, so the chooser ends the play, still listed.
+		await StartAt(view, "greeting_return");
+		await Advance(view);
+		Expect(view.Runner != null && !view.Runner.IsOpen && HiddenReason(view, "One of my mates")?.EndsWith("%") == true,
+			"at 0% scritch the scritch answer does not show its score against its roll");
+		await Picture("preview_festering_man_roll");
+		// Set while the paragraph is up, before the chooser is scored.
+		await StartAt(view, "greeting_return");
 		view.LanguageRows[scritch].number.Value = 100;
-		await PlayTo(view, "greeting_return");
+		await Advance(view);
+		Expect(view.Runner != null && view.Runner.CanPick, "playing 'greeting_return' at 100% scritch did not reach its choices");
 		Expect(ConditionPassed(view, "One of my mates") == true && ConditionPassed(view, "My last crewmate") == false,
 			"with antica_dead_friend_found unset the preview offers the wrong answers");
 		(DialoguePreviewValue row, DialoguePlaybackVariable variable) found = new List<(DialoguePreviewValue Row, DialoguePlaybackVariable Variable)>(view.VariableRows)
@@ -1192,15 +1212,26 @@ public sealed class DialogueCheck
 			Expect(ConditionPassed(view, "One of my mates") == false && ConditionPassed(view, "My last crewmate") == true,
 				"ticking antica_dead_friend_found did not change the answers offered");
 			await Picture("preview_festering_man_variable");
-			await Click(found.row.tick);
+			await StartAt(view, "greeting_return");
+			found = new List<(DialoguePreviewValue Row, DialoguePlaybackVariable Variable)>(view.VariableRows)
+				.Find(v => v.Variable.Id == "antica_dead_friend_found");
+			Expect(view.World.Variables.GetInt("antica_dead_friend_found") == found.variable.Default && found.row.tick.ButtonPressed == (found.variable.Default != 0),
+				"playing again kept antica_dead_friend_found from the last play");
 		}
-		view.LanguageRows[scritch].number.Value = 0;
+		GD.Print($"{Tag} the preview starts every play from a new game's state");
 		Expect(!man.IsUnsaved, "the preview's state changed the file");
 		ExpectChanged(before, "setting the preview's state");
 	}
 
 	// Plays from `branch` to its chooser.
 	async Task PlayTo(DialoguePreview view, string branch)
+	{
+		await StartAt(view, branch);
+		await Advance(view);
+		Expect(view.Runner != null && view.Runner.CanPick, $"playing '{branch}' did not reach its choices");
+	}
+
+	async Task StartAt(DialoguePreview view, string branch)
 	{
 		for (int i = 0; i < view.from.ItemCount; i++)
 		{
@@ -1211,11 +1242,15 @@ public sealed class DialogueCheck
 			}
 		}
 		await Settle();
+	}
+
+	// Through the paragraphs, to the chooser or the end.
+	async Task Advance(DialoguePreview view)
+	{
 		for (int step = 0; step < 20 && view.Runner != null && view.Runner.CanAdvance; step++)
 		{
 			await Click(view.continueButton);
 		}
-		Expect(view.Runner != null && view.Runner.CanPick, $"playing '{branch}' did not reach its choices");
 	}
 
 	// Whether the choice starting `text` passed its condition; null when not shown.
@@ -1226,6 +1261,19 @@ public sealed class DialogueCheck
 			if (choice.button.Text.StartsWith(text))
 			{
 				return choice.Choice.Visibility.ConditionPassed;
+			}
+		}
+		return null;
+	}
+
+	// What the hidden choice starting `text` says hid it; null when not hidden.
+	static string HiddenReason(DialoguePreview view, string text)
+	{
+		foreach (DialoguePreviewChoice choice in view.Choices())
+		{
+			if (choice.button.Text.StartsWith(text) && choice.reason.Visible)
+			{
+				return choice.reason.Text;
 			}
 		}
 		return null;

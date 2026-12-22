@@ -3,17 +3,15 @@ using System.IO;
 using Godot;
 
 // Plays the selected character's conversation on the same ConversationRunner the
-// game uses, compiled from the rows as they stand (saved or not), against a
-// world set by hand: the variables it tests and writes, how much of each
-// language the player has learned, and the speaker's tongue.
+// game uses, compiled from the rows as they stand (saved or not), to check that
+// its scripting does what it should. Each play starts from a new game's state:
+// every variable at its default and no language learned.
 //
-// It is the runner's host, as ConversationController is in the game, with one
-// difference: no action ever runs. Each is listed where it would fire. The only
-// thing taken from one is a variable write, applied to the preview's own
-// variables so the branching can be followed, and an action that would close the
-// conversation ends it here too. Every choice is shown, the hidden ones dimmed
-// with why: the condition that failed, or how much of it the player follows
-// against what it needs.
+// It is the runner's host, as ConversationController is in the game, except that
+// no action runs: each is listed where it would fire. A variable write is applied
+// to the preview's own variables so the branching can be followed, and an action
+// that would close the conversation ends it here too. Every choice is listed; a
+// hidden one is dimmed with why.
 [GlobalClass]
 public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 {
@@ -39,19 +37,12 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 	[Export] public string noLanguage = "-";
 	// Tooltips. {0} and {1} are filled in where they appear.
 	[Export] public string fromHint = "Play from the opening, or from a branch as a world script opens it";
-	[Export] public string restartHint = "Play again from here";
-	[Export] public string staleHint = "Edited since this started: play again to see it";
+	[Export] public string restartHint = "Play again, from a new game's state";
 	[Export] public string continueHint = "Next paragraph";
 	[Export] public string speakerHint = "The speaker's own tongue, from the NPC that speaks this. Changing it plays again";
 	[Export] public string learnedHint = "How much of {0} the player has learned";
-	[Export] public string testedHint = "Tested";
-	[Export] public string writtenHint = "Written";
-	[Export] public string branchHint = "Branch {0}";
-	[Export] public string notRunHint = "{0}. Not run in the preview";
-	[Export] public string appliedHint = "{0}. Set in the preview";
 	[Export] public string hiddenByConditionHint = "Hidden: only if {0}";
 	[Export] public string hiddenByLanguageHint = "Hidden: the player follows {0}% of it, and it needs over {1}%";
-	[Export] public string shownByLanguageHint = "Shown: the player follows {0}% of it, and it needs over {1}%";
 	[Export] public string rollFormat = "{0}/{1}%";
 	[Export] public string nothingToChooseHint = "Ends: no choice can be offered";
 	[Export] public string closedByHint = "Ends: '{0}' closes the conversation";
@@ -70,6 +61,7 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 	readonly List<(DialoguePreviewValue Row, DialoguePlaybackVariable Variable)> _variableRows = new List<(DialoguePreviewValue, DialoguePlaybackVariable)>();
 	readonly Dictionary<LanguageData, DialoguePreviewValue> _languageRows = new Dictionary<LanguageData, DialoguePreviewValue>();
 	Dictionary<string, string> _speakerLanguages;
+	LanguageData _speaker;
 	DialoguePreviewLine _paragraph;
 	// The branch picked in `from`; null plays from the opening.
 	StringName _startAt;
@@ -97,6 +89,7 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 		_world = new DialoguePreviewWorld(simData);
 		from.TooltipText = fromHint;
 		restartButton.Text = Settings.restartGlyph;
+		restartButton.TooltipText = restartHint;
 		continueButton.Text = Settings.continueGlyph;
 		continueButton.TooltipText = continueHint;
 		speakerPicker.TooltipText = speakerHint;
@@ -113,7 +106,7 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 		};
 		speakerPicker.ItemSelected += index =>
 		{
-			_world.speakerLanguage = index <= 0 ? null : simData.languages[(int)index - 1];
+			_speaker = index <= 0 ? null : simData.languages[(int)index - 1];
 			Play();
 		};
 		speakerPicker.AddItem(noLanguage);
@@ -127,7 +120,6 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 			DialoguePreviewValue row = valueScene.Instantiate<DialoguePreviewValue>();
 			languages.AddChild(row);
 			LanguageData each = language;
-			row.ShowNumber(language.id, 0, 0, LanguageData.FULL_PERCENT, "%", string.Format(learnedHint, language.id));
 			row.onChanged = value =>
 			{
 				_world.SetLearned(each, value / LanguageData.FULL_PERCENT);
@@ -152,21 +144,10 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 			_startAt = null;
 			UseSpeaker();
 			Play();
-			return;
 		}
-		bool stale = file != null && Workspace.CharacterOf(file) != _character;
-		restartButton.SelfModulate = stale ? Settings.warningColor : Colors.White;
-		restartButton.TooltipText = stale ? staleHint : restartHint;
 	}
 
 	// ---- Playing -------------------------------------------------------------------
-
-	// Plays from `branch`, or the opening when null, as `from` would.
-	public void PlayFrom(StringName branch)
-	{
-		_startAt = branch is null || branch.IsEmpty ? null : branch;
-		Play();
-	}
 
 	public void Play()
 	{
@@ -174,10 +155,10 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 		_character = _file != null && _file.CanEdit ? Workspace.CharacterOf(_file) : null;
 		_data = null;
 		_pieces.Clear();
+		_world = new DialoguePreviewWorld(simData) { speakerLanguage = _speaker };
 		ShowStartPoints();
+		ShowLanguages();
 		ShowVariables();
-		restartButton.SelfModulate = Colors.White;
-		restartButton.TooltipText = restartHint;
 		if (_character == null)
 		{
 			PaintControls();
@@ -314,13 +295,12 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 	void UseSpeaker()
 	{
 		_speakerLanguages ??= DialogueSpeakers.Read(Workspace.RepoRoot);
-		LanguageData speaker = null;
+		_speaker = null;
 		if (_file != null && _speakerLanguages.TryGetValue(DialogueSpeakers.ResPath(Workspace.RepoRoot, DialoguePaths.CompiledConversation(Workspace.RepoRoot, _file.World, _file.Character)), out string path))
 		{
-			speaker = new List<LanguageData>(simData.languages).Find(l => l.ResourcePath == path);
+			_speaker = new List<LanguageData>(simData.languages).Find(l => l.ResourcePath == path);
 		}
-		_world.speakerLanguage = speaker;
-		speakerPicker.Select(speaker == null ? 0 : simData.languages.IndexOf(speaker) + 1);
+		speakerPicker.Select(_speaker == null ? 0 : simData.languages.IndexOf(_speaker) + 1);
 	}
 
 	void ShowStartPoints()
@@ -341,6 +321,14 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 
 	// ---- The state it plays against -------------------------------------------------
 
+	void ShowLanguages()
+	{
+		foreach ((LanguageData language, DialoguePreviewValue row) in _languageRows)
+		{
+			row.ShowNumber(language.id, 0, 0, LanguageData.FULL_PERCENT, "%", string.Format(learnedHint, language.id));
+		}
+	}
+
 	void ShowVariables()
 	{
 		Clear(variables);
@@ -356,12 +344,11 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 			DialoguePlaybackVariable each = variable;
 			row.onChanged = value =>
 			{
-				_world.SetValue(each.Id, value);
+				_world.Variables.SetInt(each.Id, value);
 				OnStateChanged();
 			};
 			_variableRows.Add((row, variable));
-			// Seeded before anything plays, so a write never lands on an unseen one.
-			_world.Value(variable.Id, variable.Default);
+			_world.Variables.SetInt(variable.Id, variable.Default);
 		}
 		PaintVariables();
 	}
@@ -370,24 +357,14 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 	{
 		foreach ((DialoguePreviewValue row, DialoguePlaybackVariable variable) in _variableRows)
 		{
-			long value = _world.Value(variable.Id, variable.Default);
-			var uses = new List<string>();
-			if (variable.IsTested)
-			{
-				uses.Add(testedHint);
-			}
-			if (variable.IsWritten)
-			{
-				uses.Add(writtenHint);
-			}
-			string hint = $"{variable.Id}: {string.Join(", ", uses)}";
+			long value = _world.Variables.GetInt(variable.Id);
 			if (variable.IsBool)
 			{
-				row.ShowBool(variable.Written, value != 0, hint);
+				row.ShowBool(variable.Written, value != 0, variable.Written);
 			}
 			else
 			{
-				row.ShowNumber(variable.Written, value, -999, 999, "", hint);
+				row.ShowNumber(variable.Written, value, -999, 999, "", variable.Written);
 			}
 		}
 	}
@@ -423,22 +400,12 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 	{
 		Clear(choices);
 		DialogueRow row = _character.FindBranch(branch.name)?.Row;
-		AddLine("", Settings.headingColor, Escape(branch.name), Settings.headingColor, string.Format(branchHint, branch.name), row);
+		AddLine("", Settings.headingColor, Escape(branch.name), Settings.headingColor, null, row);
 	}
 
 	public void ShowLine(string bbcode)
 	{
-		if (string.IsNullOrEmpty(bbcode))
-		{
-			_paragraph = null;
-			return;
-		}
-		DialogueRow row = RowOf(_runner?.CurrentLine);
-		_paragraph = AddLine("", Colors.White, bbcode, Colors.White, null, row);
-		if (row != null && row != Workspace.SelectedRow)
-		{
-			Workspace.Select(_file, row);
-		}
+		_paragraph = string.IsNullOrEmpty(bbcode) ? null : AddLine("", Colors.White, bbcode, Colors.White, null, RowOf(_runner?.CurrentLine));
 	}
 
 	public int ShowChoices(IReadOnlyList<ConversationChoice> offered)
@@ -452,7 +419,7 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 			ConversationVisibility.ResponseVisibilityResult vis = choice.Visibility;
 			string label = choice.Text.Length == 0 ? "..." : LanguageText.Strip(choice.Text, _world);
 			string reason = null;
-			string hint = Settings.choiceHint;
+			string hint = null;
 			Color color = Settings.quietColor;
 			if (!vis.ConditionPassed)
 			{
@@ -460,13 +427,13 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 				hint = string.Format(hiddenByConditionHint, response?.Condition?.Describe());
 				color = Settings.errorColor;
 			}
-			else if (vis.Roll > 0f)
+			else if (!vis.Visible)
 			{
 				int score = Mathf.RoundToInt(vis.CombinedScore * 100f);
 				int roll = Mathf.RoundToInt(vis.Roll * 100f);
 				reason = string.Format(rollFormat, score, roll);
-				hint = string.Format(vis.Visible ? shownByLanguageHint : hiddenByLanguageHint, score, roll);
-				color = vis.Visible ? Settings.quietColor : Settings.warningColor;
+				hint = string.Format(hiddenByLanguageHint, score, roll);
+				color = Settings.warningColor;
 			}
 			DialoguePreviewChoice row = choiceScene.Instantiate<DialoguePreviewChoice>();
 			choices.AddChild(row);
@@ -491,24 +458,13 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 		List<DialogueCommand> cell = CellOf(call);
 		DialogueCommand command = cell != null && call.Index < cell.Count ? cell[call.Index] : null;
 		string token = command?.Token ?? call.Action.GetType().Name;
-		bool after = call.Moment is EConversationMoment.LineComplete or EConversationMoment.Picked;
-		string glyph = after ? Settings.completeGlyph : Settings.startGlyph;
-		string format = call.Moment switch
-		{
-			EConversationMoment.LineComplete => Settings.completeHint,
-			EConversationMoment.Offered => Settings.offeredHint,
-			EConversationMoment.Picked => Settings.pickedHint,
-			_ => Settings.startHint,
-		};
-		string said = string.Format(format, command?.Describe() ?? token);
-		string hint = string.Format(notRunHint, said);
 		if (call.Action is SetScriptVarAction write)
 		{
 			ScriptVarOps.Apply(_world.Variables, write.variable, write.op, write.operand);
-			hint = string.Format(appliedHint, said);
 		}
-		string shown = token == Settings.vocalizeCommand ? Settings.vocalizeGlyph : $"{glyph} {token}";
-		AddLine("", Settings.commandColor, Escape(shown), Settings.commandColor, hint, RowOf(call.Source));
+		bool after = call.Moment is EConversationMoment.LineComplete or EConversationMoment.Picked;
+		string shown = $"{(after ? Settings.completeGlyph : Settings.startGlyph)} {token}";
+		AddLine("", Settings.commandColor, Escape(shown), Settings.commandColor, command?.Describe(), RowOf(call.Source));
 		if (CommandRegistry.ForClass(call.Action.GetType().Name)?.Flow == EConversationFlow.Closes)
 		{
 			_endHint = string.Format(closedByHint, token);
@@ -521,9 +477,9 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 		PaintVariables();
 	}
 
+	// The opening grunt is not scripting; a `vocalize` action is listed by Run.
 	public void Vocalize()
 	{
-		AddLine(Settings.vocalizeGlyph, Settings.commandColor, "", Settings.commandColor, Settings.vocalizeHint, null);
 	}
 
 	public void Closed()
@@ -551,7 +507,7 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 		{
 			return;
 		}
-		AddLine(Settings.choiceGlyph, Settings.playerColor, Escape(row.button.Text), Settings.playerColor, Settings.choiceHint, row.Row);
+		AddLine(Settings.choiceGlyph, Settings.playerColor, Escape(row.button.Text), Settings.playerColor, null, row.Row);
 		Clear(choices);
 		_runner.Pick(row.Choice.Response);
 		PaintControls();
@@ -581,12 +537,12 @@ public partial class DialoguePreview : Control, IDialogueView, IConversationHost
 
 	void PaintControls()
 	{
-		bool typing = _runner != null && _runner.CanAdvance;
-		continueButton.Disabled = !typing;
+		continueButton.Disabled = _runner == null || !_runner.CanAdvance;
 	}
 
 	// ---- Widgets ---------------------------------------------------------------------
 
+	// Clicking a line with a row selects it; nothing else here moves the selection.
 	DialoguePreviewLine AddLine(string mark, Color markColor, string bbcode, Color color, string hint, DialogueRow row)
 	{
 		DialoguePreviewLine line = lineScene.Instantiate<DialoguePreviewLine>();
