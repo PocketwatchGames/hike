@@ -77,11 +77,11 @@ static class CommandTests
 				continue;
 			}
 			CommandDescriptor descriptor = CommandRegistry.ForClass(pair.Key);
-			EConversationFlow flow = pair.Value.Contains("controller?.Close()") ? EConversationFlow.Closes
-				: pair.Value.Contains("controller?.Hold()") ? EConversationFlow.Holds
+			EConversationFlow flow = pair.Value.Contains("runner?.Close()") ? EConversationFlow.Closes
+				: pair.Value.Contains("runner?.Hold()") ? EConversationFlow.Holds
 				: EConversationFlow.Continues;
 			Check.Equal(flow, descriptor.Flow, $"{pair.Key} flow");
-			bool speaker = Regex.IsMatch(pair.Value, @"ctx\.(speaker|conversation)\b|controller\?\.Vocalize\(");
+			bool speaker = Regex.IsMatch(pair.Value, @"ctx\.(speaker|conversation)\b|runner\?\.Vocalize\(");
 			Check.Equal(speaker, descriptor.NeedsSpeaker, $"{pair.Key} needs a speaker");
 		}
 	}

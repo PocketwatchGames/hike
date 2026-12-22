@@ -78,12 +78,12 @@ public static class LanguageText
 
     // `raw` split into its runs, markup consumed — for a display that renders
     // each run itself (BookPage animates the runs in one language).
-    public static List<Span> Spans(string raw, LanguageData defaultLanguage, Player player)
+    public static List<Span> Spans(string raw, LanguageData defaultLanguage, ILanguageReader reader)
     {
         List<Span> spans = new List<Span>();
         if (!string.IsNullOrEmpty(raw))
         {
-            Parse(raw, defaultLanguage, player, spans);
+            Parse(raw, defaultLanguage, reader, spans);
         }
         return spans;
     }
@@ -91,9 +91,9 @@ public static class LanguageText
     // One run's static display form for a RichTextLabel: scrambled by the
     // player's knowledge, escaped, narration in italics and input in bold —
     // exactly as RenderBbcode draws it.
-    public static string SpanBbcode(Span span, Player player)
+    public static string SpanBbcode(Span span, ILanguageReader reader)
     {
-        return WrapSpanBbcode(span, EscapeBbcode(ScrambleFor(span.Text, span.Language, player)));
+        return WrapSpanBbcode(span, EscapeBbcode(ScrambleFor(span.Text, span.Language, reader)));
     }
 
     // Wraps already-escaped run text in its run's style.
@@ -113,7 +113,7 @@ public static class LanguageText
     // Display form of `raw` for `player`: markup removed, each span
     // scrambled by the player's knowledge of that span's language.
     // `defaultLanguage` is the language of everything outside a span.
-    public static string Render(string raw, LanguageData defaultLanguage, Player player)
+    public static string Render(string raw, LanguageData defaultLanguage, ILanguageReader reader)
     {
         if (string.IsNullOrEmpty(raw))
         {
@@ -121,26 +121,26 @@ public static class LanguageText
         }
         if (raw.IndexOf('[') < 0)
         {
-            return ScrambleFor(raw, defaultLanguage, player);
+            return ScrambleFor(raw, defaultLanguage, reader);
         }
-        if (player == null)
+        if (reader == null)
         {
             return Strip(raw, null);
         }
 
         List<Span> spans = new List<Span>();
-        Parse(raw, defaultLanguage, player, spans);
+        Parse(raw, defaultLanguage, reader, spans);
         StringBuilder sb = new StringBuilder(raw.Length);
         for (int i = 0; i < spans.Count; i++)
         {
-            sb.Append(ScrambleFor(spans[i].Text, spans[i].Language, player));
+            sb.Append(ScrambleFor(spans[i].Text, spans[i].Language, reader));
         }
         return sb.ToString();
     }
 
     // Render for a RichTextLabel with bbcode_enabled: narration wrapped in
     // [i], and every authored '[' escaped so a line can't inject BBCode.
-    public static string RenderBbcode(string raw, LanguageData defaultLanguage, Player player)
+    public static string RenderBbcode(string raw, LanguageData defaultLanguage, ILanguageReader reader)
     {
         if (string.IsNullOrEmpty(raw))
         {
@@ -148,15 +148,15 @@ public static class LanguageText
         }
         if (raw.IndexOf('[') < 0)
         {
-            return EscapeBbcode(ScrambleFor(raw, defaultLanguage, player));
+            return EscapeBbcode(ScrambleFor(raw, defaultLanguage, reader));
         }
 
         List<Span> spans = new List<Span>();
-        Parse(raw, defaultLanguage, player, spans);
+        Parse(raw, defaultLanguage, reader, spans);
         StringBuilder sb = new StringBuilder(raw.Length + 16);
         for (int i = 0; i < spans.Count; i++)
         {
-            sb.Append(SpanBbcode(spans[i], player));
+            sb.Append(SpanBbcode(spans[i], reader));
         }
         return sb.ToString();
     }
@@ -169,9 +169,9 @@ public static class LanguageText
     // Fraction of `raw` the player understands, in [0, 1] — per-span
     // ComputeComprehension weighted by how many word tokens each span is.
     // Drives ConversationVisibility's soft gate on response options.
-    public static float Comprehension(string raw, LanguageData defaultLanguage, Player player, float grammarWeight)
+    public static float Comprehension(string raw, LanguageData defaultLanguage, ILanguageReader reader, float grammarWeight)
     {
-        if (string.IsNullOrEmpty(raw) || player == null)
+        if (string.IsNullOrEmpty(raw) || reader == null)
         {
             return 1f;
         }
@@ -179,11 +179,11 @@ public static class LanguageText
         {
             return defaultLanguage == null
                 ? 1f
-                : TextScrambler.ComputeComprehension(raw, defaultLanguage, player.GetLanguageCoverage(defaultLanguage), grammarWeight);
+                : TextScrambler.ComputeComprehension(raw, defaultLanguage, reader.GetLanguageCoverage(defaultLanguage), grammarWeight);
         }
 
         List<Span> spans = new List<Span>();
-        Parse(raw, defaultLanguage, player, spans);
+        Parse(raw, defaultLanguage, reader, spans);
         float weighted = 0f;
         int totalWeight = 0;
         for (int i = 0; i < spans.Count; i++)
@@ -193,7 +193,7 @@ public static class LanguageText
                 continue;
             }
             LanguageData lang = spans[i].Language;
-            LanguageCoverage coverage = player.GetLanguageCoverage(lang);
+            LanguageCoverage coverage = reader.GetLanguageCoverage(lang);
             float score = TextScrambler.ComputeComprehension(spans[i].Text, lang, coverage, grammarWeight, out int weight);
             weighted += score * weight;
             totalWeight += weight;
@@ -203,7 +203,7 @@ public static class LanguageText
 
     // `raw` with every span tag removed and every token resolved for `player`
     // — the line as it reads to someone fluent in everything.
-    public static string Strip(string raw, Player player)
+    public static string Strip(string raw, ILanguageReader reader)
     {
         if (string.IsNullOrEmpty(raw) || raw.IndexOf('[') < 0)
         {
@@ -227,7 +227,7 @@ public static class LanguageText
                 }
                 if (TextMarkup.StartsAt(raw, i, TextMarkup.PlayerName))
                 {
-                    sb.Append(ResolvePlayerName(player));
+                    sb.Append(ResolvePlayerName(reader));
                     i += TextMarkup.PlayerName.Length;
                     continue;
                 }
@@ -276,9 +276,9 @@ public static class LanguageText
     // Malformed markup is reported and then treated as the default language
     // rather than dropping the line — the author sees the error with the text
     // still legible.
-    static void Parse(string raw, LanguageData defaultLanguage, Player player, List<Span> spans)
+    static void Parse(string raw, LanguageData defaultLanguage, ILanguageReader reader, List<Span> spans)
     {
-        SimData simData = player?.Sim?.SimData;
+        SimData simData = reader?.SimData;
         LanguageData current = defaultLanguage;
         ESpanKind open = ESpanKind.None;
         int spanStart = 0;
@@ -339,7 +339,7 @@ public static class LanguageText
             if (TextMarkup.StartsAt(raw, i, TextMarkup.PlayerName))
             {
                 AddSpan(spans, raw, spanStart, i, current, open == ESpanKind.Narration);
-                spans.Add(new Span(ResolvePlayerName(player), null, ESpan.PlayerName));
+                spans.Add(new Span(ResolvePlayerName(reader), null, ESpan.PlayerName));
                 i += TextMarkup.PlayerName.Length;
                 spanStart = i;
                 continue;
@@ -430,20 +430,20 @@ public static class LanguageText
         return Loc.Get(Loc.Keys.controls_unbound);
     }
 
-    static string ResolvePlayerName(Player player)
+    static string ResolvePlayerName(ILanguageReader reader)
     {
-        return player != null ? player.PlayerName : Player.FALLBACK_NAME;
+        return reader != null ? reader.PlayerName : Player.FALLBACK_NAME;
     }
 
     // One span's display form. No language, no player, or full fluency all
     // mean "as authored"; this is the shape every call site used to spell out
     // for itself before spans existed.
-    static string ScrambleFor(string text, LanguageData language, Player player)
+    static string ScrambleFor(string text, LanguageData language, ILanguageReader reader)
     {
-        if (language == null || player == null || string.IsNullOrEmpty(text))
+        if (language == null || reader == null || string.IsNullOrEmpty(text))
         {
             return text;
         }
-        return TextScrambler.Scramble(text, language, player.GetLanguageCoverage(language));
+        return TextScrambler.Scramble(text, language, reader.GetLanguageCoverage(language));
     }
 }

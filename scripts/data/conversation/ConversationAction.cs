@@ -17,7 +17,7 @@ using Godot;
 // unread branch or chooser entirely.
 //
 // An action that needs the player before the conversation goes on calls
-// ctx.controller.Hold() and Release() once answered (NamePlayerAction); what
+// ctx.runner.Hold() and Release() once answered (NamePlayerAction); what
 // follows the actions waits for it.
 //
 // The runtime calls Execute once per traversal; idempotency /

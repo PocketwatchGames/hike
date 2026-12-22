@@ -59,6 +59,9 @@ public partial class DialogueEditorData : Resource
 	[Export] public string collapseGlyph = "-";
 	// {0} is a branch.
 	[Export] public string gotoFormat = "-> {0}";
+	// The preview's: play again from the start chosen, and move past a paragraph.
+	[Export] public string restartGlyph = "|<";
+	[Export] public string continueGlyph = "...";
 
 	// Tooltips. {0} is a command in plain English, a language or a count.
 	[Export] public string choiceHint = "The player says this";
@@ -83,7 +86,7 @@ public partial class DialogueEditorData : Resource
 	[Export] public string collapseHint = "Show only its name";
 	[Export] public string expandToLinkHint = "Opened '{0}': drag from the line you mean";
 
-	public IEnumerable<string> Glyphs => new[] { choiceGlyph, startGlyph, completeGlyph, conditionGlyph, endsGlyph, undismissableGlyph, scriptedGlyph, problemGlyph, vocalizeGlyph, gripGlyph, expandGlyph, collapseGlyph, gotoFormat };
+	public IEnumerable<string> Glyphs => new[] { choiceGlyph, startGlyph, completeGlyph, conditionGlyph, endsGlyph, undismissableGlyph, scriptedGlyph, problemGlyph, vocalizeGlyph, gripGlyph, expandGlyph, collapseGlyph, gotoFormat, restartGlyph, continueGlyph };
 
 	public DialogueLimits Limits => new DialogueLimits { TargetWords = targetWords, CeilingWords = ceilingWords };
 

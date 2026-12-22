@@ -23,7 +23,7 @@ public partial class KillSpeakerAction : ConversationAction
         }
         // Close before killing — the follow-up branch / chooser would otherwise
         // anchor to a mob that's already a corpse.
-        ctx.controller?.Close();
+        ctx.runner?.Close();
         mob.Kill();
     }
 }

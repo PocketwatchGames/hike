@@ -1,0 +1,81 @@
+[gd_scene format=3 uid="uid://okw6u4unlnwx"]
+
+[ext_resource type="Script" uid="uid://nr73j1nkw48vc" path="res://scripts/authoring/dialogue/DialoguePreview.cs" id="1"]
+[ext_resource type="Resource" uid="uid://vwejw0habed3" path="res://resources/data/default_sim_data.tres" id="2"]
+[ext_resource type="PackedScene" uid="uid://bd28kw80duty" path="res://scenes/authoring/dialogue/dialogue_preview_line.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://bpr16yjc4tmq5" path="res://scenes/authoring/dialogue/dialogue_preview_choice.tscn" id="4"]
+[ext_resource type="PackedScene" uid="uid://ch4i1q7e865oa" path="res://scenes/authoring/dialogue/dialogue_preview_value.tscn" id="5"]
+
+[node name="DialoguePreview" type="VBoxContainer" node_paths=PackedStringArray("from", "restartButton", "scroll", "transcript", "choices", "continueButton", "speakerPicker", "languages", "variables")]
+custom_minimum_size = Vector2(400, 0)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("1")
+simData = ExtResource("2")
+from = NodePath("Toolbar/From")
+restartButton = NodePath("Toolbar/Restart")
+scroll = NodePath("Split/Play/Scroll")
+transcript = NodePath("Split/Play/Scroll/Transcript")
+choices = NodePath("Split/Play/Choices")
+continueButton = NodePath("Split/Play/Continue")
+speakerPicker = NodePath("Toolbar/Speaker")
+languages = NodePath("Split/State/Values/Languages")
+variables = NodePath("Split/State/Values/Variables")
+lineScene = ExtResource("3")
+choiceScene = ExtResource("4")
+valueScene = ExtResource("5")
+
+[node name="Toolbar" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="From" type="OptionButton" parent="Toolbar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Restart" type="Button" parent="Toolbar"]
+layout_mode = 2
+
+[node name="Speaker" type="OptionButton" parent="Toolbar"]
+layout_mode = 2
+
+[node name="Split" type="HSplitContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Play" type="VBoxContainer" parent="Split"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Split/Play"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Transcript" type="VBoxContainer" parent="Split/Play/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Choices" type="VBoxContainer" parent="Split/Play"]
+layout_mode = 2
+
+[node name="Continue" type="Button" parent="Split/Play"]
+layout_mode = 2
+size_flags_horizontal = 8
+
+[node name="State" type="ScrollContainer" parent="Split"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Values" type="VBoxContainer" parent="Split/State"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Languages" type="VBoxContainer" parent="Split/State/Values"]
+layout_mode = 2
+
+[node name="Line" type="HSeparator" parent="Split/State/Values"]
+layout_mode = 2
+
+[node name="Variables" type="VBoxContainer" parent="Split/State/Values"]
+layout_mode = 2

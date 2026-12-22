@@ -2706,6 +2706,15 @@ public static class CVars
     // with a folder instead of 1, it also saves pictures of the screen there.
     public static CVarString dialogueCheck = new CVarString("dialogue_check", "");
 
+    // Plays every compiled conversation through the game's conversation panel,
+    // from its opening and from each branch, and checks what runs against the
+    // data; then quits. Needs a world:
+    // `-- "autostart 1" "exec_delay 4" "exec conversation_check"`.
+    public static CVar conversationCheck = new CVar("conversation_check", (cvar) =>
+    {
+        ConversationCheck.Start();
+    });
+
     // Unattended driver for the setup verbs. CLI cvar args run in Main._Ready,
     // before a world exists, so a launch line cannot call tp / spawn / give /
     // setup directly — they need a running game. `exec` holds a semicolon-

@@ -15,7 +15,9 @@ public partial class ConversationCondition : Resource
     // and previews. Empty: its class's own wording is shown.
     [Export(PropertyHint.MultilineText)] public string description = "";
 
-    public virtual bool Evaluate(ConversationContext ctx)
+    // Reads only `world`, so the dialogue editor's preview can ask it of simulated
+    // state as the game asks it of the real one.
+    public virtual bool Evaluate(IConversationWorld world)
     {
         GD.PushError($"ConversationCondition subclass '{GetType().Name}' did not override Evaluate");
         return false;

@@ -7,6 +7,6 @@ public partial class VocalizeAction : ConversationAction
 {
     public override void Execute(ConversationContext ctx)
     {
-        ctx.controller?.Vocalize();
+        ctx.runner?.Vocalize();
     }
 }

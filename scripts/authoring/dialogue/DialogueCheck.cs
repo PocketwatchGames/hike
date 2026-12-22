@@ -133,6 +133,7 @@ public sealed class DialogueCheck
 		await CheckPickers();
 		await CheckScriptView();
 		await CheckGraph();
+		await CheckPreview();
 		await CheckBrokenId();
 		await CheckRenaming();
 		await CheckSaving();
@@ -307,7 +308,7 @@ public sealed class DialogueCheck
 	async Task CheckScriptView()
 	{
 		DialogueScriptView view = _editor.scriptView;
-		_editor.centre.CurrentTab = _editor.rowList.GetIndex();
+		_editor.centre.CurrentTab = _editor.preview.GetIndex();
 		await Press(Key.Tab, ctrl: true);
 		Expect(_editor.centre.GetCurrentTabControl() == view, "Ctrl+Tab did not go round to the script view");
 
@@ -978,6 +979,164 @@ public sealed class DialogueCheck
 			Screen.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = button, Factor = 1, Pressed = pressed });
 		}
 		await Settle();
+	}
+
+	// ---- The preview ---------------------------------------------------------------------
+
+	// Every character plays from its opening and from every branch, through to its
+	// end on the first choice each time; every action it hands over is listed and
+	// none is run; and setting a variable or a language changes the choices shown.
+	async Task CheckPreview()
+	{
+		DialoguePreview view = _editor.preview;
+		_editor.centre.CurrentTab = view.GetIndex();
+		await Settle();
+		Dictionary<string, (DateTime, string)> before = Everything();
+		int plays = 0;
+		int presses = 0;
+		foreach (DialogueFile file in new List<DialogueFile>(Workspace.Files))
+		{
+			await SelectCharacter(file);
+			DialogueCharacter character = Workspace.CharacterOf(file);
+			Expect(view.from.ItemCount == character.Branches.Count + 1, $"{file.Character}: the preview offers {view.from.ItemCount - 1} start points for {character.Branches.Count} branches");
+			for (int start = 0; start < view.from.ItemCount; start++)
+			{
+				view.from.Select(start);
+				view.from.EmitSignal(OptionButton.SignalName.ItemSelected, start);
+				await Settle();
+				string where = $"{file.Character} from {view.from.GetItemText(start)}";
+				ConversationRunner runner = view.Runner;
+				if (runner == null)
+				{
+					Fail($"{where}: did not compile");
+					continue;
+				}
+				if (start > 0)
+				{
+					Expect(runner.IsOpen || view.ActionsHanded > 0, $"{where}: nothing played");
+					Expect(runner.Branch?.name == view.from.GetItemText(start), $"{where}: played '{runner.Branch?.name}'");
+				}
+				plays++;
+				for (int step = 0; step < 60 && runner.IsOpen; step++)
+				{
+					ExpectShownLine(view, where);
+					if (runner.CanAdvance)
+					{
+						await Click(view.continueButton);
+					}
+					else if (runner.CanPick)
+					{
+						DialoguePreviewChoice first = new List<DialoguePreviewChoice>(view.Choices()).Find(c => !c.button.Disabled);
+						if (first == null)
+						{
+							Fail($"{where}: a chooser with nothing to pick is still open");
+							break;
+						}
+						await Click(first.button);
+					}
+					else
+					{
+						break;
+					}
+					presses++;
+				}
+				Expect(view.ActionsListed == view.ActionsHanded, $"{where}: listed {view.ActionsListed} of the {view.ActionsHanded} actions handed over");
+			}
+		}
+		Expect(!Workspace.HasUnsaved, "playing changed a file");
+		ExpectChanged(before, "playing every conversation");
+		GD.Print($"{Tag} the preview played {plays} times through {presses} presses, listing every action and running none");
+
+		// A language's percent picks between festering_man's two answers.
+		DialogueFile man = await Open("festering_man");
+		LanguageData scritch = null;
+		foreach (LanguageData language in view.LanguageRows.Keys)
+		{
+			if (language.id == "scritch")
+			{
+				scritch = language;
+			}
+		}
+		Expect(scritch != null, "the preview has no row for scritch");
+		view.LanguageRows[scritch].number.Value = 0;
+		await PlayTo(view, "greeting");
+		await Picture("preview_festering_man");
+		Expect(ConditionPassed(view, "Your language is foreign") == true && ConditionPassed(view, "Aye. Even") == false,
+			"at 0% scritch the preview does not offer only the common-tongue answer");
+		int listed = view.ActionsListed;
+		view.LanguageRows[scritch].number.Value = 80;
+		await Settle();
+		Expect(ConditionPassed(view, "Your language is foreign") == false && ConditionPassed(view, "Aye. Even") == true,
+			"at 80% scritch the preview does not offer only the scritch answer");
+		Expect(view.ActionsListed == listed, "changing a language ran the chooser's actions again");
+		await Picture("preview_festering_man_80");
+
+		// A variable picks between two others, and is set by the row's tick. The
+		// answers are in scritch, which the comprehension gate hides at 0%.
+		view.LanguageRows[scritch].number.Value = 100;
+		await PlayTo(view, "greeting_return");
+		Expect(ConditionPassed(view, "One of my mates") == true && ConditionPassed(view, "My last crewmate") == false,
+			"with antica_dead_friend_found unset the preview offers the wrong answers");
+		(DialoguePreviewValue row, DialoguePlaybackVariable variable) found = new List<(DialoguePreviewValue Row, DialoguePlaybackVariable Variable)>(view.VariableRows)
+			.Find(v => v.Variable.Id == "antica_dead_friend_found");
+		Expect(found.row != null, "the preview has no row for antica_dead_friend_found");
+		if (found.row != null)
+		{
+			await Click(found.row.tick);
+			Expect(ConditionPassed(view, "One of my mates") == false && ConditionPassed(view, "My last crewmate") == true,
+				"ticking antica_dead_friend_found did not change the answers offered");
+			await Picture("preview_festering_man_variable");
+			await Click(found.row.tick);
+		}
+		view.LanguageRows[scritch].number.Value = 0;
+		Expect(!man.IsUnsaved, "the preview's state changed the file");
+		ExpectChanged(before, "setting the preview's state");
+	}
+
+	// Plays from `branch` to its chooser.
+	async Task PlayTo(DialoguePreview view, string branch)
+	{
+		for (int i = 0; i < view.from.ItemCount; i++)
+		{
+			if (view.from.GetItemText(i) == branch)
+			{
+				view.from.Select(i);
+				view.from.EmitSignal(OptionButton.SignalName.ItemSelected, i);
+			}
+		}
+		await Settle();
+		for (int step = 0; step < 20 && view.Runner != null && view.Runner.CanAdvance; step++)
+		{
+			await Click(view.continueButton);
+		}
+		Expect(view.Runner != null && view.Runner.CanPick, $"playing '{branch}' did not reach its choices");
+	}
+
+	// Whether the choice starting `text` passed its condition; null when not shown.
+	static bool? ConditionPassed(DialoguePreview view, string text)
+	{
+		foreach (DialoguePreviewChoice choice in view.Choices())
+		{
+			if (choice.button.Text.StartsWith(text))
+			{
+				return choice.Choice.Visibility.ConditionPassed;
+			}
+		}
+		return null;
+	}
+
+	// The paragraph on screen is the line's text as the game renders it.
+	void ExpectShownLine(DialoguePreview view, string where)
+	{
+		ConversationRunner runner = view.Runner;
+		if (!runner.HasLine)
+		{
+			return;
+		}
+		string want = LanguageText.RenderBbcode(view.World.Text(runner.CurrentLine.locKey), runner.NpcLanguage, view.World);
+		DialoguePreviewLine shown = view.Paragraph;
+		Expect(shown != null && shown.text.Text == want && new List<DialoguePreviewLine>(view.Transcript()).Contains(shown),
+			$"{where}: shows '{shown?.text.Text}' for {runner.CurrentLine.locKey}, which renders '{want}'");
 	}
 
 	async Task CheckBrokenId()

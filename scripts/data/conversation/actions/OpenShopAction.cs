@@ -26,7 +26,7 @@ public partial class OpenShopAction : ConversationAction
         // Close the conversation panel first so it doesn't overlay the
         // merchant screen — the controller's _onClose still fires on the
         // caller normally.
-        ctx.controller?.Close();
+        ctx.runner?.Close();
         mob.OpenMerchantScreen(trading, onClose: null);
     }
 }

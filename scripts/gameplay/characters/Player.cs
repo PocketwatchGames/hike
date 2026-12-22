@@ -15,7 +15,7 @@ public enum EWaterState
 // gear without a spawned node. It belongs on PlayerState, with the node
 // presenting it. Blocked mainly by Inventory's owner-node events.
 [GlobalClass]
-public partial class Player : CharacterBody3D, IHudAnchored
+public partial class Player : CharacterBody3D, IHudAnchored, ILanguageReader
 {
 	[Export] public PlayerData data;
 	// The movement capsule, read for its crown height by the step-up headroom ray.
@@ -657,6 +657,7 @@ public partial class Player : CharacterBody3D, IHudAnchored
 	public bool IsInWater => _waterState != EWaterState.None;
 	public bool HasDamagingStatusEffect => _statusEffects?.HasDamagingEffect ?? false;
 	public Sim Sim => _world;
+	SimData ILanguageReader.SimData => _world?.SimData;
 	public Inventory Inventory => _inventory;
 	// The active member's roster knowledge store (provisional field knowledge),
 	// or null before the roster exists. Language learning writes here and combines

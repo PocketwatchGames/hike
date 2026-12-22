@@ -12,8 +12,9 @@
 [ext_resource type="Script" uid="uid://p18tsbdxigfr2" path="res://scripts/authoring/dialogue/DialogueCharacterHeader.cs" id="10"]
 [ext_resource type="PackedScene" uid="uid://1u2k0e8aqpwsr" path="res://scenes/authoring/dialogue/dialogue_field.tscn" id="11"]
 [ext_resource type="PackedScene" uid="uid://b1bdwqv1tyb8a" path="res://scenes/authoring/dialogue/dialogue_graph_view.tscn" id="12"]
+[ext_resource type="PackedScene" uid="uid://okw6u4unlnwx" path="res://scenes/authoring/dialogue/dialogue_preview.tscn" id="13"]
 
-[node name="DialogueEditor" type="Control" node_paths=PackedStringArray("characterList", "rowList", "scriptView", "graphView", "characterHeader", "centre", "inspector", "problemsPanel", "backButton", "saveButton", "undoButton", "redoButton", "status", "diskBar", "diskLabel", "reloadButton", "keepButton", "diskTimer", "picker", "namePrompt", "message", "question", "unsavedQuestion")]
+[node name="DialogueEditor" type="Control" node_paths=PackedStringArray("characterList", "rowList", "scriptView", "graphView", "preview", "characterHeader", "centre", "inspector", "problemsPanel", "backButton", "saveButton", "undoButton", "redoButton", "status", "diskBar", "diskLabel", "reloadButton", "keepButton", "diskTimer", "picker", "namePrompt", "message", "question", "unsavedQuestion")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -26,6 +27,7 @@ characterList = NodePath("Margin/Column/Views/Top/CharacterList")
 rowList = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre/Rows")
 scriptView = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre/Script")
 graphView = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre/Graph")
+preview = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre/Play")
 characterHeader = NodePath("Margin/Column/Views/Top/Rows/Middle/Character")
 centre = NodePath("Margin/Column/Views/Top/Rows/Middle/Centre")
 inspector = NodePath("Margin/Column/Views/Top/Rows/Inspector")
@@ -175,6 +177,11 @@ metadata/_tab_index = 1
 visible = false
 layout_mode = 2
 metadata/_tab_index = 2
+
+[node name="Play" parent="Margin/Column/Views/Top/Rows/Middle/Centre" instance=ExtResource("13")]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 3
 
 [node name="Inspector" parent="Margin/Column/Views/Top/Rows" instance=ExtResource("5")]
 layout_mode = 2

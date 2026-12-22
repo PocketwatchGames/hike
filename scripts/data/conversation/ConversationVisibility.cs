@@ -33,13 +33,14 @@ public static class ConversationVisibility
     // Callers pre-compute this once per chooser pass so we don't re-walk
     // the branch text for every response. `grammarWeight` comes from
     // SimData.LanguageGrammarWeight.
-    public static float ComputeBranchComprehension(ConversationBranch branch, LanguageData language, Player player, float grammarWeight)
+    public static float ComputeBranchComprehension(ConversationBranch branch, LanguageData language, IConversationWorld world, float grammarWeight)
     {
         if (branch?.lines == null || branch.lines.Count == 0)
         {
             return 1f;
         }
-        if (player == null)
+        ILanguageReader reader = world.Reader;
+        if (reader == null)
         {
             return 1f;
         }
@@ -53,12 +54,12 @@ public static class ConversationVisibility
             {
                 continue;
             }
-            string text = Loc.Get(key);
+            string text = world.Text(key);
             if (string.IsNullOrEmpty(text))
             {
                 continue;
             }
-            sum += LanguageText.Comprehension(text, language, player, grammarWeight);
+            sum += LanguageText.Comprehension(text, language, reader, grammarWeight);
             validLines++;
         }
         return validLines > 0 ? sum / validLines : 1f;
@@ -101,13 +102,13 @@ public static class ConversationVisibility
     // is the pre-computed branch score from ComputeBranchComprehension;
     // pass 1f to skip the branch factor entirely. `grammarWeight` comes
     // from SimData.LanguageGrammarWeight.
-    public static ResponseVisibilityResult Compute(ConversationResponse response, ConversationContext ctx, LanguageData branchLanguage, LanguageData playerLanguage, float branchComprehension, float grammarWeight, float visibilityFloor)
+    public static ResponseVisibilityResult Compute(ConversationResponse response, IConversationWorld world, LanguageData branchLanguage, LanguageData playerLanguage, float branchComprehension, float grammarWeight, float visibilityFloor)
     {
         if (response == null)
         {
             return new(false, false, 0f, 0f);
         }
-        if (response.condition != null && !response.condition.Evaluate(ctx))
+        if (response.condition != null && !response.condition.Evaluate(world))
         {
             return new(false, false, 0f, 0f);
         }
@@ -121,14 +122,15 @@ public static class ConversationVisibility
         {
             return new(true, true, 1f, 0f);
         }
-        if (ctx.player == null)
+        ILanguageReader reader = world.Reader;
+        if (reader == null)
         {
             return new(true, true, 1f, 0f);
         }
         LanguageData lang = response.ResolveLanguage(playerLanguage, branchLanguage);
 
-        string text = Loc.Get(key);
-        float responseComprehension = LanguageText.Comprehension(text, lang, ctx.player, grammarWeight);
+        string text = world.Text(key);
+        float responseComprehension = LanguageText.Comprehension(text, lang, reader, grammarWeight);
         // Min(branch, response) — the bottleneck axis caps visibility.
         // Cleaner falloff than the product (50% × 50% = 25%) while still
         // gating responses behind whichever side the player understands

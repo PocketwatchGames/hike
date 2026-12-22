@@ -18,6 +18,7 @@ public partial class DialogueEditor : Control
 	[Export] public DialogueRowList rowList;
 	[Export] public DialogueScriptView scriptView;
 	[Export] public DialogueGraphView graphView;
+	[Export] public DialoguePreview preview;
 	[Export] public DialogueCharacterHeader characterHeader;
 	// The views of the selected character's rows, one at a time.
 	[Export] public TabContainer centre;
@@ -54,7 +55,7 @@ public partial class DialogueEditor : Control
 	// What the views show beside a line. Made with the workspace.
 	public DialogueMarks Marks { get; private set; }
 
-	IReadOnlyList<IDialogueView> Views => new IDialogueView[] { characterList, characterHeader, rowList, scriptView, graphView, inspector, problemsPanel };
+	IReadOnlyList<IDialogueView> Views => new IDialogueView[] { characterList, characterHeader, rowList, scriptView, graphView, preview, inspector, problemsPanel };
 
 	readonly DialogueScriptNames _scriptNames = new DialogueScriptNames();
 	DialogueFile _conflict;

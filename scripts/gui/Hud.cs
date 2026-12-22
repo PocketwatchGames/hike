@@ -445,6 +445,9 @@ public partial class Hud : Control
 	public bool IsTextPanelOpen => (_dialoguePanel != null && _dialoguePanel.IsOpen)
 		|| (_bookPage != null && _bookPage.IsOpen);
 
+	// The conversation panel. For checks (ConversationCheck).
+	public ConversationController Conversations => _dialoguePanel;
+
 	public void ShowConversation(ConversationData conversation, ConversationContext ctx, System.Action onClose = null)
 	{
 		_dialoguePanel?.Show(conversation, ctx, onClose);

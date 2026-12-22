@@ -578,3 +578,52 @@ The glyphs, hints and mark colours moved from `DialogueScriptView` to `DialogueE
 - **Step 9 (search and shop lines):** shop lines are not in the graph; the script view has them.
 - **Not tried:** a character with dozens of branches. The automatic layout does nothing about crossing links; Arrange plus hand placement is the remedy, which Andy accepted.
 - **A collapsed node's port sits under its title**, on a thin body, because a `GraphNode` port belongs to a child, not the title bar.
+
+## Step 8: runner and preview
+
+The flow of a conversation is now `ConversationRunner` (`scripts/data/conversation/`), which knows nothing of the screen. `ConversationController` is its host in the game: it types the lines into the speech bubble, builds the choice buttons and runs the actions the runner hands it. The centre has a fourth tab, **Play**, the preview, which is a second host of the same runner over a simulated world. It plays the actions as a list and runs none.
+
+What the preview does:
+
+- **It plays the rows as they stand, saved or not.** Each play compiles the character in memory with `DialogueTresWriter` (the build's own writer), writes it to `user://dialogue_preview/`, and loads it with the resource cache off. So the preview plays the same `ConversationData` the game would load after a build, with the same conditions, visibility gate and text rendering. A character with an error does not play, and the first error is shown instead.
+- **From** (the toolbar's first picker) plays from the opening (`Start`) or from any branch, as a world script opens one (`openAt`). `|<` plays again. It turns yellow when the rows changed since the play began. Choosing a character plays it.
+- **The transcript** shows each branch's name as it starts, then each paragraph as `LanguageText.RenderBbcode` renders it for the simulated player, the choice picked (`>`), every action at the moment it would fire (`»` or `«` and its written form, with the plain English and "Not run in the preview" in the tooltip; vocalize is `!`) and the end (`×`, with the reason in the tooltip). Clicking any line selects its row. Each paragraph selects its row as it plays, so the inspector and the other views follow.
+- **Every choice of a chooser is listed.** One the player would not see is a disabled button, with the reason beside it: `? <condition>` when its condition failed, or `<score>/<roll>%` when comprehension hides it (and in grey when it is shown, so the gate can be read either way).
+- **The state panel** (right) has a row per language in `SimData.languages` except the common tongue (percent learned, 0 to 100), then one per variable the character tests or writes, in file order: a tick box for a true/false one, a number for a counter. The **speaker** picker in the toolbar sets the speaker's own tongue. It defaults to the language of the `NpcData` that speaks this conversation (`DialogueSpeakers`), and changing it plays again. Changing a percent or a variable re-renders the paragraph on screen and re-scores the chooser **without** firing its actions again.
+- **Variable writes apply** to the preview's own `ScriptVariableBank`, and the panel shows them. **The state carries over** from one play to the next, so playing through and then from the start shows the return greeting; untick or reset a value by hand to start fresh. **An action that closes the conversation in the game** (`open_shop`, `recruit_to_party`, `kill_speaker`, `CommandRegistry` flow `Closes`) is listed and then ends the preview, as it would end the conversation. A hold (`name_player`, `change_appearance`) is listed and does not hold.
+
+### What was built
+
+**Runtime**, refactored with no change to how the game plays:
+
+| File | What it does |
+| --- | --- |
+| `ConversationRunner.cs` | The flow, moved out of `ConversationController` in the same order: the host opens before the entry's actions; a paragraph is rendered as it begins, then its `on start` cell; `on complete` on the press past it; the chooser is scored, shown, then each visible choice's `on start` (stopping if one closed it); a pick sets the player's tongue, runs its `on complete`, then follows. Every action of a cell runs even after one closes the conversation. Holds count, and a release resumes. `IConversationHost` is what a host does, and `ConversationActionCall` an action with its moment and the line, choice or entry it is on |
+| `IConversationWorld.cs` | What a conversation reads: text by key, the player's languages (`ILanguageReader`), the variables, the speaker's tongue, `SimData`. `ConversationContext` is the game's |
+| `ILanguageReader.cs` (`scripts/utils/`) | What `LanguageText` needs of a reader: coverage and percent learned per language, the player's name, `SimData`. `Player` implements it, and so does the preview |
+| `ConversationController.cs` | The host: bubble, buttons, name box, input; `Run` executes the action. `Accept` / `Cancel` are the presses, public for checks with `Runner`, `ShownLine`, `ChoiceButtons` and `onActionRun` |
+| conditions, `ConversationVisibility.cs`, `LanguageText.cs` | Take `IConversationWorld` / `ILanguageReader` instead of the context and `Player` |
+| `NamePlayerAction`, `ChangeAppearanceAction`, `OpenShopAction`, `RecruitToPartyAction`, `KillSpeakerAction`, `VocalizeAction` | Hold, release, close and vocalize through `ctx.runner` |
+
+**The model**, plain C#, in `scripts/data/conversation/authoring/`: `DialoguePlayback.cs` (the variables a character tests and writes, in file order; the model entry, paragraph or choice behind each compiled piece, by position, which the compiler keeps) and `DialogueSpeakers.cs` (the language of the `NpcData` that speaks each conversation). Tests: `tools/dialogue_tests/PlaybackTests.cs`, including one that compiles every character and holds each compiled entry, line, choice and action cell to its model piece.
+
+**The screen**, in `scripts/authoring/dialogue/` and `scenes/authoring/dialogue/`: `DialoguePreview` (the view and host), `DialoguePreviewWorld` (the simulated world), `DialoguePreviewLine`, `DialoguePreviewChoice`, `DialoguePreviewValue`, each with a scene. `restartGlyph` (`|<`) and `continueGlyph` (`...`) are new on `DialogueEditorData`.
+
+**Checks:**
+
+- **`conversation_check`** (new, `scripts/gui/ConversationCheck.cs`): in a running game (`-- "autostart 1" "exec_delay 4" "exec conversation_check"`), puts an NPC beside the player for every compiled conversation in every world, opens it through the real controller from its opening and from every branch, and presses accept and picks choices (rotating through them) until it ends, putting away a name box or appearance screen when one holds it. After every press it holds what the controller ran against what the data says that press fires, in order (the paragraph's `on complete` or the choice's, then the next paragraph's `on start` or every visible choice's), and the line on screen against `LanguageText.RenderBbcode` of the paragraph's text. The opening must be the first entry whose condition passes. Today: `24 conversation(s), 122 run(s), 1619 press(es), 207 action(s) in order`, ~40s with a cached world. Actions run for real, so `disable:` / `reappear:` naming another world's placements log errors there; those are expected.
+- **`dialogue_check`** now also plays every character in the preview from its opening and from every branch to its end, checking each paragraph shows the rendered text, the branch started is the one picked, and every action handed over is listed; that playing wrote nothing; and, on `festering_man`, that 0% and 80% scritch offer opposite answers of the `language` group and a ticked `antica_dead_friend_found` swaps the `mates` answers, without re-listing any action. Ctrl+Tab now goes round from Play to Script.
+
+### Differences from the spec
+
+- **One runner per conversation.** The old controller kept a continuation from the last conversation, which a conversation opened while another was held could inherit. A runner now lives exactly as long as its conversation; opening one while another is up closes the old one first, as before.
+- **The preview simulates closing.** The spec says actions never run; a closing action still ends the preview, since the game would show nothing after it and playing on would mislead.
+- **Standing lines (`WorldScriptApi.Say`) do not use the controller** and never did. They are unchanged, and the check does not drive them.
+- **The preview's player is unnamed** (`Player.FALLBACK_NAME`), so `[player_name]` reads that.
+- **Not done:** highlighting the playing line in the graph.
+
+### For the next steps
+
+- **Step 9 (search and shop lines):** `shop:` rows compile to `ConversationData.shopLines`, which the runner never plays. A shop-lines form can preview a moment's line with `LanguageText.RenderBbcode(world.Text(key), speakerLanguage, world)` on a `DialoguePreviewWorld`, which is how the preview renders paragraphs.
+- Search results can jump with `Workspace.Select(file, row)`; the preview follows a selection only by playing.
+- **Live reload (Stage 2)** can reuse the preview's in-memory compile, and swap a running game's `ConversationData` between conversations, since nothing holds one past its runner.
