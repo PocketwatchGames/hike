@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="DialogueEditorData" format=3 uid="uid://4s4aicwalrh55"]
+
+[ext_resource type="Script" uid="uid://5jp7i1uv3f67o" path="res://scripts/authoring/dialogue/DialogueEditorData.cs" id="1"]
+
+[resource]
+script = ExtResource("1")

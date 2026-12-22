@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://ennamkvowggyk"]
+
+[ext_resource type="Script" uid="uid://u3x63p6agmoc0" path="res://scripts/authoring/dialogue/DialoguePicker.cs" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="solid"]
+bg_color = Color(0.17, 0.17, 0.2, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.5, 0.5, 0.55, 1)
+
+[node name="DialoguePicker" type="PopupPanel" node_paths=PackedStringArray("filter", "list")]
+size = Vector2i(820, 520)
+theme_override_styles/panel = SubResource("solid")
+script = ExtResource("1")
+filter = NodePath("Column/Filter")
+list = NodePath("Column/List")
+
+[node name="Column" type="VBoxContainer" parent="."]
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 816.0
+offset_bottom = 516.0
+
+[node name="Filter" type="LineEdit" parent="Column"]
+layout_mode = 2
+placeholder_text = "Filter"
+clear_button_enabled = true
+
+[node name="List" type="Tree" parent="Column"]
+layout_mode = 2
+size_flags_vertical = 3
+columns = 2
+hide_root = true
+select_mode = 1

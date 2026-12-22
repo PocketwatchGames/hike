@@ -11,6 +11,7 @@ public partial class Main : Node
 	[Export] public PackedScene gameScene;
 	[Export] public PackedScene editorScene;
 	[Export] public PackedScene worldMapPainterScene;
+	[Export] public PackedScene dialogueEditorScene;
 	[Export] public WorldGenData defaultWorldGenData;
 	// Loading overlay shown across the new-game / load-game sequence. Lives at
 	// the Main level (not inside game.tscn) so the screen is visible during
@@ -45,7 +46,8 @@ public partial class Main : Node
 	{
 		if (what == NotificationWMCloseRequest)
 		{
-			IsQuitting = true;
+			// False while a screen holds the window open to ask about unsaved work.
+			IsQuitting = GetTree().AutoAcceptQuit;
 		}
 	}
 
@@ -159,6 +161,14 @@ public partial class Main : Node
 		if (CVars.resourceCheck.Value)
 		{
 			ResourceCheck.RunAndQuit(GetTree());
+			return;
+		}
+
+		// And for the dialogue editor: every box of every conversation's rows, on a
+		// scratch copy of the data.
+		if (!string.IsNullOrEmpty(CVars.dialogueCheck.Value))
+		{
+			_ = DialogueCheck.RunAndQuit(GetTree(), this, dialogueEditorScene, CVars.dialogueCheck.Value);
 			return;
 		}
 
@@ -812,6 +822,20 @@ public partial class Main : Node
 		};
 	}
 
+	void StartDialogueEditor()
+	{
+		_currentScreen.QueueFree();
+
+		var editor = dialogueEditorScene.Instantiate<DialogueEditor>();
+		_currentScreen = editor;
+		AddChild(editor);
+		editor.onQuitToMenu += () =>
+		{
+			editor.QueueFree();
+			StartMainMenu();
+		};
+	}
+
 	void StartMainMenu()
 	{
 		// Clears loading on every path back to the menu, including the
@@ -823,6 +847,7 @@ public partial class Main : Node
 		(_currentScreen as GuiMainMenu).OnStartScenario += StartScenario;
 		(_currentScreen as GuiMainMenu).OnStartEditor += StartEditor;
 		(_currentScreen as GuiMainMenu).OnStartPainter += StartPainter;
+		(_currentScreen as GuiMainMenu).OnStartDialogueEditor += StartDialogueEditor;
 		AddChild(_currentScreen);
 	}
 

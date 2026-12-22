@@ -324,7 +324,7 @@ the scene editor's roofs it has no palette file: the tool authors the whole
 `EntityHook` (`hookEvent`, `commands`, `once`), authored on a placement's fork —
 or on a stamped scene's override of one of its entities, which is how one
 bridge's portcullis sets a flag and the others do not. `commands` is the
-conversation sheet's action-cell grammar (`ActionCommand`):
+same action-cell grammar a dialogue file uses (`CommandRegistry`, parsed by `ActionCommand`):
 `var:antica_bridge_opened=true; start_quest:find_her; some_action_file`.
 
 - **An entry offers hooks only if it raises something** (`HookEvents`; doors:
@@ -336,8 +336,8 @@ conversation sheet's action-cell grammar (`ActionCommand`):
   common entity trailer, with each hook's fired flag. Nothing scans for a name
   after the bake.
 - **A placement has no speaker**, so `npcvar:`, `spawn_loot:`, `behavior:`,
-  `reappear:` and any action file whose `ConversationAction.NeedsSpeaker` is true
-  are refused; `teach:` is refused because a lesson's identity is its source FILE
+  `reappear:` and any action file whose class needs a speaker (its descriptor in
+  `CommandRegistry`) are refused; `teach:` is refused because a lesson's identity is its source FILE
   and a hook is not one. A refused command is dropped at bake with an error; the
   panel shows the first problem under the field as it is typed
   (`IValidatedRecord`), and `worldmap_check` lists every hook and ERRORs on each.

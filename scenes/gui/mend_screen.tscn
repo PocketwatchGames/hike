@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://o674hh7i7u4fj"]
+
+[ext_resource type="Script" uid="uid://y0bysdi4ejt56" path="res://scripts/gui/MendScreen.cs" id="1_mend"]
+[ext_resource type="PackedScene" uid="uid://b4jsgyw5h7jda" path="res://scenes/gui/inventory_panel.tscn" id="2_inventory"]
+[ext_resource type="PackedScene" uid="uid://v4mo1ix03sv0" path="res://scenes/gui/button_hint.tscn" id="3_hint"]
+[ext_resource type="PackedScene" uid="uid://tts1sj10xs40" path="res://scenes/gui/item_info_panel.tscn" id="4_info"]
+
+[node name="MendScreen" type="Control" node_paths=PackedStringArray("_inventoryPanel", "_itemInfoPanel", "_hintRepair", "_hintBack")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_mend")
+_inventoryPanel = NodePath("MarginContainer/HBoxContainer/Inventory")
+_itemInfoPanel = NodePath("MarginContainer/HBoxContainer/InfoColumn/ItemInfoPanel")
+_hintRepair = NodePath("MarginContainer/ButtonHints/ButtonHintRepair")
+_hintBack = NodePath("MarginContainer/ButtonHints/ButtonHintBack")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 50
+alignment = 1
+
+[node name="InfoColumn" type="MarginContainer" parent="MarginContainer/HBoxContainer"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="ItemInfoPanel" parent="MarginContainer/HBoxContainer/InfoColumn" instance=ExtResource("4_info")]
+layout_mode = 2
+
+[node name="Inventory" parent="MarginContainer/HBoxContainer" instance=ExtResource("2_inventory")]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="ButtonHints" type="HBoxContainer" parent="MarginContainer"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_constants/separation = 30
+alignment = 1
+
+[node name="ButtonHintRepair" parent="MarginContainer/ButtonHints" instance=ExtResource("3_hint")]
+layout_mode = 2
+ActionName = "Repair"
+InputAction = "ui_select"
+
+[node name="ButtonHintBack" parent="MarginContainer/ButtonHints" instance=ExtResource("3_hint")]
+layout_mode = 2
+ActionName = "Back"
+InputAction = "ui_cancel"

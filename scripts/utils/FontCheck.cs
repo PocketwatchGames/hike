@@ -15,6 +15,8 @@ using System.Collections.Generic;
 //   - it still covers ASCII. A FontVariation with no base_font covers nothing
 //     but its fallbacks and blanks every Control that uses it.
 //   - every language's 36-codepoint block resolves through `fallbacks`.
+//   - default_font covers every character dialogue may use
+//     (DialogueText.Drawable), which the build accepts without opening a font.
 public static class FontCheck
 {
 	// Read rather than hardcoded, so the check follows the project's theme if
@@ -55,6 +57,10 @@ public static class FontCheck
 				failures += CheckRange(font, lang.glyphBase + TextScrambler.GlyphLetterCount,
 					TextScrambler.GlyphNumeralCount, $"{label} {lang.id} numerals");
 			}
+		}
+		foreach ((int first, int last) in DialogueText.Drawable)
+		{
+			failures += CheckRange(theme.DefaultFont, first, last - first + 1, "default_font dialogue text");
 		}
 
 		GD.Print(failures == 0

@@ -58,7 +58,7 @@ public partial class SimData : Resource
     // seeded into SimState.ScriptVars at world creation so ScriptVarCondition /
     // ScriptVarTransition / SetScriptVarAction can branch conversations and
     // behaviors by name. Several because one of them is generated: the
-    // conversation importer writes every `npcvar:` a sheet names into
+    // conversation importer writes every `npcvar:` the dialogue names into
     // npc_variables.tres, so an NPC flag costs an author one cell and no .tres.
     // Ids must be unique across the whole list, not just within one registry.
     [Export] public Array<ScriptVariableRegistry> scriptVariables = new();
@@ -277,7 +277,7 @@ public partial class SimData : Resource
     [Export] public InteractiveAction giveItemAction;
     [Export] public InteractiveAction tradeAction;
     // The trade screen's lines for every ShopMoment a merchant's own sheet rows
-    // leave out — the sheet's `merchant_` character, which has only `shop:` rows.
+    // leave out — default_world's merchant.tsv, which has only `shop:` rows.
     [Export] public ConversationData merchantDefaults;
     // Search a body placed dead (MobSpawnEntry.dead) for what it carries, shared
     // by every species. Null leaves such bodies unsearchable.

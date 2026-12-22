@@ -107,6 +107,20 @@ public partial class SpeciesData : Resource
         return species?.brain ?? mob?.brain;
     }
 
+    // Whether a mob of this species has a behavior node by this name to switch
+    // to. A node it lacks the abilities for is dropped from its brain.
+    public bool RunsBehavior(StringName behavior)
+    {
+        foreach (BehaviorNode node in BrainFor(this, mob)?.behaviors ?? new())
+        {
+            if (node != null && node.name == behavior)
+            {
+                return (node.requiredAbilities & ~abilities) == 0;
+            }
+        }
+        return false;
+    }
+
     public static ETeam TeamFor(SpeciesData species, MobData mob)
     {
         if (species != null && species.overridesTeam)

@@ -1,0 +1,27 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+festering_man_greeting_01		The Festering Man			greeting	language	scritch	npcvar:return=false		disable:this_way3_talk		Another! Sea spat you out too, eh?
+festering_man_greeting_return_01					greeting_return	mates	scritch	npcvar:return=true				Hee! The sodden one returns.
+festering_man_language_gestures				x	language	gestures	common	understands:scritch<75%				Your language is foreign to me. Do you speak the common tongue?
+festering_man_language_convo				x	language	convo	scritch	understands:scritch>=75%				Aye. Even her hungry gullet wouldn't keep my flesh down.
+festering_man_gestures_01					gestures							[narrate]He shakes his head and points to the library upstairs.[/narrate]
+festering_man_convo_01					convo	mates				npcvar:return=true		My cookpot's empty as my belly. Cook 3 cuts of goblin flesh and we'll both eat! [narrate]He holds up 3 fingers.[/narrate]
+festering_man_mates_impatient				x	mates	impatient		var:antica_dead_friend_found!=true				One of my mates came this way. Have you seen her?
+festering_man_mates_hiding				x	mates	hiding		var:antica_dead_friend_found				My last crewmate died in the caves, holding your map and your shovel. What are you hiding?
+festering_man_impatient_01					impatient							Oh aye, she couldn't wait to quit my little island. Went hunting the bridge key, hee hee!
+festering_man_impatient_02						topics						But I buried it long ago. She traded me her shiny hammer for a spade and a clue!
+festering_man_topics_where				x	topics	where						Where did she go?
+festering_man_topics_clue				x	topics	clue						A clue about the bridge key?
+festering_man_topics_hammer				x	topics	hammer						Trade?
+festering_man_topics_cookpot				x	topics	cookpot						What was that about the cookpot?
+festering_man_where_01					where	topics						Last I saw, she was walking the beach westward.
+festering_man_where_02												Likely ducked out of the rain in the sea caves along the shore.
+festering_man_clue_01					clue	topics						Just a scribble on a scrap. She'll need that shovel to dig it up.
+festering_man_hammer_01					hammer					open_shop		Yes, yes! What've you got? Something shiny?
+festering_man_cookpot_01					cookpot	topics						Cook 3 cuts of goblin flesh and we'll both eat! [narrate]He holds up 3 fingers.[/narrate]
+festering_man_hiding_01					hiding							Hiding? Bah! This island's misery, but that bridge is death. The purple mist waits across the channel.
+festering_man_hiding_02						hiding_topics						I buried that key so fools like you would stay put. Go if you must. Follow the map and dig.
+festering_man_hiding_topics_mist				x	hiding_topics	mist						Purple mist?
+festering_man_hiding_topics_end				x	hiding_topics					open_shop		Trade?
+festering_man_hiding_topics_hiding_cookpot				x	hiding_topics	hiding_cookpot						What was that about the cookpot?
+festering_man_hiding_cookpot_01					hiding_cookpot	hiding_topics						Cook 3 cuts of goblin flesh and we'll both eat! [narrate]He holds up 3 fingers.[/narrate]
+festering_man_mist_01					mist	hiding_topics						Comes and goes. Hums like cicadas. Worse after dark.

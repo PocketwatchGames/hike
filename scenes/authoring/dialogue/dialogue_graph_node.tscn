@@ -1,0 +1,106 @@
+[gd_scene format=3 uid="uid://bj5upco7ogq0l"]
+
+[ext_resource type="Script" uid="uid://4d7durns2djmf" path="res://scripts/authoring/dialogue/DialogueGraphNode.cs" id="1"]
+[ext_resource type="Script" uid="uid://w608kvgaz7puc" path="res://scripts/authoring/dialogue/DialogueChips.cs" id="2"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_title"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_branch"]
+content_margin_left = 14.0
+content_margin_top = 4.0
+content_margin_right = 14.0
+content_margin_bottom = 4.0
+bg_color = Color(0.2, 0.2, 0.22, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.36, 0.4, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_branch_selected"]
+content_margin_left = 14.0
+content_margin_top = 4.0
+content_margin_right = 14.0
+content_margin_bottom = 4.0
+bg_color = Color(0.2, 0.2, 0.22, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 0.4, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_group"]
+content_margin_left = 14.0
+content_margin_top = 4.0
+content_margin_right = 14.0
+content_margin_bottom = 4.0
+bg_color = Color(0.13, 0.17, 0.23, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.6, 0.85, 1, 0.45)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_group_selected"]
+content_margin_left = 14.0
+content_margin_top = 4.0
+content_margin_right = 14.0
+content_margin_bottom = 4.0
+bg_color = Color(0.13, 0.17, 0.23, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 0.4, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="DialogueGraphNode" type="GraphNode" node_paths=PackedStringArray("head", "heading", "toggle")]
+theme_override_styles/titlebar = SubResource("StyleBoxEmpty_title")
+theme_override_styles/titlebar_selected = SubResource("StyleBoxEmpty_title")
+theme_override_styles/panel = SubResource("StyleBoxFlat_branch")
+theme_override_styles/panel_selected = SubResource("StyleBoxFlat_branch_selected")
+script = ExtResource("1")
+head = NodePath("Head")
+heading = NodePath("Head/Heading")
+toggle = NodePath("Head/Toggle")
+branchPanel = SubResource("StyleBoxFlat_branch")
+branchSelected = SubResource("StyleBoxFlat_branch_selected")
+groupPanel = SubResource("StyleBoxFlat_group")
+groupSelected = SubResource("StyleBoxFlat_group_selected")
+
+[node name="Head" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="Heading" type="RichTextLabel" parent="Head"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 1
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+script = ExtResource("2")
+singleLine = true
+
+[node name="Toggle" type="Button" parent="Head"]
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+flat = true

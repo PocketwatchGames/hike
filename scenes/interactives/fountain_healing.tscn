@@ -1,6 +1,7 @@
-[gd_scene load_steps=19 format=3 uid="uid://svcot4fgz5f5i"]
+[gd_scene format=3 uid="uid://svcot4fgz5f5i"]
 
 [ext_resource type="Script" uid="uid://dq0gsfedya8d3" path="res://scripts/gameplay/entities/Fountain.cs" id="1_fountain"]
+[ext_resource type="Script" uid="uid://ojpmmj5o2nmn1" path="res://scripts/gameplay/entities/ReadyLook.cs" id="ready_look"]
 [ext_resource type="Script" uid="uid://dvqe1m6ugtppd" path="res://scripts/gameplay/entities/InteractiveBox.cs" id="2_ibox"]
 [ext_resource type="Script" uid="uid://ddmx167tqvo67" path="res://scripts/data/actions/InteractiveAction.cs" id="3_action"]
 [ext_resource type="Script" uid="uid://cmw4pa3roleml" path="res://scripts/data/actions/ItemEvent.cs" id="4_event"]
@@ -40,12 +41,12 @@ size = Vector3(3, 3, 3)
 [sub_resource type="BoxShape3D" id="BoxShape3D_block"]
 size = Vector3(2, 2.6, 1.7)
 
-[node name="HealingFountain" type="Node3D" node_paths=PackedStringArray("_discoverable", "_hudNode", "_readyNodes")]
+[node name="HealingFountain" type="Node3D" node_paths=PackedStringArray("_discoverable", "_hudNode", "_readyLook")]
 script = ExtResource("1_fountain")
 _actions = Array[ExtResource("3_action")]([SubResource("Resource_fountain_action_heal")])
 _discoverable = NodePath("Discoverable")
 _hudNode = NodePath("HUDNode")
-_readyNodes = [NodePath("FountainVisual/Water")]
+_readyLook = NodePath("ReadyLook")
 
 [node name="FountainVisual" type="Node3D" parent="."]
 
@@ -58,6 +59,10 @@ transform = Transform3D(200, 0, 0, 0, 200, 0, 0, 0, 200, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.64, 0.05)
 mesh = SubResource("CylinderMesh_water")
 material_override = ExtResource("13_water")
+
+[node name="ReadyLook" type="Node3D" parent="." node_paths=PackedStringArray("_readyNodes")]
+script = ExtResource("ready_look")
+_readyNodes = [NodePath("../FountainVisual/Water")]
 
 [node name="InteractiveBox" type="Area3D" parent="." node_paths=PackedStringArray("_interactiveNode")]
 collision_layer = 4

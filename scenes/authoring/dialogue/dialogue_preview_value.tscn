@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://ch4i1q7e865oa"]
+
+[ext_resource type="Script" uid="uid://6ozxe9bn79ld1" path="res://scripts/authoring/dialogue/DialoguePreviewValue.cs" id="1"]
+
+[node name="DialoguePreviewValue" type="HBoxContainer" node_paths=PackedStringArray("title", "tick", "number")]
+size_flags_horizontal = 3
+script = ExtResource("1")
+title = NodePath("Title")
+tick = NodePath("Tick")
+number = NodePath("Number")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+text_overrun_behavior = 3
+
+[node name="Tick" type="CheckBox" parent="."]
+layout_mode = 2
+
+[node name="Number" type="SpinBox" parent="."]
+visible = false
+layout_mode = 2
+rounded = true

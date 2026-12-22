@@ -652,7 +652,7 @@ public static class DebugVerbs
 
     // --- spawn_heat ----------------------------------------------------
 
-    private const float DefaultHeatDistance = 2f;
+    private const float DefaultSpawnDistance = 2f;
 
     // `spawn_heat <entry> [metres]` — a LIT heat source (campfire, cookpot,
     // torch, fire trap) `metres` ahead of the player, for reading its warmth
@@ -692,11 +692,8 @@ public static class DebugVerbs
             GD.PrintErr($"spawn_heat: {error ?? $"'{tokens[0]}' has no scene"}. `spawn_heat ?` lists them.");
             return;
         }
-        float metres = tokens.Length > 1 && float.TryParse(tokens[1], System.Globalization.NumberStyles.Float,
-            System.Globalization.CultureInfo.InvariantCulture, out float m) ? m : DefaultHeatDistance;
-        Vector3 forward = ((IActionActor)player).ActorForward;
-        forward.Y = 0f;
-        Vector3 at = player.GlobalPosition + forward.Normalized() * metres;
+        float metres = ParseFloat(tokens, 1, DefaultSpawnDistance);
+        Vector3 at = PointAhead(player, metres);
 
         EntitySimState state;
         switch (entry)
@@ -725,6 +722,72 @@ public static class DebugVerbs
         }
         state.RuntimeNode = state.CreateEntity(sim);
         GD.Print($"spawn_heat: lit {tokens[0]} {metres:F1}m ahead at {at}.");
+    }
+
+    private static float ParseFloat(string[] tokens, int index, float fallback)
+    {
+        return tokens.Length > index && float.TryParse(tokens[index], System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out float value) ? value : fallback;
+    }
+
+    // Level with the player's feet, `metres` along their facing.
+    private static Vector3 PointAhead(Player player, float metres)
+    {
+        Vector3 forward = ((IActionActor)player).ActorForward;
+        forward.Y = 0f;
+        return player.GlobalPosition + forward.Normalized() * metres;
+    }
+
+    // --- spawn_mend_stone, wear_gear -------------------------------------
+
+    private const string MendStoneEntry = "mend_stone";
+
+    // Transient, like spawn_heat.
+    public static void SpawnMendStone(string arg)
+    {
+        Sim sim = Sim.Current;
+        Player player = sim?.player;
+        if (sim == null || player == null)
+        {
+            GD.PrintErr("spawn_mend_stone: no running game.");
+            return;
+        }
+        MendStoneSpawnEntry entry = DebugContentIndex.Resolve<MendStoneSpawnEntry>(DebugContentIndex.SpawnEntries,
+            MendStoneEntry, out string error);
+        if (entry?.scene == null)
+        {
+            GD.PrintErr($"spawn_mend_stone: {error ?? "the entry has no scene"}.");
+            return;
+        }
+        Vector3 at = PointAhead(player, ParseFloat(Tokenize(arg), 0, DefaultSpawnDistance));
+        var state = new MendStoneSimState(at, entry.scene, entry.cooldownDays);
+        state.RuntimeNode = state.CreateEntity(sim);
+        GD.Print($"spawn_mend_stone: at {at}.");
+    }
+
+    public static void WearGear(string arg)
+    {
+        Inventory inventory = Sim.Current?.player?.Inventory;
+        if (inventory == null)
+        {
+            GD.PrintErr("wear_gear: no running game.");
+            return;
+        }
+        float fraction = Mathf.Clamp(ParseFloat(Tokenize(arg), 0, 0f), 0f, 1f);
+        int worn = 0;
+        foreach (Inventory.CarriedGrid grid in inventory.Carried)
+        {
+            foreach (ItemState item in grid.Slots)
+            {
+                if (item is GearState { Wears: true } gear)
+                {
+                    gear.durability = gear.data.maxDurability * fraction;
+                    worn++;
+                }
+            }
+        }
+        inventory.NotifyChanged();
+        GD.Print($"wear_gear: {worn} pieces at {fraction:P0} durability.");
     }
 
     // The first solid cell along the axis the player faces, else the nearest one

@@ -109,18 +109,19 @@ public partial class WorldScriptAntica : WorldScriptData
     [TriggerName] private const string Bridge5Trigger = "bridge5_trigger";
 
     // Her conversation keys, said as standing lines.
-    [ConversationKey(IntroFairy)] private const string SayGuts = "guts";
-    [ConversationKey(IntroFairy)] private const string SayClimb = "climb";
-    [ConversationKey(IntroFairy)] private const string SayMelee = "melee";
-    [ConversationKey(IntroFairy)] private const string SaySneak = "sneak";
-    [ConversationKey(IntroFairy)] private const string SayRanged = "ranged";
-    [ConversationKey(IntroFairy)] private const string SayThisWay = "this_way";
-    [ConversationKey(IntroFairy)] private const string SayThisWay2 = "this_way2";
-    [ConversationKey(IntroFairy)] private const string SaySmell = "smell";
-    [ConversationKey(IntroFairy)] private const string SayGrossMan = "gross_man";
-    [ConversationKey(IntroFairy)] private const string SayLook = "look";
-    [ConversationKey(IntroFairy)] private const string SayTasty = "tasty";
-    [ConversationKey(IntroFairy)] private const string SayBridge = "bridge";
+    [ConversationKey(IntroFairy, IsStandingLine = true)] private const string SayGuts = "guts";
+    [ConversationKey(IntroFairy, IsStandingLine = true)] private const string SayClimb = "climb";
+    [ConversationKey(IntroFairy, IsStandingLine = true)] private const string SayMelee = "melee";
+    [ConversationKey(IntroFairy, IsStandingLine = true)] private const string SaySneak = "sneak";
+    [ConversationKey(IntroFairy, IsStandingLine = true)] private const string SayRanged = "ranged";
+    [ConversationKey(IntroFairy, IsStandingLine = true)] private const string SayThisWay = "this_way";
+    [ConversationKey(IntroFairy, IsStandingLine = true)] private const string SayThisWay2 = "this_way2";
+    [ConversationKey(IntroFairy, IsStandingLine = true)] private const string SaySmell = "smell";
+    [ConversationKey(IntroFairy, IsStandingLine = true)] private const string SayGrossMan = "gross_man";
+    [ConversationKey(IntroFairy, IsStandingLine = true)] private const string SayLook = "look";
+    [ConversationKey(IntroFairy, IsStandingLine = true)] private const string SayTasty = "tasty";
+    [ConversationKey(IntroFairy, IsStandingLine = true)] private const string SayBridge = "bridge";
+    // Opened as conversations.
     [ConversationKey(IntroFairy)] private const string TalkBridge2 = "bridge2";
     [ConversationKey(IntroFairy)] private const string TalkBridge3 = "bridge3";
     [ConversationKey(IntroFairy)] private const string TalkBridge4 = "bridge4";

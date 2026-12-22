@@ -16,8 +16,8 @@ public partial class ScriptVarCondition : ConversationCondition
     // ...). Ignored by IsTrue / IsFalse.
     [Export] public int operand;
 
-    public override bool Evaluate(ConversationContext ctx)
+    public override bool Evaluate(IConversationWorld world)
     {
-        return ScriptVarOps.Compare(ctx.sim?.WorldState?.SimState?.ScriptVars, variable, op, operand);
+        return ScriptVarOps.Compare(world.Variables, variable, op, operand);
     }
 }

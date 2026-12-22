@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://b1k07uj31xbkh"]
 
 [ext_resource type="Script" uid="uid://dq0gsfedya8d3" path="res://scripts/gameplay/entities/Fountain.cs" id="1_fountain"]
+[ext_resource type="Script" uid="uid://ojpmmj5o2nmn1" path="res://scripts/gameplay/entities/ReadyLook.cs" id="ready_look"]
 [ext_resource type="Script" uid="uid://dvqe1m6ugtppd" path="res://scripts/gameplay/entities/InteractiveBox.cs" id="2_ibox"]
 [ext_resource type="Script" uid="uid://ddmx167tqvo67" path="res://scripts/data/actions/InteractiveAction.cs" id="3_action"]
 [ext_resource type="Script" uid="uid://cmw4pa3roleml" path="res://scripts/data/actions/ItemEvent.cs" id="4_event"]
@@ -38,16 +39,12 @@ size = Vector3(2.5, 2.5, 2.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_block"]
 size = Vector3(1.1, 1.25, 1.3)
 
-[node name="Cauldron" type="Node3D" node_paths=PackedStringArray("_discoverable", "_hudNode", "_light", "_glowModel")]
+[node name="Cauldron" type="Node3D" node_paths=PackedStringArray("_discoverable", "_hudNode", "_readyLook")]
 script = ExtResource("1_fountain")
 _actions = Array[ExtResource("3_action")]([SubResource("Resource_cauldron_action_drink")])
 _discoverable = NodePath("Discoverable")
 _hudNode = NodePath("HUDNode")
-_light = NodePath("StationaryLight")
-_glowModel = NodePath("Model/Logs")
-_litMaterial = ExtResource("15_lit")
-_dousedMaterial = ExtResource("16_doused")
-_loopEffectScene = ExtResource("17_loop")
+_readyLook = NodePath("ReadyLook")
 
 [node name="Model" type="Node3D" parent="."]
 
@@ -66,6 +63,14 @@ _flickerMin = 0.8
 _flickerHz = 6.0
 _fadeInDuration = 1.0
 _fadeOutDuration = 0.25
+
+[node name="ReadyLook" type="Node3D" parent="." node_paths=PackedStringArray("_light", "_glowModel")]
+script = ExtResource("ready_look")
+_light = NodePath("../StationaryLight")
+_glowModel = NodePath("../Model/Logs")
+_litMaterial = ExtResource("15_lit")
+_dousedMaterial = ExtResource("16_doused")
+_loopEffectScene = ExtResource("17_loop")
 
 [node name="InteractiveBox" type="Area3D" parent="." node_paths=PackedStringArray("_interactiveNode")]
 collision_layer = 4

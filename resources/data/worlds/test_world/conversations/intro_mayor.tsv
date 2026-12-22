@@ -1,0 +1,10 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+intro_mayor_greeting_01		Seer			greeting	topics						Hello, traveler.
+intro_mayor_speak_common_01					speak_common	topics	common					No. Ulga.
+intro_mayor_shipwreck_01					shipwreck	topics						We saw the shipwreck from the coast. There are rarely survivors on these shores. The mist swallows them.
+intro_mayor_village_01					village	topics						Praise be the old gods, we still have stores of amber to keep the village lit for a few more seasons. But the mist will take us, that is sure.
+intro_mayor_sanctuary_01					sanctuary	topics						I've heard tell of it. But if it's out there it's beyond beast infested lands. No mudman would make the trek. Our lives are measured in amber.
+intro_mayor_topics_speak_common				x	topics	speak_common	common	understands<100%				Do you speak the common tongue?
+intro_mayor_topics_shipwreck				x	topics	shipwreck						My ship wrecked off the shore. I need help.
+intro_mayor_topics_village				x	topics	village						What is this place?
+intro_mayor_topics_sanctuary				x	topics	sanctuary						A man on the shore kept saying "Sanctuary". Do you know what this is?

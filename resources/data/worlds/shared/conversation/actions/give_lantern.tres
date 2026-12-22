@@ -15,4 +15,5 @@ descriptor = SubResource("Descriptor_lantern")
 
 [resource]
 script = ExtResource("1_drop")
+description = "The speaker drops a lantern."
 loot = Array[ExtResource("2_count")]([SubResource("Count_lantern")])

@@ -1,6 +1,6 @@
 using Godot;
 
-// Switches every entity with a placement name off, or back on — the sheet's and
+// Switches every entity with a placement name off, or back on — dialogue's and
 // a placement hook's `disable:<name>` / `enable:<name>`. The same verb as
 // WorldScriptApi.Disable: a disabled trigger fires nothing, a disabled
 // interactive cannot be used. The name is checked by worldmap_check against

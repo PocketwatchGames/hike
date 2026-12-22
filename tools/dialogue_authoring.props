@@ -1,0 +1,15 @@
+<Project>
+  <!-- The shared dialogue model (reader, validation, compiler) and the plain C#
+       it uses from the game. A tool that reads dialogue imports this file, so
+       the tools and the game always compile the same sources. -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)../scripts/data/conversation/authoring/*.cs" LinkBase="authoring" />
+    <Compile Include="$(MSBuildThisFileDirectory)../scripts/data/conversation/ShopMoment.cs" LinkBase="authoring" />
+    <Compile Include="$(MSBuildThisFileDirectory)../scripts/data/scripting/ActionCommand.cs" LinkBase="authoring" />
+    <Compile Include="$(MSBuildThisFileDirectory)../scripts/data/scripting/CommandDescriptor.cs" LinkBase="authoring" />
+    <Compile Include="$(MSBuildThisFileDirectory)../scripts/data/scripting/CommandDraft.cs" LinkBase="authoring" />
+    <Compile Include="$(MSBuildThisFileDirectory)../scripts/data/scripting/CommandRegistry.cs" LinkBase="authoring" />
+    <Compile Include="$(MSBuildThisFileDirectory)../scripts/utils/TextMarkup.cs" LinkBase="authoring" />
+    <Compile Include="$(MSBuildThisFileDirectory)../scripts/authoring/WorldScope.cs" LinkBase="authoring" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://a3gktu7xp0dfd"]
+
+[ext_resource type="Script" uid="uid://8ws2vvk1zq79k" path="res://scripts/authoring/dialogue/DialogueCharacterList.cs" id="1"]
+
+[node name="DialogueCharacterList" type="VBoxContainer" node_paths=PackedStringArray("worldPicker", "tree", "newButton", "deleteButton")]
+custom_minimum_size = Vector2(340, 0)
+script = ExtResource("1")
+worldPicker = NodePath("WorldPicker")
+tree = NodePath("Tree")
+newButton = NodePath("Buttons/NewButton")
+deleteButton = NodePath("Buttons/DeleteButton")
+
+[node name="WorldPicker" type="OptionButton" parent="."]
+layout_mode = 2
+tooltip_text = "World"
+clip_text = true
+
+[node name="Tree" type="Tree" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+columns = 3
+column_titles_visible = true
+hide_root = true
+select_mode = 1
+
+[node name="Buttons" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="NewButton" type="Button" parent="Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "New..."
+
+[node name="DeleteButton" type="Button" parent="Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Delete..."

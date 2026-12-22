@@ -60,7 +60,11 @@ dotnet build hike.sln
 
 - .NET 8.0 SDK required
 - Godot.NET.Sdk 4.6.0 (Jolt Physics engine)
-- No test framework is configured; testing is done through manual play
+- No test framework is configured; the game is tested through manual play. The one
+  exception is the dialogue format and compiler, which are plain C# and have tests:
+  `dotnet run --project tools/dialogue_tests` (~20s, exits non-zero on a failure).
+  The build does not run them — run them after changing anything in
+  `scripts/data/conversation/authoring/` or the command registry
 
 ### Verification Cost Discipline
 
@@ -75,6 +79,8 @@ Measured warm on this machine, so the choice is by cost rather than by feel:
 | `spawn_check` (boot + every spawn list resolved) | ~4s |
 | `resource_check` (boot + all 776 `.tres` loaded) | ~7s |
 | `font_check` (boot + UI font + every language's glyph block) | ~3s |
+| `dialogue_check` (types in every field of every conversation row through the real Dialogue Editor, on a scratch copy) | ~100s |
+| `conversation_check` (`-- "autostart 1" "exec_delay 4" "exec conversation_check"`: every conversation played through the real game panel from its opening and every branch, each action held to its order and each line to its rendered text; run after changing `ConversationRunner`, `ConversationController` or an action that holds or closes) | ~55s wall, ~40s of it the plays |
 | `autostart` to `[Load] Total (to fade start)`, worldgen cache HIT | ~4.5s (world load ~0.9s, chunk-mesh fill ~1.5s, entity spawn ~1.2s) |
 | a full self-quitting headless smoke run (`exec ...; quit`), cache HIT | ~10s wall |
 | A full `.hike` bake of the painted world (`worldmap_bake`, 6.9k chunks) | ~33s |
@@ -438,9 +444,8 @@ a tool is not the test; being read only by one is.
 `worlds/` belong to no world. Every by-name lookup applies that one rule
 (`WorldScope`): the painter's property-panel pickers (keyed off the document's
 own path), `worldmap_check`, the console's `spawn_loot` (keyed off the running
-world's `StartContentPath`), and the conversation importer's `spawn_loot:` / `teach:`
-/ language cells (keyed off the sheet's folder — a separate program, so it
-restates the rule in `ResourceIndex.Pick`). A world's own file shadows an
+world's `StartContentPath`), and the names in a dialogue file's cells (keyed off
+the world folder the file is in, by `DialogueNameIndex`). A world's own file shadows an
 unscoped one of the same name, another world's is never offered, and a context
 with no world is offered only the unscoped ones. Visibility only — a scoped
 file still loads by path from anywhere.
@@ -731,7 +736,7 @@ Two events, and the split is the design:
   `WorldClockDays` value: a status effect's sunrise cutoff
   (`StatusEffectState.endsAtDawn` — from the effect's own `endsAtDawn`, or
   imposed by its source: a forge grants for the day), each spoil cohort, the regrow deadline of berry trees,
-  forges, fountains and forage. The only reads of `DayNumber` are RNG seeds.
+  forges, fountains, mend stones and forage. The only reads of `DayNumber` are RNG seeds.
 - **Nothing a rest or a campfire does refills oil.** Oil lives on the member
   (`Player._oil`, out of `PlayerData.oilCapacity`; any belted lantern burns it)
   backed by carried oil flasks (`FlaskData`): burned member-first, refilled
@@ -745,6 +750,10 @@ Two events, and the split is the design:
   never refunded by blood regen), untouched by capped heals and by changes to
   the max, and itself capped (`PlayerData.maxBonusHealth`). Potions and spells
   cap at the max.
+- **A mend stone (`MendStone`, `mend_stone.tres`) repairs one piece of gear the player
+  picks, free and at once, then refills by sunrises like a fountain.** Only a repair
+  starts the cooldown, never opening its `MendScreen`. What a refilling station looks
+  like while ready is a `ReadyLook` child, shared with `Fountain`. `setup mend_stone`.
 - **A `[TimeOfDayCurve]` must read the same at 0 and 1** — the wrap is played,
   not hidden behind a fade, so `resource_check` refuses a curve that would jump.
 
@@ -788,7 +797,7 @@ Runtime configuration variables with an in-game console. Add new CVars as `publi
 
 `Loc.Get(Loc.Keys.key)` and `Loc.Format(Loc.Keys.key, args...)` with `%0`/`%1` placeholders. Language controlled by `CVars.language`; changing it reloads strings and fires `Loc.OnLanguageChanged`.
 
-**Strings live in ONE central file plus ONE per world folder — never a file per game function.** The central file is `resources/localization/<language>/hike_strings.tsv` (UI and anything code names; it alone generates the `Loc.Keys` enum). Each world folder, `worlds/shared/` included, keeps its own content strings in `worlds/<world>/localization/<language>.tsv` (sign and stone text today). `english/dialogue/<world>.tsv` is GENERATED from that world's conversation sheet and must not be hand-edited. All of them load into one flat key namespace (`key\tvalue` columns, header row skipped), every world's whichever is running; a key repeated across two files is reported at load and at build. A row is one line, so a line break in a value is a literal `\n`.
+**Strings live in ONE central file plus ONE per world folder — never a file per game function.** The central file is `resources/localization/<language>/hike_strings.tsv` (UI and anything code names; it alone generates the `Loc.Keys` enum). Each world folder, `worlds/shared/` included, keeps its own content strings in `worlds/<world>/localization/<language>.tsv` (sign and stone text today). `english/dialogue/<world>.tsv` is GENERATED from that world's dialogue files and must not be hand-edited. All of them load into one flat key namespace (`key\tvalue` columns, header row skipped), every world's whichever is running; a key repeated across two files is reported at load and at build. A row is one line, so a line break in a value is a literal `\n`.
 
 **Only the files directly in the folder generate the `Loc.Keys` enum.** Conversation text is reached solely by `StringName` from a `ConversationData`, so enumerating it would buy no typo-safety and drown the enum.
 
@@ -901,22 +910,22 @@ intro_dying_01	[lang:common]Sanctuary[/lang]... you must find it. My family, …
   on a known word comes through only partly. `Comprehension` scores a word by
   the share of its characters that read, so glyphs count toward it.
   In a book, every copy of a glyph in a known word flickers and lands together.
-- Balance, nesting and unknown ids are checked over every `.tsv` in the language
-  folder — generated dialogue included — at build time by `tools/loc_generator` — a warning, never a build failure, so half-authored text
+- Balance, nesting and unknown ids are checked at build time — hand-written strings by
+  `tools/loc_generator`, dialogue by the conversation importer, both through
+  `TextMarkup.Check` — a warning, never a build failure, so half-authored text
   never blocks a playtest. Text authored in a `.tres` isn't covered; that only
   errors at display time.
 
-### Conversations — authored in a spreadsheet (`tools/conversation_import`, `scripts/data/conversation/`)
+### Conversations — one TSV per character (`scripts/data/conversation/`, `tools/conversation_import`)
 
-**The source of a conversation is a TSV, not a `.tres`.** One sheet per world at
-`resources/data/worlds/<world>/conversations/conversations.tsv` (export a tab from
-the master spreadsheet over it); `tools/conversation_import` turns it into one
-`<character>_conversation.tres` per character plus
-`resources/localization/english/dialogue/<world>.tsv`. Both outputs are
-GENERATED — never hand-edit a conversation `.tres` in the Godot inspector, the
+**The source of a conversation is a TSV, not a `.tres`.** One file per character at
+`resources/data/worlds/<world>/conversations/<character>.tsv`, the only copy. The
+build (`tools/conversation_import`) turns it into `<character>_conversation.tres`
+beside it plus `resources/localization/english/dialogue/<world>.tsv`. Both outputs
+are GENERATED — never hand-edit a conversation `.tres` in the Godot inspector, the
 next build overwrites it.
 
-Columns: `character  name  description  options  player  conversation key  goto  language  condition  on start  on complete  text`.
+Columns, all 13 in every file: `id  name  description  options  player  conversation key  goto  language  condition  on start  on complete  notes  text`.
 A row is one NPC turn or one player choice, and the bipartite graph the runtime
 wants falls straight out of it:
 
@@ -930,8 +939,63 @@ wants falls straight out of it:
 | on complete | `line.completeActions` — as the player advances past THIS paragraph | `response.completeActions` — as the choice is picked |
 | text | one `ConversationLine` of `branch.lines` | `response.textLocKey`; blank = a silent choice |
 
-- **`character` fills down** — type it once, every row under it belongs to that
-  character. Its value is the loc-key prefix and names the output file.
+- **The file name is the character's name**: lowercase, and unique across every
+  world, because `<character>_name`, npcvar names and new ids are built from it.
+- **`id` is permanent and IS the row's loc key.** Leave it blank on a new row and
+  the build writes one into the file (`<character>_` + 6 characters). Never change,
+  copy or reuse one: rewording a line, moving it or renaming its branch keeps its
+  id. A duplicate is an error.
+- **`notes` is for authors only** and is never compiled.
+- **A spreadsheet can edit these files** (Excel, LibreOffice), and so can a text
+  editor or an agent. Reload the file after a build that assigned ids — saving an
+  old copy blanks them, and those rows get new ones. A line break in a value is a
+  literal `\n`; a tab inside a value is an error.
+- **Any code that reads or writes these files goes through the shared model** in
+  `scripts/data/conversation/authoring/` (`DialogueReader`, `DialogueWriter`,
+  `DialogueCompiler`). It must stay plain C#, because tools compile it without Godot.
+- **`<character>.layout.json`** beside a file holds node positions for the dialogue
+  editor. The build never reads it.
+- **The Dialogue Editor** (main menu; `scripts/authoring/dialogue/`) is thin views over
+  one `DialogueWorkspace`. A view implements `IDialogueView` and changes rows only
+  inside `Workspace.Edit` / `Type`, which is what gives it undo, saving and the other
+  views' repaint. Logic that needs no Godot goes in the workspace and its tests
+  (`tools/dialogue_tests`); `dialogue_check` drives the real screen. It refuses to
+  rename a branch a world script names, so tag such constants `[ConversationKey]`.
+- **The Script tab edits a character as it reads** (`DialogueScriptView`): the lines
+  get the width, and what a line or branch does is a short mark beside it, with the
+  plain English on hover. Ctrl+Enter splits a paragraph at the cursor,
+  Ctrl+Shift+Enter adds a line after it, Ctrl+Shift+Delete deletes it (Delete in the
+  Rows tab). Deleting a branch's first row hands its name and branch fields to the
+  next row of that branch; it is refused while a `goto` or a world script still names
+  the branch, and asks first when the id may be written outside the dialogue. `[`
+  completes markup, and the colouring comes from `TextMarkup.Scan`, the same scan
+  `Check` uses. The marks are glyphs in the UI font, which is Latin-1 only, and
+  `dialogue_check` fails on one it lacks.
+- **Search and shop lines.** Ctrl+Shift+F opens the Search tab under the views (text,
+  notes, names and commands, one world or all; a result selects its row). The Shop
+  tab is a form of the 22 `ShopMoment`s per character: typing creates or edits that
+  character's own `shop:` row, emptying a box removes it. A blank moment shows the
+  default merchant's line (`SimData.merchantDefaults`, a character of its own)
+  greyed and never copies it in.
+- **The Graph tab is where flow is designed** (`DialogueGraphView`, between Script
+  and Rows). A node is one box with no title bar; its first row is its head, entered
+  by the dot on its left. A branch starts collapsed to its head (name, marks, `+`)
+  and is left from that row; `+`/`-` is session state, never written. A group of
+  choices and the Start never collapse: each choice is one line (`>` or `?`, full
+  text on hover) with its own dot. Drag a dot onto a node to link, a link's end off
+  to break it, into space to make a branch or group there. Grip or Alt+Up/Down
+  reorders. Middle-drag pans, done by the view itself because GraphEdit's own pan
+  stops at a wheel event mid-drag. Moving a node writes only
+  `<character>.layout.json`; Arrange clears it. Logic: `DialogueGraph` and
+  `DialogueStructure.Move` / `Link` / `AddNode`, tested in `GraphTests.cs`. Marks and
+  hints are `[Export]`s on `DialogueEditorData`.
+- **The flow is `ConversationRunner`**, which knows nothing of the screen. It reads
+  the world through `IConversationWorld` and hands every action to its
+  `IConversationHost`; `ConversationController` is the game's host and the only one
+  that runs actions. The dialogue editor's Play tab is the other host: each play
+  starts from a new game's state, actions are listed and never run, and only
+  variable writes apply, to its own state. Order lives in the runner — never fire
+  actions from a host.
 - **`name` and `description` describe the CHARACTER**, once each, on any of its rows
   (`ConversationData.nameLocKey` / `descriptionLocKey`, text under `<character>_name` /
   `_description`). The panel's name box shows the description until the party knows
@@ -946,9 +1010,10 @@ wants falls straight out of it:
   than a silent overwrite.
 - **`options` is `;`-separated keywords**: `undismissable`
   (`ConversationBranch.dismissable = false` — `ui_cancel` does nothing while
-  that branch's lines or its chooser are up, so it can only be read through).
-  An unknown keyword, or options on a player / `entry` / `shop:` row, is an
-  import error.
+  that branch's lines or its chooser are up, so it can only be read through);
+  `scripted` (a world script opens or says this branch, so nothing in the file
+  leads to it). An unknown keyword, or options on a player / `entry` / `shop:`
+  row, is an import error.
 - **`on start` / `on complete` belong to the ROW they sit on**: a paragraph, or
   a choice. "After the NPC finishes talking" is the LAST paragraph's
   `on complete`, which fires before the exit group's chooser is built — so an
@@ -969,14 +1034,17 @@ wants falls straight out of it:
   can't say: an opening with its own actions (`on start` only — an `entry`
   row has one moment), or one branch opened several
   ways. The row declares a `ConversationEntry` (`goto` = the branch it opens on,
-  `condition` gates it, no text), walked in sheet order, and a character that has
+  `condition` gates it, no text), walked in file order, and a character that has
   any replaces the branch-condition rule wholesale — mixing the two is an error.
-- **The action-cell grammar is ONE file, `scripts/data/scripting/ActionCommand.cs`**,
-  which the importer compiles as a link (it must stay plain C#) and a painter
-  placement hook parses too (see "Placement hooks" in
-  [scripts/worldmap/CLAUDE.md](scripts/worldmap/CLAUDE.md)). A new inline form is
-  added there, once, and each consumer resolves it its own way; the importer's
-  `*Cell.cs` files only resolve names.
+- **Every action and condition is one descriptor in
+  `scripts/data/scripting/CommandRegistry.cs`**: its written form, parameters,
+  plain-English preview, the class it becomes, whether it needs a speaker, is safe
+  to repeat, or closes the conversation. The build, painter placement hooks (see
+  "Placement hooks" in [scripts/worldmap/CLAUDE.md](scripts/worldmap/CLAUDE.md)) and
+  `worldmap_check` all read it, so a new command is a descriptor plus its
+  `ConversationAction` / `ConversationCondition` class; the dialogue tests name
+  anything else it needs. It must stay plain C#. **`HookId` numbers are stored in
+  `.hike` files — never change or reuse one.**
 - **`condition` and action cells (`on start` / `on complete`) NAME an authored `.tres`**, `;`-separated for
   several, resolved from `dialogue_scripts/<kind>/` (a verb with no
   proper noun in it — `open_shop`, `recruit_to_party`), then
@@ -990,7 +1058,7 @@ wants falls straight out of it:
   nothing reusable to name: its whole content is (variable, op, value).
   `npcvar:<name>` is the speaking character's own flag, namespaced with their
   name (`npcvar:customs` on `intro_watchman` is `intro_watchman_customs`) and
-  DECLARED by the sheet — the importer collects every one into the generated
+  DECLARED by using it — the importer collects every one into the generated
   `worlds/shared/script_variables/npc_variables.tres`, which sits alongside the
   hand-authored registry in `SimData.scriptVariables`. `var:<name>` names a
   globally authored variable instead and must already be declared, so a typo is
@@ -1008,7 +1076,7 @@ wants falls straight out of it:
 - **A gift is written inline too**: `spawn_loot:<item> [count]` in an action cell,
   spelled exactly like the console's `spawn_loot` verb and resolving the item the same
   way — the basename of a `.tres` under `resources/data/items/`, or under the
-  sheet's own `worlds/<world>/items/` (see "A world's own files" below). The importer
+  dialogue file's own `worlds/<world>/items/` (see "A world's own files" above). The importer
   emits the `DropLootAction` and its `ItemCount` / `ItemDescriptor`, so the
   speaker drops the item at their feet and the player picks it up, which is
   where a scroll or a potion does its real work. **An authored action `.tres` is
@@ -1025,16 +1093,16 @@ wants falls straight out of it:
   spelling the `language` column and `[lang:]` markup use. Only a language takes
   how much it teaches (`teach:language vyeshal 10%`); leave it off to teach the
   whole tongue. The cell IS the lesson: the importer names the generated
-  concept after the line or choice it sits on (`Teach_Line_greeting_2_…`), so it
-  keeps its identity across re-imports, teaches once however often it is
-  picked, and two cells are two lessons. The importer emits the `TeachAction`
+  concept after the row's `id` (`Teach_<id>_…`), so it keeps its identity when
+  the line is reworded, moved or its branch renamed, teaches once however often
+  it is picked, and two cells are two lessons. The importer emits the `TeachAction`
   and its `TeachableConcept`, one per token. **An authored action `.tres` is
   still right** when the lesson is a named concept reused across NPCs, grants
   several things at once, or teaches one of the
   two concepts whose payload is authored TEXT rather than a resource reference
   (`ScriptFlagTeachable.conceptName`, `TreasureMapTeachable.treasureName`).
 - **A quest is written inline too**: `start_quest:<name>` / `complete_quest:<name>`,
-  the basename of a `QuestData` under `worlds/shared/quests/` or the sheet's own
+  the basename of a `QuestData` under `worlds/shared/quests/` or the dialogue file's own
   `worlds/<world>/quests/`. Starting is a no-op while the quest is active or once
   its `completedVariable` is set; completing ends it on the next quest tick like
   a self-completed one. A goal the game cannot observe is a `ScriptedQuestData`,
@@ -1048,8 +1116,8 @@ wants falls straight out of it:
 - **A speaker's exit is a brain node**: `behavior:<node>` switches the speaker
   into that node of its brain (`SetSpeakerBehaviorAction`) — the NPC fairy's
   `Escape` vanishes her with the wild fairy's own escape data. Unchecked at
-  import (the species is chosen on the placement); a missing node errors when it
-  fires. A walk-somewhere-then-act exit is more brain nodes, not a new action.
+  import (the species is chosen on the placement); `worldmap_check` and every bake
+  check it for each placed speaker. A walk-somewhere-then-act exit is more brain nodes, not a new action.
 - **Teaching is idempotent but reaching it is not** — `TeachableConcept.Teach`
   returns false on a re-teach, so a repeatable response grants nothing twice.
   What still needs gating is the FICTION: a tongue taught on an unconditional
@@ -1058,23 +1126,29 @@ wants falls straight out of it:
 - **`DropLootAction` is not idempotent** — a response the player can pick twice
   drops twice, so a one-time handover pairs the gift with an `npcvar:` write and
   gates the ENTRY on it (`intro_watchman`'s `customs` is the worked example).
-- **Loc keys are derived, never typed**: `<character>_<branch>_<NN>` for a
-  paragraph, `<character>_<group>_<goto>` for a choice (`_2`, `_3` appended if one
-  group answers the same branch twice). Rename a branch and its text moves with
-  it.
+- **A row's loc key is its `id`.** Many older ids look like
+  `<character>_<branch>_<NN>`; that is only where they came from, and it stays
+  put when the branch is renamed. A silent choice has an id but no text, so its id
+  is not compiled.
 - **`isPrimaryGroupEntry` is derived** — the first branch that reaches a group is
   its canonical introduction, matching the runtime's own implicit fallback.
-- **An error writes nothing at all and fails the build**: a dangling `goto`, a
-  duplicate branch, an unknown language / condition / action. A spreadsheet
-  invites exactly those typos and nothing else guards them. Reachability problems
-  (an orphan group, a branch nothing points at) are warnings — that is a
-  half-finished edit, and it must never block a playtest.
+- **An error in any world's dialogue writes nothing at all, new ids included, and
+  fails the build**: a dangling `goto`, a duplicate branch or id, an unknown
+  language / condition / action. Hand editing invites exactly those typos and
+  nothing else guards them. So does a character the UI font has no glyph for.
+- **What a file says that will not play as meant is a warning** (`DialogueValidator`),
+  never a build failure: a branch nothing reaches, a chooser that can come up empty, an
+  undismissable loop, a gift the player can take over and over, a variable only tested
+  or only written, a line over 18 or 25 words. **A false warning is worse than a missed
+  one** — a check that cannot be sure stays quiet. See the validator section of
+  [docs/dialogue-build-log.md](docs/dialogue-build-log.md) before adding one.
 - **A world script can SAY a branch** by its conversation key
   (`WorldScriptApi.Say`): typed over the character as a standing line, never
-  dismissed by a press. Such a branch is reached by no `goto`, so the importer's
-  "never reached" warning says a script may raise it. It must have no choices
+  dismissed by a press. Such a branch is reached by no `goto`, so give it the
+  `scripted` option or the importer warns that nothing leads to it. It must have no choices
   and no line actions except `vocalize` in an `on start` cell, which plays the
-  speaker's talk clip as that paragraph types — see [scripts/gameplay/scripting/CLAUDE.md](scripts/gameplay/scripting/CLAUDE.md).
+  speaker's talk clip as that paragraph types (`ConversationBranch.CanBeSaid`, held by
+  `worldmap_check` for every `[ConversationKey]` constant with `IsStandingLine = true`) — see [scripts/gameplay/scripting/CLAUDE.md](scripts/gameplay/scripting/CLAUDE.md).
 - **`reappear:<place>`** in an action cell vanishes the speaker and fades it back
   in at a named place (`ReappearAction`) — any named painter placement, usually a
   `waypoint`. Unchecked at import; `worldmap_check` (and every bake) holds it
@@ -1095,10 +1169,10 @@ wants falls straight out of it:
   The name is `PlayerState.characterName` and is saved. Keyboard only for now.
 - **`shop:<moment>` is a reserved conversation key** — one row, text only, is
   what the character says at that moment of the trade screen
-  (`ConversationData.shopLines`, loc key `<character>_shop_<moment>`). The
+  (`ConversationData.shopLines`). The
   moments are `ShopMoment`, one list the importer compiles too, so an unknown
   moment is an import error. A moment a merchant leaves out falls back to
-  `SimData.merchantDefaults` — the default world's `merchant_` character, which
+  `SimData.merchantDefaults` — the default world's `merchant` character, which
   has only `shop:` rows. The line is spoken in the merchant's own language like
   any conversation line.
 - **A conversation's uid is preserved across a rewrite** — `placements.tres` and
@@ -1334,7 +1408,7 @@ When adding a new off-screen pass: pick the **next free bit**, add a `1u << N` c
 
 Three MSBuild targets run before compilation:
 - `GenerateVersion` - writes `scripts/VersionGenerated.g.cs` with git hash and build number
-- `ImportConversations` - runs `tools/conversation_import` to turn the authored conversation sheets into `.tres` + dialogue `.tsv`. Ordered **before** `GenerateLocKeys`, which reads the `.tsv` it writes
+- `ImportConversations` - runs `tools/conversation_import` to turn the authored dialogue files (`<character>.tsv`) into `.tres` + dialogue `.tsv`, and to write ids into new rows. Ordered **before** `GenerateLocKeys`, which reads the `.tsv` it writes
 - `GenerateLocKeys` - runs `tools/loc_generator` to generate `scripts/localization/LocKeys.g.cs` from `resources/localization/english/`
 
 ### Godot UID Invariants (especially for headless agents)

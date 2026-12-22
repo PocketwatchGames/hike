@@ -12,4 +12,5 @@ percent = 80.0
 
 [resource]
 script = ExtResource("1_teach")
+description = "Teaches the player 80% of scritch."
 concepts = Array[ExtResource("3_concept")]([SubResource("Teachable_vyeshal")])

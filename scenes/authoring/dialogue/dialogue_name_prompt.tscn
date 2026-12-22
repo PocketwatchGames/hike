@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://kwp61f6f7sqfs"]
+
+[ext_resource type="Script" uid="uid://u2df46sdlpacx" path="res://scripts/authoring/dialogue/DialogueNamePrompt.cs" id="1"]
+
+[node name="DialogueNamePrompt" type="ConfirmationDialog" node_paths=PackedStringArray("box", "problem")]
+size = Vector2i(760, 240)
+script = ExtResource("1")
+box = NodePath("Column/Box")
+problem = NodePath("Column/Problem")
+
+[node name="Column" type="VBoxContainer" parent="."]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 752.0
+offset_bottom = 190.0
+
+[node name="Box" type="LineEdit" parent="Column"]
+layout_mode = 2
+
+[node name="Problem" type="Label" parent="Column"]
+layout_mode = 2
+custom_minimum_size = Vector2(700, 0)
+theme_override_colors/font_color = Color(1, 0.45, 0.4, 1)
+autowrap_mode = 3

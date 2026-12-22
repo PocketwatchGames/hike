@@ -1,6 +1,6 @@
 using Godot;
 
-// Puts a status effect on the player being spoken to — the sheet's
+// Puts a status effect on the player being spoken to — dialogue's
 // `add_status:<name>` cell. A trait (category Trait, Persistent) given this way
 // is part of the member from then on: it is saved with the member's other
 // acquired effects and no rest clears it.

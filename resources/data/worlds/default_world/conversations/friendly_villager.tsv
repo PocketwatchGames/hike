@@ -1,0 +1,10 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+friendly_villager_greeting_01	Maren	A weathered villager			greeting	topics						Hello, traveler.
+friendly_villager_greeting_02												You don't see many strangers around here these days.
+friendly_villager_greeting_03												Safe travels out there. Watch the treeline after dark.
+friendly_villager_tell_more_01					tell_more	topics						I have nothing more to say.
+friendly_villager_beard_01					beard	topics						Thanks!
+friendly_villager_trade_01					trade					open_shop		Let's do it.
+friendly_villager_topics_tell_more				x	topics	tell_more						Tell me more.
+friendly_villager_topics_beard				x	topics	beard						I like your beard.
+friendly_villager_topics_trade				x	topics	trade						Do you want to trade?

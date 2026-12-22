@@ -7,16 +7,17 @@ using Godot;
 //   ConversationResponse.startActions       — when the response is offered
 //   ConversationResponse.completeActions    — when the player picks it
 //
-// Subclass this and override Execute to author new action types without
-// editing a central enum or switch. Each subclass should be a [GlobalClass]
-// so it surfaces in the editor's resource picker for every slot.
+// Subclass this, override Execute and add a CommandRegistry descriptor to author
+// a new action type; the descriptor says whether it needs a speaker, closes the
+// conversation and so on. Each subclass should be a [GlobalClass] so it surfaces
+// in the editor's resource picker for every slot.
 //
 // Actions fire in array order, BEFORE the destination / chooser is built —
 // so an OpenShop action that closes the conversation will suppress the
 // unread branch or chooser entirely.
 //
 // An action that needs the player before the conversation goes on calls
-// ctx.controller.Hold() and Release() once answered (NamePlayerAction); what
+// ctx.runner.Hold() and Release() once answered (NamePlayerAction); what
 // follows the actions waits for it.
 //
 // The runtime calls Execute once per traversal; idempotency /
@@ -24,10 +25,9 @@ using Godot;
 [GlobalClass]
 public partial class ConversationAction : Resource
 {
-    // Does this act on whoever is speaking (ctx.speaker / controller /
-    // conversation)? Such an action means nothing on a source with no speaker —
-    // a placement hook refuses it at bake (EntityHookCommands).
-    public virtual bool NeedsSpeaker => false;
+    // What this file does, in plain English, for the dialogue editor's pickers
+    // and previews. Empty: its class's own wording is shown.
+    [Export(PropertyHint.MultilineText)] public string description = "";
 
     public virtual void Execute(ConversationContext ctx)
     {

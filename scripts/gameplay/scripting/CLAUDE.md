@@ -13,15 +13,15 @@ A central, save-persisted bank of named variables that conditions/actions read a
 Mod-friendly and quick to author, kept safe by a declared set + two-layer validation rather than typed resource refs:
 
 - Each variable is one authored `ScriptVariableData` (`Id` + `Type` + `DefaultValue` + `Description`) under `resources/data/worlds/shared/script_variables/`, collected into `script_variables.tres` (`ScriptVariableRegistry`), wired onto `SimData.scriptVariables`.
-- **An NPC's own flag is not authored at all** — a conversation sheet writes `npcvar:<name>` in a condition or action cell and the importer generates both the sub-resource and the declaration, into `npc_variables.tres` beside the authored registry. A sheet can read a global one with `var:<name>`. See the Conversations section of the root CLAUDE.md for the cell syntax.
+- **An NPC's own flag is not authored at all** — a dialogue file writes `npcvar:<name>` in a condition or action cell and the importer generates both the sub-resource and the declaration, into `npc_variables.tres` beside the authored registry. A dialogue file can use a global one with `var:<name>`. See the Conversations section of the root CLAUDE.md for the cell syntax.
 - **Load-time:** the registry self-validates (dup/empty ids) and the bank warns on access to an undeclared name.
-- **Data-entry-time:** `tools/validate_script_vars` (mirrors `validate_uids`, wired non-blocking into the build) scans every `.tres`/`.tscn` and flags references to undeclared names, ordering comparisons on a `Bool`, and variables declared but missing from a registry.
+- **Data-entry-time:** `tools/validate_script_vars` (mirrors `validate_uids`, wired non-blocking into the build) scans every `.tres`/`.tscn` except compiled conversations, which the conversation importer checks at their rows, and flags references to undeclared names, ordering comparisons on a `Bool`, and variables declared but missing from a registry.
 
 ## Read / write
 
 **Read** with `ScriptVarCondition` (conversation entry/response gate) or `ScriptVarTransition` (behavior-tree edge) — both `[Export] variable` + `EScriptVarCompareOp op` (`IsTrue`/`IsFalse`/`Equal`/`Greater…`) + `operand`. **Write** with `SetScriptVarAction` (conversation action) — `variable` + `EScriptVarSetOp` (`Set`/`Add`) + `operand`. All three are thin wrappers over `ScriptVarOps.Compare`/`Apply`.
 
-**Adding a use:** in a conversation, write `npcvar:`/`var:` in the sheet cell and there is nothing else to do. Elsewhere (a brain `.tres`), author the variable `.tres` + register it, then drop a condition/transition/action sub-resource referencing its name.
+**Adding a use:** in a conversation, write `npcvar:`/`var:` in the cell and there is nothing else to do. Elsewhere (a brain `.tres`), author the variable `.tres` + register it, then drop a condition/transition/action sub-resource referencing its name.
 
 **Adding a write source beyond conversations** (e.g. on boss death): call `world.WorldState.SimState.ScriptVars.SetBool(id, true)` from the gameplay event.
 
@@ -32,7 +32,7 @@ Mod-friendly and quick to author, kept safe by a declared set + two-layer valida
 - **The cause says what it switches off.** The variable-gate it replaced (`disabledVariable` on the spawn entry, baked into the `.hike`) put the effect on the box and the cause somewhere else, minted variables that were only wiring, and needed a re-bake to rewire.
 - **Nothing derives it from a variable**, so a `setup` scenario that skips ahead with `setvar` must also `disable` the boxes it skips past.
 - **An entity starts enabled.** One that must begin switched off is disabled in `OnNewGame`.
-- **Names are checked by `worldmap_check`, and by every bake**: a world script's string constants tagged `[PlacementName]` / `[TriggerName]` / `[ScriptVariableName]` / `[ConversationKey(speaker)]` (`WorldScriptNames.cs`), and every `disable:` / `enable:` / `reappear:` target in the world's conversations, trigger actions and placement hooks, are held against the painted document (`WorldMapCheck.ReportReferences`). Tag every name constant a script uses — an untagged one is unchecked.
+- **Names are checked by `worldmap_check`, and by every bake**: a world script's string constants tagged `[PlacementName]` / `[TriggerName]` / `[ScriptVariableName]` / `[ConversationKey(speaker)]` (`WorldScriptNames.cs`), and every `disable:` / `enable:` / `reappear:` target in the world's conversations, trigger actions and placement hooks, are held against the painted document (`WorldMapCheck.ReportReferences`). Tag every name constant a script uses — an untagged one is unchecked. A `[ConversationKey]` passed to `Say` also takes `IsStandingLine = true`, which checks that the branch can be said as a standing line. A branch only a script opens must be marked `scripted` in its dialogue file, and a mark no constant names is an error.
 
 - **Ask `IInteractive.CanUse(interactive, player)`, never `CanActorInteract` directly** — the gate is checked there once, not by each interactive. A site that skips it makes a disabled entity usable.
 - An entity whose LOOK depends on the gate (the fountain's ready visuals) reads `EntitySimState.IsDisabled` itself and listens to `ScriptVars.OnChanged`.

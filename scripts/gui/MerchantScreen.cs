@@ -603,7 +603,7 @@ public partial class MerchantScreen : Control
 		StringName key = ConversationData.ShopLineKey(_merchant?.SimState?.Conversation, defaults, moment);
 		if (key == null)
 		{
-			GD.PushError($"MerchantScreen: no line for shop moment '{moment}' - add a 'shop:{moment}' row to the merchant_ character of the conversation sheet.");
+			GD.PushError($"MerchantScreen: no line for shop moment '{moment}' - add a 'shop:{moment}' row to resources/data/worlds/default_world/conversations/merchant.tsv.");
 			_merchantRemark?.Begin(null);
 			return;
 		}

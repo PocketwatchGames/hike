@@ -6,7 +6,7 @@ using Godot;
 // branch) where the handover actually happens.
 //
 // A plain one-item gift does not need an authored .tres at all: a conversation
-// sheet writes `spawn_loot:<item> [count]` in the action cell and the importer emits
+// dialogue file writes `spawn_loot:<item> [count]` in the action cell and the importer emits
 // one of these. Author a .tres when the gift carries ItemDescriptor mods or a
 // level, or bundles several items as one reusable named concept.
 //
@@ -24,9 +24,6 @@ public partial class DropLootAction : ConversationAction
     // on a random horizontal heading, so a multi-item handover scatters rather
     // than stacking on one tile.
     [Export] public Godot.Collections.Array<ItemCount> loot = new();
-
-    public override bool NeedsSpeaker => true;
-
 
     public override void Execute(ConversationContext ctx)
     {

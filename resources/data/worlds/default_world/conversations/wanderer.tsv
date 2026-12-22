@@ -1,0 +1,7 @@
+id	name	description	options	player	conversation key	goto	language	condition	on start	on complete	notes	text
+wanderer_greeting_01	Tobin	A wanderer resting by the fire			greeting	topics						Well met, traveler. I've been resting my feet by this fire.
+wanderer_greeting_02												I know these roads - the peaks, the wood, the dunes, the mire. Been walking them alone too long, if I'm honest.
+wanderer_join_01					join					learn_name;recruit_to_party		Ha - I thought you'd never ask. Aye, I'm with you. I'll wait at your fire till you're ready to move.
+wanderer_farewell_01					farewell							And to you. I'll be here a while yet.
+wanderer_topics_join				x	topics	join						Walk them with me, then. Join my party.
+wanderer_topics_farewell				x	topics	farewell						Safe travels.

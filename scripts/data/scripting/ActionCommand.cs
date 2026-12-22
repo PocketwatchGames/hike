@@ -1,85 +1,75 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 
-// The typed-command grammar an action cell is written in — a conversation
-// sheet's `on start` / `on complete` and a placement hook's `commands` alike:
-//
-//   var:<name>=true | =false | =<int> | +=<int>     write a declared variable
-//   npcvar:<name>=…                                 the speaker's own variable
-//   spawn_loot:<item> [count]                       the speaker drops an item
-//   teach:<kind> <name> [percent%]                  a lesson
-//   start_quest:<name> / complete_quest:<name>
-//   add_status:<name>                               a status effect on the player
-//   behavior:<node>                                 the speaker's brain node
-//   reappear:<place>                                the speaker moves there
-//   disable:<name> / enable:<name>                  switch a named entity off / on
-//   <name>                                          an authored action .tres
-//
-// `;` separates commands. This file only PARSES — what a name resolves to is the
-// consumer's business, because the two consumers resolve against different
-// things: tools/conversation_import scans the filesystem (it compiles this file
-// as a link, so it must stay plain C#: no Godot types, no game classes), and a
-// placement hook resolves against the running project (EntityHookCommands).
-// One grammar is what keeps a door and a dialogue cell spelled the same.
-public enum EActionCommand
+// The value of one parameter in a parsed command.
+public sealed class CommandArgument
 {
-    SetVar,
-    SpawnLoot,
-    Teach,
-    StartQuest,
-    CompleteQuest,
-    Behavior,
-    Reappear,
-    // An authored action file, by basename.
-    Named,
-    Disable,
-    Enable,
-    AddStatus,
+    public CommandParameter Parameter;
+    // As written, or the parameter's default; null when it has neither.
+    public string Text;
+    // Number, Percent and Value: what Text says, with true and false as 1 and 0.
+    public double Number;
+
+    public bool IsBool => Text == "true" || Text == "false";
 }
 
+// One command as written in an action cell, a condition cell or a placement
+// hook, read against its descriptor in CommandRegistry. `;` separates commands.
+//
+// This only parses. What a name resolves to is the consumer's business: the
+// dialogue compiler scans the filesystem (tools/ compiles this file too, so it
+// must stay plain C#) and a placement hook asks the running project.
 public sealed class ActionCommand
 {
-    public const string NpcVarPrefix = "npcvar:";
-    public const string VarPrefix = "var:";
-    public const string SpawnLootPrefix = "spawn_loot:";
-    public const string TeachPrefix = "teach:";
-    public const string StartQuestPrefix = "start_quest:";
-    public const string CompleteQuestPrefix = "complete_quest:";
-    public const string BehaviorPrefix = "behavior:";
-    public const string ReappearPrefix = "reappear:";
-    public const string DisablePrefix = "disable:";
-    public const string EnablePrefix = "enable:";
-    public const string AddStatusPrefix = "add_status:";
-    public const string UnderstandsPrefix = "understands";
-
-    // EScriptVarSetOp ordinals.
-    public const int SetOp = 0;
-    public const int AddOp = 1;
-
-    public static readonly string[] TeachKinds = { "language", "recipe", "region", "item", "bestiary" };
-
-    public EActionCommand Kind;
-    // The command as written, for error messages.
+    public CommandDescriptor Descriptor;
+    // As written, for error messages.
     public string Token;
-    // The variable (un-namespaced for an npcvar), item, quest, teach target,
-    // brain node, place, status effect or action file.
-    public string Name;
-    // SetVar.
-    public bool NpcVar;
-    public int Op;
-    public int Operand;
-    public bool IsBool;
-    // SpawnLoot.
-    public int Count = 1;
-    // Teach: one of TeachKinds, and the share of a language (-1 = whole).
-    public string TeachKind;
-    public float Percent = -1f;
+    // One per Descriptor.Parameters, in the same order.
+    public CommandArgument[] Arguments;
 
-    // Does this command act on whoever is speaking? Such a command means nothing
-    // on a source with no speaker (a door). A Named command may too — that is
-    // the resolved action's to say (ConversationAction.NeedsSpeaker).
-    public bool NeedsSpeaker => NpcVar || Kind is EActionCommand.SpawnLoot
-        or EActionCommand.Behavior or EActionCommand.Reappear;
+    public ActionCommand(CommandDescriptor descriptor, string token)
+    {
+        Descriptor = descriptor;
+        Token = token;
+        Arguments = new CommandArgument[descriptor.Parameters.Length];
+        for (int i = 0; i < Arguments.Length; i++)
+        {
+            Arguments[i] = new CommandArgument { Parameter = descriptor.Parameters[i] };
+        }
+    }
+
+    public CommandArgument Argument(string name)
+    {
+        return Array.Find(Arguments, a => a.Parameter.Name == name)
+            ?? throw new ArgumentException($"{Descriptor.Form} has no parameter '{name}'", nameof(name));
+    }
+
+    // For the File form, what the file does is its class's to say
+    // (CommandRegistry.ForClass).
+    public ERepeatSafety Repeat => Descriptor.RepeatFor?.Invoke(this) ?? Descriptor.Repeat;
+
+    // What a field of Descriptor.Resource that is not a file holds: a string,
+    // int, float or bool, or null to leave it at its default.
+    public object ValueOf(CommandField field)
+    {
+        if (field.Value != null)
+        {
+            return field.Value(this);
+        }
+        CommandArgument argument = Argument(field.Parameter);
+        if (argument.Text == null || argument.Text == argument.Parameter.Default)
+        {
+            return null;
+        }
+        return argument.Parameter.Type switch
+        {
+            ECommandParameter.Number => (int)argument.Number,
+            ECommandParameter.Percent => (float)argument.Number,
+            _ => argument.Text,
+        };
+    }
 
     // The non-empty `;`-separated tokens of a cell, trimmed.
     public static List<string> SplitCell(string cell)
@@ -100,391 +90,414 @@ public sealed class ActionCommand
         return tokens;
     }
 
-    // Is this token one of the condition forms rather than an action?
-    public static bool IsConditionToken(string token)
+    // The reverse: a cell holding these tokens.
+    public static string JoinCell(IEnumerable<string> tokens)
     {
-        return token.StartsWith(UnderstandsPrefix, StringComparison.OrdinalIgnoreCase);
-    }
-
-    // Is this token one of the inline action forms (anything but a file name)?
-    public static bool IsInlineActionToken(string token)
-    {
-        return Has(token, SpawnLootPrefix) || Has(token, TeachPrefix) || Has(token, StartQuestPrefix)
-            || Has(token, CompleteQuestPrefix) || Has(token, BehaviorPrefix) || Has(token, ReappearPrefix)
-            || Has(token, DisablePrefix) || Has(token, EnablePrefix) || Has(token, AddStatusPrefix);
-    }
-
-    public static bool IsVarToken(string token)
-    {
-        return Has(token, NpcVarPrefix) || Has(token, VarPrefix);
+        return string.Join(";", tokens);
     }
 
     // One action token, or null with `error` saying why.
     public static ActionCommand Parse(string token, out string error)
     {
-        error = null;
         token = token?.Trim() ?? "";
         if (token.Length == 0)
         {
             error = "an empty command";
             return null;
         }
-        if (IsConditionToken(token))
+        CommandDescriptor descriptor = Find(CommandRegistry.Actions, token);
+        if (descriptor != null)
         {
-            error = $"'{token}' tests what the player understands - that is a condition, not an action";
-            return null;
+            return Read(descriptor, CommandRegistry.Actions, token, out error);
         }
-        if (IsVarToken(token))
+        CommandDescriptor condition = Find(CommandRegistry.Conditions, token);
+        if (condition != null)
         {
-            return ParseVarWrite(token, out error);
-        }
-        if (Has(token, SpawnLootPrefix))
-        {
-            return ParseSpawnLoot(token, out error);
-        }
-        if (Has(token, TeachPrefix))
-        {
-            return ParseTeach(token, out error);
-        }
-        if (Has(token, StartQuestPrefix) || Has(token, CompleteQuestPrefix))
-        {
-            bool start = Has(token, StartQuestPrefix);
-            string prefix = start ? StartQuestPrefix : CompleteQuestPrefix;
-            string quest = OneWord(token, prefix);
-            if (quest == null)
-            {
-                error = $"'{token}' must name exactly one quest - say '{prefix}find_festering_man'";
-                return null;
-            }
-            return new ActionCommand
-            {
-                Kind = start ? EActionCommand.StartQuest : EActionCommand.CompleteQuest,
-                Token = token,
-                Name = quest,
-            };
-        }
-        if (Has(token, BehaviorPrefix))
-        {
-            string node = OneWord(token, BehaviorPrefix);
-            if (node == null)
-            {
-                error = $"'{token}' must name one behavior node of the speaker's brain - say 'behavior:Escape'";
-                return null;
-            }
-            return new ActionCommand { Kind = EActionCommand.Behavior, Token = token, Name = node };
-        }
-        if (Has(token, ReappearPrefix))
-        {
-            string place = OneWord(token, ReappearPrefix);
-            if (place == null)
-            {
-                error = $"'{token}' must name one place - a named painter placement, e.g. 'reappear:bear_body'";
-                return null;
-            }
-            return new ActionCommand { Kind = EActionCommand.Reappear, Token = token, Name = place };
-        }
-        if (Has(token, DisablePrefix) || Has(token, EnablePrefix))
-        {
-            bool disable = Has(token, DisablePrefix);
-            string prefix = disable ? DisablePrefix : EnablePrefix;
-            string target = OneWord(token, prefix);
-            if (target == null)
-            {
-                error = $"'{token}' must name one entity - a named painter placement, e.g. '{prefix}this_way3_talk'";
-                return null;
-            }
-            return new ActionCommand
-            {
-                Kind = disable ? EActionCommand.Disable : EActionCommand.Enable,
-                Token = token,
-                Name = target,
-            };
-        }
-        if (Has(token, AddStatusPrefix))
-        {
-            string effect = OneWord(token, AddStatusPrefix);
-            if (effect == null)
-            {
-                error = $"'{token}' must name one status effect - the basename of its .tres, e.g. '{AddStatusPrefix}trait_chef'";
-                return null;
-            }
-            return new ActionCommand { Kind = EActionCommand.AddStatus, Token = token, Name = effect };
+            return Fail(token, condition.WhenAction ?? "is a condition, not an action", out error);
         }
         if (token.IndexOfAny(new[] { ' ', '\t', ':', '=' }) >= 0)
         {
-            error = $"'{token}' is not a command - an action file is named by its basename alone, and the inline forms are var:, npcvar:, spawn_loot:, teach:, start_quest:, complete_quest:, behavior:, reappear:, disable:, enable:, add_status:";
-            return null;
+            return Fail(token, $"is not a command - an action file is named by its basename alone, and the inline forms are {string.Join(", ", Prefixes(CommandRegistry.Actions))}", out error);
         }
-        return new ActionCommand { Kind = EActionCommand.Named, Token = token, Name = token };
+        return ReadFile(CommandRegistry.Actions, token, out error);
+    }
+
+    // One condition token, or null with `error` saying why.
+    public static ActionCommand ParseCondition(string token, out string error)
+    {
+        token = token?.Trim() ?? "";
+        CommandDescriptor descriptor = Find(CommandRegistry.Conditions, token);
+        if (descriptor != null && (descriptor.Syntax != ECommandSyntax.Understands || IsUnderstandsTest(token, descriptor.Prefix)))
+        {
+            return Read(descriptor, CommandRegistry.Conditions, token, out error);
+        }
+        if (Find(CommandRegistry.Actions, token) != null)
+        {
+            return Fail(token, "is an action, not a condition (the gate for 'does the player know it yet' is e.g. 'understands<100%')", out error);
+        }
+        return ReadFile(CommandRegistry.Conditions, token, out error);
+    }
+
+    // The first inline form `token` starts as, or null.
+    internal static CommandDescriptor Find(IReadOnlyList<CommandDescriptor> commands, string token)
+    {
+        foreach (CommandDescriptor descriptor in commands)
+        {
+            if (descriptor.Prefix != null && token.StartsWith(descriptor.Prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return descriptor;
+            }
+        }
+        return null;
+    }
+
+    private static List<string> Prefixes(IReadOnlyList<CommandDescriptor> commands)
+    {
+        var prefixes = new List<string>();
+        foreach (CommandDescriptor descriptor in commands)
+        {
+            if (descriptor.Prefix != null && !prefixes.Contains(descriptor.Prefix))
+            {
+                prefixes.Add(descriptor.Prefix);
+            }
+        }
+        return prefixes;
+    }
+
+    private static ActionCommand Read(CommandDescriptor descriptor, IReadOnlyList<CommandDescriptor> commands, string token, out string error)
+    {
+        return descriptor.Syntax switch
+        {
+            ECommandSyntax.VariableWrite or ECommandSyntax.VariableTest => ReadVariable(descriptor, token, out error),
+            ECommandSyntax.Understands => ReadUnderstands(descriptor, token, out error),
+            _ => ReadWords(descriptor, commands, token, out error),
+        };
+    }
+
+    private static ActionCommand ReadFile(IReadOnlyList<CommandDescriptor> commands, string token, out string error)
+    {
+        error = null;
+        foreach (CommandDescriptor descriptor in commands)
+        {
+            if (descriptor.Syntax == ECommandSyntax.File)
+            {
+                var command = new ActionCommand(descriptor, token);
+                command.Arguments[0].Text = token;
+                return command;
+            }
+        }
+        throw new InvalidOperationException("no File form is registered");
+    }
+
+    private static ActionCommand Fail(string token, string why, out string error)
+    {
+        error = $"'{token}' {why}";
+        return null;
+    }
+
+    // ---- Words ----------------------------------------------------------------
+
+    private static ActionCommand ReadWords(CommandDescriptor descriptor, IReadOnlyList<CommandDescriptor> commands, string token, out string error)
+    {
+        error = null;
+        string[] words = token.Substring(descriptor.Prefix.Length).Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+        if (descriptor.Kind != null)
+        {
+            descriptor = FindKind(descriptor.Prefix, commands, token, words, out error);
+            if (descriptor == null)
+            {
+                return null;
+            }
+            words = words[1..];
+        }
+
+        CommandParameter[] parameters = descriptor.Parameters;
+        string misfit = $"does not fit '{descriptor.Form}'";
+        if (words.Length < Array.FindAll(parameters, p => !p.Optional).Length)
+        {
+            return Fail(token, descriptor.WhenMissing ?? misfit, out error);
+        }
+        // Nothing looks up a placement or a brain node, so a quoted one is caught here.
+        bool quotedName = descriptor.Kind == null && parameters.Length == 1 && words[0].Contains('"');
+        if (words.Length > parameters.Length || quotedName)
+        {
+            string why = descriptor.WhenExtra ?? descriptor.WhenMissing ?? misfit;
+            return Fail(token, why.Replace("{0}", words.Length > 0 ? words[0] : ""), out error);
+        }
+
+        var command = new ActionCommand(descriptor, token);
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            string word = i < words.Length ? words[i] : parameters[i].Default;
+            command.Arguments[i].Text = word;
+            if (word != null && !ReadNumber(command.Arguments[i], out string why))
+            {
+                return Fail(token, (parameters[i].Invalid ?? why).Replace("{0}", word), out error);
+            }
+        }
+        return command;
+    }
+
+    // `teach:` is the only prefix with kinds.
+    private static CommandDescriptor FindKind(string prefix, IReadOnlyList<CommandDescriptor> commands, string token, string[] words, out string error)
+    {
+        error = null;
+        string kind = words.Length > 0 ? words[0].ToLowerInvariant() : null;
+        var kinds = new List<string>();
+        foreach (CommandDescriptor descriptor in commands)
+        {
+            if (descriptor.Prefix != prefix)
+            {
+                continue;
+            }
+            if (descriptor.Kind == kind)
+            {
+                return descriptor;
+            }
+            kinds.Add(descriptor.Kind);
+        }
+        string all = string.Join(", ", kinds);
+        Fail(token, kind == null
+            ? $"names nothing - say '{prefix}{all} <name>'"
+            : $"teaches a '{kind}', which is not a kind of thing - say one of {all}", out error);
+        return null;
+    }
+
+    // Fills in Number where the parameter is one. False, with `why`, when it is not.
+    private static bool ReadNumber(CommandArgument argument, out string why)
+    {
+        why = null;
+        switch (argument.Parameter.Type)
+        {
+            case ECommandParameter.Number:
+            {
+                bool valid = int.TryParse(argument.Text, out int number) && number >= 1;
+                argument.Number = number;
+                why = $"has a {argument.Parameter.Name} of '{{0}}', which is not a whole number of 1 or more";
+                return valid;
+            }
+            case ECommandParameter.Percent:
+            {
+                string amount = argument.Text.EndsWith("%") ? argument.Text[..^1] : argument.Text;
+                bool valid = float.TryParse(amount, NumberStyles.Float, CultureInfo.InvariantCulture, out float percent)
+                    && percent > 0f && percent <= 100f;
+                argument.Number = percent;
+                why = $"has a {argument.Parameter.Name} of '{{0}}', which is not a percent from 1% to 100%";
+                return valid;
+            }
+            default:
+                return true;
+        }
     }
 
     // ---- Variables ------------------------------------------------------------
 
-    // EScriptVarCompareOp ordinals.
-    public const int IsTrue = 0;
-    public const int IsFalse = 1;
-    public const int Equal = 2;
-    public const int NotEqual = 3;
-    public const int GreaterThan = 4;
-    public const int GreaterOrEqual = 5;
-    public const int LessThan = 6;
-    public const int LessOrEqual = 7;
-
     // Longest first so "+=" is not read as "=" and ">=" is not read as ">".
     private static readonly string[] Operators = { "+=", "!=", ">=", "<=", "==", "=", ">", "<" };
 
-    // A `var:` / `npcvar:` WRITE: `=true`, `=false`, `=<int>` (Set) or `+=<int>` (Add).
-    public static ActionCommand ParseVarWrite(string token, out string error)
+    // `op` is empty when there is none.
+    internal static void SplitVariable(string body, out string name, out string op, out string value)
     {
-        if (!SplitVar(token, out ActionCommand command, out string op, out string value, out error))
-        {
-            return null;
-        }
-        if (op.Length == 0)
-        {
-            error = $"'{token}' names a variable but not what to write - say '{token}=true'";
-            return null;
-        }
-        if (op == "+=")
-        {
-            if (!int.TryParse(value, out int delta))
-            {
-                error = $"'{token}' adds '{value}', which is not a whole number";
-                return null;
-            }
-            command.Op = AddOp;
-            command.Operand = delta;
-            return command;
-        }
-        if (op != "=" && op != "==")
-        {
-            error = $"'{token}' compares - an action writes, so it takes = or += only";
-            return null;
-        }
-        command.Op = SetOp;
-        if (TryParseBool(value, out bool flag))
-        {
-            command.IsBool = true;
-            command.Operand = flag ? 1 : 0;
-            return command;
-        }
-        if (!int.TryParse(value, out int operand))
-        {
-            error = $"'{token}' writes '{value}', which is neither true/false nor a whole number";
-            return null;
-        }
-        command.Operand = operand;
-        return command;
-    }
-
-    // A `var:` / `npcvar:` READ, for a condition cell: `=true`, `!=true`, `=2`,
-    // `>=2`, `<2`…, or a bare name (`=true`). `Op` is an EScriptVarCompareOp
-    // ordinal on the returned command.
-    public static ActionCommand ParseVarTest(string token, out string error)
-    {
-        if (!SplitVar(token, out ActionCommand command, out string op, out string value, out error))
-        {
-            return null;
-        }
-        if (op == "+=")
-        {
-            error = $"'{token}' adds to a variable - a condition reads one, it does not write it";
-            return null;
-        }
-        if (op.Length == 0)
-        {
-            command.Op = IsTrue;
-            command.IsBool = true;
-            return command;
-        }
-        if (TryParseBool(value, out bool flag))
-        {
-            command.IsBool = true;
-            if (op == "=" || op == "==")
-            {
-                command.Op = flag ? IsTrue : IsFalse;
-                return command;
-            }
-            if (op == "!=")
-            {
-                command.Op = flag ? IsFalse : IsTrue;
-                return command;
-            }
-            error = $"'{token}' orders a true/false variable - only = and != mean anything on a bool";
-            return null;
-        }
-        if (!int.TryParse(value, out int operand))
-        {
-            error = $"'{token}' compares against '{value}', which is neither true/false nor a whole number";
-            return null;
-        }
-        command.Operand = operand;
-        command.Op = op switch
-        {
-            "=" => Equal,
-            "==" => Equal,
-            "!=" => NotEqual,
-            ">" => GreaterThan,
-            ">=" => GreaterOrEqual,
-            "<" => LessThan,
-            "<=" => LessOrEqual,
-            _ => -1,
-        };
-        if (command.Op < 0)
-        {
-            error = $"'{token}' uses an operator '{op}' no condition understands";
-            return null;
-        }
-        return command;
-    }
-
-    // Splits `<prefix><name><op><value>`. `op` is "" for a bare name.
-    private static bool SplitVar(string token, out ActionCommand command, out string op, out string value, out string error)
-    {
-        command = null;
-        op = "";
-        value = "";
-        error = null;
-
-        bool npcVar = Has(token, NpcVarPrefix);
-        string body = token.Substring(npcVar ? NpcVarPrefix.Length : VarPrefix.Length).Trim();
-
         // Earliest operator wins; on a tie the longest does, so "customs+=1"
         // splits on "+=" rather than on the "=" one character later.
         int split = body.Length;
+        op = "";
         foreach (string candidate in Operators)
         {
             int at = body.IndexOf(candidate, StringComparison.Ordinal);
-            if (at < 0)
-            {
-                continue;
-            }
-            if (at < split || (at == split && candidate.Length > op.Length))
+            if (at >= 0 && (at < split || (at == split && candidate.Length > op.Length)))
             {
                 split = at;
                 op = candidate;
             }
         }
-        string name = body.Substring(0, split).Trim();
-        if (op.Length > 0)
-        {
-            value = body.Substring(split + op.Length).Trim();
-        }
+        name = body.Substring(0, split).Trim();
+        value = body.Substring(split + op.Length).Trim();
+    }
+
+    // `<name><op><value>`. A write takes `=true`, `=false`, `=<int>` or `+=<int>`;
+    // a test takes every operator but `+=`, or a bare name for `=true`.
+    private static ActionCommand ReadVariable(CommandDescriptor descriptor, string token, out string error)
+    {
+        error = null;
+        string body = token.Substring(descriptor.Prefix.Length).Trim();
+        SplitVariable(body, out string name, out string op, out string value);
         if (name.Length == 0)
         {
-            error = $"'{token}' names no variable";
-            return false;
+            return Fail(token, "names no variable", out error);
         }
         if (op.Length > 0 && value.Length == 0)
         {
-            error = $"'{token}' ends on '{op}' with nothing after it";
-            return false;
+            return Fail(token, $"ends on '{op}' with nothing after it", out error);
         }
-        command = new ActionCommand { Kind = EActionCommand.SetVar, Token = token, Name = name, NpcVar = npcVar };
-        return true;
-    }
 
-    private static bool TryParseBool(string value, out bool flag)
-    {
-        if (value.Equals("true", StringComparison.OrdinalIgnoreCase))
+        bool isBool = value.Equals("true", StringComparison.OrdinalIgnoreCase) || value.Equals("false", StringComparison.OrdinalIgnoreCase);
+        bool isNumber = int.TryParse(value, out int number);
+        if (descriptor.Syntax == ECommandSyntax.VariableWrite)
         {
-            flag = true;
-            return true;
-        }
-        if (value.Equals("false", StringComparison.OrdinalIgnoreCase))
-        {
-            flag = false;
-            return true;
-        }
-        flag = false;
-        return false;
-    }
-
-    // ---- The rest -------------------------------------------------------------
-
-    private static ActionCommand ParseSpawnLoot(string token, out string error)
-    {
-        error = null;
-        string body = token.Substring(SpawnLootPrefix.Length).Trim();
-        if (body.Length == 0)
-        {
-            error = $"'{token}' names no item - say 'spawn_loot:lantern'";
-            return null;
-        }
-        string[] parts = body.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length > 2)
-        {
-            error = $"'{token}' has more than an item and a count - one gift per token, ';'-separate several";
-            return null;
-        }
-        int count = 1;
-        if (parts.Length == 2 && (!int.TryParse(parts[1], out count) || count < 1))
-        {
-            error = $"'{token}' has a count of '{parts[1]}', which is not a whole number of 1 or more";
-            return null;
-        }
-        return new ActionCommand { Kind = EActionCommand.SpawnLoot, Token = token, Name = parts[0], Count = count };
-    }
-
-    private static ActionCommand ParseTeach(string token, out string error)
-    {
-        error = null;
-        string kinds = string.Join(", ", TeachKinds);
-        string body = token.Substring(TeachPrefix.Length).Trim();
-        string[] parts = body.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0)
-        {
-            error = $"'{token}' names nothing - say 'teach:{kinds} <name>'";
-            return null;
-        }
-        string kind = parts[0].ToLowerInvariant();
-        if (Array.IndexOf(TeachKinds, kind) < 0)
-        {
-            error = $"'{token}' teaches a '{kind}', which is not a kind of thing - say one of {kinds}";
-            return null;
-        }
-        if (parts.Length < 2)
-        {
-            error = $"'{token}' names a kind but nothing to teach - say 'teach:{kind} <name>'";
-            return null;
-        }
-        string name = parts[1];
-        if (parts.Length > 2 && kind != "language")
-        {
-            error = $"'{token}' has more than a kind and a name - only a language takes an amount, and ';'-separates several things taught";
-            return null;
-        }
-        if (parts.Length > 3)
-        {
-            error = $"'{token}' - a partial lesson is 'teach:language {name} <percent>%', e.g. 'teach:language {name} 10%'; leave it off to teach the whole tongue";
-            return null;
-        }
-        var command = new ActionCommand { Kind = EActionCommand.Teach, Token = token, TeachKind = kind, Name = name };
-        if (parts.Length == 3)
-        {
-            string percentText = parts[2];
-            string amount = percentText.EndsWith("%") ? percentText[..^1] : percentText;
-            if (!float.TryParse(amount, System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture, out float percent)
-                || percent <= 0f || percent > 100f)
+            if (op.Length == 0)
             {
-                error = $"'{token}' teaches '{percentText}' - say how much of the language, from 1% to 100%";
-                return null;
+                return Fail(token, $"names a variable but not what to write - say '{token}=true'", out error);
             }
-            command.Percent = percent;
+            if (op == "+=" && !isNumber)
+            {
+                return Fail(token, $"adds '{value}', which is not a whole number", out error);
+            }
+            if (op != "+=" && op != "=" && op != "==")
+            {
+                return Fail(token, "compares - an action writes, so it takes = or += only", out error);
+            }
+            if (!isBool && !isNumber)
+            {
+                return Fail(token, $"writes '{value}', which is neither true/false nor a whole number", out error);
+            }
         }
+        else if (op == "+=")
+        {
+            return Fail(token, "adds to a variable - a condition reads one, it does not write it", out error);
+        }
+        else if (op.Length == 0)
+        {
+            op = "=";
+            value = "true";
+            isBool = true;
+        }
+        else if (isBool && op != "=" && op != "==" && op != "!=")
+        {
+            return Fail(token, "orders a true/false variable - only = and != mean anything on a bool", out error);
+        }
+        else if (!isBool && !isNumber)
+        {
+            return Fail(token, $"compares against '{value}', which is neither true/false nor a whole number", out error);
+        }
+
+        var command = new ActionCommand(descriptor, token);
+        command.Arguments[0].Text = name;
+        command.Arguments[1].Text = op == "==" ? "=" : op;
+        command.Arguments[2].Text = isBool ? value.ToLowerInvariant() : value;
+        command.Arguments[2].Number = isBool ? (command.Arguments[2].Text == "true" ? 1 : 0) : number;
         return command;
     }
 
-    private static bool Has(string token, string prefix)
+    // ---- Understanding --------------------------------------------------------
+
+    // Anything else starting with the word is the name of a condition file.
+    internal static bool IsUnderstandsTest(string token, string prefix)
     {
-        return token.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+        return token.Length > prefix.Length && ":><=!".Contains(token[prefix.Length]);
     }
 
-    // The single word after `prefix`, or null when there is none or more than one.
-    private static string OneWord(string token, string prefix)
+    // `:<language>`, the operator and the rest; false when there is no operator.
+    internal static bool SplitUnderstands(string body, out string language, out string op, out string value)
     {
-        string word = token.Substring(prefix.Length).Trim();
-        return word.Length == 0 || word.IndexOfAny(new[] { ' ', '\t', '"' }) >= 0 ? null : word;
+        int at = body.IndexOfAny(new[] { '>', '<', '=', '!' });
+        language = at < 0 ? body.Trim() : body.Substring(0, at).Trim();
+        op = null;
+        value = "";
+        if (at < 0)
+        {
+            return false;
+        }
+        string rest = body.Substring(at);
+        op = rest.StartsWith(">=", StringComparison.Ordinal) ? ">="
+            : rest.StartsWith("<", StringComparison.Ordinal) && !rest.StartsWith("<=", StringComparison.Ordinal) ? "<"
+            : null;
+        value = op == null ? rest : rest.Substring(op.Length).Trim().TrimEnd('%').Trim();
+        return true;
+    }
+
+    // Only >= and < exist: the gate and its negation, which is every way the two
+    // sides of one threshold are used.
+    private static ActionCommand ReadUnderstands(CommandDescriptor descriptor, string token, out string error)
+    {
+        error = null;
+        string body = token.Substring(descriptor.Prefix.Length).Trim();
+        if (!SplitUnderstands(body, out string languagePart, out string op, out string value))
+        {
+            return Fail(token, "has no threshold - say e.g. 'understands>=60%'", out error);
+        }
+        if (languagePart.Length > 0 && (languagePart[0] != ':' || languagePart.Length == 1))
+        {
+            return Fail(token, "- name a language as 'understands:<id>>=60%'", out error);
+        }
+        if (op == null)
+        {
+            return Fail(token, "- an understanding gate is '>=' or '<' (the gate and its negation)", out error);
+        }
+        if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int percent) || percent < 0 || percent > 100)
+        {
+            return Fail(token, $"compares against '{value}', which is not a whole percent from 0 to 100", out error);
+        }
+
+        var command = new ActionCommand(descriptor, token);
+        command.Arguments[0].Text = languagePart.Length > 0 ? languagePart.Substring(1).Trim() : null;
+        command.Arguments[1].Text = op;
+        command.Arguments[2].Text = value;
+        command.Arguments[2].Number = percent;
+        return command;
+    }
+
+    // ---- Plain English --------------------------------------------------------
+
+    // What the command does, e.g. "Speaker drops 2 lead balls". For a named file
+    // this knows only the name; DialogueCommand.Describe knows the file.
+    public string Describe()
+    {
+        var text = new StringBuilder(Descriptor.TemplateFor?.Invoke(this) ?? Descriptor.Template);
+        foreach (CommandArgument argument in Arguments)
+        {
+            text.Replace("{" + argument.Parameter.Name + "}", Words(argument));
+        }
+        // `=` reads as nothing between "is" and the value.
+        return text.Replace("  ", " ").ToString();
+    }
+
+    private string Words(CommandArgument argument)
+    {
+        if (argument.Text == null)
+        {
+            return argument.Parameter.WhenAbsent ?? "";
+        }
+        switch (argument.Parameter.Type)
+        {
+            case ECommandParameter.Operator:
+                return argument.Text switch
+                {
+                    "!=" => "not",
+                    ">" => "more than",
+                    ">=" => "at least",
+                    "<" => "less than",
+                    "<=" => "at most",
+                    _ => "",
+                };
+            case ECommandParameter.Percent:
+                return argument.Number.ToString("0.##", CultureInfo.InvariantCulture) + "%";
+            case ECommandParameter.Number:
+            case ECommandParameter.Value:
+                return argument.Text;
+            case ECommandParameter.Item:
+            {
+                CommandArgument count = Array.Find(Arguments, a => a.Parameter.Type == ECommandParameter.Number);
+                string item = argument.Text.Replace('_', ' ');
+                return count != null && count.Number != 1 ? Plural(item) : item;
+            }
+            default:
+                return argument.Parameter.FileClass != null && Descriptor.Syntax != ECommandSyntax.File ? argument.Text.Replace('_', ' ') : argument.Text;
+        }
+    }
+
+    private static string Plural(string noun)
+    {
+        if (noun.EndsWith('s') && !noun.EndsWith("ss"))
+        {
+            // Already plural: "caltrops".
+            return noun;
+        }
+        if (noun.EndsWith('y') && noun.Length > 1 && !"aeiou".Contains(noun[^2]))
+        {
+            return noun[..^1] + "ies";
+        }
+        bool hisses = noun.EndsWith("ss") || noun.EndsWith('x') || noun.EndsWith("ch") || noun.EndsWith("sh");
+        return noun + (hisses ? "es" : "s");
     }
 }

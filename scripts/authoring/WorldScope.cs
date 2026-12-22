@@ -12,12 +12,11 @@
 // this decides what an author is OFFERED, so another world's items stop crowding
 // the list and cannot be picked by accident.
 //
-// tools/conversation_import applies the same rule on its own (it cannot
-// reference this assembly): a sheet's `spawn_loot:` resolves items/, then
-// worlds/shared/items/, then its own world's items/.
+// Plain C# with no Godot dependency: the dialogue compiler (DialogueNameIndex)
+// applies this same rule to the names in a sheet, and tools/ compiles it too.
 public static class WorldScope
 {
-    private const string WorldsRoot = "res://resources/data/worlds/";
+    public const string WorldsRoot = "res://resources/data/worlds/";
     private const string Shared = "shared";
 
     // The folder a world's own files live in.

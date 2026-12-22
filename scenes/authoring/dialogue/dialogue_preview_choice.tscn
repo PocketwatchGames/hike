@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://bpr16yjc4tmq5"]
+
+[ext_resource type="Script" uid="uid://rd39oo7s0hf7d" path="res://scripts/authoring/dialogue/DialoguePreviewChoice.cs" id="1"]
+
+[node name="DialoguePreviewChoice" type="HBoxContainer" node_paths=PackedStringArray("button", "reason")]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+script = ExtResource("1")
+button = NodePath("Button")
+reason = NodePath("Reason")
+
+[node name="Button" type="Button" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 0
+text_overrun_behavior = 3
+
+[node name="Reason" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 1

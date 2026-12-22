@@ -1,0 +1,131 @@
+[gd_scene format=3 uid="uid://di5q37w0a6rh8"]
+
+[ext_resource type="Script" uid="uid://xwtid5g1xa967" path="res://scripts/gameplay/entities/MendStone.cs" id="1_mend"]
+[ext_resource type="Script" uid="uid://ojpmmj5o2nmn1" path="res://scripts/gameplay/entities/ReadyLook.cs" id="2_ready"]
+[ext_resource type="Script" uid="uid://dvqe1m6ugtppd" path="res://scripts/gameplay/entities/InteractiveBox.cs" id="3_ibox"]
+[ext_resource type="Script" uid="uid://ddmx167tqvo67" path="res://scripts/data/actions/InteractiveAction.cs" id="4_action"]
+[ext_resource type="Script" uid="uid://cmw4pa3roleml" path="res://scripts/data/actions/ItemEvent.cs" id="5_event"]
+[ext_resource type="Texture2D" uid="uid://74scss48uag0" path="res://assets/textures/interactions/open.png" id="6_open"]
+[ext_resource type="Script" uid="uid://ccogud7ied6xv" path="res://scripts/gameplay/entities/Discoverable.cs" id="8_disc"]
+[ext_resource type="Script" uid="uid://qffm2f5q1svb" path="res://scripts/gameplay/entities/InteractiveMeshHighlight.cs" id="10_meshhl"]
+[ext_resource type="PackedScene" uid="uid://dt4yetfoio86o" path="res://assets/models/forge/Pedestal_02.fbx" id="11_pedestal"]
+[ext_resource type="Script" uid="uid://5qbiwb50n0qo" path="res://scripts/gameplay/entities/InteractiveXray.cs" id="13_xray"]
+[ext_resource type="Script" uid="uid://x7gbvfcn55bl" path="res://scripts/gameplay/entities/ClipAnchor.cs" id="26_clipanchor"]
+[ext_resource type="Script" uid="uid://b2fkvr3ckw3ze" path="res://scripts/gameplay/entities/PorousBody.cs" id="porous_body"]
+[ext_resource type="Script" uid="uid://9b173hyegabq7" path="res://scripts/gameplay/entities/MapMarker.cs" id="14_mapmarker"]
+[ext_resource type="Texture2D" uid="uid://dk1eq7v1245xm" path="res://assets/textures/map_markers/forge.png" id="15_mapicon"]
+[ext_resource type="Script" uid="uid://bp5xvgntv4511" path="res://scripts/gameplay/StationaryLight.cs" id="16_light"]
+[ext_resource type="Material" uid="uid://d4gse2l7iidkw" path="res://resources/materials/mend_stone_active.tres" id="19_active"]
+[ext_resource type="Material" uid="uid://voop42ssxb0lx" path="res://resources/materials/mend_stone_inert.tres" id="20_inert"]
+[ext_resource type="PackedScene" uid="uid://b0jhn8khxi6v7" path="res://assets/models/anvil/anvil.fbx" id="23_anvil"]
+[ext_resource type="PackedScene" uid="uid://ne4chrsrlwoi" path="res://scenes/fx/tinker_loop.tscn" id="90_loopfx"]
+[ext_resource type="Script" uid="uid://2dw368o0vp04m" path="res://scripts/gameplay/entities/HoverSpin.cs" id="hover_spin"]
+
+[sub_resource type="Resource" id="Resource_mend_event_open"]
+script = ExtResource("5_event")
+type = 256
+
+[sub_resource type="Resource" id="Resource_mend_action_use"]
+script = ExtResource("4_action")
+displayName = &"Mend"
+icon = ExtResource("6_open")
+completionEvents = Array[ExtResource("5_event")]([SubResource("Resource_mend_event_open")])
+durationSeconds = 1.0
+loopEffect = ExtResource("90_loopfx")
+locksMovement = true
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
+size = Vector3(3, 3, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_block"]
+size = Vector3(1.7, 2.7, 1.7)
+
+[node name="MendStone" type="Node3D" node_paths=PackedStringArray("_discoverable", "_hudNode", "_readyLook")]
+script = ExtResource("1_mend")
+_actions = Array[ExtResource("4_action")]([SubResource("Resource_mend_action_use")])
+_discoverable = NodePath("Discoverable")
+_hudNode = NodePath("HUDNode")
+_readyLook = NodePath("ReadyLook")
+
+[node name="Pedestal" type="Node3D" parent="."]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
+
+[node name="Pedestal_02" parent="Pedestal" instance=ExtResource("11_pedestal")]
+
+[node name="Emblem" type="Node3D" parent="."]
+transform = Transform3D(2.1213, 0, -2.1213, 0, 3, 0, 2.1213, 0, 2.1213, 0, 3.8, 0)
+
+[node name="Anvil" parent="Emblem" instance=ExtResource("23_anvil")]
+
+[node name="ReadyLook" type="Node3D" parent="." node_paths=PackedStringArray("_light", "_discoverable", "_glowModel")]
+script = ExtResource("2_ready")
+_light = NodePath("Light")
+_lightHeight = 4
+_discoverable = NodePath("../Discoverable")
+_glowModel = NodePath("../Emblem")
+_litMaterial = ExtResource("19_active")
+_dousedMaterial = ExtResource("20_inert")
+
+[node name="Light" type="Node3D" parent="ReadyLook"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
+script = ExtResource("16_light")
+_lightColor = Color(0.25, 1, 0.7, 1)
+_distance = 8.0
+_falloff = 1.4
+_brightness = 0.8
+_fadeInDuration = 0.6
+_fadeOutDuration = 1.2
+
+[node name="HoverSpin" type="Node" parent="." node_paths=PackedStringArray("_target")]
+script = ExtResource("hover_spin")
+_target = NodePath("../Emblem")
+
+[node name="InteractiveBox" type="Area3D" parent="." node_paths=PackedStringArray("_interactiveNode")]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_ibox")
+_interactiveNode = NodePath("..")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractiveBox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+shape = SubResource("BoxShape3D_interact")
+
+[node name="BlockCollider" type="StaticBody3D" parent="."]
+collision_layer = 2048
+script = ExtResource("porous_body")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BlockCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+shape = SubResource("BoxShape3D_block")
+
+[node name="Discoverable" type="Node3D" parent="." node_paths=PackedStringArray("_fadeMeshRoot", "_interactBox")]
+script = ExtResource("8_disc")
+discoveredThreshold = 0.1
+hudScale = 0.5
+_fadeMeshRoot = NodePath("..")
+_interactBox = NodePath("../InteractiveBox")
+
+[node name="InteractiveMeshHighlight" type="Node3D" parent="." node_paths=PackedStringArray("_collectFrom")]
+script = ExtResource("10_meshhl")
+_collectFrom = NodePath("..")
+
+[node name="HUDNode" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+
+[node name="InteractiveXray" type="Node3D" parent="." node_paths=PackedStringArray("_meshRoots", "_discoverable")]
+script = ExtResource("13_xray")
+_meshRoots = [NodePath("../Pedestal"), NodePath("../Emblem")]
+_discoverable = NodePath("../Discoverable")
+
+[node name="ClipAnchor" type="Node3D" parent="." node_paths=PackedStringArray("_anchor", "_meshRoots")]
+script = ExtResource("26_clipanchor")
+_anchor = NodePath("..")
+_meshRoots = [NodePath("../Emblem")]
+
+[node name="MapMarker" type="Node3D" parent="." node_paths=PackedStringArray("_discoverable")]
+script = ExtResource("14_mapmarker")
+displayName = &"Mend Stone"
+icon = ExtResource("15_mapicon")
+iconModulate = Color(0.35, 1, 0.75, 1)
+_discoverable = NodePath("../Discoverable")
