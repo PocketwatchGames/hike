@@ -79,7 +79,8 @@ Measured warm on this machine, so the choice is by cost rather than by feel:
 | `spawn_check` (boot + every spawn list resolved) | ~4s |
 | `resource_check` (boot + all 776 `.tres` loaded) | ~7s |
 | `font_check` (boot + UI font + every language's glyph block) | ~3s |
-| `dialogue_check` (types in every field of every conversation row through the real Dialogue Editor, on a scratch copy) | ~80s |
+| `dialogue_check` (types in every field of every conversation row through the real Dialogue Editor, on a scratch copy) | ~100s |
+| `conversation_check` (`-- "autostart 1" "exec_delay 4" "exec conversation_check"`: every conversation played through the real game panel from its opening and every branch, each action held to its order and each line to its rendered text; run after changing `ConversationRunner`, `ConversationController` or an action that holds or closes) | ~55s wall, ~40s of it the plays |
 | `autostart` to `[Load] Total (to fade start)`, worldgen cache HIT | ~4.5s (world load ~0.9s, chunk-mesh fill ~1.5s, entity spawn ~1.2s) |
 | a full self-quitting headless smoke run (`exec ...; quit`), cache HIT | ~10s wall |
 | A full `.hike` bake of the painted world (`worldmap_bake`, 6.9k chunks) | ~33s |
@@ -971,16 +972,24 @@ wants falls straight out of it:
   `Check` uses. The marks are glyphs in the UI font, which is Latin-1 only, and
   `dialogue_check` fails on one it lacks.
 - **The Graph tab is where flow is designed** (`DialogueGraphView`, between Script
-  and Rows). Nodes start collapsed to their name and marks; `+`/`-` opens and closes
-  one, which is session state and never written. Drag a port onto a node to link it,
-  a link's end off a node to break it, or into space to make a new branch or group
-  there (nudged clear of any node it lands on). From a collapsed node a drag applies
-  only when one line is meant; otherwise it opens the node. In an open node, drag a
-  line's `¦` grip or press Alt+Up/Down to reorder paragraphs and choices. Moving a
-  node writes only `<character>.layout.json` and pins every node; Arrange clears it,
-  and an empty layout has no file. The logic is `DialogueGraph` and
-  `DialogueStructure.Move` / `Link` / `AddNode`, tested in `GraphTests.cs`. The marks
-  and hints both views use are `[Export]`s on `DialogueEditorData`.
+  and Rows). A node is one box with no title bar; its first row is its head, entered
+  by the dot on its left. A branch starts collapsed to its head (name, marks, `+`)
+  and is left from that row; `+`/`-` is session state, never written. A group of
+  choices and the Start never collapse: each choice is one line (`>` or `?`, full
+  text on hover) with its own dot. Drag a dot onto a node to link, a link's end off
+  to break it, into space to make a branch or group there. Grip or Alt+Up/Down
+  reorders. Middle-drag pans, done by the view itself because GraphEdit's own pan
+  stops at a wheel event mid-drag. Moving a node writes only
+  `<character>.layout.json`; Arrange clears it. Logic: `DialogueGraph` and
+  `DialogueStructure.Move` / `Link` / `AddNode`, tested in `GraphTests.cs`. Marks and
+  hints are `[Export]`s on `DialogueEditorData`.
+- **The flow is `ConversationRunner`**, which knows nothing of the screen. It reads
+  the world through `IConversationWorld` and hands every action to its
+  `IConversationHost`; `ConversationController` is the game's host and the only one
+  that runs actions. The dialogue editor's Play tab is the other host: each play
+  starts from a new game's state, actions are listed and never run, and only
+  variable writes apply, to its own state. Order lives in the runner — never fire
+  actions from a host.
 - **`name` and `description` describe the CHARACTER**, once each, on any of its rows
   (`ConversationData.nameLocKey` / `descriptionLocKey`, text under `<character>_name` /
   `_description`). The panel's name box shows the description until the party knows
