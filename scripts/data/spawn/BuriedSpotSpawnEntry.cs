@@ -15,11 +15,11 @@ using Godot;
 // WorldState.TreasureSpots, which the .hike header carries — that is what a
 // treasure map points at.
 //
-// Remember-vs-forget is decided by WHERE a spot is placed, not by a flag: one in
-// a baked world keeps its Excavated state for the session, one scattered by a
-// regenerating chunk is simply re-rolled.
+// Remember-vs-forget is decided by WHERE a spot is placed, not by a flag: a
+// hand-placed one stays dug, one on a scatter row is forage (IForageEntry) and
+// is buried again elsewhere in its chunk `regrowDays` after it is dug.
 [GlobalClass]
-public partial class BuriedSpotSpawnEntry : SpawnEntryData
+public partial class BuriedSpotSpawnEntry : SpawnEntryData, IForageEntry
 {
     // Shared buried_spot.tscn (carries the BuriedSpot script + model anchor).
     [Export] public PackedScene scene;
@@ -47,6 +47,12 @@ public partial class BuriedSpotSpawnEntry : SpawnEntryData
 
     public override bool RequireFlatTerrain => requireFlat;
 
+    // In-world days from digging a SCATTERED spot until it is buried again
+    // somewhere else in its chunk. A hand-placed spot stays dug.
+    [Export(PropertyHint.Range, "1,60,1,or_greater")] public int regrowDays = 5;
+
+    public int RegrowDays => regrowDays;
+
     private static readonly StringName[] Order =
     {
         PropertyName.contents, PropertyName.payload, PropertyName.style,
@@ -54,12 +60,12 @@ public partial class BuriedSpotSpawnEntry : SpawnEntryData
 
     public override StringName[] PropertyOrder => Order;
 
-    // `requireFlat` gates only a scattered spot (TrySpawn skips it for an
-    // authored position), so on a placement it is a control that changes
-    // nothing.
+    // `requireFlat` and `regrowDays` act only on a scattered spot (TrySpawn
+    // skips the gate for an authored position, and a placed spot stays dug), so
+    // on a placement they are controls that change nothing.
     public override bool ShowsProperty(StringName name)
     {
-        return name != PropertyName.requireFlat && base.ShowsProperty(name);
+        return name != PropertyName.requireFlat && name != PropertyName.regrowDays && base.ShowsProperty(name);
     }
 
     // What is buried names the individual: "buried_spot: scroll_vyeshal_vocab2",

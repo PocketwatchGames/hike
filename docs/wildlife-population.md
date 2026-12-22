@@ -1,6 +1,6 @@
 # Wildlife population: rolled mobs and forage slots
 
-Status: phases 1 (spot lists), 2 (roller and epochs) and 3 (reachability) built. Branch `wildlife-population`.
+Status: phases 1 (spot lists), 2 (roller and epochs), 3 (reachability) and 4 (forage slots) built. Branch `wildlife-population`.
 
 ## Goal
 
@@ -42,7 +42,7 @@ which list it is in:
 |---|---|
 | mob (`MobSpawnEntry`) | rolled at runtime, every rest (section 4) |
 | group (`SpawnGroupData`) whose members all roll | rolled, as one |
-| forage (`ForageSpawnEntry`) | a runtime slot (section 5) |
+| forage (`ForageSpawnEntry`, `BuriedSpotSpawnEntry`: an `IForageEntry`) | a runtime slot (section 5) |
 | anything else, including a named NPC and a group with any baked member | baked, exactly as today |
 
 A rolled thing is never saved and comes back every rest, so only what survives
@@ -149,24 +149,38 @@ log lists dropped spots per set.
 
 ### 5. Forage slots (phase 4)
 
-Each chunk has a fixed number of slots per forage row (from the same density
-math, rolled without the epoch). A slot's item stands at
-`spot = hash(chunk, row, slot, ReadyAtClock)`, chosen from the chunk's
-reachable spots, skipping spots another ready slot holds.
+A forage row is a row whose entry is an `IForageEntry`: `ForageSpawnEntry`
+(mushrooms, shells) and `BuriedSpotSpawnEntry` (carrots). Neither bake places
+them any more (`SpawnSpotPass.IsRuntimePlacedEntry`); the sim places them from
+the chunk's spots in `WildlifeRoll.PlaceForage`, on every chunk load.
 
-- Never picked: `ReadyAtClock = 0`; it stands at the same spot every load, and
-  nothing is stored.
-- Picked: `ReadyAtClock = now + regrowDays × spread` (a fraction of a day, not
-  snapped to sunrise). When it comes back, the hash lands somewhere else in the
-  chunk.
-- Only touched slots are stored, as a sparse table in the save.
-- A slot that becomes ready in a loaded chunk shows only off-screen, or at the
-  chunk's next load.
+- **A slot is a forage row's area roll on one spot**, seeded by the run and the
+  chunk but never the epoch, so a chunk's supply is fixed. Its key is
+  `ForageSlotKey(chunk, spot, row)`, which a save can rely on because a save is
+  bound to one bake.
+- **Never taken: no entry, and it stands on its own spot.** Nothing is stored,
+  and the untouched world looks the same at every load.
+- **Taken** (picked, or dug — `Sim.TakeForageSlot`): `SimState.ForageReadyAt[key]`
+  becomes `now + regrowDays × (1 ± SimData.forageRegrowSpread)`, not snapped to
+  sunrise. The table is in the save header and is never trimmed.
+- **Regrown:** it stands on a spot picked off the slot and its ready time,
+  weighted by painted density, from the chunk's spots of its own set that its
+  row can use and no other slot holds. A refusal (a carrot needs flat ground)
+  tries another spot, up to 8. It may land on its old spot again.
+- **It appears at the next chunk load**, or after a rest (which re-streams the
+  resident chunks), never in view. The spawner of a taken slot is parked, so it
+  never re-presents in place.
 - A chunk's supply never rises above its own capacity, and picking one chunk
   never feeds another.
-- Hand-placed forage (painter placements) keeps its stored
-  `ForageSpawnerSimState` anchor. Berry bushes stay where they are and get only
-  the gradual deadline.
+- **A slot's entity is Rolled**, so it is never saved and step 3 of
+  `ResetSpawns` leaves it alone. `Sim._forageSlotOf` maps each one back to its
+  slot.
+- **Hand-placed forage keeps its `ForageSpawnerSimState`** and regrows in place;
+  hand-placed buried spots stay dug. Berry bushes stay where they are. Both
+  regrow gradually (`Sim.ForageRegrowAt`), and only forges and fountains keep
+  the sunrise reset.
+- `spawn_roll_check` also prints the forage standing now, per item, and how
+  many slots have ever been taken.
 
 ### 6. What stays baked
 
@@ -193,7 +207,7 @@ Each phase ships on its own.
 3. **Reachability.** Grown prop footprints, the flood, reach seeds, the painter
    overlay of dropped spots (seeded ones in their own colour), and the bake's
    per-set report. *Built.*
-4. **Forage slots.**
+4. **Forage slots.** *Built.* `WORLDGEN_VERSION` 143, `SAVE_VERSION` 91.
 5. **Painting density** (after phase 2, when the exact mob preview no longer
    matters). See below.
 

@@ -1234,6 +1234,11 @@ public partial class SimData : Resource
     // Sim.RefreshTimeOfDayEntities.
     [Export(PropertyHint.Range, "0,100,1")] public float spawnMinDistanceFromPlayer = 24f;
 
+    // How far a taken forage's regrow time strays from its entry's regrowDays,
+    // as a fraction either way (0.5 = anywhere from half to one and a half), so
+    // a picked patch comes back gradually. Berry bushes use it too.
+    [Export(PropertyHint.Range, "0,0.95,0.05")] public float forageRegrowSpread = 0.5f;
+
     [ExportGroup("Loot Eject")]
     // Ejected loot lands on a cell the PLAYER could walk to from the source
     // within this many metres of walking (a cardinal flood of the nav grid, no

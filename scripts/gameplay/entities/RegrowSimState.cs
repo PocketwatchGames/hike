@@ -5,9 +5,10 @@ using Godot;
 // every station: fountains and forges, berry trees and forage spawners.
 //
 // `RegrowAtClock` is a WorldState.WorldClockDays value: the moment the entity is
-// available again. 0 = ready now. A cooldown is counted in SUNRISES, so a station
-// used any time today is back at the next dawn whatever the hour — a night's
-// sleep always refills it. Stamp it with StartRegrow on use; resident
+// available again. 0 = ready now. A station's cooldown is counted in SUNRISES
+// (StartRegrow), so one used any time today is back at the next dawn whatever
+// the hour — a night's sleep always refills it. Forage and berry bushes are not
+// stations: they regrow gradually (Sim.ForageRegrowAt). Resident
 // nodes re-check on Sim.OnDeadlinesSwept to flip their ready/inert visual in
 // place. Persisted so the cooldown survives chunk eviction and save/load.
 public abstract class RegrowSimState : EntitySimState

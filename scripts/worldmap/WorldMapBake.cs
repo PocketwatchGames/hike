@@ -791,8 +791,8 @@ public class WorldMapBake
         });
     }
 
-    // Everything a scatter set places that is not rolled at runtime (mobs are:
-    // see SpawnSpotPass.IsRolledEntry): each row's OWN authored rate, then its own Spawn logic. The hash
+    // Everything a scatter set places that the sim does not place at runtime
+    // (mobs and forage: see SpawnSpotPass.IsRuntimePlacedEntry): each row's OWN authored rate, then its own Spawn logic. The hash
     // decides placement; the seeded Random only fills in details, so the map
     // preview stays exact.
     // `underRock` is false for the surface pass, whose column tops are open sky.
@@ -808,7 +808,7 @@ public class WorldMapBake
         {
             SpawnListRow row = rows[i];
             if (row?.entry == null || !row.SpawnsIn(band) || (!underRock && row.entry.NeedsCeiling)
-                || SpawnSpotPass.IsRolledEntry(row.entry))
+                || SpawnSpotPass.IsRuntimePlacedEntry(row.entry))
             {
                 continue;
             }

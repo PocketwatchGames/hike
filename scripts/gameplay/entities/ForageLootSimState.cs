@@ -5,7 +5,7 @@ using Godot;
 // re-creates it on stream-in whenever it's ripe. Its only addition over plain
 // Loot is a back-reference to the owning spawner: when the pickup is collected,
 // OnRemovedFromWorld stamps the spawner's regrow deadline so the mushroom won't
-// return until RegrowDays later. Chunk eviction frees the node WITHOUT calling
+// return until about RegrowDays later. Chunk eviction frees the node WITHOUT calling
 // this hook, so streaming the world out never counts as a harvest.
 public class ForageLootSimState : LootSimState
 {
@@ -21,10 +21,15 @@ public class ForageLootSimState : LootSimState
 
     public override void OnRemovedFromWorld()
     {
-        if (_owner == null)
+        Sim sim = Sim.Current;
+        if (_owner == null || sim == null)
         {
             return;
         }
-        _owner.StartRegrow(Sim.Current?.WorldClockDays ?? 0.0, Mathf.Max(1, _owner.RegrowDays));
+        // A forage slot comes back somewhere else in its chunk, so its spawner
+        // never re-presents here; hand-placed forage regrows in place.
+        _owner.RegrowAtClock = sim.TakeForageSlot(_owner)
+            ? double.PositiveInfinity
+            : sim.ForageRegrowAt(_owner.WorldPosition, _owner.RegrowDays);
     }
 }

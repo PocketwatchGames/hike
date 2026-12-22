@@ -25,12 +25,16 @@ public partial class Sim
     // The rest epoch each chunk's wildlife was last rolled for. Runtime only: a
     // load starts empty, so every chunk rolls on its first load.
     private readonly Dictionary<Vector3I, int> _wildlifeEpoch = new();
+    // The forage slot each placed forage entity stands for (WildlifeRoll.PlaceForage).
+    private readonly Dictionary<EntitySimState, ForageSlot> _forageSlotOf = new();
 
-    // Brings a chunk's rolled wildlife up to the current rest epoch: the first
-    // load after a rest drops the last epoch's rolled entities (alive, dead or
-    // wandered off) and rolls fresh ones (WildlifeRoll). Later loads in the
-    // same epoch keep them, kills included. Must run before the chunk's
-    // states are queued for spawning.
+    // Brings a chunk's runtime-placed entities up to date. Rolled wildlife
+    // follows the rest epoch: the first load after a rest drops the last
+    // epoch's (alive, dead or wandered off) and rolls fresh ones
+    // (WildlifeRoll.Roll); later loads in the same epoch keep them, kills
+    // included. Forage slots are re-placed on EVERY load, so one that has
+    // regrown appears the next time its chunk comes in, never in view. Must
+    // run before the chunk's states are queued for spawning.
     private void RollChunkWildlife(Vector3I coord)
     {
         SimState simState = _worldState.SimState;
@@ -38,16 +42,43 @@ public partial class Sim
         {
             return;
         }
+        _worldState.GetEntities(coord)?.RemoveAll(state => _forageSlotOf.Remove(state));
         int epoch = simState.RestEpoch;
-        if (_wildlifeEpoch.TryGetValue(coord, out int rolled) && rolled == epoch)
+        if (!_wildlifeEpoch.TryGetValue(coord, out int rolled) || rolled != epoch)
         {
-            return;
+            _wildlifeEpoch[coord] = epoch;
+            _worldState.GetEntities(coord)?.RemoveAll(state => state.Rolled);
+            // Nothing rolls on top of where the party wakes.
+            float keepOut = _worldState.SimData?.spawnMinDistanceFromPlayer ?? 0f;
+            WildlifeRoll.Roll(_worldState, coord, epoch, simState.Home, keepOut);
         }
-        _wildlifeEpoch[coord] = epoch;
-        _worldState.GetEntities(coord)?.RemoveAll(state => state.Rolled);
-        // Nothing rolls on top of where the party wakes.
-        float keepOut = _worldState.SimData?.spawnMinDistanceFromPlayer ?? 0f;
-        WildlifeRoll.Roll(_worldState, coord, epoch, simState.Home, keepOut);
+        WildlifeRoll.PlaceForage(_worldState, coord, simState.ForageReadyAt, WorldClockDays, _forageSlotOf);
+    }
+
+    // Records that a forage entity was taken (picked, dug). For a forage slot
+    // this sets when the slot is back — elsewhere in its chunk — and returns
+    // true; false means `state` is placed forage that regrows in place.
+    public bool TakeForageSlot(EntitySimState state)
+    {
+        if (!_forageSlotOf.TryGetValue(state, out ForageSlot slot) || _worldState.SimState == null)
+        {
+            return false;
+        }
+        _worldState.SimState.ForageReadyAt[slot.Key] = ForageRegrowAt(state.WorldPosition, slot.RegrowDays);
+        return true;
+    }
+
+    // When forage taken now at `position` is back: `regrowDays` from now,
+    // spread by SimData.forageRegrowSpread either way so a picked patch comes
+    // back a piece at a time instead of all at one sunrise.
+    public double ForageRegrowAt(Vector3 position, int regrowDays)
+    {
+        double now = WorldClockDays;
+        const int MINUTES_PER_DAY = 1440;
+        float u = TerrainMath.HashFloat01(Mathf.FloorToInt(position.X), Mathf.FloorToInt(position.Z),
+            TerrainMath.DeriveSeed(_worldState.RunSeed, (int)(now * MINUTES_PER_DAY)));
+        float spread = SimData?.forageRegrowSpread ?? 0f;
+        return now + Mathf.Max(1, regrowDays) * (1.0 + spread * (2.0 * u - 1.0));
     }
 
     // Current rain intensity from the live blended weather, or 0 when no

@@ -5,10 +5,9 @@ using Godot;
 // which the dug-up entity (chest / loot / mob) persists on its own terms — this
 // state never stores a payload's rolled contents.
 //
-// Excavated is always serialized (EntitySerializer, Tag.BuriedSpot). For a spot
-// in a baked world that keeps a dug treasure dug while the session lasts; for a
-// worldgen-scattered spot it is harmless — the chunk re-rolls it regardless,
-// which is how carrots "forget".
+// Excavated is serialized (EntitySerializer, Tag.BuriedSpot), which keeps a
+// placed spot dug. A scattered spot is a forage slot (Rolled, never saved): it
+// is buried again elsewhere in its chunk once it has regrown.
 public class BuriedSpotSimState : EntitySimState
 {
     public readonly BuriedSpotStyleData Style;

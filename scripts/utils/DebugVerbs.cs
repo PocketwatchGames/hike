@@ -113,6 +113,32 @@ public static class DebugVerbs
         {
             sb.AppendLine($"[{verb}]   {pair.Key,-32} {pair.Value / (float)epochs,7:0.0} per epoch");
         }
+
+        // Forage slots are not per epoch: what stands now, against the slots taken.
+        var forage = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
+        var placed = new Dictionary<EntitySimState, ForageSlot>();
+        foreach (Vector3I coord in coords)
+        {
+            placed.Clear();
+            WildlifeRoll.PlaceForage(ws, coord, ws.SimState.ForageReadyAt, ws.WorldClockDays, placed);
+            foreach (EntitySimState state in placed.Keys)
+            {
+                string name = state switch
+                {
+                    ForageSpawnerSimState spawner when spawner.Item?.data != null
+                        => spawner.Item.data.ResourcePath.GetFile().GetBaseName(),
+                    BuriedSpotSimState => "buried spot",
+                    _ => state.GetType().Name,
+                };
+                forage[name] = forage.TryGetValue(name, out int n) ? n + 1 : 1;
+                ws.GetEntities(coord)?.Remove(state);
+            }
+        }
+        sb.AppendLine($"[{verb}] forage standing now, {ws.SimState.ForageReadyAt.Count} slots ever taken:");
+        foreach (KeyValuePair<string, int> pair in forage)
+        {
+            sb.AppendLine($"[{verb}]   {pair.Key,-32} {pair.Value,7}");
+        }
         GD.Print(sb.ToString().TrimEnd());
     }
 

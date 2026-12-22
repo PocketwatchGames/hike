@@ -29,7 +29,7 @@ public static class SaveGame
 {
 	// Anything that isn't exactly this version is rejected — pre-release saves
 	// are discarded, never upgraded (CLAUDE.md "Priorities").
-	private const int SAVE_VERSION = 90;
+	private const int SAVE_VERSION = 91;
 
 	public static string GlobalPath(string path) => ProjectSettings.GlobalizePath(path);
 
@@ -94,6 +94,16 @@ public static class SaveGame
 			w.Write(simState.Home.Y);
 			w.Write(simState.Home.Z);
 			w.Write(simState.RestEpoch);
+			w.Write(simState.ForageReadyAt.Count);
+			foreach (KeyValuePair<ForageSlotKey, double> slot in simState.ForageReadyAt)
+			{
+				w.Write(slot.Key.Chunk.X);
+				w.Write(slot.Key.Chunk.Y);
+				w.Write(slot.Key.Chunk.Z);
+				w.Write(slot.Key.Spot);
+				w.Write(slot.Key.Row);
+				w.Write(slot.Value);
+			}
 			EntitySerializer.WriteTable(w, table);
 			w.Write(body);
 		}
@@ -120,8 +130,16 @@ public static class SaveGame
 		ulong gameTimeMs = r.ReadUInt64();
 		var home = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
 		int restEpoch = r.ReadInt32();
+		int slotCount = r.ReadInt32();
+		var forageReadyAt = new Dictionary<ForageSlotKey, double>(slotCount);
+		for (int i = 0; i < slotCount; i++)
+		{
+			var key = new ForageSlotKey(new Vector3I(r.ReadInt32(), r.ReadInt32(), r.ReadInt32()), r.ReadInt32(),
+				r.ReadInt32());
+			forageReadyAt[key] = r.ReadDouble();
+		}
 		EntitySerializer.ReadPathTable table = EntitySerializer.ReadTable(r);
-		return new SaveFile(origin, runSeed, worldClockDays, gameTimeMs, home, restEpoch, table, r);
+		return new SaveFile(origin, runSeed, worldClockDays, gameTimeMs, home, restEpoch, forageReadyAt, table, r);
 	}
 
 	// The name of the world a save plays, read off the header alone so a listing
@@ -266,6 +284,8 @@ public sealed class SaveFile
 	// Where the party wakes (SimState.Home).
 	public readonly Vector3 Home;
 	public readonly int RestEpoch;
+	// SimState.ForageReadyAt.
+	private readonly Dictionary<ForageSlotKey, double> _forageReadyAt;
 
 	private readonly EntitySerializer.ReadPathTable _table;
 	private readonly BinaryReader _body;
@@ -278,7 +298,8 @@ public sealed class SaveFile
 	private readonly List<Vector3I> _savedChunks = new();
 
 	internal SaveFile(WorldOrigin origin, int runSeed, double worldClockDays, ulong gameTimeMs, Vector3 home,
-		int restEpoch, EntitySerializer.ReadPathTable table, BinaryReader body)
+		int restEpoch, Dictionary<ForageSlotKey, double> forageReadyAt, EntitySerializer.ReadPathTable table,
+		BinaryReader body)
 	{
 		Origin = origin;
 		RunSeed = runSeed;
@@ -286,6 +307,7 @@ public sealed class SaveFile
 		GameTimeMs = gameTimeMs;
 		Home = home;
 		RestEpoch = restEpoch;
+		_forageReadyAt = forageReadyAt;
 		_table = table;
 		_body = body;
 	}
@@ -371,6 +393,11 @@ public sealed class SaveFile
 		worldState.BeginRun(RunSeed);
 		worldState.SimState.Home = Home;
 		worldState.SimState.RestEpoch = RestEpoch;
+		worldState.SimState.ForageReadyAt.Clear();
+		foreach (KeyValuePair<ForageSlotKey, double> slot in _forageReadyAt)
+		{
+			worldState.SimState.ForageReadyAt[slot.Key] = slot.Value;
+		}
 	}
 
 	// 3. Before the party is built: the roster (Sim.EnsureParty keeps a party

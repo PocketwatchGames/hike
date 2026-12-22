@@ -121,7 +121,7 @@ public partial class BerryTree : Node3D, IInteractive, IWorldEntity, IBreakableE
         {
             return;
         }
-        _interactiveState.StartRegrow(_world.WorldClockDays, Mathf.Max(1, _regrowDays));
+        _interactiveState.RegrowAtClock = _world.ForageRegrowAt(_interactiveState.WorldPosition, _regrowDays);
         ApplyRipeState(false);
         // The pick action's rustle fx is the cue; a chime per berry would bury it.
         EjectBerries(announce: false);

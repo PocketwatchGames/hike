@@ -39,6 +39,11 @@ public class SimState
     // so a load reproduces the wake's population. Saved in the header.
     public int RestEpoch;
 
+    // When each forage slot ever taken is back (a WorldClockDays value), kept
+    // for the run so a picked-over chunk stays picked over. A slot never taken
+    // has no entry. Saved in the header.
+    public readonly Dictionary<ForageSlotKey, double> ForageReadyAt = new();
+
     // Every lit CampStation in the world, resident or not, so a campfire's map marker
     // reads lit while its chunk is unloaded. Derived from the entity buckets (IndexLitStations)
     // and added to as fires are lit; a fire never goes out.

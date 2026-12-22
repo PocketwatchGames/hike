@@ -83,6 +83,9 @@ public partial class BuriedSpot : Node3D, IWorldEntity
 
         _state.Excavated = true;
         UpdateVisual();
+        // A scattered spot is buried again elsewhere in its chunk; a placed one
+        // stays dug.
+        _world.TakeForageSlot(_state);
 
         // A treasure spot: drop its registry anchor and any map pointing here, so
         // the map self-destructs once its treasure is unearthed (dug with or

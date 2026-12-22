@@ -19,7 +19,7 @@ public sealed class WorldGen
     // placement pass, etc. WorldGenCache rolls this into its fingerprint so
     // every bump invalidates all cached worlds. WorldGenData .tres edits are
     // detected automatically by content-hashing and don't require a bump.
-    public const int WORLDGEN_VERSION = 142;
+    public const int WORLDGEN_VERSION = 143;
 
     // Bitmask flags for the debug_worldgen_skip CVar — see CVars.debugWorldgenSkip.
     // Each category is checked independently inside GenerateProps; setting
@@ -3913,8 +3913,8 @@ public sealed class WorldGen
                     foreach (SpawnListRow row in spawnZone.surfaceEntities.rows)
                     {
                         if (row?.entry == null || !row.SpawnsIn(band)) { continue; }
-                        // Rolled by the sim at every rest from the chunk's spawn spots.
-                        if (SpawnSpotPass.IsRolledEntry(row.entry)) { continue; }
+                        // Placed by the sim from the chunk's spawn spots.
+                        if (SpawnSpotPass.IsRuntimePlacedEntry(row.entry)) { continue; }
                         bool isMob = row.entry is CreatureSpawnEntry;
                         if (isMob ? skipMobs : skipInteractives) { continue; }
                         if (!row.RollAreaChance(rng)) { continue; }
@@ -3991,8 +3991,8 @@ public sealed class WorldGen
                     foreach (SpawnListRow row in spawnZone.surfaceEntities.rows)
                     {
                         if (row?.entry == null || !row.SpawnsIn(ESpawnBand.Submerged)) { continue; }
-                        // Rolled by the sim at every rest from the chunk's spawn spots.
-                        if (SpawnSpotPass.IsRolledEntry(row.entry)) { continue; }
+                        // Placed by the sim from the chunk's spawn spots.
+                        if (SpawnSpotPass.IsRuntimePlacedEntry(row.entry)) { continue; }
                         bool isMob = row.entry is CreatureSpawnEntry;
                         if (isMob ? skipMobs : skipInteractives) { continue; }
                         if (!row.RollAreaChance(rng)) { continue; }
@@ -4069,8 +4069,8 @@ public sealed class WorldGen
                         foreach (SpawnListRow row in waterZone.caveEntities.rows)
                         {
                             if (row?.entry == null || !row.SpawnsIn(ESpawnBand.Submerged)) { continue; }
-                            // Rolled by the sim at every rest from the chunk's spawn spots.
-                            if (SpawnSpotPass.IsRolledEntry(row.entry)) { continue; }
+                            // Placed by the sim from the chunk's spawn spots.
+                            if (SpawnSpotPass.IsRuntimePlacedEntry(row.entry)) { continue; }
                             bool isWaterMob = row.entry is CreatureSpawnEntry;
                             if (isWaterMob ? skipMobs : skipInteractives) { continue; }
                             if (!row.RollAreaChance(rng)) { continue; }
@@ -4121,8 +4121,8 @@ public sealed class WorldGen
                     foreach (SpawnListRow row in rg.caveEntities.rows)
                     {
                         if (row?.entry == null || !row.SpawnsIn(ESpawnBand.Dry)) { continue; }
-                        // Rolled by the sim at every rest from the chunk's spawn spots.
-                        if (SpawnSpotPass.IsRolledEntry(row.entry)) { continue; }
+                        // Placed by the sim from the chunk's spawn spots.
+                        if (SpawnSpotPass.IsRuntimePlacedEntry(row.entry)) { continue; }
                         bool isMob = row.entry is CreatureSpawnEntry;
                         if (isMob ? skipMobs : skipInteractives) { continue; }
                         if (!row.RollAreaChance(rng)) { continue; }

@@ -169,11 +169,18 @@ public static class SpawnSpotPass
         return null;
     }
 
-    // An entry placed at runtime from the chunk's spots: rolled each rest, or a
-    // forage slot.
+    // An entry a scatter row places as a forage slot: fixed in number per
+    // chunk, moved only by being taken (WildlifeRoll.PlaceForage).
+    public static bool IsForageSlotEntry(SpawnEntryData entry)
+    {
+        return entry is IForageEntry;
+    }
+
+    // An entry placed at runtime from the chunk's spots, never by a bake:
+    // rolled each rest, or a forage slot.
     public static bool IsRuntimePlacedEntry(SpawnEntryData entry)
     {
-        return entry is ForageSpawnEntry || IsRolledEntry(entry);
+        return IsForageSlotEntry(entry) || IsRolledEntry(entry);
     }
 
     // Only a spot some runtime-placed row can use is worth storing.

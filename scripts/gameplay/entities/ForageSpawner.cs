@@ -1,7 +1,8 @@
 using Godot;
 
-// Invisible, persistent anchor for a forageable resource (a mushroom, an herb
-// clump). While ripe it presents a transient Loot pickup at its position; when
+// Invisible anchor for a forageable resource (a mushroom, an herb clump):
+// persistent when hand-placed, a forage slot when scattered (see
+// WildlifeRoll.PlaceForage), which never re-presents in place. While ripe it presents a transient Loot pickup at its position; when
 // that pickup is collected it goes inert until RegrowDays later (tracked on the
 // inherited RegrowAtClock deadline of its sim state). Re-arming is event-driven
 // off Sim.OnDeadlinesSwept — the same station pattern as Fountain/Forge.
