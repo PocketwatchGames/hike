@@ -111,7 +111,8 @@ public readonly struct TraversalProfile : System.IEquatable<TraversalProfile>
         verticalClearance = data?.verticalClearance ?? 2;
     }
 
-    // Explicit-value constructor for actors with no MobData — the player.
+    // Explicit-value constructor for actors with no MobData — the player — and
+    // for an on-foot query of a mob body that never climbs or flies (a nest ring).
     // Exists so the player resolves standability through the SAME sampler mobs
     // use: one definition of "can a body stand here", so the ledge guard can
     // never disagree with where a mob will path.

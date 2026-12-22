@@ -181,7 +181,10 @@ public partial class FairySpawner : Node
         }
         // Reachability flood (not a radius scan) so the spawn lands on ground the
         // player could actually walk to — same placement path the night spawner uses.
-        NavigationGoals.CollectReachableStandableCells(sim, new TraversalProfile(mob), _grid,
+        // The PLAYER's profile, not the fairy's: a flier's skips every height cap,
+        // and the nav grid has no ceilings, so from a cave it reached the ground
+        // over the rock.
+        NavigationGoals.CollectReachableStandableCells(sim, player.TraversalProfileForQuery(), _grid,
             player.GlobalPosition, data.fairySpawnMinRadius, data.fairySpawnMaxRadius,
             MaxWindowHalfExtent, allowFalling: false, _standable);
         if (_standable.Count == 0)

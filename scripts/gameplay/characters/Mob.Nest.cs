@@ -53,6 +53,11 @@ public partial class Mob
     // Fills NestRingCells with standable cells reachable from the nest, between
     // prespawnMinRadius and maxRadius, inside entity range and at least
     // minPlayerDistance from the player. False (and empty) when there are none.
+    // The flood WALKS, as a chest's loot ejection does: stride steps only, no
+    // mantles, no drops, no further than maxRadius along the ground. Never the
+    // brood's own profile: a climber's or flier's skips every height cap, and
+    // the nav grid has no ceilings, so a tunnel nest flooded up through the rock
+    // onto the hilltop over it.
     private bool CollectNestRing(NestData data, float maxRadius, float minPlayerDistance)
     {
         NestRingCells.Clear();
@@ -62,8 +67,11 @@ public partial class Mob
             return false;
         }
         float minRadius = Mathf.Min(data.prespawnMinRadius, maxRadius);
-        NavigationGoals.CollectReachableStandableCells(_world, new TraversalProfile(broodMob), NestRingGrid,
-            GlobalPosition, minRadius, maxRadius, Mathf.CeilToInt(maxRadius), allowFalling: false, NestRingCells);
+        var onFoot = new TraversalProfile(broodMob.strideHeight, broodMob.maxStepHeight, broodMob.maxFallHeight,
+            broodMob.clearanceRadius, broodMob.verticalClearance, broodMob.swimDepthThreshold);
+        int maxPath = Mathf.CeilToInt(maxRadius);
+        NavigationGoals.CollectReachableStandableCells(_world, onFoot, NestRingGrid, GlobalPosition,
+            minRadius, maxRadius, maxPath, allowFalling: false, NestRingCells, maxPath, allowMantle: false);
 
         Vector3? playerPos = _world.player?.GlobalPosition;
         float minPlayerSq = minPlayerDistance * minPlayerDistance;
