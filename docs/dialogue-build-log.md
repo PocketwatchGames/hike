@@ -681,7 +681,7 @@ Two additions, kept small on purpose (Andy: rarely used features, no micromanagi
 | `scripts/authoring/dialogue/DialogueShopField.cs` + `dialogue_shop_field.tscn` | One moment: its name, box and count |
 | `DialogueEditor.cs`, `dialogue_editor.tscn` | `shopView`, `bottom` (the new `TabContainer`), `searchPanel`; Ctrl+Shift+F. The problems panel's node is now `Bottom/Problems` |
 
-The three new scenes have no uid in their header and are referenced by path.
+The three new scenes were written without a uid; the coordinator then had Godot mint uids for them, and they are referenced by uid.
 
 **Tests:** `SearchTests` (what is searched and what is not, blank queries, excerpts, one world or all through the workspace) and `ShopLineTests` (a new row lands in moment order, a run of typing is one undo step and gets its id on commit, an emptied row goes and undo brings it back with its id, an empty moment with no row is no edit, the last row of a file is emptied rather than removed and a name it held is handed on, the default merchant is found by its compiled path).
 
@@ -699,3 +699,7 @@ The three new scenes have no uid in their header and are referenced by path.
 - **Search does not move the caret to the match**, only selects the row; the Play tab does not follow a selection (step 8 follow-up), so a result clicked with Play in front selects the row for the other tabs only.
 - **Shop lines are still also in the script view** under their own heading, and still not in the graph.
 - **Results are capped at 500** (`maxShown`), with the count shown as `500/N`. Today's content has about 250 rows.
+
+## Step 10: final report
+
+See [dialogue-editor-stage1-report.md](dialogue-editor-stage1-report.md).
