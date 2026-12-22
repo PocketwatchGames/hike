@@ -361,7 +361,7 @@ public partial class WorldMapData : Resource
     // A document with no layer file yet gets blank layers, and its voxel layer is
     // prefilled with the zone's water up to seaLevel: the world starts as sea,
     // and land hides the water it stands above until it is carved away.
-    public LayerSet LoadLayers(int version_TEMP = LAYERS_VERSION)
+    public LayerSet LoadLayers()
     {
         string os = string.IsNullOrEmpty(LayersPath) ? "" : ProjectSettings.GlobalizePath(LayersPath);
         if (os == "" || !System.IO.File.Exists(os))
@@ -375,7 +375,7 @@ public partial class WorldMapData : Resource
         using var br = new System.IO.BinaryReader(fs);
         int magic = br.ReadInt32();
         int version = br.ReadInt32();
-        if (magic != LAYERS_MAGIC || version != version_TEMP)
+        if (magic != LAYERS_MAGIC || version != LAYERS_VERSION)
         {
             throw new System.IO.InvalidDataException(
                 $"{LayersPath}: not a v{LAYERS_VERSION} layer file (magic {magic:X8}, version {version})");
@@ -463,55 +463,6 @@ public partial class WorldMapData : Resource
                 LayerWidth(l), LayerHeight(l), false, IMAGE_LAYERS[l].Format, images[l]);
         }
         return set;
-    }
-
-    // ONE-SHOT converter, layers v2 -> v3: mob density 0..1 -> 0..3 at the same
-    // percent. Deleted in the next commit; restore it from there to convert a
-    // document still at v2 (`worldmap_convert_density res://.../world_map.tres`).
-    public void ConvertMobDensity()
-    {
-        LayerSet set = LoadLayers(2);
-        Image mobs = set.Images[MobsLayer];
-        int changed = 0;
-        for (int x = 0; x < mobs.GetWidth(); x++)
-        {
-            for (int z = 0; z < mobs.GetHeight(); z++)
-            {
-                Color c = mobs.GetPixel(x, z);
-                if (c.G > 0f)
-                {
-                    c.G /= 3f;
-                    mobs.SetPixel(x, z, c);
-                    changed++;
-                }
-            }
-        }
-        int cells = 0;
-        uint[,,] v = set.Voxels;
-        for (int x = 0; x < v.GetLength(0); x++)
-        {
-            for (int y = 0; y < v.GetLength(1); y++)
-            {
-                for (int z = 0; z < v.GetLength(2); z++)
-                {
-                    uint cell = v[x, y, z];
-                    if ((cell & 0x3u) != 1u)
-                    {
-                        continue;
-                    }
-                    uint step = (cell >> 12) & 0xFu;
-                    if (step == 0)
-                    {
-                        continue;
-                    }
-                    uint stepped = (uint)Mathf.Max(1, Mathf.RoundToInt(step / 3f));
-                    v[x, y, z] = (cell & ~(0xFu << 12)) | (stepped << 12);
-                    cells++;
-                }
-            }
-        }
-        SaveLayers(set);
-        GD.Print($"worldmap_convert_density: {ResourcePath}: {changed} mob columns, {cells} passage voxels rescaled");
     }
 
     public LayerSet BlankLayers()

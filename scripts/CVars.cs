@@ -2311,11 +2311,6 @@ public static class CVars
     // reads it after the command line is processed and quits on it.
     // Usage: `--headless -- "worldmap_check res://path/to/world_map.tres"`
     public static CVarString worldMapCheck = new CVarString("worldmap_check", "");
-    // ONE-SHOT: converts a painted document's layers.bin from v2 to v3.
-    public static CVarString worldMapConvertDensity = new CVarString("worldmap_convert_density", "", (cvar) =>
-    {
-        Godot.ResourceLoader.Load<WorldMapData>(((CVarString)cvar).Value).ConvertMobDensity();
-    });
 
     // Action: prints the size of the open world-map document.
     //
