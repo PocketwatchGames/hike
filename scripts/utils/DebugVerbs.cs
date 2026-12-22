@@ -23,6 +23,99 @@ public static class DebugVerbs
     // never runs the callback, so there has to be an argument.
     private const string ListToken = "?";
 
+    // --- spawn_roll_check -------------------------------------------------
+
+    // `spawn_roll_check [epochs]` — rolls every chunk's wildlife for the next N
+    // rest epochs WITHOUT spawning anything (each roll's entities are filed and
+    // removed again), and prints the average per epoch of everything rolled, so
+    // a scatter retune can be read as numbers instead of walked.
+    public static void SpawnRollCheck(string arg)
+    {
+        const string verb = "spawn_roll_check";
+        Sim sim = Sim.Current;
+        WorldState ws = sim?.WorldState;
+        if (ws?.SimState == null)
+        {
+            GD.PrintErr($"{verb}: no running game.");
+            return;
+        }
+        string[] tokens = Tokenize(arg);
+        int epochs = 4;
+        if (tokens.Length > 0 && (!int.TryParse(tokens[0], out epochs) || epochs < 1))
+        {
+            GD.PrintErr($"{verb}: expected a number of epochs, got '{tokens[0]}'.");
+            return;
+        }
+
+        var coords = new List<Vector3I>();
+        foreach (KeyValuePair<Vector3I, ChunkState> pair in ws._chunks)
+        {
+            if (pair.Value.SpawnSpots != null)
+            {
+                coords.Add(pair.Key);
+            }
+        }
+        // What the current epoch actually placed, in the chunks loaded now.
+        int resident = 0;
+        int residentAlive = 0;
+        foreach (Vector3I coord in sim.ActiveEntities.Keys)
+        {
+            foreach (EntitySimState state in ws.GetEntities(coord) ?? new List<EntitySimState>())
+            {
+                if (state.Rolled)
+                {
+                    resident++;
+                    if (state is MobSimState { Alive: true })
+                    {
+                        residentAlive++;
+                    }
+                }
+            }
+        }
+        GD.Print($"[{verb}] epoch {ws.SimState.RestEpoch}: {resident} rolled entities in the "
+            + $"{sim.ActiveEntities.Count} loaded chunks ({residentAlive} alive)");
+
+        float keepOut = ws.SimData?.spawnMinDistanceFromPlayer ?? 0f;
+        var counts = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
+        var sink = new List<EntitySimState>();
+        WildlifeRoll.Stats total = default;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        int firstEpoch = ws.SimState.RestEpoch + 1;
+        for (int e = firstEpoch; e < firstEpoch + epochs; e++)
+        {
+            foreach (Vector3I coord in coords)
+            {
+                sink.Clear();
+                WildlifeRoll.Stats stats = WildlifeRoll.Roll(ws, coord, e, ws.SimState.Home, keepOut, sink);
+                total.Spots += stats.Spots;
+                total.Hits += stats.Hits;
+                total.Refused += stats.Refused;
+                total.KeptOut += stats.KeptOut;
+                foreach (EntitySimState state in sink)
+                {
+                    string name = state is MobSimState mob && mob.Species != null
+                        ? mob.Species.ResourcePath.GetFile().GetBaseName()
+                        : state.GetType().Name;
+                    counts[name] = counts.TryGetValue(name, out int n) ? n + 1 : 1;
+                    ws.GetEntities(coord)?.Remove(state);
+                }
+            }
+        }
+        long ms = sw.ElapsedMilliseconds;
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"[{verb}] {coords.Count} chunks with spots, epochs {firstEpoch}..{firstEpoch + epochs - 1}, "
+            + $"{ms / (float)System.Math.Max(1, epochs * coords.Count):0.00} ms per chunk roll");
+        sb.AppendLine($"[{verb}] per epoch: {total.Spots / epochs} spots, {total.Hits / (float)epochs:0.0} hits, "
+            + $"{total.Refused / (float)epochs:0.0} refused by the entry's own gates, "
+            + $"{total.KeptOut / epochs} spots kept clear of home");
+        foreach (KeyValuePair<string, int> pair in counts)
+        {
+            sb.AppendLine($"[{verb}]   {pair.Key,-32} {pair.Value / (float)epochs,7:0.0} per epoch");
+        }
+        GD.Print(sb.ToString().TrimEnd());
+    }
+
     // --- tp -------------------------------------------------------------
 
     public static void Teleport(string arg)

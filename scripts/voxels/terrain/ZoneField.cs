@@ -320,6 +320,12 @@ public sealed class ZoneField
         return n - 1;
     }
 
+    // PickWeighted's default kernel, driven by a precomputed sample.
+    public int PickWeightedFromHash(int wx, int wz, float r01)
+    {
+        return PickWeightedFromHash(wx, wz, r01, _blendRadius);
+    }
+
     // Pick a zone for a terrain stamp at a column. Falls back to the chunk's
     // ZoneIndex when the kernel produces no positive weight (off-world, edge
     // cases) so we always end up with a stamped terrain.

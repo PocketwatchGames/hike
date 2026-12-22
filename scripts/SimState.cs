@@ -35,6 +35,10 @@ public class SimState
     // them. The world's spawn until they first sleep. Saved in the header.
     public Vector3 Home;
 
+    // Rests taken this run. Rolled wildlife is a function of it (Sim.RollChunkWildlife),
+    // so a load reproduces the wake's population. Saved in the header.
+    public int RestEpoch;
+
     // Every lit CampStation in the world, resident or not, so a campfire's map marker
     // reads lit while its chunk is unloaded. Derived from the entity buckets (IndexLitStations)
     // and added to as fires are lit; a fire never goes out.

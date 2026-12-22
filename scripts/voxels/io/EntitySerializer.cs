@@ -348,13 +348,25 @@ public static class EntitySerializer
         w.Write(payload);
     }
 
+    // A Rolled entity is never written: a rest roll reproduces it.
     private static void WriteEntities(BinaryWriter w, IReadOnlyList<EntitySimState> entities)
     {
         int count = entities?.Count ?? 0;
-        w.Write((uint)count);
+        uint written = 0;
         for (int i = 0; i < count; i++)
         {
-            WriteOne(w, entities[i]);
+            if (!entities[i].Rolled)
+            {
+                written++;
+            }
+        }
+        w.Write(written);
+        for (int i = 0; i < count; i++)
+        {
+            if (!entities[i].Rolled)
+            {
+                WriteOne(w, entities[i]);
+            }
         }
     }
 

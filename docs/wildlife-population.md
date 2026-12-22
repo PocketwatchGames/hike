@@ -1,6 +1,6 @@
 # Wildlife population: rolled mobs and forage slots
 
-Status: agreed design, not built. Branch `wildlife-population`.
+Status: phases 1 (spot lists) and 2 (roller and epochs) built. Branch `wildlife-population`.
 
 ## Goal
 
@@ -27,6 +27,7 @@ Nothing may spawn where the player could not walk to.
 | Breakable props | Walls (never spawn where you must smash to get in) |
 | Doors, trapdoors, bomb walls | Open (the player can get through) |
 | Areas the flood misses | An authored reach-seed marker |
+| Spawn groups | Rolled when every member rolls (a pack); a group holding anything else (a camp's chest, a campfire) stays baked whole |
 
 ## Design
 
@@ -39,9 +40,16 @@ which list it is in:
 
 | Entry | Placed |
 |---|---|
-| creature (`CreatureSpawnEntry` and subclasses) | rolled at runtime, every rest (section 4) |
+| mob (`MobSpawnEntry`) | rolled at runtime, every rest (section 4) |
+| group (`SpawnGroupData`) whose members all roll | rolled, as one |
 | forage (`ForageSpawnEntry`) | a runtime slot (section 5) |
-| anything else | baked, exactly as today |
+| anything else, including a named NPC and a group with any baked member | baked, exactly as today |
+
+A rolled thing is never saved and comes back every rest, so only what survives
+that can roll. A chest would refill every night (a farm), a camp station would
+belong to no campsite, a boat could be ridden away and vanish. `spawn_check`
+notes each group that stays baked and the member that keeps it there
+(`SpawnSpotPass.IsRolledEntry` / `BakedMemberOf`).
 
 So no list is split or moved, and painting stays per column: a set follows a
 plateau's edge or covers one small island, and a passage keeps its own set under
@@ -89,24 +97,37 @@ The bake drops it before writing the `.hike`; nothing at runtime sees it.
 
 ### 4. The runtime roller and rest epochs
 
-- **The epoch** counts rests. It is on `SimState` and in the save.
-- **Populating a chunk:** on load, if the chunk's populated epoch is older than
-  the current one, delete its rolled mobs and roll again. For each spot and
-  each creature row of the spot's set whose bands match its flags:
-  `AreaRoll(hash(RunSeed, epoch, chunk, spot, row), squareMetersPerSpawn, density)`.
-  Then check the mob's own body against the spot (a water-only mob needs deep
-  water, a large one needs headroom) and the chunk's already-spawned props
-  against the spot (`PathBlockerGrid`).
-- **Groups** place their members only on spots in the anchor's chunk.
-- **Rolled mobs are flagged and never saved.** A load reproduces them from the
-  same seed, like the day's weather (`DailyRandom`).
-- **`ResetSpawns`** advances the epoch and re-rolls the loaded chunks behind
-  the rest's black screen. It no longer walks every stored mob in the world.
+- **The epoch** counts rests (`SimState.RestEpoch`, in the save header).
+- **Populating a chunk** (`Sim.RollChunkWildlife`, at the top of the chunk's
+  entity load): if the chunk was last rolled for an older epoch, drop its
+  rolled entities and roll again (`WildlifeRoll`). For each spot and each
+  rolled row of the spot's set whose bands match:
+  `hash(RunSeed, epoch, chunk, spot, row) × squareMetersPerSpawn < density`,
+  the same one-square-metre area chance both bakes roll. The row then spawns
+  through its ordinary `TrySpawn`, so the entry's own gates (flat footing,
+  spacing, the body fitting the column) still decide. Later loads in the same
+  epoch keep what was rolled, kills and wanderers included.
+- **Groups** scatter their members through a `SpawnContext` answered off the
+  chunk's spots: only spots in the anchor's chunk, on the anchor's side of the
+  waterline, within a few voxels of its height.
+- **Nothing rolls within `spawnMinDistanceFromPlayer` of home**, where the
+  party wakes.
+- **Rolled entities are tagged (`EntitySimState.Rolled`) and never written**
+  by `EntitySerializer`, so neither a save nor a `.hike` holds them, and the
+  save's chunk diff never sees them. A save is taken at a wake, right after a
+  rest re-rolled, so a load reproduces exactly that population.
+- **`ResetSpawns`** advances the epoch; its reload of the resident chunks
+  re-rolls them behind the rest's black screen. It still walks every stored
+  mob, but only for placed ones; rolled ones are left for their chunk's next
+  load.
 - **Taming promotes a rolled mob** to an ordinary persistent one, or the next
   rest deletes it.
 - **A rolled nest** is not saved, so its brood refills every rest.
 - **`respawnsOnRest`** has no meaning for a rolled mob. It stays for placements
-  only; `spawn_check` flags a scatter-list row that sets it.
+  only; `spawn_check` fails a scatter-list row whose mob turns it off.
+- **`spawn_roll_check [epochs]`** (console, needs a running world) dry-rolls
+  every chunk for the next N epochs and prints the average per epoch of each
+  species, the hits the entries' own gates refused, and the resident count.
 
 ### 5. Forage slots (phase 4)
 
@@ -131,7 +152,7 @@ reachable spots, skipping spots another ready slot holds.
 
 ### 6. What stays baked
 
-Painter hand placements, NPCs, POI camps and groups, generator fixtures,
+Painter hand placements, NPCs, POI camps, groups with a baked member, generator fixtures,
 nests placed by hand, placed-dead bodies, props, traps, chests and ambient
 scatter.
 

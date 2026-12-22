@@ -80,6 +80,11 @@ public static class WorldFinish
         // flow field to stamp.
         public HeightMap? RiverFlow;
 
+        // What lives at a standable cell, for the spawn spots: worldgen answers
+        // from its zone lists, the painter from its Mobs layer and passages.
+        // Null bakes no spots.
+        public SpawnSpotPass.AnswerAt SpawnSpotAt;
+
     }
 
     // Ordered, and each step feeds the next:
@@ -107,6 +112,7 @@ public static class WorldFinish
     //   currents   — ambient drift, then river flow over the columns carrying it.
     //   waterfalls — cascades in the finished water, as entities.
     //   campsites  — every camp station joined to the campsite it belongs to.
+    //   spawn spots — where rolled creatures and forage may stand, per chunk.
     //
     // The SUNLIGHT flood is deliberately NOT here, and it is the pass that has
     // to come last: it reads the fog this list bakes, and it must see the canopy
@@ -161,6 +167,23 @@ public static class WorldFinish
 
         PlaceWaterfalls(ws);
         LinkCampsites(ws);
+        BakeSpawnSpots(ws, finish, opt.SpawnSpotAt);
+    }
+
+    private static void BakeSpawnSpots(WorldState ws, WorldFinishData finish, SpawnSpotPass.AnswerAt answerAt)
+    {
+        ws.MobLevelCap = finish.mobLevelCap;
+        if (answerAt == null)
+        {
+            return;
+        }
+        if (finish.spawnReachBody == null)
+        {
+            GD.PushError("WorldFinish: WorldFinishData.spawnReachBody is unset; no spawn spots baked.");
+            return;
+        }
+        SpawnSpotPass.Stats stats = SpawnSpotPass.Build(ws, TraversalProfile.ForPlayer(finish.spawnReachBody), answerAt);
+        GD.Print($"[finish] spawn spots: {stats.Spots} in {stats.Chunks} chunks, {ws.SpawnSets.Length} sets, {stats.Ms}ms");
     }
 
     // Join every camp station (beds included) to a campsite: the nearest one covering

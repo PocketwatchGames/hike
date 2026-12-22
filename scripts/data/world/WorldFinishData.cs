@@ -142,4 +142,9 @@ public partial class WorldFinishData : Resource
     // separate cap — they use their band
     // directly.)
     [Export(PropertyHint.Range, "0,4,1")] public int mobLevelCap = 4;
+
+    // The body spawn spots are measured against: where this can stand is where a
+    // rolled creature or forage item may be placed. The player's, so nothing
+    // spawns where the player could not stand.
+    [Export] public PlayerData spawnReachBody;
 }

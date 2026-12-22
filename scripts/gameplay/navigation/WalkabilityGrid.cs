@@ -137,6 +137,19 @@ public readonly struct TraversalProfile : System.IEquatable<TraversalProfile>
         swimCost = 1f;
     }
 
+    // The player's body, from its PlayerData: the one definition both the
+    // player's own ledge guard and the bake's spawn-spot pass use.
+    public static TraversalProfile ForPlayer(PlayerData data)
+    {
+        return new TraversalProfile(
+            1,
+            Mathf.RoundToInt(data.mantleMaxRise),
+            data.navMaxFallHeight,
+            data.navClearanceRadius,
+            data.navVerticalClearance,
+            data.swimDepthThreshold);
+    }
+
     // IEquatable so SharedWalkabilityCache can key on the profile without
     // boxing through default object.Equals. Most mobs share a small handful
     // of profiles, so structural equality means a swarm of the same species
@@ -325,7 +338,14 @@ public class WalkabilityGrid
     internal static void SampleColumn(WorldState ws, Sim sim, in TraversalProfile profile, int wx, int anchorY, int wz, WalkabilityCell[] cells, int baseIdx)
     {
         using var _profCol = Profiler.Sample("WalkabilityGrid.SampleColumn");
+        SampleColumnUnprofiled(ws, sim, profile, wx, anchorY, wz, cells, baseIdx);
+    }
 
+    // SampleColumn without its Profiler section, for callers off the main
+    // thread (the bake's SpawnSpotPass): the profiler's section stack is
+    // main-thread state.
+    internal static void SampleColumnUnprofiled(WorldState ws, Sim sim, in TraversalProfile profile, int wx, int anchorY, int wz, WalkabilityCell[] cells, int baseIdx)
+    {
         for (int layer = 0; layer < MaxColumnLayers; layer++)
         {
             cells[baseIdx + layer] = default;

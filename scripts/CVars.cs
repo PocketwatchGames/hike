@@ -2589,6 +2589,13 @@ public static class CVars
     // `spawn_loot <item> [count]` — drop an item at the player's feet (the world
     // pickup path, which is where several item kinds do their real work). Bare
     // `spawn_loot` lists the known item names.
+    // `spawn_roll_check [epochs]` — dry-runs the rest roll over every chunk for
+    // the next N epochs and prints what it would place, on average.
+    public static CVarString spawnRollCheck = new CVarString("spawn_roll_check", "", (cvar) =>
+    {
+        DebugVerbs.SpawnRollCheck(((CVarString)cvar).Value);
+    });
+
     public static CVarString spawnLoot = new CVarString("spawn_loot", "", (cvar) =>
     {
         DebugVerbs.SpawnLoot(((CVarString)cvar).Value);

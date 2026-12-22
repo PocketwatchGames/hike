@@ -1897,13 +1897,7 @@ public partial class Player : CharacterBody3D
 	{
 		if (!_traversalProfileBuilt)
 		{
-			_traversalProfile = new TraversalProfile(
-				1,
-				Mathf.RoundToInt(data.mantleMaxRise),
-				data.navMaxFallHeight,
-				data.navClearanceRadius,
-				data.navVerticalClearance,
-				data.swimDepthThreshold);
+			_traversalProfile = TraversalProfile.ForPlayer(data);
 			_traversalProfileBuilt = true;
 		}
 		return _traversalProfile;

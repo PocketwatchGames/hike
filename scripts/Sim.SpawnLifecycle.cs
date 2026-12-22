@@ -22,6 +22,33 @@ public partial class Sim
     private float _spawnCleanupAccumulator;
     // Reused scratch list so the cleanup sweep doesn't allocate each interval.
     private readonly List<Mob> _cleanupScratch = new();
+    // The rest epoch each chunk's wildlife was last rolled for. Runtime only: a
+    // load starts empty, so every chunk rolls on its first load.
+    private readonly Dictionary<Vector3I, int> _wildlifeEpoch = new();
+
+    // Brings a chunk's rolled wildlife up to the current rest epoch: the first
+    // load after a rest drops the last epoch's rolled entities (alive, dead or
+    // wandered off) and rolls fresh ones (WildlifeRoll). Later loads in the
+    // same epoch keep them, kills included. Must run before the chunk's
+    // states are queued for spawning.
+    private void RollChunkWildlife(Vector3I coord)
+    {
+        SimState simState = _worldState.SimState;
+        if (simState == null)
+        {
+            return;
+        }
+        int epoch = simState.RestEpoch;
+        if (_wildlifeEpoch.TryGetValue(coord, out int rolled) && rolled == epoch)
+        {
+            return;
+        }
+        _wildlifeEpoch[coord] = epoch;
+        _worldState.GetEntities(coord)?.RemoveAll(state => state.Rolled);
+        // Nothing rolls on top of where the party wakes.
+        float keepOut = _worldState.SimData?.spawnMinDistanceFromPlayer ?? 0f;
+        WildlifeRoll.Roll(_worldState, coord, epoch, simState.Home, keepOut);
+    }
 
     // Current rain intensity from the live blended weather, or 0 when no
     // SkyController is up (editor / headless). Used by the spawn gate.
@@ -266,6 +293,12 @@ public partial class Sim
         {
             return;
         }
+        // Every chunk's rolled wildlife is now stale; each re-rolls as it loads
+        // (RollChunkWildlife), the resident ones in step 4.
+        if (_worldState.SimState != null)
+        {
+            _worldState.SimState.RestEpoch++;
+        }
 
         // 1. Suppress sync-back on every resettable live (loaded) mob so the queued
         //    despawn below can't overwrite the spawn-state reset with a live transform.
@@ -298,6 +331,10 @@ public partial class Sim
         List<EntitySimState> lootToPurge = new();
         foreach (EntitySimState state in _worldState.AllChunkEntities())
         {
+            if (state.Rolled)
+            {
+                continue;
+            }
             if (state is MobSimState mobState && !mobState.Tamed)
             {
                 // An individual who died stays dead; a living one still resets.

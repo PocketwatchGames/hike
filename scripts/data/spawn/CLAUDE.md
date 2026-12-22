@@ -88,6 +88,12 @@ container is worse than a missing one: it invites tuning that does nothing.
   cave set can go on the surface too, where its drips simply don't place.
   Append a row to an existing set LAST: a painter row rolls on a hash of its
   index, so inserting one re-rolls every row behind it.
+- **A scatter row's ENTRY TYPE decides when it is placed, not its list.** In a
+  painter scatter set or a generator zone list, a mob (and a group made only of
+  mobs) is not baked: the sim rolls it per chunk at every rest from the
+  chunk's baked spawn spots, and never saves it. Everything else in the same
+  list bakes as before, a group with a chest or campfire in it included. See
+  [docs/wildlife-population.md](../../../docs/wildlife-population.md).
 - **`spawn_check`** (`--headless -- "spawn_check 1"`, ~4s) dumps every list's
   resolved rows with every stored property. There is no runtime error mode here —
   a dropped rate or condition just quietly stops placing something — so a diff of

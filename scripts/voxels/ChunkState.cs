@@ -101,6 +101,10 @@ public class ChunkState
     // sorted so a lookup can bisect; write through AddClimbLip.
     public ushort[] ClimbLips;
 
+    // Where this chunk's rolled creatures and forage may stand, baked by
+    // SpawnSpotPass and sorted by cell. Null when there are none.
+    public SpawnSpot[] SpawnSpots;
+
     private const int FACE_BITS = 4;
     private const int FACE_MASK = (1 << FACE_BITS) - 1;
 
@@ -471,6 +475,18 @@ public class ChunkState
         }
         System.Array.Sort(packed);
         ClimbLips = packed;
+    }
+
+    public void SetSpawnSpots(List<SpawnSpot> spots)
+    {
+        if (spots == null || spots.Count == 0)
+        {
+            SpawnSpots = null;
+            return;
+        }
+        SpawnSpot[] sorted = spots.ToArray();
+        System.Array.Sort(sorted, (a, b) => a.Cell.CompareTo(b.Cell));
+        SpawnSpots = sorted;
     }
 
     // Append this chunk's lips, in chunk-local coordinates.

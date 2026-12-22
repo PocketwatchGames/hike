@@ -33,30 +33,6 @@ public partial class SpawnScatterData : SpawnListData
     // told apart at a glance.
     [Export] public Color mapColor = new Color(0.4f, 0.8f, 0.4f);
 
-    // Managed mirror of rows. The map preview asks for these once per column per
-    // rebuild — tens of thousands of reads — and a Godot.Collections.Array
-    // marshals a Variant on every index and on .Count. Safe to cache without
-    // invalidation because *Data is immutable after load.
-    private SpawnListRow[] _rowsFlat;
-
-    public SpawnListRow[] RowsFlat
-    {
-        get
-        {
-            if (_rowsFlat == null)
-            {
-                Godot.Collections.Array<SpawnListRow> src = rows;
-                int n = src?.Count ?? 0;
-                _rowsFlat = new SpawnListRow[n];
-                for (int i = 0; i < n; i++)
-                {
-                    _rowsFlat[i] = src[i];
-                }
-            }
-            return _rowsFlat;
-        }
-    }
-
     public string Label => string.IsNullOrEmpty(displayName)
         ? (string.IsNullOrEmpty(ResourcePath) ? "Set" : ResourcePath.GetFile().GetBaseName())
         : displayName;

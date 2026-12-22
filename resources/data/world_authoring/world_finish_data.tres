@@ -2,8 +2,10 @@
 
 [ext_resource type="Script" uid="uid://aej99f5mdp7nj" path="res://scripts/data/world/WorldFinishData.cs" id="1_script"]
 [ext_resource type="Resource" uid="uid://8h4it463afvd" path="res://resources/data/voxels/surfaces/surface_moss.tres" id="2_moss"]
+[ext_resource type="Resource" uid="uid://coogbmmdto6m5" path="res://resources/data/characters/human/default_player.tres" id="3_player"]
 
 [resource]
 script = ExtResource("1_script")
 mossSurface = ExtResource("2_moss")
+spawnReachBody = ExtResource("3_player")
 metadata/_custom_type_script = "uid://aej99f5mdp7nj"

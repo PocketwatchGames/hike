@@ -607,6 +607,7 @@ public partial class Sim
         // finishes the chunk, not at enqueue time.
         var entities = new List<Node3D>();
         _activeEntities[coord] = entities;
+        RollChunkWildlife(coord);
         List<EntitySimState> states = _worldState.GetEntities(coord);
         if (states == null || states.Count == 0)
         {

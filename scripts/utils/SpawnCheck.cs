@@ -20,13 +20,15 @@ public static class SpawnCheck
     public static void RunAndQuit(SceneTree tree)
     {
         var paths = new List<string>();
-        Collect(ResourceRoot, paths);
+        var zonePaths = new List<string>();
+        Collect(ResourceRoot, paths, zonePaths);
         paths.Sort(StringComparer.Ordinal);
 
         var sb = new StringBuilder();
         int lists = 0;
         int rows = 0;
         _failures = 0;
+        _scatterLists = ScatterLists(paths, zonePaths);
         foreach (string path in paths)
         {
             if (GD.Load<Resource>(path) is not SpawnListData list)
@@ -35,6 +37,7 @@ public static class SpawnCheck
             }
             lists++;
             sb.AppendLine($"== {path}");
+            _inScatterList = _scatterLists.Contains(list);
             rows += DumpList(sb, list, "  ");
         }
         GD.Print(sb.ToString().TrimEnd());
@@ -85,6 +88,10 @@ public static class SpawnCheck
         {
             CheckInitialBehavior(sb, indent, mob, mob.initialBehavior);
         }
+        if (_inScatterList && indent == "  ")
+        {
+            CheckRolled(sb, indent, entry);
+        }
         int dumped = 1;
         if (entry is SpawnGroupData group && group.rows != null)
         {
@@ -98,6 +105,84 @@ public static class SpawnCheck
     }
 
     private static int _failures;
+    // The lists whose rows the sim rolls at every rest (painter scatter sets and
+    // generator zone lists), as opposed to a placement's or fixture's content.
+    private static HashSet<SpawnListData> _scatterLists = new();
+    private static bool _inScatterList;
+
+    private static HashSet<SpawnListData> ScatterLists(List<string> listPaths, List<string> zonePaths)
+    {
+        var lists = new HashSet<SpawnListData>();
+        foreach (string path in listPaths)
+        {
+            if (GD.Load<Resource>(path) is SpawnScatterData scatter)
+            {
+                lists.Add(scatter);
+            }
+        }
+        foreach (string path in zonePaths)
+        {
+            if (GD.Load<Resource>(path) is ZoneGenData zone)
+            {
+                if (zone.surfaceEntities != null)
+                {
+                    lists.Add(zone.surfaceEntities);
+                }
+                if (zone.caveEntities != null)
+                {
+                    lists.Add(zone.caveEntities);
+                }
+            }
+        }
+        return lists;
+    }
+
+    // A scatter row is either rolled at every rest or baked; say which where it
+    // is not obvious, and fail a setting a rolled row cannot honour.
+    private static void CheckRolled(StringBuilder sb, string indent, SpawnEntryData entry)
+    {
+        if (SpawnSpotPass.IsRolledEntry(entry))
+        {
+            foreach (MobSpawnEntry mob in Mobs(entry))
+            {
+                if (!mob.respawnsOnRest)
+                {
+                    _failures++;
+                    sb.AppendLine($"{indent}    FAIL respawnsOnRest is off on {StringExtensions.GetFile(mob.ResourcePath)}, "
+                        + "but a scatter row is rolled afresh at every rest; place a one-off by hand");
+                }
+            }
+        }
+        else if (entry is SpawnGroupData group)
+        {
+            SpawnEntryData baked = SpawnSpotPass.BakedMemberOf(group);
+            if (baked != null && Mobs(group).GetEnumerator().MoveNext())
+            {
+                string name = string.IsNullOrEmpty(baked.ResourcePath)
+                    ? baked.GetType().Name
+                    : StringExtensions.GetFile(baked.ResourcePath);
+                sb.AppendLine($"{indent}    note: baked, not rolled: {name} cannot be rolled, so the group stays put");
+            }
+        }
+    }
+
+    private static IEnumerable<MobSpawnEntry> Mobs(SpawnEntryData entry)
+    {
+        if (entry is MobSpawnEntry mob)
+        {
+            yield return mob;
+        }
+        else if (entry is SpawnGroupData group && group.rows != null)
+        {
+            foreach (SpawnGroupRow row in group.rows)
+            {
+                foreach (MobSpawnEntry member in Mobs(row?.entry))
+                {
+                    yield return member;
+                }
+            }
+        }
+    }
 
     // An initialBehavior is a free-typed node name. The mob falls back to its
     // brain's idle at spawn, so a bad one is silent until the first behavior
@@ -232,7 +317,7 @@ public static class SpawnCheck
     // Only files whose header names a SpawnListData are loaded — the header is
     // one line, where loading every .tres under resources/ is the 669-file
     // sweep resource_check pays for.
-    private static void Collect(string dir, List<string> paths)
+    private static void Collect(string dir, List<string> paths, List<string> zonePaths)
     {
         using DirAccess da = DirAccess.Open(dir);
         if (da == null)
@@ -248,13 +333,23 @@ public static class SpawnCheck
             }
             if (da.CurrentIsDir())
             {
-                Collect($"{dir}/{entry}", paths);
+                Collect($"{dir}/{entry}", paths, zonePaths);
                 continue;
             }
             string file = entry.EndsWith(".remap") ? entry.Substring(0, entry.Length - ".remap".Length) : entry;
-            if (file.EndsWith(".tres") && DeclaresSpawnList($"{dir}/{file}"))
+            if (!file.EndsWith(".tres"))
+            {
+                continue;
+            }
+            string declared = DeclaredClass($"{dir}/{file}");
+            _listClasses ??= SpawnListClassNames();
+            if (declared != null && _listClasses.Contains(declared))
             {
                 paths.Add($"{dir}/{file}");
+            }
+            else if (declared == nameof(ZoneGenData))
+            {
+                zonePaths.Add($"{dir}/{file}");
             }
         }
         da.ListDirEnd();
@@ -270,23 +365,22 @@ public static class SpawnCheck
     // which is precisely the failure mode this whole file exists to catch.
     private static HashSet<string> _listClasses;
 
-    private static bool DeclaresSpawnList(string path)
+    private static string DeclaredClass(string path)
     {
-        _listClasses ??= SpawnListClassNames();
         using FileAccess fa = FileAccess.Open(path, FileAccess.ModeFlags.Read);
         if (fa == null)
         {
-            return false;
+            return null;
         }
         string header = fa.GetLine();
         int at = header.IndexOf("script_class=\"", StringComparison.Ordinal);
         if (at < 0)
         {
-            return false;
+            return null;
         }
         at += "script_class=\"".Length;
         int end = header.IndexOf('"', at);
-        return end > at && _listClasses.Contains(header.Substring(at, end - at));
+        return end > at ? header.Substring(at, end - at) : null;
     }
 
     private static HashSet<string> SpawnListClassNames()

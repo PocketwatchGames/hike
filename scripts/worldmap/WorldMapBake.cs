@@ -224,6 +224,7 @@ public class WorldMapBake
             // where nothing was painted.
             MossCoverageAt = MossCoverageAtWorld,
             StampWind = StampWind,
+            SpawnSpotAt = SpawnSpotAt,
         });
         Stage("finish");
         GD.Print($"[bake] build stages:{stages}");
@@ -790,7 +791,8 @@ public class WorldMapBake
         });
     }
 
-    // Mobs: each row's OWN authored rate, then its own Spawn logic. The hash
+    // Everything a scatter set places that is not rolled at runtime (mobs are:
+    // see SpawnSpotPass.IsRolledEntry): each row's OWN authored rate, then its own Spawn logic. The hash
     // decides placement; the seeded Random only fills in details, so the map
     // preview stays exact.
     // `underRock` is false for the surface pass, whose column tops are open sky.
@@ -805,7 +807,8 @@ public class WorldMapBake
         for (int i = 0; i < rows.Length; i++)
         {
             SpawnListRow row = rows[i];
-            if (row?.entry == null || !row.SpawnsIn(band) || (!underRock && row.entry.NeedsCeiling))
+            if (row?.entry == null || !row.SpawnsIn(band) || (!underRock && row.entry.NeedsCeiling)
+                || SpawnSpotPass.IsRolledEntry(row.entry))
             {
                 continue;
             }
@@ -863,6 +866,65 @@ public class WorldMapBake
             // statement about difficulty a painted world contains.
             ForgeLevelOverride = pos => Mathf.Clamp(Map.MobLevelAtWorld(pos), 0, levelCap),
         };
+    }
+
+    // What the document says lives at a standable cell: a passage floor's own
+    // scatter, else the column's Mobs layer on its painted ground or its water
+    // surface. The same gates the entity scatter uses (PassageSpawnSetAt,
+    // SpawnBandAt), so a spot exists exactly where a painted spawn could.
+    private bool SpawnSpotAt(int wx, int wy, int wz, bool water, out SpawnSpotPass.Answer answer)
+    {
+        answer = default;
+        int px = wx - Map.Data.WorldMinX;
+        int pz = wz - Map.Data.WorldMinZ;
+        if (px < 0 || pz < 0 || px >= Map.Data.ImageWidth || pz >= Map.Data.ImageHeight)
+        {
+            return false;
+        }
+        var pos = new Vector3(wx + 0.5f, wy, wz + 0.5f);
+        if (!water && Map.PassageFloorBelow(px, pz, wy) == wy - 1)
+        {
+            SpawnScatterData passageSet = Map.PassageSpawnSetAt(px, pz, wy - 1, out float passageDensity);
+            if (passageSet == null)
+            {
+                return false;
+            }
+            answer = new SpawnSpotPass.Answer
+            {
+                Set = passageSet,
+                Band = ESpawnBand.Dry,
+                UnderRock = true,
+                Level = Map.MobLevelAtWorld(pos),
+                Density = passageDensity,
+            };
+            return true;
+        }
+        ESpawnBand band = Map.SpawnBandAt(px, pz);
+        if (band == ESpawnBand.None)
+        {
+            return false;
+        }
+        bool onSurface = band == ESpawnBand.Submerged
+            ? water && wy == Map.WaterSurface(px, pz)
+            : !water && wy == Map.TerrainHeight(px, pz) + 1;
+        if (!onSurface)
+        {
+            return false;
+        }
+        SpawnScatterData set = Map.MobSetAt(px, pz, out float density);
+        if (set == null)
+        {
+            return false;
+        }
+        answer = new SpawnSpotPass.Answer
+        {
+            Set = set,
+            Band = band,
+            UnderRock = false,
+            Level = Map.MobLevelAtWorld(pos),
+            Density = density,
+        };
+        return true;
     }
 
     // The moss coverage of the terrains under a world-space column: the surface terrain

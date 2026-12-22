@@ -19,7 +19,7 @@ public sealed class WorldGen
     // placement pass, etc. WorldGenCache rolls this into its fingerprint so
     // every bump invalidates all cached worlds. WorldGenData .tres edits are
     // detected automatically by content-hashing and don't require a bump.
-    public const int WORLDGEN_VERSION = 140;
+    public const int WORLDGEN_VERSION = 142;
 
     // Bitmask flags for the debug_worldgen_skip CVar — see CVars.debugWorldgenSkip.
     // Each category is checked independently inside GenerateProps; setting
@@ -176,6 +176,7 @@ public sealed class WorldGen
     private const int SEED_SALT_SUBSCENE = 0x18;
     // Tread width rolls for the spurs auto-linking path hints to the network.
     private const int SEED_SALT_PATH_HINT = 0x19;
+    private const int SEED_SALT_SPAWN_SPOT = 0x1A;
 
     // Lerp a per-zone [bandMin, bandMax] difficulty band by `noise` at `position`.
     // Raw Perlin FBm only spans ~±0.55 and clusters near 0, so a plain *0.5+0.5
@@ -496,6 +497,8 @@ public sealed class WorldGen
             },
             ApplyAuthoredEnvOverrides = () => ApplySubsceneEnvOverrides(ws, stampedSubscenes),
             RiverFlow = heightMap,
+            SpawnSpotAt = (int wx, int wy, int wz, bool water, out SpawnSpotPass.Answer answer) =>
+                SpawnSpotAt(ws, genData, heightMap, worldSeed, wx, wy, wz, water, out answer),
         });
 
         if (!string.IsNullOrWhiteSpace(CVars.debugGrade.Value))
@@ -513,6 +516,124 @@ public sealed class WorldGen
         _lastPlateauStep = heightMap.LevelStep;
         _lastTerrainGen = terrainGen;
         return ws;
+    }
+
+    // What lives at a standable cell, read off the FINISHED world: a grassy
+    // surface, open water deep enough to swim, roofed cave water, or a cave
+    // floor — the four places GenerateProps rolls rows, with the same tests.
+    // Zone picks are hashed per column, not drawn off a running Random, so the
+    // answer does not depend on the order cells are asked in.
+    private bool SpawnSpotAt(WorldState ws, WorldGenData genData, HeightMap heightMap, int worldSeed,
+        int wx, int wy, int wz, bool water, out SpawnSpotPass.Answer answer)
+    {
+        answer = default;
+        ZoneGenData[] zonesArr = genData.ZoneGens ?? System.Array.Empty<ZoneGenData>();
+        int salt = TerrainMath.DeriveSeed(worldSeed, SEED_SALT_SPAWN_SPOT);
+        var pos = new Vector3(wx + 0.5f, wy, wz + 0.5f);
+        int sy = heightMap.GetSurface(wx, wz);
+
+        bool openSurface = water
+            ? wy >= sy + 1 && !IsUnderground(ws, pos, genData.caveCeilingProbe)
+            : wy == sy + 1;
+        if (openSurface)
+        {
+            int domIdx = _zones.DominantIndex(wx, wz);
+            if (domIdx < 0)
+            {
+                return false;
+            }
+            ZoneGenData spawnZone = zonesArr[domIdx];
+            float reach = genData.zones[domIdx]?.bounds?.spawnBlendReachChunks ?? 0f;
+            if (reach > 0f)
+            {
+                int idx = _zones.PickWeightedFromHash(wx, wz, TerrainMath.HashFloat01(wx, wz, salt), reach);
+                if (idx >= 0)
+                {
+                    spawnZone = zonesArr[idx];
+                }
+            }
+            if (spawnZone?.surfaceEntities == null)
+            {
+                return false;
+            }
+            ESpawnBand band;
+            if (water)
+            {
+                if (!Blocks.IsWater(ws.GetBlockWorld(wx, wy - (SpawnBands.SUBMERGED_MIN_DEPTH - 1), wz)))
+                {
+                    return false;
+                }
+                band = ESpawnBand.Submerged;
+            }
+            else
+            {
+                if (!IsFlatDryGrassAt(wx, wz, heightMap) || heightMap.IsNoSpawn(wx, wz) || _roadColumns.Contains((wx, wz)))
+                {
+                    return false;
+                }
+                ChunkState chunk = ws.GetChunk(WorldState.WorldToChunkCoord(wx, wy, wz));
+                int terrainZone = _zones.PickTerrainZone(wx, wz, chunk?.ZoneIndex ?? 0);
+                band = terrainZone >= 0 && IsShoreColumn(wx, wz, zonesArr[terrainZone], heightMap)
+                    ? ESpawnBand.Shore
+                    : ESpawnBand.Dry;
+            }
+            answer = SpotAnswer(spawnZone.surfaceEntities, band, false, MobLevelAt(ws, pos, 0));
+            return true;
+        }
+
+        // Under rock: cave water roofed within the probe, or a cave floor with
+        // head clearance and a ceiling within the probe.
+        if (water)
+        {
+            if (!Blocks.IsWater(ws.GetBlockWorld(wx, wy - (genData.caveWaterMinDepth - 1), wz))
+                || !IsUnderground(ws, pos, genData.caveCeilingProbe))
+            {
+                return false;
+            }
+        }
+        else
+        {
+            for (int c = 0; c < genData.caveHeadClearance; c++)
+            {
+                if (ws.GetBlockWorld(wx, wy + c, wz) != Blocks.AirId)
+                {
+                    return false;
+                }
+            }
+            bool roofed = false;
+            for (int c = genData.caveHeadClearance; c <= genData.caveCeilingProbe; c++)
+            {
+                if (ws.GetBlockWorld(wx, wy + c, wz) != Blocks.AirId)
+                {
+                    roofed = true;
+                    break;
+                }
+            }
+            if (!roofed)
+            {
+                return false;
+            }
+        }
+        int caveIdx = _zones.PickWeightedFromHash(wx, wz, TerrainMath.HashFloat01(wx, wz, salt + 1));
+        ZoneGenData caveZone = caveIdx < 0 ? null : zonesArr[caveIdx];
+        if (caveZone?.caveEntities == null)
+        {
+            return false;
+        }
+        answer = SpotAnswer(caveZone.caveEntities, water ? ESpawnBand.Submerged : ESpawnBand.Dry, true, MobLevelAt(ws, pos, 0));
+        return true;
+    }
+
+    private static SpawnSpotPass.Answer SpotAnswer(SpawnListData set, ESpawnBand band, bool underRock, int level)
+    {
+        return new SpawnSpotPass.Answer
+        {
+            Set = set,
+            Band = band,
+            UnderRock = underRock,
+            Level = level,
+            Density = 1f,
+        };
     }
 
     // Spread each zone's ZoneGenData.distributedLoot across that zone's chests.
@@ -3792,6 +3913,8 @@ public sealed class WorldGen
                     foreach (SpawnListRow row in spawnZone.surfaceEntities.rows)
                     {
                         if (row?.entry == null || !row.SpawnsIn(band)) { continue; }
+                        // Rolled by the sim at every rest from the chunk's spawn spots.
+                        if (SpawnSpotPass.IsRolledEntry(row.entry)) { continue; }
                         bool isMob = row.entry is CreatureSpawnEntry;
                         if (isMob ? skipMobs : skipInteractives) { continue; }
                         if (!row.RollAreaChance(rng)) { continue; }
@@ -3868,6 +3991,8 @@ public sealed class WorldGen
                     foreach (SpawnListRow row in spawnZone.surfaceEntities.rows)
                     {
                         if (row?.entry == null || !row.SpawnsIn(ESpawnBand.Submerged)) { continue; }
+                        // Rolled by the sim at every rest from the chunk's spawn spots.
+                        if (SpawnSpotPass.IsRolledEntry(row.entry)) { continue; }
                         bool isMob = row.entry is CreatureSpawnEntry;
                         if (isMob ? skipMobs : skipInteractives) { continue; }
                         if (!row.RollAreaChance(rng)) { continue; }
@@ -3944,6 +4069,8 @@ public sealed class WorldGen
                         foreach (SpawnListRow row in waterZone.caveEntities.rows)
                         {
                             if (row?.entry == null || !row.SpawnsIn(ESpawnBand.Submerged)) { continue; }
+                            // Rolled by the sim at every rest from the chunk's spawn spots.
+                            if (SpawnSpotPass.IsRolledEntry(row.entry)) { continue; }
                             bool isWaterMob = row.entry is CreatureSpawnEntry;
                             if (isWaterMob ? skipMobs : skipInteractives) { continue; }
                             if (!row.RollAreaChance(rng)) { continue; }
@@ -3994,6 +4121,8 @@ public sealed class WorldGen
                     foreach (SpawnListRow row in rg.caveEntities.rows)
                     {
                         if (row?.entry == null || !row.SpawnsIn(ESpawnBand.Dry)) { continue; }
+                        // Rolled by the sim at every rest from the chunk's spawn spots.
+                        if (SpawnSpotPass.IsRolledEntry(row.entry)) { continue; }
                         bool isMob = row.entry is CreatureSpawnEntry;
                         if (isMob ? skipMobs : skipInteractives) { continue; }
                         if (!row.RollAreaChance(rng)) { continue; }

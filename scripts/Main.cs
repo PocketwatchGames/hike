@@ -664,6 +664,8 @@ public partial class Main : Node
 		worldState.Zones = source.Zones;
 		worldState.Regions = source.Regions;
 		worldState.Habitats = source.Habitats;
+		worldState.SpawnSets = source.SpawnSets;
+		worldState.MobLevelCap = source.MobLevelCap;
 		foreach (KeyValuePair<string, Vector3> poi in source.PointsOfInterest)
 		{
 			worldState.PointsOfInterest[poi.Key] = poi.Value;

@@ -42,6 +42,9 @@ using Godot;
 //   regionIndex  : 1 byte (1-based index into WorldState.Regions[]; 0 = none)
 //   habitatIndex : 1 byte (1-based index into WorldState.Habitats[]; 0 = none)
 //   entities : type-tagged list (see EntitySerializer)
+//   overlayFaces, climbLips (see Write)
+//   spawnSpots : ushort count, then per spot cell (ushort), band, underRock,
+//                setSlot, level, density, headroom (one byte each) — SpawnSpot
 //
 // BlockLight is NOT serialized — it's the additive sum of contributions from
 // LightSources, and it's recomputed on world load when each torch entity
@@ -145,6 +148,23 @@ public static class ChunkSerializer
                 w.Write(lips[i]);
             }
         }
+
+        SpawnSpot[] spots = chunk.SpawnSpots;
+        w.Write((ushort)(spots?.Length ?? 0));
+        if (spots != null)
+        {
+            for (int i = 0; i < spots.Length; i++)
+            {
+                SpawnSpot s = spots[i];
+                w.Write(s.Cell);
+                w.Write((byte)s.Band);
+                w.Write(s.UnderRock);
+                w.Write(s.SetSlot);
+                w.Write(s.Level);
+                w.Write(s.Density);
+                w.Write(s.Headroom);
+            }
+        }
     }
 
     // `pathTable` is the containing file's shared resource-path table when the
@@ -192,6 +212,19 @@ public static class ChunkSerializer
                 lips[i] = r.ReadUInt16();
             }
             chunk.ClimbLips = lips;
+        }
+
+        int spotCount = r.ReadUInt16();
+        if (spotCount > 0)
+        {
+            var spots = new SpawnSpot[spotCount];
+            for (int i = 0; i < spotCount; i++)
+            {
+                spots[i] = new SpawnSpot(
+                    r.ReadUInt16(), (ESpawnBand)r.ReadByte(), r.ReadBoolean(),
+                    r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte());
+            }
+            chunk.SpawnSpots = spots;
         }
     }
 }

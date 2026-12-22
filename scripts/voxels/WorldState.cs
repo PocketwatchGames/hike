@@ -107,6 +107,12 @@ public class WorldState
     // chunk, 1-based so 0 can mean none. Read through HabitatAt.
     public HabitatData[] Habitats = [];
 
+    // The lists a chunk's SpawnSpots draw rows from; SpawnSpot.SetSlot - 1
+    // indexes it. Filled by SpawnSpotPass.
+    public SpawnListData[] SpawnSets = [];
+    // Ceiling on a rolled mob's level (species base + its spot's Level).
+    public int MobLevelCap;
+
     // Named points of interest resolved during worldgen: name -> world
     // position (XZ centered, Y at the ground top). The reusable anchor map for
     // POI-driven placement — roads and signposts today; bosses, important loot,
@@ -450,7 +456,7 @@ public class WorldState
 
     // World-coordinate accessors for cross-chunk light propagation
 
-    private static Vector3I WorldToChunkCoord(int wx, int wy, int wz)
+    public static Vector3I WorldToChunkCoord(int wx, int wy, int wz)
     {
         return new Vector3I(
             (int)Math.Floor((double)wx / ChunkState.SIZE),
@@ -1663,6 +1669,8 @@ public class WorldState
     // only around WorldGen's authored fixture passes; false (the default)
     // everywhere else, including all runtime spawning.
     public bool TaggingFixtures;
+    // While set, AddEntity marks every entity Rolled (Sim.RollChunkWildlife).
+    public bool TaggingRolled;
 
     // When set, every entity filed goes here too. An authoring tool that places
     // through SpawnEntryData.TrySpawn needs the states back — to select them, to
@@ -1681,6 +1689,10 @@ public class WorldState
         if (TaggingFixtures)
         {
             entity.PlacedAsFixture = true;
+        }
+        if (TaggingRolled)
+        {
+            entity.Rolled = true;
         }
         if (SpawnStamp.Name != null)
         {
@@ -1818,6 +1830,8 @@ public class WorldState
                 break;
             }
         }
+        // A tamed mob is the player's now, so it is saved like any other.
+        entity.Rolled = false;
         AddPersistentEntity(entity);
     }
 

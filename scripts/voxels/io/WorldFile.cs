@@ -357,7 +357,10 @@ public static class WorldFile
     // v114: a Bed no longer carries HasWater — its campsite's water sources decide.
     // v115: a Bed is a camp station and carries Standalone and CampsiteId; a
     //      Campsite carries HasWater after its StashCapacity.
-    public const uint VERSION = 115;
+    // v116: header gained the spawn-set table (SpawnListData path per set) and
+    //      the mob level cap after habitats; a chunk payload ends with its
+    //      SpawnSpots.
+    public const uint VERSION = 116;
 
     public struct IndexEntry
     {
@@ -394,6 +397,9 @@ public static class WorldFile
         // HabitatData resource path per habitat; ChunkState.HabitatIndex - 1
         // indexes it. See VERSION v86.
         public string[] Habitats;
+        // SpawnListData resource path per set; SpawnSpot.SetSlot - 1 indexes it.
+        public string[] SpawnSets;
+        public int MobLevelCap;
         // Named points of interest baked with the world — see VERSION v49.
         public Dictionary<string, Vector3> PointsOfInterest;
         // Named buried treasures still in the ground — see VERSION v56.
@@ -535,6 +541,13 @@ public static class WorldFile
             {
                 w.Write(habitats[i] != null ? habitats[i].ResourcePath : "");
             }
+            SpawnListData[] spawnSets = worldState.SpawnSets ?? [];
+            w.Write((uint)spawnSets.Length);
+            for (int i = 0; i < spawnSets.Length; i++)
+            {
+                w.Write(spawnSets[i] != null ? spawnSets[i].ResourcePath : "");
+            }
+            w.Write(worldState.MobLevelCap);
             WriteNamedPositions(w, worldState.PointsOfInterest);
             WriteNamedPositions(w, worldState.TreasureSpots);
             // One resource-path table for every entity list in the file — chunk
@@ -634,6 +647,13 @@ public static class WorldFile
         {
             header.Habitats[i] = r.ReadString();
         }
+        uint spawnSetCount = r.ReadUInt32();
+        header.SpawnSets = new string[spawnSetCount];
+        for (uint i = 0; i < spawnSetCount; i++)
+        {
+            header.SpawnSets[i] = r.ReadString();
+        }
+        header.MobLevelCap = r.ReadInt32();
         header.PointsOfInterest = ReadNamedPositions(r);
         header.TreasureSpots = ReadNamedPositions(r);
         header.PathTable = EntitySerializer.ReadTable(r);

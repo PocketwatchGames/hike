@@ -29,7 +29,7 @@ public static class SaveGame
 {
 	// Anything that isn't exactly this version is rejected — pre-release saves
 	// are discarded, never upgraded (CLAUDE.md "Priorities").
-	private const int SAVE_VERSION = 89;
+	private const int SAVE_VERSION = 90;
 
 	public static string GlobalPath(string path) => ProjectSettings.GlobalizePath(path);
 
@@ -93,6 +93,7 @@ public static class SaveGame
 			w.Write(simState.Home.X);
 			w.Write(simState.Home.Y);
 			w.Write(simState.Home.Z);
+			w.Write(simState.RestEpoch);
 			EntitySerializer.WriteTable(w, table);
 			w.Write(body);
 		}
@@ -118,8 +119,9 @@ public static class SaveGame
 		double worldClockDays = r.ReadDouble();
 		ulong gameTimeMs = r.ReadUInt64();
 		var home = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+		int restEpoch = r.ReadInt32();
 		EntitySerializer.ReadPathTable table = EntitySerializer.ReadTable(r);
-		return new SaveFile(origin, runSeed, worldClockDays, gameTimeMs, home, table, r);
+		return new SaveFile(origin, runSeed, worldClockDays, gameTimeMs, home, restEpoch, table, r);
 	}
 
 	// The name of the world a save plays, read off the header alone so a listing
@@ -263,6 +265,7 @@ public sealed class SaveFile
 	public readonly ulong GameTimeMs;
 	// Where the party wakes (SimState.Home).
 	public readonly Vector3 Home;
+	public readonly int RestEpoch;
 
 	private readonly EntitySerializer.ReadPathTable _table;
 	private readonly BinaryReader _body;
@@ -275,13 +278,14 @@ public sealed class SaveFile
 	private readonly List<Vector3I> _savedChunks = new();
 
 	internal SaveFile(WorldOrigin origin, int runSeed, double worldClockDays, ulong gameTimeMs, Vector3 home,
-		EntitySerializer.ReadPathTable table, BinaryReader body)
+		int restEpoch, EntitySerializer.ReadPathTable table, BinaryReader body)
 	{
 		Origin = origin;
 		RunSeed = runSeed;
 		WorldClockDays = worldClockDays;
 		GameTimeMs = gameTimeMs;
 		Home = home;
+		RestEpoch = restEpoch;
 		_table = table;
 		_body = body;
 	}
@@ -366,6 +370,7 @@ public sealed class SaveFile
 		worldState.GameTimeMs = GameTimeMs;
 		worldState.BeginRun(RunSeed);
 		worldState.SimState.Home = Home;
+		worldState.SimState.RestEpoch = RestEpoch;
 	}
 
 	// 3. Before the party is built: the roster (Sim.EnsureParty keeps a party

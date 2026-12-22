@@ -27,6 +27,8 @@ public sealed class WorldFileChunkSource : IChunkSource
     public string[] DetailSlots { get; }
     public RegionState[] Regions { get; }
     public HabitatData[] Habitats { get; }
+    public SpawnListData[] SpawnSets { get; }
+    public int MobLevelCap { get; }
 
     // Named points of interest baked into the file. Main.LoadWorldFromFile
     // copies these into WorldState — nothing recomputes them after worldgen.
@@ -115,6 +117,19 @@ public sealed class WorldFileChunkSource : IChunkSource
             string habitatPath = header.Habitats[i];
             Habitats[i] = string.IsNullOrEmpty(habitatPath) ? null : GD.Load<HabitatData>(habitatPath);
         }
+
+        // A set a spot names must resolve: a null here is a spot nothing can roll.
+        SpawnSets = new SpawnListData[header.SpawnSets.Length];
+        for (int i = 0; i < header.SpawnSets.Length; i++)
+        {
+            string setPath = header.SpawnSets[i];
+            SpawnSets[i] = string.IsNullOrEmpty(setPath) ? null : GD.Load<SpawnListData>(setPath);
+            if (SpawnSets[i] == null)
+            {
+                GD.PushError($"WorldFileChunkSource: spawn set {i + 1} ('{setPath}') did not load; its spots will place nothing.");
+            }
+        }
+        MobLevelCap = header.MobLevelCap;
 
         PersistentEntities = header.PersistentEntities ?? new List<EntitySimState>();
         BakeId = header.BakeId ?? "";

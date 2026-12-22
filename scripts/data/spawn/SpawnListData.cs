@@ -20,6 +20,30 @@ public partial class SpawnListData : Resource
 {
     [Export] public Array<SpawnListRow> rows = new();
 
+    // Managed mirror of rows: the painter's map preview and the rest roll read
+    // them per column / per spawn spot, and a Godot.Collections.Array marshals a
+    // Variant on every index and on .Count. Safe to cache without
+    // invalidation because *Data is immutable after load.
+    private SpawnListRow[] _rowsFlat;
+
+    public SpawnListRow[] RowsFlat
+    {
+        get
+        {
+            if (_rowsFlat == null)
+            {
+                Godot.Collections.Array<SpawnListRow> src = rows;
+                int n = src?.Count ?? 0;
+                _rowsFlat = new SpawnListRow[n];
+                for (int i = 0; i < n; i++)
+                {
+                    _rowsFlat[i] = src[i];
+                }
+            }
+            return _rowsFlat;
+        }
+    }
+
     // Union of every row's bands, so a scan can skip a list with nothing for
     // the band it is scanning without walking its rows. Cached without
     // invalidation because *Data is immutable after load.

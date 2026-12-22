@@ -67,6 +67,11 @@ public abstract class EntitySimState
     // a forge). Written by the Discoverable at runtime; never set by a bake.
     public bool Discovered;
 
+    // Placed by the sim's rest roll (Sim.RollChunkWildlife) rather than by a
+    // bake or a hand: never written by EntitySerializer, and replaced when its
+    // chunk next loads after a rest.
+    public bool Rolled;
+
 
     protected EntitySimState(Vector3 worldPosition, PackedScene scene)
     {
