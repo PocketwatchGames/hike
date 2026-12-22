@@ -136,6 +136,13 @@ public partial class WorldMapInkData : Resource
     // magenta, and nothing else about the map changes.
     [Export] public Color climbInk = new Color(1f, 0.2f, 0.9f, 1f);
 
+    // The Mobs view's reading of the last bake's spawn reach report: floors
+    // whose spawn spots were dropped as unreachable, and floors kept only by a
+    // reach seed, pulled toward these by `reachTintStrength`.
+    [Export] public Color reachDroppedTint = new Color(1f, 0.1f, 0.1f);
+    [Export] public Color reachSeededTint = new Color(0.2f, 1f, 0.3f);
+    [Export(PropertyHint.Range, "0,1,0.05")] public float reachTintStrength = 0.6f;
+
     // How far a painted water type pulls the map's water colour toward that
     // block's own minimapColor. Not 1: the depth shading underneath is what says
     // how DEEP the water is, and replacing it outright would trade one answer

@@ -32,6 +32,12 @@ public class WorldMapView
     // you have already flooded.
     public bool ShowWater = true;
 
+    // What the last bake's spawn reach pass dropped and what only a reach seed
+    // kept, drawn by the Mobs view; null before any bake. Bake output, not the
+    // document's, so it can be behind it: Stale says the map has changed since.
+    public SpawnReachReport Reach;
+    public bool ReachStale;
+
     // Where the cutaway starts a session: the top of the world, i.e. NOT CUT.
     // Every view that cuts is then exactly what it would be without one until
     // the plane is lowered, which is what lets the water tool share the

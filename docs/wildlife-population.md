@@ -1,6 +1,6 @@
 # Wildlife population: rolled mobs and forage slots
 
-Status: phases 1 (spot lists) and 2 (roller and epochs) built. Branch `wildlife-population`.
+Status: phases 1 (spot lists), 2 (roller and epochs) and 3 (reachability) built. Branch `wildlife-population`.
 
 ## Goal
 
@@ -84,16 +84,34 @@ A chunk the flood never reached stores an empty list and spawns nothing.
 
 ### 3. Reach seed
 
-An invisible bake-only marker (`ReachSeedSpawnEntry`, one file under
-`world_authoring/spawn_entries/markers/`), placeable in the painter and in
-scenes, so a sealed vault scene carries its own. It adds a flood start where it
-stands and floods with the same rules, so it covers exactly the area it is in.
-The bake drops it before writing the `.hike`; nothing at runtime sees it.
+An invisible bake-only marker (`ReachSeedSpawnEntry`,
+`world_authoring/spawn_entries/reach_seed.tres`), placeable in the painter and
+in scenes, so a sealed vault scene carries its own. It adds a flood start where
+it stands and floods with the same rules, so it covers exactly the area it is
+in. The bake drops it before writing the `.hike`; nothing at runtime sees it.
 
-- A seed that is not on a standable surface is refused (a `Refusal()` in
-  `worldmap_check` and every bake).
-- A seed whose area was already reachable without it is a warning, reported
-  only when certain.
+- Seeds flood AFTER the natural flood, one at a time, so a seed standing on
+  ground already reached is known to be redundant (a bake warning), and one
+  with no footing for the player beside it starts nothing (a bake error). These
+  are bake reports, not a `worldmap_check` `Refusal()`: only the finished voxels
+  and props can answer them.
+
+As built (`SpawnReach`): drops are any height (there is no fall damage); a climb
+goes straight up a wall whose faces toward the player are climbable; doors and
+bomb walls are opened for the flood; moves are 4-connected, so a diagonal
+squeeze between two props does not count. On antica it reaches 95% of standable
+cells and drops 7.5% of spots, in under a second.
+
+### 3b. Seeing it in the painter
+
+The painter has no baked world, so the bake writes what it did beside the
+`.hike` (`<world>.hike.reach`, `SpawnReachReport`, gitignored like the rest of
+`.hike.*`): every dropped spot and every spot only a seed kept, per-set counts,
+and the document hash it was baked from. The Mobs view tints those floors (red
+dropped, green seeded; `WorldMapInkData.reach*`), and its status line gives the
+dropped count, marked "last bake; map changed since" once an edit or a save
+moves the document past it. The painter reloads it when a bake lands. The bake
+log lists dropped spots per set.
 
 ### 4. The runtime roller and rest epochs
 
@@ -173,8 +191,8 @@ Each phase ships on its own.
    which rolls N epochs over sample chunks and prints counts per row and every
    rejected spot. `SAVE_VERSION` bump. Mobs now move at every rest.
 3. **Reachability.** Grown prop footprints, the flood, reach seeds, the painter
-   overlay of unreachable ground (seeded areas in their own colour), and the
-   `worldmap_check` reports.
+   overlay of dropped spots (seeded ones in their own colour), and the bake's
+   per-set report. *Built.*
 4. **Forage slots.**
 5. **Painting density** (after phase 2, when the exact mob preview no longer
    matters). See below.

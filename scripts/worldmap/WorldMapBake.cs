@@ -995,6 +995,8 @@ public class WorldMapBake
 
     // Step 2 — Rasterize the sun occluders (tree canopies, roofs, entity
     // voxels) so the relight below sees them. Milliseconds.
+    private SpawnReachReport _reach;
+
     private bool BakeStampOccluders()
     {
         try
@@ -1003,7 +1005,7 @@ public class WorldMapBake
             FoliageStamper.Stamp(WorldState);
             EntityVoxelStamper.Stamp(WorldState);
             ClimbLedgeStamper.Stamp(WorldState);
-            SpawnReach.Run(WorldState, Map.Data.finish);
+            _reach = SpawnReach.Run(WorldState, Map.Data.finish);
             _bakeStampMs = sw.ElapsedMilliseconds;
             return true;
         }
@@ -1027,6 +1029,13 @@ public class WorldMapBake
             progress?.Invoke(WRITE_FILE_START, "Writing .hike");
             sw.Restart();
             WorldFile.Write(OutputPath, WorldState);
+            // After the .hike, so a report on disk always belongs to a bake
+            // that landed; the painter draws it in the Mobs view.
+            if (_reach != null)
+            {
+                _reach.DocumentHash = WorldState.SourceDocumentHash;
+                _reach.Write(SpawnReachReport.PathFor(OutputPath));
+            }
             long writeMs = sw.ElapsedMilliseconds;
             progress?.Invoke(1f, "Done");
             long ms = _bakeClock != null ? _bakeClock.ElapsedMilliseconds : 0;

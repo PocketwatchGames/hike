@@ -42,6 +42,8 @@ public static class SpawnReach
 
     private const byte STAND = 1;
     private const byte SEEN = 2;
+    // Reached only through a reach seed's flood.
+    private const byte SEEDED = 4;
     // How far a climb is followed up one wall before giving up on it.
     private const int MAX_CLIMB = 96;
     // Footing searched for around a start position, up and down.
@@ -53,22 +55,32 @@ public static class SpawnReach
     private static readonly EVoxelFace[] FacingBack =
         { EVoxelFace.NegX, EVoxelFace.PosX, EVoxelFace.NegZ, EVoxelFace.PosZ };
 
-    // The producers' entry point: filters, and reports what it dropped.
-    public static void Run(WorldState ws, WorldFinishData finish)
+    // The producers' entry point: filters, and reports what it dropped. Returns
+    // the per-spot report for the painter, or null when nothing was checked.
+    public static SpawnReachReport Run(WorldState ws, WorldFinishData finish)
     {
         PlayerData player = finish?.spawnReachBody;
         if (player == null)
         {
             GD.PushError("SpawnReach: WorldFinishData.spawnReachBody is not set; no spawn spot was checked for reach.");
-            return;
+            return null;
         }
-        Stats s = Filter(ws, player);
+        var report = new SpawnReachReport();
+        Stats s = Filter(ws, player, report);
         GD.Print($"[finish] spawn reach: {s.Reached} of {s.Standable} standable cells reached from {s.Starts} starts "
             + $"and {s.Seeds - s.SeedsUnplaced - s.SeedsRedundant} of {s.Seeds} reach seeds; "
             + $"spots kept {s.SpotsKept}, dropped {s.SpotsDropped}; {s.BlockedCells} prop cells; {s.Ms}ms");
+        foreach (SpawnReachReport.SetCount set in report.Sets)
+        {
+            if (set.Dropped > 0)
+            {
+                GD.Print($"[finish]   {set.Label}: dropped {set.Dropped} of {set.Total} spots");
+            }
+        }
+        return report;
     }
 
-    public static Stats Filter(WorldState ws, PlayerData player)
+    public static Stats Filter(WorldState ws, PlayerData player, SpawnReachReport report = null)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var stats = new Stats();
@@ -86,14 +98,14 @@ public static class SpawnReach
             foreach (Vector3 start in Starts(ws))
             {
                 int cell = FindFooting(grid, flags, start);
-                if (cell >= 0 && Mark(flags, cell))
+                if (cell >= 0 && Mark(flags, cell, SEEN))
                 {
                     queue.Enqueue(cell);
                     stats.Starts++;
                     stats.Reached++;
                 }
             }
-            Flood(ws, grid, flags, body, queue, ref stats);
+            Flood(ws, grid, flags, body, queue, SEEN, ref stats);
 
             // Seeds after the natural flood, one at a time, so a seed standing
             // on ground already reached is known to be redundant.
@@ -109,7 +121,7 @@ public static class SpawnReach
                         + "can stand on beside it, so it starts nothing. Move it onto open floor.");
                     continue;
                 }
-                if (!Mark(flags, cell))
+                if (!Mark(flags, cell, SEEN | SEEDED))
                 {
                     stats.SeedsRedundant++;
                     GD.PushWarning($"SpawnReach: the reach seed at {seed.WorldPosition} stands on ground the "
@@ -118,7 +130,7 @@ public static class SpawnReach
                 }
                 queue.Enqueue(cell);
                 stats.Reached++;
-                Flood(ws, grid, flags, body, queue, ref stats);
+                Flood(ws, grid, flags, body, queue, SEEN | SEEDED, ref stats);
             }
             // Bake-only: nothing after the bake may see a seed.
             foreach (ReachSeedSimState seed in seeds)
@@ -126,7 +138,7 @@ public static class SpawnReach
                 ws.GetEntities(Sim.WorldToChunkCoord(seed.WorldPosition))?.Remove(seed);
             }
 
-            DropUnreached(ws, grid, flags, ref stats);
+            DropUnreached(ws, grid, flags, report, ref stats);
         }
         finally
         {
@@ -137,7 +149,7 @@ public static class SpawnReach
     }
 
     private static void Flood(WorldState ws, ChunkGrid grid, byte[][] flags, in TraversalProfile body,
-        Queue<int> queue, ref Stats stats)
+        Queue<int> queue, byte mark, ref Stats stats)
     {
         while (queue.Count > 0)
         {
@@ -147,7 +159,7 @@ public static class SpawnReach
             int wz = grid.WorldZ(cell);
             for (int d = 0; d < 4; d++)
             {
-                stats.Reached += Visit(ws, grid, flags, body, queue, wx, wy, wz, wx + DX[d], wz + DZ[d], FacingBack[d]);
+                stats.Reached += Visit(ws, grid, flags, body, queue, mark, wx, wy, wz, wx + DX[d], wz + DZ[d], FacingBack[d]);
             }
         }
     }
@@ -169,7 +181,7 @@ public static class SpawnReach
     // mantle onto a surface there, the drop to the first footing below, and the
     // top of a climbable wall. Returns how many were newly reached.
     private static int Visit(WorldState ws, ChunkGrid grid, byte[][] flags, in TraversalProfile body,
-        Queue<int> queue, int wx, int wy, int wz, int nx, int nz, EVoxelFace facingBack)
+        Queue<int> queue, byte mark, int wx, int wy, int wz, int nx, int nz, EVoxelFace facingBack)
     {
         int reached = 0;
         int clearance = Mathf.Max(1, body.verticalClearance);
@@ -184,7 +196,7 @@ public static class SpawnReach
             }
             if (IsFooting(grid, flags, nx, ty, nz))
             {
-                reached += Enqueue(grid, flags, queue, nx, ty, nz);
+                reached += Enqueue(grid, flags, queue, mark, nx, ty, nz);
                 break;
             }
         }
@@ -206,7 +218,7 @@ public static class SpawnReach
             {
                 if (IsFooting(grid, flags, nx, ty, nz))
                 {
-                    reached += Enqueue(grid, flags, queue, nx, ty, nz);
+                    reached += Enqueue(grid, flags, queue, mark, nx, ty, nz);
                     break;
                 }
                 if (Solid(ws, nx, ty - 1, nz) || Blocks.IsWater(ws.GetBlockWorld(nx, ty, nz)) || !ws.IsInBounds(nx, ty - 1, nz))
@@ -229,7 +241,7 @@ public static class SpawnReach
             }
             if (top > wy && !Solid(ws, nx, top, nz) && IsFooting(grid, flags, nx, top, nz))
             {
-                reached += Enqueue(grid, flags, queue, nx, top, nz);
+                reached += Enqueue(grid, flags, queue, mark, nx, top, nz);
             }
         }
         return reached;
@@ -251,10 +263,10 @@ public static class SpawnReach
         return chunk != null && (chunk[cell & ChunkGrid.LOCAL_MASK] & STAND) != 0;
     }
 
-    private static int Enqueue(ChunkGrid grid, byte[][] flags, Queue<int> queue, int x, int y, int z)
+    private static int Enqueue(ChunkGrid grid, byte[][] flags, Queue<int> queue, byte mark, int x, int y, int z)
     {
         int cell = grid.Pack(x, y, z);
-        if (Mark(flags, cell))
+        if (Mark(flags, cell, mark))
         {
             queue.Enqueue(cell);
             return 1;
@@ -262,8 +274,9 @@ public static class SpawnReach
         return 0;
     }
 
-    // True when the cell is footing not yet seen; marks it seen.
-    private static bool Mark(byte[][] flags, int cell)
+    // True when the cell is footing not yet seen; sets `mark` on it (SEEN, and
+    // SEEDED under a seed's flood).
+    private static bool Mark(byte[][] flags, int cell, byte mark)
     {
         byte[] chunk = flags[ChunkGrid.ChunkOf(cell)];
         int local = cell & ChunkGrid.LOCAL_MASK;
@@ -271,7 +284,7 @@ public static class SpawnReach
         {
             return false;
         }
-        chunk[local] |= SEEN;
+        chunk[local] |= mark;
         return true;
     }
 
@@ -483,9 +496,12 @@ public static class SpawnReach
         return true;
     }
 
-    private static void DropUnreached(WorldState ws, ChunkGrid grid, byte[][] flags, ref Stats stats)
+    private static void DropUnreached(WorldState ws, ChunkGrid grid, byte[][] flags, SpawnReachReport report,
+        ref Stats stats)
     {
         var kept = new List<SpawnSpot>();
+        var totals = new int[ws.SpawnSets.Length + 1];
+        var dropped = new int[ws.SpawnSets.Length + 1];
         foreach (KeyValuePair<Vector3I, ChunkState> entry in ws._chunks)
         {
             SpawnSpot[] spots = entry.Value.SpawnSpots;
@@ -494,17 +510,43 @@ public static class SpawnReach
                 continue;
             }
             byte[] chunk = flags[grid.ChunkIndex(entry.Key.X, entry.Key.Y, entry.Key.Z)];
+            Vector3I origin = entry.Key * ChunkState.SIZE;
             kept.Clear();
             foreach (SpawnSpot spot in spots)
             {
-                if (chunk != null && (chunk[spot.Cell] & SEEN) != 0)
+                byte f = chunk != null ? chunk[spot.Cell] : (byte)0;
+                int slot = Mathf.Clamp(spot.SetSlot, 0, totals.Length - 1);
+                totals[slot]++;
+                if ((f & SEEN) != 0)
                 {
                     kept.Add(spot);
+                    if ((f & SEEDED) != 0)
+                    {
+                        report?.Spots.Add((origin + spot.LocalCell(), SpawnReachReport.EKind.Seeded));
+                    }
+                    continue;
                 }
+                dropped[slot]++;
+                report?.Spots.Add((origin + spot.LocalCell(), SpawnReachReport.EKind.Dropped));
             }
             stats.SpotsKept += kept.Count;
             stats.SpotsDropped += spots.Length - kept.Count;
             entry.Value.SetSpawnSpots(kept);
+        }
+        if (report == null)
+        {
+            return;
+        }
+        // SetSlot is 1-based into SpawnSets.
+        for (int i = 1; i < totals.Length; i++)
+        {
+            SpawnListData set = ws.SpawnSets[i - 1];
+            report.Sets.Add(new SpawnReachReport.SetCount
+            {
+                Label = (set as SpawnScatterData)?.Label ?? set?.ResourcePath.GetFile().GetBaseName() ?? $"set {i}",
+                Total = totals[i],
+                Dropped = dropped[i],
+            });
         }
     }
 }

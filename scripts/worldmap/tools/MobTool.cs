@@ -83,7 +83,25 @@ public class MobTool : IWorldMapTool
         {
             return "No scatter sets authored";
         }
-        return view.IsCutAway ? $"{label} (passages under the cut)" : label;
+        string status = view.IsCutAway ? $"{label} (passages under the cut)" : label;
+        return status + ReachText(view.Reach, view.ReachStale);
+    }
+
+    // The last bake's reach result in a line: how many spawn spots it dropped
+    // (drawn red) and whether the map has changed since.
+    private static string ReachText(SpawnReachReport reach, bool stale)
+    {
+        if (reach == null)
+        {
+            return " - reach: not baked yet";
+        }
+        int dropped = 0;
+        foreach (SpawnReachReport.SetCount set in reach.Sets)
+        {
+            dropped += set.Dropped;
+        }
+        string text = dropped == 0 ? " - every spawn spot reachable" : $" - {dropped} spawn spots unreachable";
+        return stale ? text + " (last bake; map changed since)" : text;
     }
 
     public string LevelText(WorldMapState ctx, WorldMapView view) => $"Density {Mathf.RoundToInt(Density * 100f)}%";
@@ -205,6 +223,16 @@ public class MobView : IWorldMapView
 
     public Color ColorAt(WorldMapInk ink, int px, int pz, in ColumnSample s)
     {
-        return ink.View.IsCutAway ? ink.BuiltColor(px, pz, s) : ink.GroundColor(px, pz, s);
+        Color c = ink.View.IsCutAway ? ink.BuiltColor(px, pz, s) : ink.GroundColor(px, pz, s);
+        SpawnReachReport reach = ink.View.Reach;
+        if (reach == null || s.IsRock
+            || !reach.TryKindAt(px + ink.Map.Data.WorldMinX, pz + ink.Map.Data.WorldMinZ, s.Floor, out SpawnReachReport.EKind kind))
+        {
+            return c;
+        }
+        // The last bake's verdict on the spawn spots on this floor: dropped as
+        // unreachable, or kept only by a reach seed.
+        return c.Lerp(kind == SpawnReachReport.EKind.Dropped ? ink.Data.reachDroppedTint : ink.Data.reachSeededTint,
+            ink.Data.reachTintStrength);
     }
 }
