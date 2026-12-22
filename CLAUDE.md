@@ -970,6 +970,17 @@ wants falls straight out of it:
   completes markup, and the colouring comes from `TextMarkup.Scan`, the same scan
   `Check` uses. The marks are glyphs in the UI font, which is Latin-1 only, and
   `dialogue_check` fails on one it lacks.
+- **The Graph tab is where flow is designed** (`DialogueGraphView`, between Script
+  and Rows). Nodes start collapsed to their name and marks; `+`/`-` opens and closes
+  one, which is session state and never written. Drag a port onto a node to link it,
+  a link's end off a node to break it, or into space to make a new branch or group
+  there (nudged clear of any node it lands on). From a collapsed node a drag applies
+  only when one line is meant; otherwise it opens the node. In an open node, drag a
+  line's `¦` grip or press Alt+Up/Down to reorder paragraphs and choices. Moving a
+  node writes only `<character>.layout.json` and pins every node; Arrange clears it,
+  and an empty layout has no file. The logic is `DialogueGraph` and
+  `DialogueStructure.Move` / `Link` / `AddNode`, tested in `GraphTests.cs`. The marks
+  and hints both views use are `[Export]`s on `DialogueEditorData`.
 - **`name` and `description` describe the CHARACTER**, once each, on any of its rows
   (`ConversationData.nameLocKey` / `descriptionLocKey`, text under `<character>_name` /
   `_description`). The panel's name box shows the description until the party knows
