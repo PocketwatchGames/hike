@@ -960,6 +960,16 @@ wants falls straight out of it:
   views' repaint. Logic that needs no Godot goes in the workspace and its tests
   (`tools/dialogue_tests`); `dialogue_check` drives the real screen. It refuses to
   rename a branch a world script names, so tag such constants `[ConversationKey]`.
+- **The Script tab edits a character as it reads** (`DialogueScriptView`): the lines
+  get the width, and what a line or branch does is a short mark beside it, with the
+  plain English on hover. Ctrl+Enter splits a paragraph at the cursor,
+  Ctrl+Shift+Enter adds a line after it, Ctrl+Shift+Delete deletes it (Delete in the
+  Rows tab). Deleting a branch's first row hands its name and branch fields to the
+  next row of that branch; it is refused while a `goto` or a world script still names
+  the branch, and asks first when the id may be written outside the dialogue. `[`
+  completes markup, and the colouring comes from `TextMarkup.Scan`, the same scan
+  `Check` uses. The marks are glyphs in the UI font, which is Latin-1 only, and
+  `dialogue_check` fails on one it lacks.
 - **`name` and `description` describe the CHARACTER**, once each, on any of its rows
   (`ConversationData.nameLocKey` / `descriptionLocKey`, text under `<character>_name` /
   `_description`). The panel's name box shows the description until the party knows
