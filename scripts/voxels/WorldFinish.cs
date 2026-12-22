@@ -177,12 +177,12 @@ public static class WorldFinish
         {
             return;
         }
-        if (finish.spawnReachBody == null)
+        if (finish.spawnBody == null)
         {
-            GD.PushError("WorldFinish: WorldFinishData.spawnReachBody is unset; no spawn spots baked.");
+            GD.PushError("WorldFinish: WorldFinishData.spawnBody is unset; no spawn spots baked.");
             return;
         }
-        SpawnSpotPass.Stats stats = SpawnSpotPass.Build(ws, TraversalProfile.ForPlayer(finish.spawnReachBody), answerAt);
+        SpawnSpotPass.Stats stats = SpawnSpotPass.Build(ws, TraversalProfile.ForPlayer(finish.spawnBody), answerAt);
         GD.Print($"[finish] spawn spots: {stats.Spots} in {stats.Chunks} chunks, {ws.SpawnSets.Length} sets, {stats.Ms}ms");
     }
 

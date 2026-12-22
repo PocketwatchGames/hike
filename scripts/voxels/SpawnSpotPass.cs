@@ -7,7 +7,8 @@ using Godot;
 // passages, worldgen its zone lists), the standability test is not.
 //
 // Standability is WalkabilityGrid.SampleColumn with no Sim, which is its
-// voxel half: props are not seen here (reachability, a later pass, adds them).
+// voxel half: props are not seen here. DropUnderProps removes the spots a prop
+// stands on, once every entity is placed.
 public static class SpawnSpotPass
 {
     public struct Answer
@@ -207,7 +208,7 @@ public static class SpawnSpotPass
     // Cheap pre-check on the chunk's own voxels: a standable cell needs a
     // non-solid voxel over a solid or water one. Most chunks of a world are
     // all rock or all sky, and SampleColumn's window scan is what the pass costs.
-    internal static bool MayHaveSurface(WorldState ws, ChunkState chunk, int lx, int lz, int wx, int baseY, int wz)
+    private static bool MayHaveSurface(WorldState ws, ChunkState chunk, int lx, int lz, int wx, int baseY, int wz)
     {
         byte[,,] voxels = chunk.Voxels;
         for (int ly = ChunkState.SIZE - 1; ly >= 0; ly--)
@@ -234,5 +235,94 @@ public static class SpawnSpotPass
             h++;
         }
         return h;
+    }
+
+    // Drops every spot a solid prop stands on: each collider's footprint, grown
+    // by the body's radius so no body spawns overlapping one, over the body's
+    // height. Doors, trapdoors and bomb walls are passages and do not count.
+    // MAIN THREAD, after every entity is placed: PropColliderCache instantiates
+    // scenes. Whether a spot is somewhere the player can get to is authoring,
+    // not something this checks.
+    public static void DropUnderProps(WorldState ws, WorldFinishData finish)
+    {
+        if (finish?.spawnBody == null)
+        {
+            GD.PushError("SpawnSpotPass: WorldFinishData.spawnBody is not set; spots under props were not dropped.");
+            return;
+        }
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        TraversalProfile body = TraversalProfile.ForPlayer(finish.spawnBody);
+        HashSet<Vector3I> blocked = PropFootprints(ws, body.clearanceRadius);
+        int clearance = Mathf.Max(1, body.verticalClearance);
+        int total = 0;
+        int dropped = 0;
+        var kept = new List<SpawnSpot>();
+        foreach (KeyValuePair<Vector3I, ChunkState> entry in ws._chunks)
+        {
+            SpawnSpot[] spots = entry.Value.SpawnSpots;
+            if (spots == null || spots.Length == 0)
+            {
+                continue;
+            }
+            Vector3I origin = entry.Key * ChunkState.SIZE;
+            kept.Clear();
+            foreach (SpawnSpot spot in spots)
+            {
+                if (!UnderProp(blocked, origin + spot.LocalCell(), clearance))
+                {
+                    kept.Add(spot);
+                }
+            }
+            total += spots.Length;
+            if (kept.Count != spots.Length)
+            {
+                dropped += spots.Length - kept.Count;
+                entry.Value.SetSpawnSpots(kept);
+            }
+        }
+        GD.Print($"[finish] spawn spots under props: dropped {dropped} of {total}; "
+            + $"{blocked.Count} prop cells; {sw.ElapsedMilliseconds}ms");
+    }
+
+    private static bool UnderProp(HashSet<Vector3I> blocked, Vector3I cell, int clearance)
+    {
+        for (int h = 0; h < clearance; h++)
+        {
+            if (blocked.Contains(cell + new Vector3I(0, h, 0)))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static HashSet<Vector3I> PropFootprints(WorldState ws, float grow)
+    {
+        var blocked = new HashSet<Vector3I>();
+        var cells = new List<Vector3I>();
+        foreach (EntitySimState state in ws.AllChunkEntities())
+        {
+            if (state is DoorSimState or TrapdoorSimState or BombWallSimState)
+            {
+                continue;
+            }
+            PropCollider[] colliders = PropColliderCache.GetColliders(state.Scene);
+            if (colliders.Length == 0)
+            {
+                continue;
+            }
+            var placement = new Transform3D(
+                Basis.FromEuler(new Vector3(0f, state.RotationY, 0f)).Scaled(Vector3.One * state.Scale),
+                state.WorldPosition);
+            int floorY = EntitySimState.StandingRow(ws, state.WorldPosition);
+            for (int c = 0; c < colliders.Length; c++)
+            {
+                cells.Clear();
+                PathBlockerRasterizer.RasterizeShape(colliders[c].Shape,
+                    placement * colliders[c].Local, floorY, cells, grow);
+                blocked.UnionWith(cells);
+            }
+        }
+        return blocked;
     }
 }

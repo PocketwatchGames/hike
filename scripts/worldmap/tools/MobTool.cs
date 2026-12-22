@@ -105,24 +105,7 @@ public class MobTool : IWorldMapTool
         {
             status += " (passages under the cut)";
         }
-        return status + ReachText(view.Reach, view.ReachStale);
-    }
-
-    // The last bake's reach result in a line: how many spawn spots it dropped
-    // (drawn red) and whether the map has changed since.
-    private static string ReachText(SpawnReachReport reach, bool stale)
-    {
-        if (reach == null)
-        {
-            return " - reach: not baked yet";
-        }
-        int dropped = 0;
-        foreach (SpawnReachReport.SetCount set in reach.Sets)
-        {
-            dropped += set.Dropped;
-        }
-        string text = dropped == 0 ? " - every spawn spot reachable" : $" - {dropped} spawn spots unreachable";
-        return stale ? text + " (last bake; map changed since)" : text;
+        return status;
     }
 
     public string LevelText(WorldMapState ctx, WorldMapView view) => $"Density {Mathf.RoundToInt(Density * 100f)}%";
@@ -331,10 +314,12 @@ public class MobTool : IWorldMapTool
     }
 }
 
-// Ground underneath, washed in each painted set's colour by its density — faint
+// Ground underneath in greyscale, warm on land and cool under water
+// (WorldMapInkData.mobLandWarmth / mobWaterCoolness), washed
+// in each painted set's colour by its density — faint
 // below the authored rate, strong and lightened above it. The set the tool has
 // selected draws full and the others recede, so "where is this one" reads off
-// one colour. The last bake's reach verdict is tinted over it.
+// one colour.
 //
 // Cuts away like CutawayGroundView: with the plane lowered it draws the floors
 // the cut exposes, washed with the scatter on that floor — a passage's own, or
@@ -360,6 +345,18 @@ public class MobView : IWorldMapView
         {
             return c;
         }
+        float grey = c.Luminance;
+        if (s.Depth > 0)
+        {
+            float cool = ink.Data.mobWaterCoolness;
+            c = new Color(Mathf.Clamp(grey - cool * 0.5f, 0f, 1f), grey, Mathf.Clamp(grey + cool, 0f, 1f));
+        }
+        else
+        {
+            float warm = ink.Data.mobLandWarmth;
+            c = new Color(Mathf.Clamp(grey + warm, 0f, 1f), Mathf.Clamp(grey + warm * 0.5f, 0f, 1f),
+                Mathf.Clamp(grey - warm, 0f, 1f));
+        }
         WorldMapState map = ink.Map;
         int slot = map.MobSlotOnFloor(px, pz, s.Floor, out float density);
         SpawnScatterData[] sets = map.ScatterSets;
@@ -377,15 +374,6 @@ public class MobView : IWorldMapView
             float lighten = Mathf.Max(0f, density - 1f) / (WorldMapState.MaxMobDensity - 1f) * data.mobDensityLighten;
             c = c.Lerp(sets[slot].mapColor.Lightened(lighten), mix);
         }
-        SpawnReachReport reach = ink.View.Reach;
-        if (reach == null
-            || !reach.TryKindAt(px + map.Data.WorldMinX, pz + map.Data.WorldMinZ, s.Floor, out SpawnReachReport.EKind kind))
-        {
-            return c;
-        }
-        // The last bake's verdict on the spawn spots on this floor: dropped as
-        // unreachable, or kept only by a reach seed.
-        return c.Lerp(kind == SpawnReachReport.EKind.Dropped ? ink.Data.reachDroppedTint : ink.Data.reachSeededTint,
-            ink.Data.reachTintStrength);
+        return c;
     }
 }

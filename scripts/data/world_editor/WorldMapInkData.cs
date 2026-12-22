@@ -61,6 +61,12 @@ public partial class WorldMapInkData : Resource
     [Export(PropertyHint.Range, "0,1,0.05")] public float mobDensityMaxMix = 0.85f;
     [Export(PropertyHint.Range, "0,1,0.05")] public float mobDensityLighten = 0.35f;
 
+    // The Mobs view draws the ground in greyscale at its own lightness, so no
+    // elevation band or ground kit can be mistaken for a set's colour — warmed
+    // a little on land (R and G up, B down) and cooled under water (B up).
+    [Export(PropertyHint.Range, "0,0.1,0.001")] public float mobLandWarmth = 0.004f;
+    [Export(PropertyHint.Range, "0,0.1,0.001")] public float mobWaterCoolness = 0.007f;
+
     // How much of its wash a set the tool has NOT selected keeps, so the one
     // being painted reads out of a map carrying many.
     [Export(PropertyHint.Range, "0.05,1,0.05")] public float mobDensityDimFactor = 0.35f;
@@ -134,12 +140,6 @@ public partial class WorldMapInkData : Resource
     // magenta, and nothing else about the map changes.
     [Export] public Color climbInk = new Color(1f, 0.2f, 0.9f, 1f);
 
-    // The Mobs view's reading of the last bake's spawn reach report: floors
-    // whose spawn spots were dropped as unreachable, and floors kept only by a
-    // reach seed, pulled toward these by `reachTintStrength`.
-    [Export] public Color reachDroppedTint = new Color(1f, 0.1f, 0.1f);
-    [Export] public Color reachSeededTint = new Color(0.2f, 1f, 0.3f);
-    [Export(PropertyHint.Range, "0,1,0.05")] public float reachTintStrength = 0.6f;
 
     // How far a painted water type pulls the map's water colour toward that
     // block's own minimapColor. Not 1: the depth shading underneath is what says

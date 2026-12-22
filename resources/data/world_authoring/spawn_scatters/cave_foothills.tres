@@ -28,5 +28,5 @@ initialBehavior = null
 [resource]
 script = ExtResource("11_5q60x")
 displayName = "Cave (Foothills)"
-mapColor = Color(0.58703744, 0.47616476, 0.31841612, 1)
+mapColor = Color(0.95, 0.75, 0.1, 1)
 rows = Array[ExtResource("1_86fa5")]([SubResource("Row_cave_drips"), SubResource("Row_spider_swamp"), SubResource("Row_mushroom_blue")])

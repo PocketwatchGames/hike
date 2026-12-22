@@ -146,5 +146,5 @@ public partial class WorldFinishData : Resource
     // The body spawn spots are measured against: where this can stand is where a
     // rolled creature or forage item may be placed. The player's, so nothing
     // spawns where the player could not stand.
-    [Export] public PlayerData spawnReachBody;
+    [Export] public PlayerData spawnBody;
 }

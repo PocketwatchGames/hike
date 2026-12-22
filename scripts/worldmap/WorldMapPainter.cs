@@ -190,8 +190,6 @@ public partial class WorldMapPainter : Node3D
         _view = new WorldMapView(data);
         _ink = new WorldMapInk(_ctx, ink, _view);
         _history = new MapHistory(_ctx, undoDepth);
-        _history.onChanged = MarkReachStale;
-        LoadReachReport();
 
         if (pauseMenu != null)
         {
@@ -871,8 +869,6 @@ public partial class WorldMapPainter : Node3D
             return;
         }
         hud.SetStatus("Saved layers");
-        // Behind the document until this bake lands and replaces it.
-        MarkReachStale();
         _watchingBake = true;
         _bakeHoldSeconds = 0d;
         _bakePollSeconds = 0d;
@@ -923,37 +919,12 @@ public partial class WorldMapPainter : Node3D
         _watchingBake = false;
         if (s.State == WorldMapBakeProcess.EState.Succeeded)
         {
-            LoadReachReport();
-            if (ActiveTool.View is MobView)
-            {
-                RebuildFull();
-            }
             UpdateHud();
         }
         hud.SetBakeProgress(true, 1f, s.State == WorldMapBakeProcess.EState.Succeeded
             ? $"Baked .hike in {s.ElapsedMs / 1000f:0.0}s"
             : $"Bake failed - see {System.IO.Path.GetFileName(WorldMapBakeProcess.LogPath(hike))}");
         _bakeHoldSeconds = bakeResultHoldSeconds;
-    }
-
-    // The last bake's spawn reach report, and whether the document has moved on
-    // since it. Hashing the document reads its files, so this runs on open and
-    // when a bake lands, never per frame.
-    private void LoadReachReport()
-    {
-        string hike = data.OutputWorldPath;
-        _view.Reach = string.IsNullOrEmpty(hike) ? null : SpawnReachReport.Read(SpawnReachReport.PathFor(hike));
-        _view.ReachStale = _view.Reach != null
-            && _view.Reach.DocumentHash != WorldMapData.HashDocument(data.ResourcePath);
-    }
-
-    private void MarkReachStale()
-    {
-        if (_view?.Reach != null && !_view.ReachStale)
-        {
-            _view.ReachStale = true;
-            UpdateHud();
-        }
     }
 
     // (Re)build the display image at the current scale. Called on open and on
@@ -1023,8 +994,6 @@ public partial class WorldMapPainter : Node3D
         _view = new WorldMapView(data);
         _ink = new WorldMapInk(_ctx, ink, _view);
         _history = new MapHistory(_ctx, undoDepth);
-        _history.onChanged = MarkReachStale;
-        LoadReachReport();
         AllocateDisplay();
         RebuildFull();
         PushDisplay();

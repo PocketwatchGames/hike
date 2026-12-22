@@ -7,5 +7,5 @@
 [resource]
 script = ExtResource("1_script")
 mossSurface = ExtResource("2_moss")
-spawnReachBody = ExtResource("3_player")
+spawnBody = ExtResource("3_player")
 metadata/_custom_type_script = "uid://aej99f5mdp7nj"
