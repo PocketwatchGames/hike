@@ -1,15 +1,15 @@
 using System.Collections.Generic;
 using Godot;
 
-// A heading in the script view: a branch, a group of choices, an opening, or a
-// part of the script. Clicking one selects its row.
+// A heading in the script view (a branch, a group of choices, an opening, or a
+// part of the script), or an opening in the graph. Clicking one selects its row.
 [GlobalClass]
 public partial class DialogueScriptHeading : HBoxContainer
 {
 	[Export] public Control indent;
 	[Export] public DialogueChips chips;
 
-	DialogueScriptView _view;
+	IDialogueLineHost _view;
 
 	// Null for a part of the script.
 	public DialogueRow Row { get; private set; }
@@ -19,11 +19,11 @@ public partial class DialogueScriptHeading : HBoxContainer
 		GuiInput += OnInput;
 	}
 
-	public void Show(DialogueScriptView view, DialogueScriptItem item, string text, Color color, List<(string Text, Color Color, string Hint)> shown)
+	public void Show(IDialogueLineHost view, DialogueScriptItem item, string text, Color color, List<(string Text, Color Color, string Hint)> shown)
 	{
 		_view = view;
 		Row = item.Row;
-		indent.CustomMinimumSize = new Vector2(item.Depth * view.indentWidth, 0);
+		indent.CustomMinimumSize = new Vector2(item.Depth * view.IndentWidth, 0);
 		// The name is drawn in the same label as its marks, so they share a baseline.
 		var all = new List<(string Text, Color Color, string Hint)> { (text, color, "") };
 		all.AddRange(shown);

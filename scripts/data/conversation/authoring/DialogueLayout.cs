@@ -111,14 +111,22 @@ public sealed class DialogueLayout
 		return lines.Count == 0 ? "{}\n" : "{\n" + string.Join(",\n", lines) + "\n}\n";
 	}
 
-	// Leaves a file that already says the same alone, and creates none for an empty
-	// layout. False, with an error reported, when it cannot be written.
+	// Leaves a file that already says the same alone. An empty layout has no file:
+	// none is made, and one that was there is removed. False, with an error
+	// reported, when it cannot be written.
 	public bool Save(string path, DialogueProblemList problems)
 	{
 		string text = Write();
 		try
 		{
-			if (File.Exists(path) ? File.ReadAllText(path) != text : _positions.Count > 0)
+			if (_positions.Count == 0)
+			{
+				if (File.Exists(path))
+				{
+					File.Delete(path);
+				}
+			}
+			else if (!File.Exists(path) || File.ReadAllText(path) != text)
 			{
 				File.WriteAllText(path, text, new UTF8Encoding(false));
 			}

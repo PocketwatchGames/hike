@@ -24,6 +24,8 @@ public sealed class DialogueCheck
 	// A box's typed text reaches the row, and the row the other views, in deferred
 	// calls that may straddle a frame.
 	const int SettleFrames = 1;
+	const int HeadlessWidth = 1920;
+	const int HeadlessHeight = 1080;
 
 	// What the dialogue model reads. Resources that name nothing are copied too:
 	// deleting a character looks for its conversation in all of them.
@@ -92,6 +94,13 @@ public sealed class DialogueCheck
 		_editor = editorScene.Instantiate<DialogueEditor>();
 		_editor.RepoRoot = _root;
 		parent.AddChild(_editor);
+		if (DisplayServer.GetName() == "headless")
+		{
+			// Headless has a 64x64 window, and the mouse can only reach what fits in
+			// it: give the screen the size of a real one.
+			_editor.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+			_editor.Size = new Vector2(HeadlessWidth, HeadlessHeight);
+		}
 		while (Workspace == null)
 		{
 			await Frame();
@@ -123,6 +132,7 @@ public sealed class DialogueCheck
 
 		await CheckPickers();
 		await CheckScriptView();
+		await CheckGraph();
 		await CheckBrokenId();
 		await CheckRenaming();
 		await CheckSaving();
@@ -297,13 +307,13 @@ public sealed class DialogueCheck
 	async Task CheckScriptView()
 	{
 		DialogueScriptView view = _editor.scriptView;
-		_editor.centre.CurrentTab = 1;
+		_editor.centre.CurrentTab = _editor.rowList.GetIndex();
 		await Press(Key.Tab, ctrl: true);
 		Expect(_editor.centre.GetCurrentTabControl() == view, "Ctrl+Tab did not go round to the script view");
 
 		// Every mark is in the UI font, not drawn from a system fallback.
 		Font font = view.GetThemeDefaultFont();
-		foreach (string glyph in view.Glyphs)
+		foreach (string glyph in _editor.settings.Glyphs)
 		{
 			foreach (char c in glyph)
 			{
@@ -341,7 +351,7 @@ public sealed class DialogueCheck
 				}
 				Expect(TextOf(line.box) == row.Text, $"{row.Where} shows '{TextOf(line.box)}' in the script view");
 				int words = TextMarkup.CountWords(row.Text);
-				bool long_ = view.Limits.Judge(words) != ELineLength.Fits;
+				bool long_ = _editor.settings.Limits.Judge(words) != ELineLength.Fits;
 				Expect(line.badge.Visible == long_ && (!long_ || line.badge.Text == words.ToString()), $"{row.Where} shows a count of '{line.badge.Text}' for {words} words");
 				// Commands as written, in their own cells' order.
 				var marks = new List<(string Text, Color Color, string Hint)>(line.before.Shown);
@@ -359,9 +369,9 @@ public sealed class DialogueCheck
 							// On the branch's heading for its first paragraph, else in the notes after the line.
 							bool opens = !choices.Contains(row) && DialogueFields.BranchStart(row) == row;
 							List<(string Text, Color Color, string Hint)> notes = opens ? view.HeadingOf(row)?.chips.Shown : line.after.Shown;
-							Expect(notes != null && notes.Exists(m => m.Text == view.vocalizeGlyph && m.Hint == view.vocalizeHint),
+							Expect(notes != null && notes.Exists(m => m.Text == _editor.settings.vocalizeGlyph && m.Hint == _editor.settings.vocalizeHint),
 								$"{row.Where} vocalizes without its mark on {(opens ? "its heading" : "the right of the line")}");
-							Expect(!line.before.Shown.Exists(m => m.Text == view.vocalizeGlyph) && (!opens || !line.after.Shown.Exists(m => m.Text == view.vocalizeGlyph)),
+							Expect(!line.before.Shown.Exists(m => m.Text == _editor.settings.vocalizeGlyph) && (!opens || !line.after.Shown.Exists(m => m.Text == _editor.settings.vocalizeGlyph)),
 								$"{row.Where} has its vocalize mark in the wrong place");
 							Expect(!marks.Exists(m => m.Text.Contains(token, StringComparison.Ordinal)), $"{row.Where} spells out '{token}'");
 							vocalized++;
@@ -374,13 +384,13 @@ public sealed class DialogueCheck
 				// mark's tooltip says.
 				List<string> gates = ActionCommand.SplitCell(row.Condition).ToList();
 				bool gated = choices.Contains(row) && gates.Count > 0;
-				string expected = gated ? view.conditionGlyph : choices.Contains(row) ? view.choiceGlyph : "";
+				string expected = gated ? _editor.settings.conditionGlyph : choices.Contains(row) ? _editor.settings.choiceGlyph : "";
 				Expect(line.mark.Text == expected, $"{row.Where} is marked '{line.mark.Text}', not '{expected}'");
 				if (gated)
 				{
-					Expect(line.mark.SelfModulate == view.conditionColor, $"{row.Where}'s condition mark is not the condition colour");
+					Expect(line.mark.SelfModulate == _editor.settings.conditionColor, $"{row.Where}'s condition mark is not the condition colour");
 					Expect(gates.TrueForAll(g => line.mark.TooltipText.Contains(g, StringComparison.Ordinal)), $"{row.Where}'s mark does not say '{row.Condition}'");
-					Expect(!line.before.Shown.Exists(m => m.Text.StartsWith(view.conditionGlyph, StringComparison.Ordinal)), $"{row.Where} still shows its condition beside the text");
+					Expect(!line.before.Shown.Exists(m => m.Text.StartsWith(_editor.settings.conditionGlyph, StringComparison.Ordinal)), $"{row.Where} still shows its condition beside the text");
 				}
 				// One text row high when its text fits on one and nothing beside it wraps.
 				if (line.box.GetLineWrapCount(0) == 0 && line.box.GetLineCount() == 1 && line.before.GetLineCount() <= 1 && line.after.GetLineCount() <= 1)
@@ -455,10 +465,10 @@ public sealed class DialogueCheck
 		Workspace.Select(man, trade);
 		Workspace.Edit("Check", man, () => trade.Condition = "var:no_such_variable");
 		await Settle();
-		Expect(view.LineOf(trade).mark.Text == view.conditionGlyph && view.LineOf(trade).mark.SelfModulate == _editor.settings.errorColor,
+		Expect(view.LineOf(trade).mark.Text == _editor.settings.conditionGlyph && view.LineOf(trade).mark.SelfModulate == _editor.settings.errorColor,
 			"a choice whose condition names nothing is not marked as an error");
 		await UndoAll();
-		Expect(view.LineOf(trade).mark.Text == view.choiceGlyph, "undoing a condition left its mark");
+		Expect(view.LineOf(trade).mark.Text == _editor.settings.choiceGlyph, "undoing a condition left its mark");
 
 		// Word badges, and the box, change colour over each limit.
 		DialogueScriptLine tradeLine = view.LineOf(trade);
@@ -522,7 +532,7 @@ public sealed class DialogueCheck
 		await Focus(view.LineOf(gestures).box);
 		await Press(Key.Delete, ctrl: true, shift: true);
 		Expect(gestures.Document != null && _editor.status.Text.Contains("somewhere else"), $"deleting a branch something goes to said '{_editor.status.Text}'");
-		_editor.centre.CurrentTab = 1;
+		_editor.centre.CurrentTab = _editor.rowList.GetIndex();
 		Workspace.Select(man, trade);
 		await Settle();
 		_editor.rowList.tree.GrabFocus();
@@ -530,7 +540,443 @@ public sealed class DialogueCheck
 		Expect(trade.Document == null, "Delete in the row list did not delete");
 		await UndoAll();
 		Expect(DialogueWriter.Write(man.Document) == was, "undoing the deletes did not put the file back");
-		_editor.centre.CurrentTab = 0;
+		_editor.centre.CurrentTab = _editor.scriptView.GetIndex();
+		await Settle();
+	}
+
+	// ---- The graph --------------------------------------------------------------------
+
+	async Task CheckGraph()
+	{
+		DialogueGraphView view = _editor.graphView;
+		GraphEdit graph = view.graph;
+		_editor.centre.CurrentTab = _editor.scriptView.GetIndex();
+		await Press(Key.Tab, ctrl: true);
+		Expect(_editor.centre.GetCurrentTabControl() == view, "Ctrl+Tab from the script did not go to the graph");
+
+		// Every character's links are the ones its rows compile to, with its nodes
+		// collapsed and expanded; every line is in a box; no two nodes overlap; and
+		// opening and closing them all writes nothing.
+		int links = 0;
+		int boxes = 0;
+		foreach (DialogueFile file in new List<DialogueFile>(Workspace.Files))
+		{
+			await SelectCharacter(file);
+			await Settle();
+			await Settle();
+			string text = DialogueWriter.Write(file.Document);
+			bool unsaved = file.IsUnsaved;
+			int placed = file.Layout.Nodes.Count;
+			Expect(!Workspace.CharacterOf(file).HasErrors, $"{file.Character} has errors");
+			foreach (DialogueGraphNode node in view.Nodes)
+			{
+				Expect(!node.Expanded && node.LineOf(node.Node.Head) == null, $"{file.Character}: '{node.Node.Name}' is not collapsed to start with");
+			}
+			links += CheckDrawn(view, file, expanded: false, ref boxes);
+			await ToggleAll(view);
+			links += CheckDrawn(view, file, expanded: true, ref boxes);
+			await ToggleAll(view);
+			Expect(DialogueWriter.Write(file.Document) == text && file.IsUnsaved == unsaved && file.Layout.Nodes.Count == placed,
+				$"{file.Character}: opening and closing its nodes changed the file");
+		}
+		GD.Print($"{Tag} the graph draws all {links} links and {boxes} lines");
+
+		foreach (string character in new[] { "festering_man", "intro_fairy", "intro_librarian", "southfork_leader" })
+		{
+			await Open(character);
+			await Settle();
+			await Settle();
+			await Settle();
+			await Picture("graph_" + character + "_collapsed");
+		}
+
+		DialogueFile man = await Open("festering_man");
+		await Settle();
+		await Settle();
+		await Settle();
+		Dictionary<string, (DateTime, string)> before = Everything();
+		string was = DialogueWriter.Write(man.Document);
+		DialogueRow trade = Find(man, r => r.IsPlayer && r.Key == "topics" && r.Goto == "hammer");
+
+		// Clicking a collapsed node selects its first row; a row selected in the script
+		// selects its node in the graph.
+		DialogueGraphNode clueNode = NodeNamed(view, EDialogueNode.Branch, "clue");
+		await Reveal(view, clueNode);
+		Vector2 clueTitle = clueNode.GetGlobalRect().Position + new Vector2(clueNode.Size.X * graph.Zoom / 3, 8 * graph.Zoom);
+		await Drag(clueTitle, clueTitle);
+		Expect(Workspace.SelectedRow == clueNode.Node.Head && clueNode.Selected, "clicking a collapsed node did not select its first row");
+		Expect(!man.IsUnsaved, "clicking a node changed the file");
+		DialogueRow hammerRow = Find(man, r => !r.IsPlayer && r.Key == "hammer");
+		_editor.centre.CurrentTab = _editor.scriptView.GetIndex();
+		await Settle();
+		_editor.scriptView.Go(hammerRow);
+		await Settle();
+		_editor.centre.CurrentTab = view.GetIndex();
+		await Settle();
+		await Settle();
+		Expect(view.NodeOf(hammerRow)?.Selected == true, "a row selected in the script is not selected in the graph");
+
+		// A link dragged from a collapsed group, which can't say which choice, opens
+		// the group and changes nothing.
+		DialogueGraphNode topics = NodeNamed(view, EDialogueNode.Group, "topics");
+		DialogueGraphNode where = NodeNamed(view, EDialogueNode.Branch, "where");
+		await Reveal(view, topics);
+		Expect(!topics.Expanded, "topics starts open");
+		await Drag(OutputPort(topics, 0), InputPort(where));
+		await Settle();
+		Expect(topics.Expanded, "dragging from a collapsed group did not open it");
+		Expect(DialogueWriter.Write(man.Document) == was && !man.IsUnsaved, $"dragging from a collapsed group changed the file (layout {man.Layout.Nodes.Count})");
+		await Picture("graph_festering_man_expanded");
+
+		// Make a link by dragging from a choice's port onto a branch.
+		int port = topics.Node.Rows.IndexOf(trade);
+		await Reveal(view, topics);
+		await Drag(OutputPort(topics, port), InputPort(NodeNamed(view, EDialogueNode.Branch, "where")));
+		Expect(trade.Goto == "where", $"dragging a choice onto 'where' wrote '{trade.Goto}'");
+		Expect(view.graph.IsNodeConnected(topics.Name, port, where.Name, 0), "the new link is not drawn");
+		await Press(Key.Z, ctrl: true);
+		Expect(trade.Goto == "hammer" && DialogueWriter.Write(man.Document) == was, "one undo did not take the link back");
+
+		// Break one by dragging its end off the branch it reaches: 'hammer' has only this one.
+		DialogueGraphNode hammer = NodeNamed(view, EDialogueNode.Branch, "hammer");
+		await Reveal(view, hammer);
+		Vector2 end = InputPort(hammer);
+		await Drag(end, end + new Vector2(-40, 160));
+		Expect(trade.Goto == "", $"dragging a link off its end left '{trade.Goto}'");
+		Expect(NodeNamed(view, EDialogueNode.Group, "topics").Node.Rows.Contains(trade) && view.LineOf(trade)?.link.Visible == true
+			&& view.LineOf(trade).link.Text == _editor.settings.endsGlyph, "a choice that ends shows no end mark");
+		await Picture("graph_unlinked");
+		await Press(Key.Z, ctrl: true);
+		Expect(trade.Goto == "hammer" && DialogueWriter.Write(man.Document) == was, "one undo did not put the link back");
+
+		// Into empty space: a new branch there, named in a prompt, linked and placed.
+		topics = NodeNamed(view, EDialogueNode.Group, "topics");
+		await Reveal(view, topics);
+		Vector2 from = OutputPort(topics, port);
+		Vector2 drop = EmptyDrop(view);
+		var stayed = new Dictionary<DialogueGraphNode, Vector2>();
+		foreach (DialogueGraphNode node in view.Nodes)
+		{
+			stayed[node] = node.PositionOffset;
+		}
+		await Drag(from, drop);
+		Expect(_editor.namePrompt.Visible && _editor.namePrompt.box.Text == "branch" && !_editor.namePrompt.GetOkButton().Disabled, "dragging into space asked for no name");
+		Vector2 dropped = (drop - graph.GlobalPosition + graph.ScrollOffset) / graph.Zoom;
+		await Picture("graph_new_branch");
+		await Click(_editor.namePrompt.GetOkButton());
+		_editor.namePrompt.Hide();
+		DialogueRow made = man.Document.Rows[^1];
+		Expect(made.Key == "branch" && trade.Goto == "branch" && Workspace.SelectedRow == made, $"the new branch is '{made.Key}', the choice goes to '{trade.Goto}'");
+		bool pinned = man.Layout.TryGet(DialogueLayout.Branch("branch"), out (int X, int Y) at);
+		Expect(pinned && new Vector2(at.X, at.Y).DistanceTo(dropped) < 2, $"the new branch is at {at} (pinned {pinned}), not where it was dropped, {dropped}");
+		await Settle();
+		foreach ((DialogueGraphNode node, Vector2 place) in stayed)
+		{
+			Expect(node.PositionOffset == place, $"making a branch moved '{node.Node.Name}'");
+		}
+		Expect(view.LineOf(made)?.box.HasFocus() == true, "the new branch's line does not have the caret");
+		await Type("Fresh.");
+		Expect(made.Text == "Fresh.", $"typing in the new branch wrote '{made.Text}'");
+		await Picture("graph_new_branch_made");
+		await UndoAll();
+		Expect(DialogueWriter.Write(man.Document) == was && man.Layout.Nodes.Count == 0, "undoing a new branch did not put the file back");
+
+		// Dropped onto a node, the new one is nudged clear of every node, and nothing
+		// else moves.
+		topics = NodeNamed(view, EDialogueNode.Group, "topics");
+		await Reveal(view, topics);
+		stayed.Clear();
+		foreach (DialogueGraphNode node in view.Nodes)
+		{
+			stayed[node] = node.PositionOffset;
+		}
+		await Drag(OutputPort(topics, port), Middle(view.LineOf(trade).box));
+		Expect(_editor.namePrompt.Visible, "dropping onto a node asked for no name");
+		await Click(_editor.namePrompt.GetOkButton());
+		_editor.namePrompt.Hide();
+		await Settle();
+		await Settle();
+		DialogueGraphNode nudged = NodeNamed(view, EDialogueNode.Branch, "branch");
+		var nudgedRect = new Rect2(nudged.PositionOffset, nudged.Size);
+		foreach ((DialogueGraphNode node, Vector2 place) in stayed)
+		{
+			Expect(node.PositionOffset == place, $"nudging a new branch moved '{node.Node.Name}'");
+			Expect(!nudgedRect.Intersects(new Rect2(node.PositionOffset, node.Size)), $"the new branch was left on '{node.Node.Name}'");
+		}
+		await Reveal(view, nudged);
+		await Picture("graph_nudged");
+		await UndoAll();
+		Expect(DialogueWriter.Write(man.Document) == was && man.Layout.Nodes.Count == 0, "undoing a nudged branch did not put the file back");
+		await Expand(view, NodeNamed(view, EDialogueNode.Branch, "where"));
+		await Expand(view, NodeNamed(view, EDialogueNode.Branch, "gestures"));
+
+		// Reorder a paragraph by its grip, then back with Alt+Down.
+		DialogueRow where1 = Find(man, r => !r.IsPlayer && r.Key == "where");
+		DialogueRow where2 = man.Document.Rows[where1.Line - 1];
+		DialogueScriptLine second = view.LineOf(where2);
+		Expect(second?.mark.Text == _editor.settings.gripGlyph, "a paragraph among others has no grip");
+		Expect(NodeNamed(view, EDialogueNode.Branch, "gestures").LineOf(Find(man, r => r.Key == "gestures" && !r.IsPlayer)).mark.Text == "", "a branch's only paragraph has a grip");
+		await Reveal(view, NodeNamed(view, EDialogueNode.Branch, "where"));
+		await Drag(Middle(second.mark), Middle(view.LineOf(where1).mark) - new Vector2(0, 10));
+		Expect(where2.Key == "where" && where1.Key == "" && where2.Goto == "topics" && where1.Goto == "" && where2.Line < where1.Line,
+			$"dragging the second paragraph first left '{where2.Key}' -> '{where2.Goto}' at {where2.Line}");
+		Expect(Workspace.Problems.Errors == 0, "reordering a paragraph made an error");
+		await Picture("graph_reordered");
+		await Focus(view.LineOf(where2).box);
+		await Press(Key.Down, alt: true);
+		Expect(DialogueWriter.Write(man.Document) == was, "Alt+Down did not move it back");
+		Expect(view.LineOf(where2)?.box.HasFocus() == true, "the moved line lost the caret");
+
+		// Reorder a choice with Alt+Up, and the other way by its grip.
+		DialogueRow clue = Find(man, r => r.IsPlayer && r.Key == "topics" && r.Goto == "clue");
+		DialogueRow whereChoice = Find(man, r => r.IsPlayer && r.Key == "topics" && r.Goto == "where");
+		await Focus(view.LineOf(clue).box);
+		await Press(Key.Up, alt: true);
+		Expect(clue.Line < whereChoice.Line && clue.Key == "topics" && whereChoice.Key == "topics", "Alt+Up did not move a choice up");
+		Expect(view.graph.IsNodeConnected(NodeNamed(view, EDialogueNode.Group, "topics").Name, 0, NodeNamed(view, EDialogueNode.Branch, "clue").Name, 0),
+			"the moved choice's link did not move with it");
+		await Drag(Middle(view.LineOf(clue).mark), Middle(view.LineOf(whereChoice).mark) + new Vector2(0, 10));
+		Expect(DialogueWriter.Write(man.Document) == was, "dragging the choice back did not put the file back");
+		await UndoAll();
+		Expect(DialogueWriter.Write(man.Document) == was, "undoing the moves did not put the file back");
+
+		// An edit in either view is in the other.
+		DialogueScriptLine inGraph = view.LineOf(trade);
+		await Focus(inGraph.box);
+		await Type(" Now?");
+		Expect(trade.Text.EndsWith(" Now?"), $"typing in the graph wrote '{trade.Text}'");
+		_editor.centre.CurrentTab = _editor.scriptView.GetIndex();
+		await Settle();
+		Expect(TextOf(_editor.scriptView.LineOf(trade).box) == trade.Text, "the script does not show what was typed in the graph");
+		await Focus(_editor.scriptView.LineOf(trade).box);
+		await Type(" Then.");
+		_editor.centre.CurrentTab = view.GetIndex();
+		await Settle();
+		Expect(TextOf(view.LineOf(trade).box) == trade.Text && trade.Text.EndsWith("Now? Then."), "the graph does not show what was typed in the script");
+		await Click(view.scriptButton);
+		Expect(_editor.centre.GetCurrentTabControl() == _editor.scriptView && _editor.scriptView.LineOf(trade)?.box.HasFocus() == true, "In script did not show the line in the script");
+		_editor.centre.CurrentTab = view.GetIndex();
+		await UndoAll();
+		Expect(DialogueWriter.Write(man.Document) == was, "undoing the typing did not put the file back");
+
+		// The wheel over a box moves the view, not the box.
+		inGraph = view.LineOf(trade);
+		Vector2 scrolled = graph.ScrollOffset;
+		await Wheel(Middle(inGraph.box), MouseButton.WheelDown);
+		Expect(graph.ScrollOffset.Y > scrolled.Y, "the wheel over a box did not move the view");
+
+		// Moving a node writes only its layout, then undoing and saving writes nothing.
+		clueNode = NodeNamed(view, EDialogueNode.Branch, "clue");
+		await Reveal(view, clueNode);
+		Vector2 title = clueNode.GetGlobalRect().Position + new Vector2(clueNode.Size.X * graph.Zoom / 2, 8 * graph.Zoom);
+		Vector2 wasAt = clueNode.PositionOffset;
+		await Drag(title, title + new Vector2(100, 60));
+		Expect(clueNode.PositionOffset != wasAt, "dragging a node's title did not move it");
+		Expect(DialogueWriter.Write(man.Document) == was && man.IsUnsaved && man.Layout.Nodes.Count == view.Graph.Nodes.Count,
+			$"moving a node did not pin every node ({man.Layout.Nodes.Count} of {view.Graph.Nodes.Count}), or changed the rows");
+		await Picture("graph_moved");
+		await Press(Key.S, ctrl: true);
+		ExpectChanged(before, "moving a node and saving", man.LayoutPath);
+		await Press(Key.Z, ctrl: true);
+		Expect(man.Layout.Nodes.Count == 0, "one undo did not unpin the nodes");
+		await Press(Key.S, ctrl: true);
+		ExpectChanged(before, "undoing the move and saving");
+		await Picture("graph");
+
+		// Bigger, as on a large monitor.
+		if (_pictures != null)
+		{
+			Window window = _editor.GetWindow();
+			Vector2I size = window.Size;
+			window.Size = new Vector2I(2560, 1440);
+			await Settle();
+			await Settle();
+			await Open("intro_librarian");
+			await Picture("graph_large");
+			window.Size = size;
+			await Settle();
+		}
+	}
+
+	// Checks the links drawn against the compiled character, the lines shown, and that
+	// nodes don't overlap. Returns the links drawn.
+	int CheckDrawn(DialogueGraphView view, DialogueFile file, bool expanded, ref int boxes)
+	{
+		DialogueCharacter character = Workspace.CharacterOf(file);
+		string state = expanded ? "expanded" : "collapsed";
+		var named = new Dictionary<(EDialogueNode, string), DialogueGraphNode>();
+		foreach (DialogueGraphNode node in view.Nodes)
+		{
+			named[(node.Node.Kind, node.Node.Name)] = node;
+			Expect(node.Expanded == expanded || node.Node.Rows.Count == 0, $"{file.Character}: '{node.Node.Name}' is not {state}");
+		}
+		var expected = new HashSet<string>();
+		void Expected(EDialogueNode kind, string name, int port, EDialogueNode toKind, string to)
+		{
+			if (named.TryGetValue((kind, name), out DialogueGraphNode from) && named.TryGetValue((toKind, to), out DialogueGraphNode target))
+			{
+				expected.Add($"{from.Name}:{(expanded ? port : 0)}>{target.Name}:0");
+			}
+		}
+		for (int i = 0; i < character.Entries.Count; i++)
+		{
+			Expected(EDialogueNode.Start, "", i, EDialogueNode.Branch, character.Entries[i].Branch);
+		}
+		foreach (DialogueBranch branch in character.Branches)
+		{
+			Expected(EDialogueNode.Branch, branch.Name, 0, EDialogueNode.Group, branch.ExitGroup);
+			foreach (DialogueLine line in branch.Lines)
+			{
+				boxes += expanded && ExpectBox(view, line.Row) ? 1 : 0;
+			}
+		}
+		foreach (DialogueGroup group in character.Groups)
+		{
+			for (int i = 0; i < group.Responses.Count; i++)
+			{
+				Expected(EDialogueNode.Group, group.Name, i, EDialogueNode.Branch, group.Responses[i].Destination);
+				boxes += expanded && ExpectBox(view, group.Responses[i].Row) ? 1 : 0;
+			}
+		}
+		var drawn = new HashSet<string>();
+		foreach (Godot.Collections.Dictionary connection in view.graph.Connections)
+		{
+			drawn.Add($"{(StringName)connection["from_node"]}:{(int)connection["from_port"]}>{(StringName)connection["to_node"]}:{(int)connection["to_port"]}");
+		}
+		Expect(drawn.SetEquals(expected), $"{file.Character} {state} draws {string.Join(" ", drawn)} for {string.Join(" ", expected)}");
+		Expect(named.Count == character.Branches.Count + character.Groups.Count + (character.Entries.Count > 0 ? 1 : 0), $"{file.Character} has {named.Count} nodes");
+		var rects = new List<(string, Rect2)>();
+		foreach (DialogueGraphNode node in view.Nodes)
+		{
+			var rect = new Rect2(node.PositionOffset, node.Size);
+			foreach ((string other, Rect2 placed) in rects)
+			{
+				Expect(!rect.Intersects(placed), $"{file.Character} {state}: {node.Node.Name} overlaps {other}");
+			}
+			rects.Add((node.Node.Kind == EDialogueNode.Start ? "the start" : node.Node.Name, rect));
+		}
+		return expanded ? drawn.Count : 0;
+	}
+
+	// Presses every node's toggle, then lets the layout settle.
+	async Task ToggleAll(DialogueGraphView view)
+	{
+		foreach (DialogueGraphNode node in new List<DialogueGraphNode>(view.Nodes))
+		{
+			if (node.toggle.Visible)
+			{
+				await Click(node.toggle);
+			}
+		}
+		await Settle();
+		await Settle();
+		await Settle();
+	}
+
+	async Task Expand(DialogueGraphView view, DialogueGraphNode node)
+	{
+		if (!node.Expanded)
+		{
+			await Click(node.toggle);
+			await Settle();
+			await Settle();
+		}
+	}
+
+	bool ExpectBox(DialogueGraphView view, DialogueRow row)
+	{
+		DialogueScriptLine line = view.LineOf(row);
+		Expect(line != null && TextOf(line.box) == row.Text, $"{row.Where} is not in the graph as '{row.Text}'");
+		return line != null;
+	}
+
+	// A point in view where a new node would overlap none.
+	static Vector2 EmptyDrop(DialogueGraphView view)
+	{
+		GraphEdit graph = view.graph;
+		Rect2 shown = graph.GetGlobalRect();
+		const float Step = 20;
+		for (float x = shown.Position.X + Step; x < shown.End.X - view.nodeWidth * graph.Zoom; x += Step)
+		{
+			for (float y = shown.Position.Y + Step; y < shown.End.Y - view.newNodeHeight * graph.Zoom; y += Step)
+			{
+				var at = new Vector2(x, y);
+				var rect = new Rect2((at - graph.GlobalPosition + graph.ScrollOffset) / graph.Zoom, new Vector2(view.nodeWidth, view.newNodeHeight)).Grow(view.gapY / 2f);
+				bool clear = true;
+				foreach (DialogueGraphNode node in view.Nodes)
+				{
+					clear &= !rect.Intersects(new Rect2(node.PositionOffset, node.Size));
+				}
+				if (clear)
+				{
+					return at;
+				}
+			}
+		}
+		throw new InvalidOperationException("the graph has no empty space in view");
+	}
+
+	DialogueGraphNode NodeNamed(DialogueGraphView view, EDialogueNode kind, string name)
+	{
+		foreach (DialogueGraphNode node in view.Nodes)
+		{
+			if (node.Node.Kind == kind && node.Node.Name == name)
+			{
+				return node;
+			}
+		}
+		throw new InvalidOperationException($"the graph has no {kind} '{name}'");
+	}
+
+	// Scrolls a node into the middle of the graph, so the mouse can reach it.
+	async Task Reveal(DialogueGraphView view, DialogueGraphNode node)
+	{
+		GraphEdit graph = view.graph;
+		graph.ScrollOffset = node.PositionOffset * graph.Zoom + node.Size * graph.Zoom / 2 - graph.Size / 2;
+		await Settle();
+		await Settle();
+	}
+
+	static Vector2 OutputPort(DialogueGraphNode node, int port)
+	{
+		return node.GetGlobalTransform() * node.GetOutputPortPosition(port);
+	}
+
+	static Vector2 InputPort(DialogueGraphNode node)
+	{
+		return node.GetGlobalTransform() * node.GetInputPortPosition(0);
+	}
+
+	static Vector2 Middle(Control control)
+	{
+		return control.GetGlobalRect().GetCenter();
+	}
+
+	// Presses the left button at `from`, moves to `to` in steps, and lets go there.
+	async Task Drag(Vector2 from, Vector2 to)
+	{
+		const int Steps = 8;
+		Screen.PushInput(new InputEventMouseMotion { Position = from, GlobalPosition = from });
+		Screen.PushInput(new InputEventMouseButton { Position = from, GlobalPosition = from, ButtonIndex = MouseButton.Left, ButtonMask = MouseButtonMask.Left, Pressed = true });
+		await Settle();
+		for (int i = 1; i <= Steps; i++)
+		{
+			Vector2 at = from.Lerp(to, i / (float)Steps);
+			Screen.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at, Relative = (to - from) / Steps, ButtonMask = MouseButtonMask.Left });
+			await Settle();
+		}
+		Screen.PushInput(new InputEventMouseButton { Position = to, GlobalPosition = to, ButtonIndex = MouseButton.Left, Pressed = false });
+		await Settle();
+		await Settle();
+	}
+
+	async Task Wheel(Vector2 at, MouseButton button)
+	{
+		Screen.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+		foreach (bool pressed in new[] { true, false })
+		{
+			Screen.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = button, Factor = 1, Pressed = pressed });
+		}
 		await Settle();
 	}
 
@@ -774,7 +1220,7 @@ public sealed class DialogueCheck
 		await Settle();
 	}
 
-	async Task Press(Key key, bool ctrl = false, bool shift = false)
+	async Task Press(Key key, bool ctrl = false, bool shift = false, bool alt = false)
 	{
 		bool isLetter = key is >= Key.Key0 and <= Key.Z;
 		foreach (bool pressed in new[] { true, false })
@@ -786,6 +1232,7 @@ public sealed class DialogueCheck
 				Unicode = isLetter && !ctrl ? char.ToLowerInvariant((char)key) : 0,
 				CtrlPressed = ctrl,
 				ShiftPressed = shift,
+				AltPressed = alt,
 				Pressed = pressed,
 			});
 		}

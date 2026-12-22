@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using Godot;
 
-// One line of the script view: its text in a box that takes most of the width,
-// with what happens as it starts on the left, what happens after it on the right,
-// and a choice's destination at the far right. A choice with a condition is marked
-// '?' instead of '>', and the mark's tooltip says the condition. The word count
-// shows only over a limit, and problems as one mark with a tooltip.
+// One line of the script view or of a graph node: its text in a box that takes
+// most of the width, with what happens as it starts on the left, what happens
+// after it on the right, and a choice's destination at the far right. A choice
+// with a condition is marked '?' instead of '>', and the mark's tooltip says the
+// condition. The word count shows only over a limit, and problems as one mark with
+// a tooltip.
 [GlobalClass]
 public partial class DialogueScriptLine : HBoxContainer
 {
@@ -18,7 +19,7 @@ public partial class DialogueScriptLine : HBoxContainer
 	[Export] public Label problem;
 	[Export] public Button link;
 
-	DialogueScriptView _view;
+	IDialogueLineHost _view;
 
 	public DialogueRow Row { get; private set; }
 	// Everything it was last shown from, so the view can skip one that is the same.
@@ -35,40 +36,47 @@ public partial class DialogueScriptLine : HBoxContainer
 		link.Pressed += () => _view.Go(DialogueScript.Destination(Row));
 	}
 
-	public void Show(DialogueScriptView view, DialogueScriptItem item, Color markColor, bool canEdit)
+	// `grip` puts the grip glyph in a paragraph's empty mark, for a view that
+	// reorders.
+	public void Show(IDialogueLineHost view, DialogueScriptItem item, Color markColor, bool canEdit, bool grip = false)
 	{
+		DialogueEditorData settings = view.Editor.settings;
 		if (_view == null)
 		{
 			box.Open(view.Editor, markup: true);
 		}
 		_view = view;
 		Row = item.Row;
-		indent.CustomMinimumSize = new Vector2(item.Depth * view.indentWidth, 0);
+		indent.CustomMinimumSize = new Vector2(item.Depth * view.IndentWidth, 0);
 		bool isChoice = item.Kind == EScriptItem.Choice;
-		List<(string Text, Color Color, string Hint)> conditions = isChoice ? view.ConditionMarks(Row) : new List<(string, Color, string)>();
+		List<(string Text, Color Color, string Hint)> conditions = isChoice ? view.Editor.Marks.Condition(Row) : new List<(string, Color, string)>();
 		if (conditions.Count > 0)
 		{
-			bool broken = conditions.Exists(c => c.Color == view.Editor.settings.errorColor);
-			mark.Text = view.conditionGlyph;
-			mark.SelfModulate = broken ? view.Editor.settings.errorColor : view.conditionColor;
-			mark.TooltipText = view.choiceHint + "\n" + string.Join("\n", conditions.ConvertAll(c => c.Hint));
+			bool broken = conditions.Exists(c => c.Color == settings.errorColor);
+			mark.Text = settings.conditionGlyph;
+			mark.SelfModulate = broken ? settings.errorColor : settings.conditionColor;
+			mark.TooltipText = settings.choiceHint + "\n" + string.Join("\n", conditions.ConvertAll(c => c.Hint));
 		}
 		else
 		{
-			mark.Text = isChoice ? view.choiceGlyph : "";
-			mark.SelfModulate = markColor;
-			mark.TooltipText = isChoice ? view.choiceHint : "";
+			mark.Text = isChoice ? settings.choiceGlyph : grip ? settings.gripGlyph : "";
+			mark.SelfModulate = isChoice ? markColor : settings.quietColor;
+			mark.TooltipText = isChoice ? settings.choiceHint : "";
 		}
+		if (grip)
+		{
+			mark.TooltipText += (mark.TooltipText.Length > 0 ? "\n" : "") + settings.gripHint;
+		}
+		mark.MouseDefaultCursorShape = grip ? CursorShape.Move : CursorShape.Arrow;
 		DialogueWidgets.Show(box, Row.Text);
 		box.Editable = canEdit;
 
-		DialogueEditorData settings = view.Editor.settings;
 		int words = TextMarkup.CountWords(Row.Text);
-		ELineLength length = view.Limits.Judge(words);
+		ELineLength length = settings.Limits.Judge(words);
 		badge.Visible = length != ELineLength.Fits;
 		badge.Text = words.ToString();
 		badge.SelfModulate = settings.ColorOf(length);
-		badge.TooltipText = string.Format(view.wordsHint, words);
+		badge.TooltipText = string.Format(settings.wordsHint, words);
 		if (length == ELineLength.Fits)
 		{
 			box.RemoveThemeColorOverride("background_color");
@@ -82,9 +90,11 @@ public partial class DialogueScriptLine : HBoxContainer
 
 		link.Visible = isChoice;
 		bool ends = Row.Goto.Length == 0;
-		link.Text = ends ? view.endsGlyph : string.Format(view.gotoFormat, Row.Goto);
-		link.TooltipText = ends ? view.endsHint : view.gotoHint;
-		link.Disabled = DialogueScript.Destination(Row) == null;
+		bool nowhere = !ends && DialogueScript.Destination(Row) == null;
+		link.Text = ends ? settings.endsGlyph : string.Format(settings.gotoFormat, Row.Goto);
+		link.TooltipText = ends ? settings.endsHint : nowhere ? string.Format(settings.brokenGotoHint, Row.Goto) : settings.gotoHint;
+		link.Disabled = ends || nowhere;
+		link.SelfModulate = nowhere ? settings.errorColor : Colors.White;
 	}
 
 	public void ShowMarks(List<(string, Color, string)> left, List<(string, Color, string)> right, List<DialogueProblem> problems)
@@ -96,7 +106,7 @@ public partial class DialogueScriptLine : HBoxContainer
 		{
 			DialogueEditorData settings = _view.Editor.settings;
 			bool error = problems.Exists(p => p.IsError);
-			problem.Text = _view.problemGlyph;
+			problem.Text = settings.problemGlyph;
 			problem.SelfModulate = error ? settings.errorColor : settings.warningColor;
 			problem.TooltipText = string.Join("\n", problems.ConvertAll(p => p.Message));
 		}
@@ -136,7 +146,19 @@ public partial class DialogueScriptLine : HBoxContainer
 
 	void OnBoxInput(InputEvent input)
 	{
-		if (input is not InputEventKey { Pressed: true } key || !key.IsCommandOrControlPressed() || key.AltPressed)
+		if (input is not InputEventKey { Pressed: true } key)
+		{
+			return;
+		}
+		if (key.AltPressed && !key.IsCommandOrControlPressed() && !key.ShiftPressed && key.Keycode is Key.Up or Key.Down)
+		{
+			if (_view.Move(this, key.Keycode == Key.Up ? -1 : 1))
+			{
+				box.AcceptEvent();
+			}
+			return;
+		}
+		if (!key.IsCommandOrControlPressed() || key.AltPressed)
 		{
 			return;
 		}

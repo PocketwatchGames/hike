@@ -18,6 +18,8 @@ public partial class DialogueChips : RichTextLabel
 	[Export] public string ellipsis = "...";
 
 	public readonly List<(string Text, Color Color, string Hint)> Shown = new List<(string Text, Color Color, string Hint)>();
+	// What it takes to show, before anything lines it up with its neighbours.
+	public float Width { get; private set; }
 
 	public void Show(List<(string Text, Color Color, string Hint)> shown)
 	{
@@ -56,7 +58,8 @@ public partial class DialogueChips : RichTextLabel
 			text.Append("[/color]");
 		}
 		Text = text.ToString();
-		CustomMinimumSize = new Vector2(Mathf.Min(Mathf.Ceil(width) + 4, maxWidth), singleLine ? font.GetHeight(size) : 0);
+		Width = shown.Count > 0 ? Mathf.Min(Mathf.Ceil(width) + 4, maxWidth) : 0;
+		CustomMinimumSize = new Vector2(Width, singleLine ? font.GetHeight(size) : 0);
 	}
 
 	static float Measure(Font font, int size, List<(string Text, Color Color)> pieces)

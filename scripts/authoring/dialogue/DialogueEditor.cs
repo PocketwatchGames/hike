@@ -17,6 +17,7 @@ public partial class DialogueEditor : Control
 	[Export] public DialogueCharacterList characterList;
 	[Export] public DialogueRowList rowList;
 	[Export] public DialogueScriptView scriptView;
+	[Export] public DialogueGraphView graphView;
 	[Export] public DialogueCharacterHeader characterHeader;
 	// The views of the selected character's rows, one at a time.
 	[Export] public TabContainer centre;
@@ -50,8 +51,10 @@ public partial class DialogueEditor : Control
 
 	// Null until it has been read.
 	public DialogueWorkspace Workspace { get; private set; }
+	// What the views show beside a line. Made with the workspace.
+	public DialogueMarks Marks { get; private set; }
 
-	IReadOnlyList<IDialogueView> Views => new IDialogueView[] { characterList, characterHeader, rowList, scriptView, inspector, problemsPanel };
+	IReadOnlyList<IDialogueView> Views => new IDialogueView[] { characterList, characterHeader, rowList, scriptView, graphView, inspector, problemsPanel };
 
 	readonly DialogueScriptNames _scriptNames = new DialogueScriptNames();
 	DialogueFile _conflict;
@@ -111,6 +114,7 @@ public partial class DialogueEditor : Control
 			return;
 		}
 		Workspace = workspace;
+		Marks = new DialogueMarks(this);
 		Workspace.ScriptUse = _scriptNames.Find;
 		foreach (IDialogueView view in Views)
 		{
@@ -234,6 +238,7 @@ public partial class DialogueEditor : Control
 	{
 		inspector.ApplyTyped();
 		scriptView.ApplyTyped();
+		graphView.ApplyTyped();
 	}
 
 	void Undo()

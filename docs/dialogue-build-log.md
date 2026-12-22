@@ -524,3 +524,57 @@ Deleting was not in the spec. What was chosen:
 - **Step 8 (runner and preview)** can reuse `DialogueTextBox` and `DialogueMarkupHighlighter` read-only, and `TextMarkup.Scan` for anything else that needs to know where markup is.
 - **Step 9 (search and shop lines):** a search result can jump with `DialogueScriptView.Go(row)`. The script view already lists `shop:` rows under their own heading (`EScriptSection.ShopLines`), so they can be typed in there today.
 - **Not tried:** the mouse wheel over a text box inside the scroll area (the check uses keys), and a very long character (the longest today is 35 rows).
+
+## Step 7: flow graph
+
+The centre has a third tab, **Graph**, between Script and Rows. It draws the character as a flow graph: a **Start** node for the ways the conversation opens, one node per branch, and one node per group of choices. A branch links to the group it goes to; each choice links to the branch it leads to; each opening links to the branch it opens on.
+
+**Nodes are collapsed by default**: a title with the node's name and glyph marks only, and its links all leaving from one port. The `+` in a title shows the node's lines and `-` hides them again. Which nodes are open is view state, kept per character for the session and never written to the `.tsv` or the layout. Open, the lines are the same text boxes as the script view's (`DialogueScriptLine`), so words can be typed in either view and show in the other at once. Clicking a node selects its first row; a row selected anywhere selects its node.
+
+What the graph is for, and how it is done:
+
+- **Making a link:** drag from a choice's port (or a branch's, or an `entry` opening's) onto a node. From a collapsed group or start, the drag works when the node has one line; otherwise it changes nothing, opens the node, and says to drag from the line meant. Breaking a link from a collapsed node works the same way: it applies when one line leads there. **Breaking one:** grab the end of a link where it enters a node and drop it in empty space; the choice or branch then ends the conversation. Dropping a new link in empty space asks for a name and makes a branch there, open (from a choice or an opening) or a group of choices (from a branch), linked and placed, as one undo step. Dropped on a node, it is nudged down or right, whichever is nearer, to the first place it overlaps nothing; nothing else moves. Right-click on empty space makes an unlinked one.
+- **Reordering** (in an open node): paragraphs of a branch, and choices of a group, move by dragging their grip (`¦`, shown when a node has more than one line) or with Alt+Up / Alt+Down in the text box. Only within their node. Moving a branch's first paragraph hands the branch name and its `goto`, `language`, `condition` and `options` to the new first row, as deleting does.
+- **Moving a node** writes only the layout sidecar (a click that moves nothing writes nothing; snapping is off, since a snap on release moved nodes that were only clicked). Moving one pins every node, as making one does, so nothing else jumps when the automatic layout would have changed. **Arrange** forgets every position and lays the graph out afresh. A character with no layout is laid out in columns from the start, breadth first. Nodes that are not pinned in a character that has some go in one column to the right of the pinned ones.
+- **Marks** are the script view's as glyphs only: the node title carries `?` (condition), `#`, `*`, `!` and `×`, with the branch's language in the name's tooltip rather than as a word; `»` and `«` before and after a line stand for all of that cell's commands (named in the tooltip); a choice shows `×` when it ends and a red `-> name` when it names nothing, since a link draws the rest.
+- **The wheel** pans (Shift sideways), Ctrl+wheel zooms about the mouse, at 50%, 100% and 200% only: the pixel font is unreadable between. The wheel over a text box pans too.
+- **In script** jumps to the selected line in the script view.
+
+### What was built
+
+**The model**, plain C#, in `scripts/data/conversation/authoring/`:
+
+| File | What it does |
+| --- | --- |
+| `DialogueGraph.cs` | The nodes and links of a document (`DialogueGraph.Of`), from the same order as the script view. The openings are the `entry` rows, or, without them, the branches whose conditions are walked until the first unconditional one. `Place` lays the nodes out from the layout and their sizes |
+| `DialogueStructure.cs` | `Siblings`, `WhyNotMove`, `Move` (rows trade places among their own slots in the file, so nothing else moves), `WhyNotLink`, `Link`, `AddNode` |
+| `DialogueWorkspace.cs` | `Move`, `Link`, `WhyNotNewNode`, `NewNode`, `Place`, `Unplace`, each one undo step |
+| `DialogueLayout.cs` | Saving an empty layout now removes the file, so undoing every move and saving leaves nothing behind |
+
+**The screen**, in `scripts/authoring/dialogue/`:
+
+| File | What it does |
+| --- | --- |
+| `DialogueGraphView.cs` + `dialogue_graph_view.tscn` | The view, on a `GraphEdit`. Reuses nodes and lines between repaints; turns port drags into `Workspace` calls once the drag ends |
+| `DialogueGraphNode.cs` + `dialogue_graph_node.tscn` | One node. Its name and marks are one label in the title bar |
+| `DialogueMarks.cs` | The marks the script view and the graph share, moved out of `DialogueScriptView` |
+| `IDialogueLineHost.cs` | What a `DialogueScriptLine` or heading needs from the view it is in, so both views use them |
+
+The glyphs, hints and mark colours moved from `DialogueScriptView` to `DialogueEditorData` (`dialogue_editor.tres`), since two views use them. `gripGlyph` (`¦`), `expandGlyph` (`+`), `collapseGlyph` (`-`) and their hints are new.
+
+**`dialogue_check`** now also: opens every character in the graph collapsed, then opens every node and closes them all again, and checks both ways that its links are exactly the ones its compiled rows have (135 links open, merged per node collapsed), that no two laid-out nodes overlap, that every line is in an open node with the same text (196 lines), and that opening and closing wrote nothing; clicks a collapsed node and checks its first row is selected, and selects a row in the script and checks its node is selected in the graph; drags from a collapsed group and checks it opened and nothing changed; makes a link by dragging a choice's port onto a branch; breaks one by dragging its end off; drags a choice's port into space, names the new branch, checks where it was placed, that no other node moved, and types in it; drops a new branch onto a node and checks it was nudged clear of every node with nothing else moved; reorders a paragraph by its grip and back with Alt+Down, and a choice with Alt+Up and back by its grip; types in the graph and reads it in the script, and the other way; uses In script; wheels over a box; moves a node by its title and saves, checking that only the layout file changed, then undoes and saves, checking that nothing changed. Headless runs now size the editor to 1920x1080, since the mouse can only reach what fits in the window.
+
+### Differences from the spec
+
+- **Openings that come from branch conditions can't be relinked by dragging**: they are the branch's own condition, in file order, and the tooltip says to change it there. Openings from `entry` rows can.
+- **A new node is added at the end of the file.** Its place in the file means nothing to the runtime.
+- **No deleting nodes in the graph.** Delete line (or Ctrl+Shift+Delete) deletes lines as in the script view, with its refusals; a branch goes with its last line.
+- **Alt+Up / Alt+Down do nothing in the script view.** Order is designed in the graph, and a move there between branches would be a different operation.
+- **The start node has a layout key of its own** (`start`), so it can be moved like any other.
+
+### For the next steps
+
+- **Step 8 (runner and preview)** can highlight the line being played with `DialogueGraphView.NodeOf(row)` / `LineOf(row)`; selecting a row already scrolls the graph to it.
+- **Step 9 (search and shop lines):** shop lines are not in the graph; the script view has them.
+- **Not tried:** a character with dozens of branches. The automatic layout does nothing about crossing links; Arrange plus hand placement is the remedy, which Andy accepted.
+- **A collapsed node's port sits under its title**, on a thin body, because a `GraphNode` port belongs to a child, not the title bar.

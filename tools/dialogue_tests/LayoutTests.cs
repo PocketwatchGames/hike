@@ -35,7 +35,7 @@ static class LayoutTests
 		}
 	}
 
-	public static void SaveCreatesNoEmptyFile()
+	public static void AnEmptyLayoutHasNoFile()
 	{
 		using var tree = new TestTree();
 		var problems = new DialogueProblemList();
@@ -48,7 +48,7 @@ static class LayoutTests
 		Check.Equal("{\n  \"branch:a\": [1, 2]\n}\n", File.ReadAllText(path), "file");
 		layout.Remove("branch:a");
 		layout.Save(path, problems);
-		Check.Equal("{}\n", File.ReadAllText(path), "file once emptied");
+		Check.True(!File.Exists(path), "an emptied layout removes its file");
 		Check.Equal(0, problems.All.Count, "problems");
 	}
 }

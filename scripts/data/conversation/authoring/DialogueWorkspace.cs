@@ -377,6 +377,92 @@ public sealed class DialogueWorkspace
 		return why;
 	}
 
+	// ---- Flow ----------------------------------------------------------------------
+
+	// `to` is the row's place among DialogueStructure.Siblings once moved. Keeps the
+	// row selected.
+	public string Move(DialogueFile file, DialogueRow row, int to)
+	{
+		string why = DialogueStructure.WhyNotMove(row, to);
+		if (why == null)
+		{
+			Edit("Move line", file, () => DialogueStructure.Move(row, to));
+			Select(file, row);
+		}
+		return why;
+	}
+
+	// Sets where a row leads: a branch for a choice or an opening, a group for a
+	// paragraph's branch. Empty `to` ends the conversation there.
+	public string Link(DialogueFile file, DialogueRow row, string to)
+	{
+		string why = DialogueStructure.WhyNotLink(row, to);
+		if (why == null)
+		{
+			Edit(to.Length > 0 ? "Link" : "Unlink", file, () => DialogueStructure.Link(row, to));
+		}
+		return why;
+	}
+
+	public string WhyNotNewNode(DialogueFile file, EDialogueNode kind, string name)
+	{
+		return kind == EDialogueNode.Group ? DialogueRename.WhyNotGroup(file.Document, name) : DialogueRename.WhyNotBranch(file.Document, null, name, null);
+	}
+
+	// A new branch or group placed at (x, y) in the graph, and `from` (if any) led
+	// to it, as one edit. Selects its row.
+	// `pinned` are the other nodes' places to write in the same step, so that what
+	// was laid out automatically stays where it was.
+	public string NewNode(DialogueFile file, EDialogueNode kind, string name, DialogueRow from, double x, double y,
+		IEnumerable<(string Node, double X, double Y)> pinned = null)
+	{
+		name = DialogueText.Clean(name);
+		string why = WhyNotNewNode(file, kind, name);
+		if (why == null)
+		{
+			DialogueRow made = null;
+			Edit(kind == EDialogueNode.Group ? "New group" : "New branch", file, () =>
+			{
+				made = DialogueStructure.AddNode(file.Document, kind, name);
+				if (from != null)
+				{
+					DialogueStructure.Link(from, name);
+				}
+				foreach ((string node, double px, double py) in pinned ?? Array.Empty<(string, double, double)>())
+				{
+					file.Layout.Set(node, px, py);
+				}
+				file.Layout.Set(kind == EDialogueNode.Group ? DialogueLayout.Group(name) : DialogueLayout.Branch(name), x, y);
+			});
+			Select(file, made);
+		}
+		return why;
+	}
+
+	// Writes where the graph's nodes are, by layout key. Touches only the layout.
+	public void Place(DialogueFile file, IEnumerable<(string Node, double X, double Y)> nodes)
+	{
+		Edit("Move node", file, () =>
+		{
+			foreach ((string node, double x, double y) in nodes)
+			{
+				file.Layout.Set(node, x, y);
+			}
+		});
+	}
+
+	// Forgets every node's place, so the graph lays them all out afresh.
+	public void Unplace(DialogueFile file)
+	{
+		Edit("Arrange", file, () =>
+		{
+			foreach (string node in new List<string>(file.Layout.Nodes))
+			{
+				file.Layout.Remove(node);
+			}
+		});
+	}
+
 	Func<string, string> ScriptUseIn(DialogueFile file)
 	{
 		return branch => ScriptUse?.Invoke(file.World, file.Character, branch);

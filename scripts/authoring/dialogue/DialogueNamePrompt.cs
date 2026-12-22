@@ -9,6 +9,7 @@ public partial class DialogueNamePrompt : ConfirmationDialog
 	[Export] public Label problem;
 
 	string _initial;
+	bool _takesInitial;
 	Func<string, string> _whyNot;
 	Action<string> _accepted;
 
@@ -19,11 +20,13 @@ public partial class DialogueNamePrompt : ConfirmationDialog
 		Confirmed += OnConfirmed;
 	}
 
-	// `whyNot` gives the reason a name is refused, or null.
-	public void Ask(string title, string initial, Func<string, string> whyNot, Action<string> accepted)
+	// `whyNot` gives the reason a name is refused, or null. The initial name is
+	// taken as it is only with `takesInitial` (a suggestion, not the name it had).
+	public void Ask(string title, string initial, Func<string, string> whyNot, Action<string> accepted, bool takesInitial = false)
 	{
 		Title = title;
 		_initial = initial;
+		_takesInitial = takesInitial;
 		_whyNot = whyNot;
 		_accepted = accepted;
 		box.Text = initial;
@@ -36,7 +39,7 @@ public partial class DialogueNamePrompt : ConfirmationDialog
 	void Check()
 	{
 		string name = box.Text.Trim();
-		string why = name == _initial ? "" : _whyNot(name);
+		string why = name == _initial && !_takesInitial ? "" : _whyNot(name);
 		problem.Text = why ?? "";
 		GetOkButton().Disabled = why != null;
 	}
@@ -44,7 +47,7 @@ public partial class DialogueNamePrompt : ConfirmationDialog
 	void OnConfirmed()
 	{
 		string name = box.Text.Trim();
-		if (name != _initial && _whyNot(name) == null)
+		if ((name != _initial || _takesInitial) && _whyNot(name) == null)
 		{
 			_accepted(name);
 		}

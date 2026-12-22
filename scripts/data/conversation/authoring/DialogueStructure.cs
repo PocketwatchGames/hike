@@ -176,15 +176,133 @@ public static class DialogueStructure
 		return null;
 	}
 
-	static void Hand(DialogueRow from, DialogueRow to, EDialogueColumn[] columns)
+	// `move` empties what was handed on: the row stays, and a branch field held
+	// twice is an error.
+	static void Hand(DialogueRow from, DialogueRow to, EDialogueColumn[] columns, bool move = false)
 	{
 		foreach (EDialogueColumn column in columns)
 		{
 			if (from[column].Length > 0 && to[column].Length == 0)
 			{
 				to[column] = from[column];
+				if (move)
+				{
+					from[column] = "";
+				}
 			}
 		}
+	}
+
+	// ---- Moving ------------------------------------------------------------------
+
+	// What a row can be moved among, in order: the rows of its branch (empty
+	// paragraphs included), or the choices of its group. Empty for anything else.
+	public static List<DialogueRow> Siblings(DialogueRow row)
+	{
+		if (row.IsPlayer)
+		{
+			return row.Key.Length > 0 ? FindAll(row.Document, r => r.IsPlayer && r.Key == row.Key) : new List<DialogueRow>();
+		}
+		DialogueRow start = DialogueFields.BranchStart(row);
+		return start != null ? FindAll(row.Document, r => DialogueFields.BranchStart(r) == start) : new List<DialogueRow>();
+	}
+
+	// `to` is the row's place among its siblings once moved.
+	public static string WhyNotMove(DialogueRow row, int to)
+	{
+		List<DialogueRow> siblings = Siblings(row);
+		if (siblings.Count < 2)
+		{
+			return "Only a paragraph among others in its branch, or a choice among others in its group, can be moved.";
+		}
+		return to < 0 || to >= siblings.Count ? "It is already at that end." : null;
+	}
+
+	// The siblings swap places in the file and nothing else moves, so a group whose
+	// choices are spread through the file keeps them where they are. A branch's name
+	// is written on its first row, so it goes to whichever row is first now, with
+	// the branch fields (goto, language, condition, options) the old first row held.
+	// A row's own cells, its id and its actions included, go with it.
+	public static void Move(DialogueRow row, int to)
+	{
+		DialogueDocument document = row.Document;
+		List<DialogueRow> siblings = Siblings(row);
+		DialogueRow first = siblings[0];
+		var places = siblings.ConvertAll(IndexOf);
+		siblings.Remove(row);
+		siblings.Insert(to, row);
+		var rows = new List<DialogueRow>(document.Rows);
+		for (int i = 0; i < places.Count; i++)
+		{
+			rows[places[i]] = siblings[i];
+		}
+		document.SetRows(rows);
+		if (!row.IsPlayer && siblings[0] != first)
+		{
+			DialogueRow now = siblings[0];
+			now.Key = first.Key;
+			first.Key = "";
+			Hand(first, now, BranchColumns, move: true);
+		}
+	}
+
+	// ---- Linking -----------------------------------------------------------------
+
+	// What a row's goto can name, and so what a link from it may be drawn to: a
+	// branch from a choice or an opening, a group from a paragraph (which writes the
+	// goto of its whole branch). Empty `to` ends the conversation there.
+	public static string WhyNotLink(DialogueRow row, string to)
+	{
+		if (row.IsShopLine)
+		{
+			return "A shop line leads nowhere.";
+		}
+		if (to.Length == 0)
+		{
+			return null;
+		}
+		if (row.IsPlayer || row.IsEntry)
+		{
+			DialogueRow branch = FindAll(row.Document, r => DialogueRename.DeclaresBranch(r) && r.Key == to).Find(_ => true);
+			if (branch == null)
+			{
+				return $"There is no branch called '{to}'.";
+			}
+			bool hasEntries = Exists(row.Document, r => r.IsEntry);
+			if (row.IsPlayer && !hasEntries && DialogueFields.Home(branch, EDialogueColumn.Condition).Condition.Length > 0)
+			{
+				return $"'{to}' has a condition, which only gates opening the conversation on it, so a choice going there would walk past it. Put the condition on the choice instead.";
+			}
+			return null;
+		}
+		if (DialogueFields.BranchStart(row) == null)
+		{
+			return "Only a branch, a choice or an opening leads somewhere.";
+		}
+		return DialogueFields.Groups(row.Document).Exists(g => g.Text == to) ? null : $"There is no group called '{to}'.";
+	}
+
+	public static void Link(DialogueRow row, string to)
+	{
+		GotoHome(row).Goto = to;
+	}
+
+	// The row whose goto says where `row` leads: its own, or for a paragraph the one
+	// that holds its branch's.
+	public static DialogueRow GotoHome(DialogueRow row)
+	{
+		return row.IsPlayer || row.IsEntry ? row : DialogueFields.Home(row, EDialogueColumn.Goto);
+	}
+
+	// ---- New branches and groups -----------------------------------------------------
+
+	// A new branch of one empty paragraph, or a new group of one empty choice that
+	// ends the conversation, at the end of the file. Returns its row.
+	public static DialogueRow AddNode(DialogueDocument document, EDialogueNode kind, string name)
+	{
+		var row = kind == EDialogueNode.Group ? new DialogueRow { Player = "x", Key = name } : new DialogueRow { Key = name };
+		document.Add(row);
+		return row;
 	}
 
 	// ---- Rows --------------------------------------------------------------------
