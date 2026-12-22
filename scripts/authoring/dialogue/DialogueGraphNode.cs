@@ -1,22 +1,26 @@
 using System.Collections.Generic;
 using Godot;
 
-// One node of the flow graph: a branch, a group of choices, or the start. Its
-// name and marks are one label in the title bar, so they share a baseline; its
-// lines are its children, one port each, kept between repaints so a box being
-// typed in survives.
+// One node of the flow graph: a branch, a group of choices, or the start. It is
+// one box with no title bar, since a GraphNode puts its ports only on body rows:
+// its first row is its head (name, marks and the branch's toggle), entered at its
+// left; below it are its lines, kept between repaints so a box being typed in
+// survives.
 [GlobalClass]
 public partial class DialogueGraphNode : GraphNode
 {
-	// The name and the node's marks. Moved into the title bar when it is made.
+	// The first child: the heading and the toggle.
+	[Export] public Control head;
+	// The name and the node's marks.
 	[Export] public DialogueChips heading;
-	// Shows or hides the lines. Moved into the title bar after the heading.
+	// Shows or hides a branch's lines.
 	[Export] public Button toggle;
-	// The only child while the lines are hidden, so the node still has a port each
-	// side for its links.
-	[Export] public Control stub;
-
-	const float TitleStretch = 1000;
+	// A branch or the start, and a group of choices: the player's lines look
+	// different from the speaker's.
+	[Export] public StyleBox branchPanel;
+	[Export] public StyleBox branchSelected;
+	[Export] public StyleBox groupPanel;
+	[Export] public StyleBox groupSelected;
 
 	public DialogueNode Node;
 	// By row: DialogueScriptLines, or DialogueScriptHeadings for the start's openings.
@@ -28,38 +32,51 @@ public partial class DialogueGraphNode : GraphNode
 	public bool Expanded;
 	// Its key in the view: the layout key, or one made up for a duplicate.
 	public string Key;
+	bool _shrinkQueued;
 
 	public override void _Ready()
 	{
-		heading.Reparent(GetTitlebarHBox(), keepGlobalTransform: false);
-		heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-		// The bar's own title label is empty but expands too; this keeps the
-		// heading at the left instead of sharing the bar with it.
-		heading.SizeFlagsStretchRatio = TitleStretch;
-		toggle.Reparent(GetTitlebarHBox(), keepGlobalTransform: false);
+		HideTitleBar();
 	}
 
-	public override void _ExitTree()
+	// The title bar's styles are empty in the scene; its label is the engine's own,
+	// made in GraphNode's constructor with no path to export, and an empty label
+	// still takes a line's height.
+	void HideTitleBar()
 	{
-		// Out of the tree while the lines show.
-		if (stub.GetParent() == null)
+		foreach (Node child in GetTitlebarHBox().GetChildren())
 		{
-			stub.QueueFree();
+			if (child is Control control)
+			{
+				control.Visible = false;
+			}
 		}
 	}
 
-	// The stub as the only child, or out of the way of the lines.
-	public void ShowStub(bool shown)
+	public void ShowKind(EDialogueNode kind)
 	{
-		if (shown && stub.GetParent() == null)
+		bool group = kind == EDialogueNode.Group;
+		AddThemeStyleboxOverride("panel", group ? groupPanel : branchPanel);
+		AddThemeStyleboxOverride("panel_selected", group ? groupSelected : branchSelected);
+	}
+
+	// A container grows to fit and never shrinks back on its own: once at the end of
+	// the frame, after what it holds got smaller.
+	public void ShrinkSoon()
+	{
+		if (_shrinkQueued)
 		{
-			AddChild(stub);
-			MoveChild(stub, 0);
+			return;
 		}
-		else if (!shown && stub.GetParent() == this)
+		_shrinkQueued = true;
+		Callable.From(() =>
 		{
-			RemoveChild(stub);
-		}
+			_shrinkQueued = false;
+			if (IsInstanceValid(this))
+			{
+				ResetSize();
+			}
+		}).CallDeferred();
 	}
 
 	public DialogueScriptLine LineOf(DialogueRow row)

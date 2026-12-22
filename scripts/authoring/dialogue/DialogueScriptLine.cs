@@ -6,7 +6,8 @@ using Godot;
 // after it on the right, and a choice's destination at the far right. A choice
 // with a condition is marked '?' instead of '>', and the mark's tooltip says the
 // condition. The word count shows only over a limit, and problems as one mark with
-// a tooltip.
+// a tooltip. Briefed (a graph's choices), the text is one line cut short until
+// the line is clicked or gets the caret, and is back to one line when it loses it.
 [GlobalClass]
 public partial class DialogueScriptLine : HBoxContainer
 {
@@ -14,6 +15,8 @@ public partial class DialogueScriptLine : HBoxContainer
 	[Export] public Label mark;
 	[Export] public DialogueChips before;
 	[Export] public DialogueTextBox box;
+	// The text on one line, cut short, in place of the box while briefed.
+	[Export] public Label brief;
 	[Export] public DialogueChips after;
 	[Export] public Label badge;
 	[Export] public Label problem;
@@ -24,6 +27,25 @@ public partial class DialogueScriptLine : HBoxContainer
 	public DialogueRow Row { get; private set; }
 	// Everything it was last shown from, so the view can skip one that is the same.
 	public string ShownAs;
+	// Called when it changes between its brief and its box, so whatever holds it
+	// can shrink back.
+	public System.Action Reshaped;
+	// Pixels the mouse may move between press and release on the brief for it to
+	// count as a click, not a drag of the node.
+	[Export] public float clickSlop = 4;
+
+	bool _briefed;
+	Vector2 _pressedAt;
+
+	public bool Briefed
+	{
+		get => _briefed;
+		set
+		{
+			_briefed = value;
+			ShowBrief();
+		}
+	}
 
 	DialogueWorkspace Workspace => _view.Editor.Workspace;
 
@@ -32,6 +54,9 @@ public partial class DialogueScriptLine : HBoxContainer
 		box.TextChanged += ApplyTyped;
 		box.FocusEntered += () => Workspace.Select(Workspace.SelectedFile, Row);
 		box.FocusExited += () => Workspace?.Commit();
+		box.FocusEntered += ShowBrief;
+		box.FocusExited += ShowBrief;
+		brief.GuiInput += OnBriefInput;
 		box.GuiInput += OnBoxInput;
 		link.Pressed += () => _view.Go(DialogueScript.Destination(Row));
 	}
@@ -70,6 +95,8 @@ public partial class DialogueScriptLine : HBoxContainer
 		mark.MouseDefaultCursorShape = grip ? CursorShape.Move : CursorShape.Arrow;
 		DialogueWidgets.Show(box, Row.Text);
 		box.Editable = canEdit;
+		brief.Text = Row.Text;
+		brief.TooltipText = Row.Text;
 
 		int words = TextMarkup.CountWords(Row.Text);
 		ELineLength length = settings.Limits.Judge(words);
@@ -139,9 +166,45 @@ public partial class DialogueScriptLine : HBoxContainer
 
 	public void FocusStart()
 	{
+		box.Visible = true;
 		box.GrabFocus();
 		box.SetCaretLine(0);
 		box.SetCaretColumn(0);
+	}
+
+	// The box while it has the caret, else the brief.
+	void ShowBrief()
+	{
+		bool shown = _briefed && !box.HasFocus();
+		if (brief.Visible == shown && box.Visible == !shown)
+		{
+			return;
+		}
+		brief.Visible = shown;
+		box.Visible = !shown;
+		Reshaped?.Invoke();
+	}
+
+	// A click puts the caret at the end of the text. The press passes on, so the
+	// node can still be dragged by its lines.
+	void OnBriefInput(InputEvent input)
+	{
+		if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left } button)
+		{
+			return;
+		}
+		if (button.Pressed)
+		{
+			_pressedAt = button.GlobalPosition;
+		}
+		else if (button.GlobalPosition.DistanceTo(_pressedAt) <= clickSlop)
+		{
+			box.Visible = true;
+			box.GrabFocus();
+			int last = box.GetLineCount() - 1;
+			box.SetCaretLine(last);
+			box.SetCaretColumn(box.GetLine(last).Length);
+		}
 	}
 
 	void OnBoxInput(InputEvent input)

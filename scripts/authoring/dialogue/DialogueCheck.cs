@@ -555,9 +555,10 @@ public sealed class DialogueCheck
 		await Press(Key.Tab, ctrl: true);
 		Expect(_editor.centre.GetCurrentTabControl() == view, "Ctrl+Tab from the script did not go to the graph");
 
-		// Every character's links are the ones its rows compile to, with its nodes
-		// collapsed and expanded; every line is in a box; no two nodes overlap; and
-		// opening and closing them all writes nothing.
+		// Every character's links are the ones its rows compile to, with its branches
+		// collapsed and expanded; every line is in a box, and every choice and opening
+		// shows either way; no two nodes overlap; and opening and closing them all
+		// writes nothing.
 		int links = 0;
 		int boxes = 0;
 		foreach (DialogueFile file in new List<DialogueFile>(Workspace.Files))
@@ -571,7 +572,9 @@ public sealed class DialogueCheck
 			Expect(!Workspace.CharacterOf(file).HasErrors, $"{file.Character} has errors");
 			foreach (DialogueGraphNode node in view.Nodes)
 			{
-				Expect(!node.Expanded && node.LineOf(node.Node.Head) == null, $"{file.Character}: '{node.Node.Name}' is not collapsed to start with");
+				bool branch = node.Node.Kind == EDialogueNode.Branch;
+				Expect(node.Expanded != branch && (node.Lines.Count == 0) == branch,
+					$"{file.Character}: '{node.Node.Name}' does not start with {(branch ? "its name only" : "its lines")}");
 			}
 			links += CheckDrawn(view, file, expanded: false, ref boxes);
 			await ToggleAll(view);
@@ -582,13 +585,29 @@ public sealed class DialogueCheck
 		}
 		GD.Print($"{Tag} the graph draws all {links} links and {boxes} lines");
 
-		foreach (string character in new[] { "festering_man", "intro_fairy", "intro_librarian", "southfork_leader" })
+		foreach (string character in new[] { "festering_man", "southfork_merchant", "intro_fairy", "intro_librarian", "southfork_leader" })
 		{
 			await Open(character);
 			await Settle();
 			await Settle();
 			await Settle();
 			await Picture("graph_" + character + "_collapsed");
+			if (character == "southfork_merchant" && _pictures != null)
+			{
+				// The whole of it, to see where each choice goes.
+				graph.Zoom = graph.ZoomMin;
+				var least = new Vector2(float.MaxValue, float.MaxValue);
+				foreach (DialogueGraphNode node in view.Nodes)
+				{
+					least = least.Min(node.PositionOffset);
+				}
+				await Settle();
+				graph.ScrollOffset = least * graph.Zoom - new Vector2(view.margin, view.margin);
+				await Settle();
+				await Picture("graph_southfork_merchant_whole");
+				graph.Zoom = 1;
+				await Settle();
+			}
 		}
 
 		DialogueFile man = await Open("festering_man");
@@ -617,17 +636,28 @@ public sealed class DialogueCheck
 		await Settle();
 		Expect(view.NodeOf(hammerRow)?.Selected == true, "a row selected in the script is not selected in the graph");
 
-		// A link dragged from a collapsed group, which can't say which choice, opens
-		// the group and changes nothing.
+		// A middle-button drag moves the view by what the mouse moved, from over a
+		// choice or a text box too, a wheel turned during it included; and stops
+		// when the button is let go.
 		DialogueGraphNode topics = NodeNamed(view, EDialogueNode.Group, "topics");
 		DialogueGraphNode where = NodeNamed(view, EDialogueNode.Branch, "where");
 		await Reveal(view, topics);
-		Expect(!topics.Expanded, "topics starts open");
-		await Drag(OutputPort(topics, 0), InputPort(where));
+		await MiddleDrag(view, Middle(view.LineOf(trade).brief), "a choice");
+		await Expand(view, where);
+		await Reveal(view, where);
+		await MiddleDrag(view, Middle(view.LineOf(Find(man, r => !r.IsPlayer && r.Key == "where")).box), "a text box");
+		Expect(DialogueWriter.Write(man.Document) == was && !man.IsUnsaved, "panning changed the file");
+		await Reveal(view, topics);
+		await Picture("graph_festering_man_branch_open");
+
+		// A choice is one line until clicked, then a box with the caret, and one line
+		// again when the caret leaves.
+		DialogueScriptLine traded = view.LineOf(trade);
+		await EditChoice(traded);
+		await Picture("graph_choice_edited");
+		traded.box.ReleaseFocus();
 		await Settle();
-		Expect(topics.Expanded, "dragging from a collapsed group did not open it");
-		Expect(DialogueWriter.Write(man.Document) == was && !man.IsUnsaved, $"dragging from a collapsed group changed the file (layout {man.Layout.Nodes.Count})");
-		await Picture("graph_festering_man_expanded");
+		Expect(traded.brief.Visible && !traded.box.Visible, "a choice did not go back to one line when the caret left it");
 
 		// Make a link by dragging from a choice's port onto a branch.
 		int port = topics.Node.Rows.IndexOf(trade);
@@ -691,7 +721,7 @@ public sealed class DialogueCheck
 		{
 			stayed[node] = node.PositionOffset;
 		}
-		await Drag(OutputPort(topics, port), Middle(view.LineOf(trade).box));
+		await Drag(OutputPort(topics, port), Middle(view.LineOf(trade)));
 		Expect(_editor.namePrompt.Visible, "dropping onto a node asked for no name");
 		await Click(_editor.namePrompt.GetOkButton());
 		_editor.namePrompt.Hide();
@@ -731,11 +761,14 @@ public sealed class DialogueCheck
 		// Reorder a choice with Alt+Up, and the other way by its grip.
 		DialogueRow clue = Find(man, r => r.IsPlayer && r.Key == "topics" && r.Goto == "clue");
 		DialogueRow whereChoice = Find(man, r => r.IsPlayer && r.Key == "topics" && r.Goto == "where");
-		await Focus(view.LineOf(clue).box);
+		await EditChoice(view.LineOf(clue));
 		await Press(Key.Up, alt: true);
 		Expect(clue.Line < whereChoice.Line && clue.Key == "topics" && whereChoice.Key == "topics", "Alt+Up did not move a choice up");
 		Expect(view.graph.IsNodeConnected(NodeNamed(view, EDialogueNode.Group, "topics").Name, 0, NodeNamed(view, EDialogueNode.Branch, "clue").Name, 0),
 			"the moved choice's link did not move with it");
+		// One line again, as pressing the grip would make it.
+		view.LineOf(clue).box.ReleaseFocus();
+		await Settle();
 		await Drag(Middle(view.LineOf(clue).mark), Middle(view.LineOf(whereChoice).mark) + new Vector2(0, 10));
 		Expect(DialogueWriter.Write(man.Document) == was, "dragging the choice back did not put the file back");
 		await UndoAll();
@@ -743,7 +776,7 @@ public sealed class DialogueCheck
 
 		// An edit in either view is in the other.
 		DialogueScriptLine inGraph = view.LineOf(trade);
-		await Focus(inGraph.box);
+		await EditChoice(inGraph);
 		await Type(" Now?");
 		Expect(trade.Text.EndsWith(" Now?"), $"typing in the graph wrote '{trade.Text}'");
 		_editor.centre.CurrentTab = _editor.scriptView.GetIndex();
@@ -753,18 +786,25 @@ public sealed class DialogueCheck
 		await Type(" Then.");
 		_editor.centre.CurrentTab = view.GetIndex();
 		await Settle();
-		Expect(TextOf(view.LineOf(trade).box) == trade.Text && trade.Text.EndsWith("Now? Then."), "the graph does not show what was typed in the script");
+		Expect(TextOf(view.LineOf(trade).box) == trade.Text && view.LineOf(trade).brief.Text == trade.Text && trade.Text.EndsWith("Now? Then."),
+			"the graph does not show what was typed in the script");
 		await Click(view.scriptButton);
 		Expect(_editor.centre.GetCurrentTabControl() == _editor.scriptView && _editor.scriptView.LineOf(trade)?.box.HasFocus() == true, "In script did not show the line in the script");
 		_editor.centre.CurrentTab = view.GetIndex();
 		await UndoAll();
 		Expect(DialogueWriter.Write(man.Document) == was, "undoing the typing did not put the file back");
 
-		// The wheel over a box moves the view, not the box.
-		inGraph = view.LineOf(trade);
+		// The wheel over a box or a choice moves the view, not the box.
+		where = NodeNamed(view, EDialogueNode.Branch, "where");
+		await Reveal(view, where);
 		Vector2 scrolled = graph.ScrollOffset;
-		await Wheel(Middle(inGraph.box), MouseButton.WheelDown);
+		await Wheel(Middle(view.LineOf(Find(man, r => !r.IsPlayer && r.Key == "where")).box), MouseButton.WheelDown);
 		Expect(graph.ScrollOffset.Y > scrolled.Y, "the wheel over a box did not move the view");
+		topics = NodeNamed(view, EDialogueNode.Group, "topics");
+		await Reveal(view, topics);
+		scrolled = graph.ScrollOffset;
+		await Wheel(Middle(view.LineOf(trade).brief), MouseButton.WheelDown);
+		Expect(graph.ScrollOffset.Y > scrolled.Y, "the wheel over a choice did not move the view");
 
 		// Moving a node writes only its layout, then undoing and saving writes nothing.
 		clueNode = NodeNamed(view, EDialogueNode.Branch, "clue");
@@ -809,14 +849,28 @@ public sealed class DialogueCheck
 		foreach (DialogueGraphNode node in view.Nodes)
 		{
 			named[(node.Node.Kind, node.Node.Name)] = node;
-			Expect(node.Expanded == expanded || node.Node.Rows.Count == 0, $"{file.Character}: '{node.Node.Name}' is not {state}");
+			bool branch = node.Node.Kind == EDialogueNode.Branch;
+			Expect(node.Expanded == (expanded || !branch), $"{file.Character}: '{node.Node.Name}' is not {(branch ? state : "showing its lines")}");
+			// One box: no title bar, no empty rows. The head is entered, and a branch
+			// showing its name only is left from there too.
+			int sortable = 0;
+			foreach (Node child in node.GetChildren())
+			{
+				sortable += child is Control { Visible: true } ? 1 : 0;
+			}
+			Expect(node.GetTitlebarHBox().GetCombinedMinimumSize().Y == 0 && sortable == 1 + node.Lines.Count,
+				$"{file.Character} {state}: '{node.Node.Name}' has a title bar or rows with nothing in them");
+			Expect(node.Node.Kind == EDialogueNode.Start || (node.GetInputPortCount() == 1 && node.GetInputPortSlot(0) == 0),
+				$"{file.Character}: '{node.Node.Name}' is not entered at its head");
+			Expect(!branch || node.Expanded || (node.GetOutputPortCount() == 1 && node.GetOutputPortSlot(0) == 0),
+				$"{file.Character}: '{node.Node.Name}' with its name only is not left from its head");
 		}
 		var expected = new HashSet<string>();
 		void Expected(EDialogueNode kind, string name, int port, EDialogueNode toKind, string to)
 		{
 			if (named.TryGetValue((kind, name), out DialogueGraphNode from) && named.TryGetValue((toKind, to), out DialogueGraphNode target))
 			{
-				expected.Add($"{from.Name}:{(expanded ? port : 0)}>{target.Name}:0");
+				expected.Add($"{from.Name}:{port}>{target.Name}:0");
 			}
 		}
 		for (int i = 0; i < character.Entries.Count; i++)
@@ -836,7 +890,11 @@ public sealed class DialogueCheck
 			for (int i = 0; i < group.Responses.Count; i++)
 			{
 				Expected(EDialogueNode.Group, group.Name, i, EDialogueNode.Branch, group.Responses[i].Destination);
-				boxes += expanded && ExpectBox(view, group.Responses[i].Row) ? 1 : 0;
+				bool shown = ExpectBox(view, group.Responses[i].Row);
+				DialogueScriptLine choice = view.LineOf(group.Responses[i].Row);
+				Expect(choice == null || (choice.Briefed && choice.brief.Visible && !choice.box.Visible && choice.brief.Text == choice.Row.Text && choice.brief.TooltipText == choice.Row.Text),
+					$"{group.Responses[i].Row.Where} is not one line with its text in the tooltip");
+				boxes += expanded && shown ? 1 : 0;
 			}
 		}
 		var drawn = new HashSet<string>();
@@ -857,6 +915,54 @@ public sealed class DialogueCheck
 			rects.Add((node.Node.Kind == EDialogueNode.Start ? "the start" : node.Node.Name, rect));
 		}
 		return expanded ? drawn.Count : 0;
+	}
+
+	// Middle-drags from `at` in steps, turning the wheel partway, and checks the view
+	// moved by exactly what the mouse did each step and not at all after letting go.
+	async Task MiddleDrag(DialogueGraphView view, Vector2 at, string over)
+	{
+		GraphEdit graph = view.graph;
+		var step = new Vector2(-6, -4);
+		Vector2 start = graph.ScrollOffset;
+		Screen.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+		Screen.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Middle, ButtonMask = MouseButtonMask.Middle, Pressed = true });
+		await Settle();
+		const int Steps = 8;
+		for (int i = 1; i <= Steps; i++)
+		{
+			at += step;
+			Screen.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at, Relative = step, ButtonMask = MouseButtonMask.Middle });
+			if (i == Steps / 2)
+			{
+				foreach (bool pressed in new[] { true, false })
+				{
+					Screen.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.WheelDown, ButtonMask = MouseButtonMask.Middle, Factor = 1, Pressed = pressed });
+				}
+			}
+			await Settle();
+			Expect(graph.ScrollOffset == start - step * i, $"a middle drag over {over} moved the view {graph.ScrollOffset - start} after the mouse moved {step * i}");
+		}
+		Vector2 held = graph.ScrollOffset;
+		await Settle();
+		await Settle();
+		Expect(graph.ScrollOffset == held, "the view moved on its own after a middle drag stopped");
+		Screen.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Middle, Pressed = false });
+		await Settle();
+		Screen.PushInput(new InputEventMouseMotion { Position = at + step, GlobalPosition = at + step, Relative = step });
+		await Settle();
+		Expect(graph.ScrollOffset == held, "the view moved after the middle button was let go");
+	}
+
+	// Clicks a choice's one line, which gives its box the caret at the end.
+	async Task EditChoice(DialogueScriptLine line)
+	{
+		await Reveal(_editor.graphView, _editor.graphView.NodeOf(line.Row));
+		Expect(line.brief.Visible, $"{line.Row.Where} is not shown as one line");
+		Vector2 at = Middle(line.brief);
+		await Drag(at, at);
+		Expect(line.box.Visible && line.box.HasFocus() && !line.brief.Visible, $"clicking {line.Row.Where} did not open its box");
+		Expect(line.box.GetCaretLine() == line.box.GetLineCount() - 1 && line.box.GetCaretColumn() == line.box.GetLine(line.box.GetCaretLine()).Length,
+			$"clicking {line.Row.Where} did not put the caret at its end");
 	}
 
 	// Presses every node's toggle, then lets the layout settle.

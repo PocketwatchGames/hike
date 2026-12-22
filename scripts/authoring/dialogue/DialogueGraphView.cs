@@ -7,6 +7,10 @@ using Godot;
 // ends on, each choice to the branch it leads to (DialogueGraph). Lines are the
 // same boxes as the script view's, with the same marks.
 //
+// A branch shows only its name until opened; a group of choices and the start
+// always show their lines, each choice or opening with its own port, since which
+// line a link leaves from is the point of them.
+//
 // Dragging from a port to a node links it; dragging a link's end off its node
 // breaks it, which ends the conversation there; dragging into empty space makes a
 // new branch or group there. A line is reordered by dragging its grip or with
@@ -57,16 +61,17 @@ public partial class DialogueGraphView : Control, IDialogueView, IDialogueLineHo
 	[Export] public string newBranchName = "branch";
 	[Export] public string newGroupName = "choices";
 
-	// Pixels: a node showing only its name.
+	// Pixels: a branch showing only its name, and a group, whose choices are one
+	// line each.
 	[Export] public int collapsedWidth = 220;
+	[Export] public int groupWidth = 320;
 
 	readonly Dictionary<string, DialogueGraphNode> _nodes = new Dictionary<string, DialogueGraphNode>();
 	// The nodes showing their lines, by file and node key. View state only: it is
 	// kept for the session and never written.
 	readonly Dictionary<DialogueFile, HashSet<string>> _expanded = new Dictionary<DialogueFile, HashSet<string>>();
-	// A collapsed node a link was dragged from without saying which line: opened
-	// when the drag ends.
-	string _expandAfterDrag;
+	// A middle-button drag moving the view.
+	bool _panning;
 	readonly Dictionary<StringName, DialogueGraphNode> _byName = new Dictionary<StringName, DialogueGraphNode>();
 	DialogueGraph _graph;
 	DialogueFile _shownFile;
@@ -186,7 +191,8 @@ public partial class DialogueGraphView : Control, IDialogueView, IDialogueLineHo
 			_byName[node.Name] = node;
 			node.Node = model;
 			node.Key = key;
-			node.Expanded = Expanded(file).Contains(key);
+			// Only a branch hides its lines.
+			node.Expanded = model.Kind != EDialogueNode.Branch || Expanded(file).Contains(key);
 			Paint(node, file.CanEdit, problems);
 		}
 		foreach (DialogueGraphNode gone in unused.Values)
@@ -201,8 +207,7 @@ public partial class DialogueGraphView : Control, IDialogueView, IDialogueLineHo
 		{
 			if (link.To != null && NodeFor(link.From) is { } from && NodeFor(link.To) is { } to)
 			{
-				// A collapsed node's links all leave from its one port.
-				int port = from.Expanded ? OutputPort(link.From, link.Line) : 0;
+				int port = OutputPort(link.From, link.Line);
 				if (drawn.Add((from.Name, port, to.Name)))
 				{
 					graph.ConnectNode(from.Name, port, to.Name, 0);
@@ -242,18 +247,24 @@ public partial class DialogueGraphView : Control, IDialogueView, IDialogueLineHo
 	void Paint(DialogueGraphNode node, bool canEdit, Dictionary<DialogueRow, List<DialogueProblem>> problems)
 	{
 		DialogueNode model = node.Node;
-		int width = !node.Expanded ? collapsedWidth : model.Kind == EDialogueNode.Start ? startWidth : nodeWidth;
+		int width = model.Kind switch
+		{
+			EDialogueNode.Start => startWidth,
+			EDialogueNode.Group => groupWidth,
+			_ => node.Expanded ? nodeWidth : collapsedWidth,
+		};
 		node.CustomMinimumSize = new Vector2(width, 0);
-		node.heading.maxWidth = width - margin;
-		node.heading.Show(HeadingMarks(model));
+		node.ShowKind(model.Kind);
+		bool toggles = model.Kind == EDialogueNode.Branch;
+		node.toggle.Visible = toggles;
 		node.toggle.Text = node.Expanded ? Settings.collapseGlyph : Settings.expandGlyph;
 		node.toggle.TooltipText = node.Expanded ? Settings.collapseHint : Settings.expandHint;
-		node.toggle.Visible = model.Rows.Count > 0;
+		node.heading.maxWidth = width - margin - (toggles ? node.toggle.GetCombinedMinimumSize().X : 0);
+		node.heading.Show(HeadingMarks(model));
 
 		var unused = new Dictionary<DialogueRow, Control>(node.Lines);
 		node.Lines.Clear();
 		node.Ordered.Clear();
-		node.ShowStub(!node.Expanded);
 		int shownRows = node.Expanded ? model.Rows.Count : 0;
 		for (int i = 0; i < shownRows; i++)
 		{
@@ -275,10 +286,18 @@ public partial class DialogueGraphView : Control, IDialogueView, IDialogueLineHo
 					made.box.GuiInput += input => Wheel(input, line.box);
 					made.mark.GuiInput += input => OnGripInput(line, input);
 					shown = made;
+					node.AddChild(shown);
+					// A choice is one line until it is edited.
+					made.Briefed = model.Kind == EDialogueNode.Group;
+					made.Reshaped += node.ShrinkSoon;
 				}
-				node.AddChild(shown);
+				if (shown.GetParent() == null)
+				{
+					node.AddChild(shown);
+				}
 			}
-			node.MoveChild(shown, i);
+			// After the head.
+			node.MoveChild(shown, i + 1);
 			node.Lines[row] = shown;
 			node.Ordered.Add(shown);
 			if (shown is DialogueScriptLine scriptLine)
@@ -296,44 +315,26 @@ public partial class DialogueGraphView : Control, IDialogueView, IDialogueLineHo
 			gone.QueueFree();
 		}
 		AlignChips(node);
-		// A container grows to fit and never shrinks back on its own.
-		Callable.From(() =>
-		{
-			if (IsInstanceValid(node))
-			{
-				node.ResetSize();
-			}
-		}).CallDeferred();
+		node.ShrinkSoon();
 
-		// A slot is a child: a branch is entered at its first line and left after its
-		// last, a group entered at its first choice and left from each. Collapsed, the
-		// stub is entered and left.
-		string slots = $"{model.Kind} {model.Rows.Count} {node.Expanded}";
+		// A slot is a child, and the head is the first. Every node is entered at its
+		// head. A collapsed branch is left from its head too, an open one after its
+		// last line, and the start and a group from each line.
+		string slots = $"{model.Kind} {shownRows}";
 		if (node.SlotsShownAs != slots)
 		{
 			node.SlotsShownAs = slots;
 			node.ClearAllSlots();
-			if (!node.Expanded)
-			{
-				bool enters = model.Kind != EDialogueNode.Start;
-				node.SetSlot(0, enters, model.Kind == EDialogueNode.Group ? ToGroup : ToBranch, model.Kind == EDialogueNode.Group ? groupPortColor : branchPortColor,
-					model.Rows.Count > 0, model.Kind == EDialogueNode.Branch ? ToGroup : ToBranch, model.Kind == EDialogueNode.Branch ? groupPortColor : branchPortColor);
-			}
+			bool enters = model.Kind != EDialogueNode.Start;
+			Color inColor = model.Kind == EDialogueNode.Group ? groupPortColor : branchPortColor;
+			int inType = model.Kind == EDialogueNode.Group ? ToGroup : ToBranch;
+			bool headLeaves = model.Kind == EDialogueNode.Branch && shownRows == 0;
+			node.SetSlot(0, enters, inType, inColor, headLeaves, ToGroup, groupPortColor);
 			for (int i = 0; i < shownRows; i++)
 			{
-				bool last = i == model.Rows.Count - 1;
-				switch (model.Kind)
-				{
-					case EDialogueNode.Start:
-						node.SetSlot(i, false, 0, Colors.White, true, ToBranch, branchPortColor);
-						break;
-					case EDialogueNode.Branch:
-						node.SetSlot(i, i == 0, ToBranch, branchPortColor, last, ToGroup, groupPortColor);
-						break;
-					default:
-						node.SetSlot(i, i == 0, ToGroup, groupPortColor, true, ToBranch, branchPortColor);
-						break;
-				}
+				bool leaves = model.Kind != EDialogueNode.Branch || i == shownRows - 1;
+				node.SetSlot(i + 1, false, 0, Colors.White, leaves,
+					model.Kind == EDialogueNode.Branch ? ToGroup : ToBranch, model.Kind == EDialogueNode.Branch ? groupPortColor : branchPortColor);
 			}
 		}
 	}
@@ -437,7 +438,8 @@ public partial class DialogueGraphView : Control, IDialogueView, IDialogueLineHo
 				marks.Add((startTitle, Settings.headingColor, ""));
 				break;
 			case EDialogueNode.Group:
-				marks.Add((model.Name, Settings.playerColor, Settings.thenHint));
+				// Its lines say it is the player's; the name is only for linking to it.
+				marks.Add((model.Name, Settings.quietColor, Settings.thenHint));
 				break;
 			default:
 				// The language is a word, so it goes in the name's tooltip rather than the title.
@@ -697,35 +699,13 @@ public partial class DialogueGraphView : Control, IDialogueView, IDialogueLineHo
 
 	// The row whose goto a node's output port writes, or null (with the reason said)
 	// for an opening that is a branch's own condition.
-	// From a collapsed node it is the one line that could be meant (leading to `to`,
-	// when a link is taken off), else nothing, and the node opens to be picked from.
-	DialogueRow RowOfPort(StringName nodeName, long port, StringName to = null)
+	DialogueRow RowOfPort(StringName nodeName, long port)
 	{
 		if (!_byName.TryGetValue(nodeName, out DialogueGraphNode node))
 		{
 			return null;
 		}
 		DialogueNode model = node.Node;
-		if (!node.Expanded && model.Kind != EDialogueNode.Branch)
-		{
-			var meant = new List<int>();
-			for (int i = 0; i < model.Rows.Count; i++)
-			{
-				DialogueLink link = _graph.Links.Find(l => l.From == model && l.Line == i);
-				if (to == null || (link?.To != null && NodeFor(link.To)?.Name == to))
-				{
-					meant.Add(i);
-				}
-			}
-			if (meant.Count != 1)
-			{
-				_expandAfterDrag = node.Key;
-				_refused = true;
-				Editor.Say(string.Format(Settings.expandToLinkHint, model.Kind == EDialogueNode.Start ? startTitle : model.Name), isProblem: true);
-				return null;
-			}
-			port = meant[0];
-		}
 		switch (model.Kind)
 		{
 			case EDialogueNode.Start:
@@ -757,7 +737,7 @@ public partial class DialogueGraphView : Control, IDialogueView, IDialogueLineHo
 	// the drag ends, as one edit with wherever it is dropped.
 	void OnDisconnectionRequest(StringName fromNode, long fromPort, StringName toNode, long toPort)
 	{
-		DialogueRow row = RowOfPort(fromNode, fromPort, toNode);
+		DialogueRow row = RowOfPort(fromNode, fromPort);
 		if (row != null)
 		{
 			_breaking = row;
@@ -782,11 +762,6 @@ public partial class DialogueGraphView : Control, IDialogueView, IDialogueLineHo
 		(DialogueRow Row, EDialogueNode Kind, Vector2 At)? making = _making;
 		DialogueRow breaking = _breaking;
 		bool refused = _refused;
-		if (_expandAfterDrag != null && file != null)
-		{
-			Expanded(file).Add(_expandAfterDrag);
-		}
-		_expandAfterDrag = null;
 		_linking = null;
 		_making = null;
 		_breaking = null;
@@ -850,7 +825,10 @@ public partial class DialogueGraphView : Control, IDialogueView, IDialogueLineHo
 		Editor.namePrompt.Ask(kind == EDialogueNode.Group ? newGroupTitle : newBranchTitle, name, n => Workspace.WhyNotNewNode(file, kind, n), accepted =>
 		{
 			Vector2 free = FreeSpot(at, new Vector2(nodeWidth, newNodeHeight));
-			Expanded(file).Add(kind == EDialogueNode.Group ? DialogueLayout.Group(accepted) : DialogueLayout.Branch(accepted));
+			if (kind == EDialogueNode.Branch)
+			{
+				Expanded(file).Add(DialogueLayout.Branch(accepted));
+			}
 			string why = Workspace.NewNode(file, kind, accepted, from, free.X, free.Y, Places());
 			if (why != null)
 			{
@@ -939,8 +917,52 @@ public partial class DialogueGraphView : Control, IDialogueView, IDialogueLineHo
 		}
 	}
 
-	// While a line is dragged by its grip: where it would land, and the move when let go.
 	public override void _Input(InputEvent input)
+	{
+		if (Pan(input))
+		{
+			GetViewport().SetInputAsHandled();
+			return;
+		}
+		DragLine(input);
+	}
+
+	// A middle-button drag anywhere over the graph, text boxes included, moves the
+	// view by exactly what the mouse moved. A menu or prompt over the graph is a
+	// window of its own and gets the button first. It is done here, before the graph
+	// sees the button: GraphEdit's own pan stops for good at the first wheel event of the
+	// drag (its panner takes the wheel's release for the end of a drag), and the
+	// wheel moved the view as well, so a wheel that rolls as it is pressed or
+	// spins freely made the view jump and then stop following the mouse.
+	bool Pan(InputEvent input)
+	{
+		switch (input)
+		{
+			case InputEventMouseButton { ButtonIndex: MouseButton.Middle } button:
+				if (button.Pressed && !_panning && IsVisibleInTree() && graph.GetGlobalRect().HasPoint(button.Position))
+				{
+					_panning = true;
+					return true;
+				}
+				if (!button.Pressed && _panning)
+				{
+					_panning = false;
+					return true;
+				}
+				return false;
+			case InputEventMouseMotion motion when _panning:
+				graph.ScrollOffset -= motion.Relative;
+				return true;
+			case InputEventMouseButton when _panning:
+				// The wheel and other buttons while the view is held.
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	// While a line is dragged by its grip: where it would land, and the move when let go.
+	void DragLine(InputEvent input)
 	{
 		if (_dragging == null)
 		{

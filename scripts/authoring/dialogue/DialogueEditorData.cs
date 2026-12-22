@@ -54,7 +54,7 @@ public partial class DialogueEditorData : Resource
 	[Export] public string vocalizeGlyph = "!";
 	// Where a line can be dragged to reorder it, when it has others to move among.
 	[Export] public string gripGlyph = "\u00A6";
-	// A graph node's toggle between its name only and its lines.
+	// A branch node's toggle between its name only and its lines.
 	[Export] public string expandGlyph = "+";
 	[Export] public string collapseGlyph = "-";
 	// {0} is a branch.
@@ -84,7 +84,6 @@ public partial class DialogueEditorData : Resource
 	[Export] public string gripHint = "Drag to reorder (Alt+Up, Alt+Down)";
 	[Export] public string expandHint = "Show its lines";
 	[Export] public string collapseHint = "Show only its name";
-	[Export] public string expandToLinkHint = "Opened '{0}': drag from the line you mean";
 
 	public IEnumerable<string> Glyphs => new[] { choiceGlyph, startGlyph, completeGlyph, conditionGlyph, endsGlyph, undismissableGlyph, scriptedGlyph, problemGlyph, vocalizeGlyph, gripGlyph, expandGlyph, collapseGlyph, gotoFormat, restartGlyph, continueGlyph };
 

@@ -9,7 +9,7 @@
 resource_local_to_scene = true
 script = ExtResource("3")
 
-[node name="DialogueScriptLine" type="HBoxContainer" node_paths=PackedStringArray("indent", "mark", "before", "box", "after", "badge", "problem", "link")]
+[node name="DialogueScriptLine" type="HBoxContainer" node_paths=PackedStringArray("indent", "mark", "before", "box", "brief", "after", "badge", "problem", "link")]
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 script = ExtResource("1")
@@ -17,6 +17,7 @@ indent = NodePath("Indent")
 mark = NodePath("Mark")
 before = NodePath("Before")
 box = NodePath("Box")
+brief = NodePath("Brief")
 after = NodePath("After")
 badge = NodePath("Badge")
 problem = NodePath("Problem")
@@ -51,6 +52,15 @@ wrap_mode = 1
 scroll_fit_content_height = true
 syntax_highlighter = SubResource("SyntaxHighlighter_markup")
 script = ExtResource("2")
+
+[node name="Brief" type="Label" parent="."]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+mouse_default_cursor_shape = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
 
 [node name="After" type="RichTextLabel" parent="."]
 layout_mode = 2

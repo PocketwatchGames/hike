@@ -31,7 +31,8 @@ tooltip_text = "Drag from a port onto a node to link it there, or into empty spa
 Drag a link's end off its node to break it: the conversation then ends there.
 Right-click empty space for a new branch or group.
 Drag a line's grip, or Alt+Up and Alt+Down, to reorder it.
-Wheel scrolls, Shift+wheel scrolls sideways, Ctrl+wheel zooms."
+Click a choice to edit it.
+Middle-drag or the wheel scrolls, Shift+wheel scrolls sideways, Ctrl+wheel zooms."
 text = "?"
 
 [node name="Spacer" type="Control" parent="Toolbar"]
