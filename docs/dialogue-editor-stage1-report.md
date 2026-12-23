@@ -113,7 +113,7 @@ Each item was checked against the code at `7aa22f1d`.
 | Shop lines appear in the Script view (own heading) and the Shop tab, not in the graph | By design. Two places edit them |
 | Exit messages `ObjectDB instances leaked` / `1 resources still in use` after `dialogue_check` | Intermittent and harmless (CLAUDE.md) |
 | `overCeilingColor` equals `errorColor` | Cosmetic. A red word count reads like an error, although it is a warning |
-| Open (spec): xlsx or Google Sheets for the Stage 2 export; whether inscriptions stay out | Unanswered |
+| Open (spec): xlsx or Google Sheets for the Stage 2 export | Unanswered. Andy decided (2026-12-22) that inscriptions stay out of the editor and that no writing aids are wanted for now |
 
 ---
 
@@ -127,6 +127,12 @@ Each item was checked against the code at `7aa22f1d`.
 - **Views.** Implement `IDialogueView`, export it on `DialogueEditor`, and change rows only inside `Workspace.Edit` / `Type`. That gives undo, save, problems and repaint. Use `DialogueFields.Home` for branch fields, `DialogueWidgets.Show` to fill boxes, and the editor's `picker`, `namePrompt`, `Say`, `Tell` and `Confirm`.
 - **Undo** stores whole-file snapshots. An edit spanning several files (a safe rename across characters) needs either a multi-file edit or one per file.
 - **Safe rename across scripts and world data.** `DialogueScriptNames` / `WorldScriptNames.In` find constants, and `DialogueReferences` finds resource and scene users.
+  - **Deferred (2026-12-22).** A safe-rename design was drafted, then shelved until the editor has seen real use, so the next design starts from experience. These survey findings remain true:
+    - The only references to a branch name outside its character's file are the 21 `[ConversationKey]` constants in `scripts/world_scripts/WorldScriptAntica.cs`, all on intro_fairy. Stage 1's refusal already names the constant to edit by hand.
+    - `bridge2` is both a branch (`TalkBridge2`) and a `[PlacementName]` (`Bridge2Spot`) in that file, so a plain text replace would break the placement. A rewrite must be scoped to the tagged declaration.
+    - Nothing outside a file names a choice group, so a group rename is already complete.
+    - No `.hike`, save or placement stores a branch name. A branch rename needs no rebake and keeps saves, and it needs a game rebuild only when a constant changed.
+    - Renaming a character costs far more. It means moving the `.tsv`, `.tres` and layout file with the conversation's uid, which placements and `NpcSpawnEntry` reference. It means rebaking antica and test_world and losing dev saves, and hand-fixing derived names typed elsewhere (for example `intro_fairy_spoken` in `world_script_antica.tres` and `across_bridge.tres`).
 - **Workbook export and suggestion import.** `DialogueScript.Of` gives reading order. `DialogueCommand.Describe()` gives plain English. Ids are stable keys for matching suggestions.
 
 ### Traps
